@@ -1,0 +1,7 @@
+résultat : True
+événements : [('debut', 'donner_heure'), ('fin', 'donner_heure')]
+même id début/fin : True | ok : True | durée mesurée : True | extrait = vrai résultat : True
+outil en échec : [('debut', None), ('fin', False)]
+depuis le téléphone : []
+mission de fond : []
+outil sensible : []

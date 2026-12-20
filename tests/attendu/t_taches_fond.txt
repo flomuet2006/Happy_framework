@@ -1,0 +1,49 @@
+=== 0) branchement
+   outils pour l'IA : ['confier_tache_fond', 'etat_taches_fond', 'annuler_tache_fond', 'lire_tache_fond']
+   réflexes juste après le registre : True
+   bouton du téléphone branché : True
+   permis seul / avec oui : seul oui oui | jamais : []
+=== 1) « en fond : … » : HAPPY travaille seul, le plan avance, il prévient à la fin
+   C'est parti : tâche de fond n°1 « prépare-moi une fiche de révision sur le modèle OSI et envoie-la sur mon tél
+   pendant : état en_cours | titre : Fiche téléphone | plan : ['Chercher', 'Rédiger', 'Enregistrer', 'Envoyer']
+   fin : état terminee | 100 % | plan : ['fait', 'fait', 'fait', 'fait'] | vérifiée
+   l'avancement a monté pas à pas : True
+   actions faites seules : ['rechercher_web', 'rediger'] | aucune question posée : True
+   document : ['DATE_fiche_osi.md'] | téléphone : Fiche OSI
+   prévenu : toast True | téléphone True | voix True
+   résultat gardé dans la conversation : True
+   aucune parole d'outil pendant la tâche : True
+=== 2) action irréversible : la tâche attend TON « oui », les autres continuent
+   C'est parti : tâche de fond n°2 « fais le ménage dans mes no
+   état : attend_oui | question : supprimer une note (numero = 3) | irreversible
+   rien supprimé : True | notification à boutons : ('tache_fond', 2, ['oui', 'non']) | dit à voix haute : True
+   C'est parti : tâche de fond n°3 « regarde la météo à Paris »
+   l'autre tâche avance pendant l'attente : True | la 2 attend toujours : attend_oui
+   « oui » de l'IA impossible : aucun outil pour répondre : True
+   un « oui » tout court qui ne répond pas à la question ne compte pas : None | état : attend_oui
+   « oui pour la tâche 2 » : D'accord, tâche n°2 : je vais supprimer une note (numero = 3).
+   exécuté une fois : 1 | état : terminee
+=== 3) « non » : la tâche continue sans l'action
+   action visible : visible | ouvrir une application (Chrome)
+   « non » juste après la question : D'accord, tâche n°4 : je ne le fais pas et je continue sans.
+   rien ouvert : True | le modèle l'a su : True
+=== 4) bouton du téléphone ; voix inconnue refusée
+   voix inconnue : Je ne reconnais pas cette voix : seul le propriétaire peut donner son accord. | état : attend_oui
+   bouton Oui du téléphone : D'accord, tâche n°5 : je vais supprimer une note (numero = 2).
+   exécuté : [('supprimer_note', 2)]
+=== 5) outils interdits, même proposés par l'IA
+   extinction jamais appelée : True | tâche : terminee | journal : []
+=== 6) une seule place : la deuxième tâche attend son tour ; « arrête la tâche de fond »
+   en attendant le « oui », la place est libre : C'est parti : tâche de fond n°8 « une tâ -> True
+   file d'attente : en_cours file
+   puis : terminee terminee
+   où en sont-elles : Tâche n°7 « Fiche attend » attend ton « oui » : supprimer une note (nu
+   arrêt : J'arrête la tâche de fond n°7. Ce qui est déjà fait reste fait.
+   état : annulee | supprimer_note 9 jamais fait : True
+   « annule la tâche 99 » (liste de choses à faire ?) n'est pas pris : None
+=== 7) depuis le téléphone : outils distants seulement
+   permis à distance : False True True
+=== 8) HAPPY fermé pendant une tâche : jamais rejouée toute seule
+   état : interrompue | HAPPY a été fermé pendant la tâche. Rien n'est rejoué tout s
+   relancer : C'est parti : tâche de fond n°51 « envoi
+   interface : ['debut', 'erreur', 'etape', 'etat', 'fin', 'id']

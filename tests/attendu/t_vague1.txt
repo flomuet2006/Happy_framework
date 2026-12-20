@@ -1,0 +1,63 @@
+=== 1) séquence d'accueil « Welcome home »
+  lignes : ['HEURE', 'MÉTÉO · RENNES', 'AGENDA', 'TÂCHES']
+  phrases : ['À Rennes, 12 degrés, ciel couvert.', "Rien d'autre à l'agenda aujourd'hui."]
+  'Happy, je suis rentré'              -> accueil | animation
+  'je suis de retour'                  -> accueil | animation
+  'me revoilà'                         -> accueil | animation
+  "wake up daddy's home"               -> accueil | animation
+  "lance la séquence d'accueil"        -> accueil | animation
+  'je suis rentré à la maison, Happy'  -> accueil | animation
+  'je suis rentré dans les détails'    -> rien
+  "je suis là pour t'aider"            -> rien
+  mode « accueil » lancé et message dit : True | True
+  outil pour l'IA : True | groupe : True
+=== 2) détecteur de claquements (sons fabriqués)
+  deux claquements           -> 1
+  un seul                    -> 0
+  trois (applaudissements)   -> 0
+  trop espacés               -> 0
+  voix                       -> 0
+  musique forte              -> 0
+=== 3) personnalité et mode coach
+  'sois plus sarcastique'          -> C'est noté : plus sarcastique.
+  'sois encore plus sarcastique'   -> C'est noté : très sarcastique.
+  'arrête le sarcasme'             -> C'est noté : humour pince-sans-rire.
+  'active le mode coach'           -> C'est noté : mode coach activé : je te relancerai sur tes tâches.
+  sobre             | Petit rappel, Alex : la tâche « faire la vaisselle » attend toujours.
+  pince-sans-rire   | Je me permets, Alex : « faire la vaisselle » ne va pas se faire toute seule. J'ai vérifié.
+  sarcastique       | Toujours pas fait « faire la vaisselle », Alex ? Je note, je note.
+  tres-sarcastique  | « faire la vaisselle ». Ça te dit quelque chose, Alex ? Moi oui, je la vois depuis un moment.
+  consigne d'humour dans la personnalité : True (très sarcastique)
+  ton normal sans consigne : True
+  coach pendant un jeu à 15 h : une relance qui cite la tâche : True
+  pas deux relances d'affilée : True
+  silence à 23 h : True
+=== 4) Pomodoro
+  C'est parti : 4 cycles de 50 minutes sur « révision UML », avec 5 minutes de pause entre chaque. Je me fais discret pendant le travail.
+    état : Cycle 1 sur 4, travail : encore 50 minutes.
+  C'est parti : 2 cycles de 40 minutes, avec 10 minutes de pause entre chaque. Je me fais discret pendant le travail.
+    état : Cycle 1 sur 2, travail : encore 40 minutes.
+  déroulé : ['Cycle 1 terminé', 'Fin de la pause', 'Séance terminée : 0 minute de concentration sur « UML »'] | séance close : True
+=== 5) demandes programmées
+  C'est programmé : en semaine à HH:MM, je m'occupe de « résume-moi l'actualité tech en 3 points » et je t'envoie le résultat (notification, téléphone et Telegram s'ils sont reliés). Tu peux la modifier dans Réglages › Modes › Automatisations.
+  règle : demande « résume-moi l'actualité tech en 3 points » en semaine à HH:MM
+  posée à l'IA : ise.] résume-moi l'actualité tech en 3 points | envoyée au téléphone : True | gardée : True
+  pas deux fois le même jour : True
+  pas le week-end : True
+  à l'arrivée, refusée : Une demande programmée se fait à heure fixe.
+=== 6) WhatsApp (envoyé par l'utilisateur)
+  '06 12 34 56 78'   -> 33612345678
+  '+44 7700 900123'  -> 447700900123
+  '0033612345678'    -> 33612345678
+  '123'              -> invalide
+  C'est noté : Maman, +33612345678.
+  Le message pour Maman est prêt dans WhatsApp : « J'arrive dans 10 minutes ». Appuie sur Entrée pour l'envoyer.
+  ouvert : [('33612345678', "J'arrive dans 10 minutes")]
+  Je ne connais pas le numéro de « Paul ». Dis-moi par exemple « enregistre le numéro de Paul : 06 12 34 56 78 ». Contacts WhatsApp connus : Maman.
+  jamais depuis le téléphone : True | jamais par l'IA maison : True
+=== 7) outils proposés à l'IA selon la phrase
+  'je suis rentré'                     -> ['sequence_accueil']
+  'lance un pomodoro'                  -> ['demarrer_pomodoro']
+  "chaque matin à 7h résume l'actu"    -> ['programmer_demande']
+  'sois plus sarcastique'              -> ['regler_personnalite']
+  'envoie un whatsapp à maman'         -> ['preparer_whatsapp']

@@ -1,0 +1,15 @@
+=== consigne par défaut
+   règles présentes : 29 / 29 | manquantes : aucune
+   date une seule fois : True
+   jour de la semaine : True
+   identité et ton dits une seule fois : True
+   règle « données externes » dite une seule fois : True
+   taille sous le budget (3 300 caractères, ~1 000 jetons) : True
+=== avec recherche web, maison et prénom
+   règles présentes : 36 / 36 | manquantes : aucune
+   « AVANT de répondre » une seule fois : True
+   taille sous le budget (3 900 caractères) : True
+=== téléphone
+   consigne téléphone : True | pas la consigne orale : True
+=== personnalité seule (Chat IA, vision, atelier de code)
+   autonome : True

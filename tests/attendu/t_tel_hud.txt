@@ -1,0 +1,26 @@
+=== 1. Fichiers de l'interface HUD
+/m-hud.js 200 text/javascript
+/m-hud.css 200 text/css
+/m-hud-avant.js 200 text/javascript
+/happy-core-etats.js 200 text/javascript
+/happy-core-geometrie.js 200 text/javascript
+/happy-core-gl.js 200 text/javascript
+/happy-core-2d.js 200 text/javascript
+/happy-core.js 200 text/javascript
+/polices/rajdhani-600.woff2 200 font/woff2
+/polices/sharetechmono-400.woff2 200 font/woff2
+/ 200 text/html
+chargés par la page : True
+HAPPY CORE avant l'interface : True
+choix de l'interface avant les styles : True
+ancienne coque retirée : 404 True
+hors ligne : True True True
+police sans jeton (fichier public, comme la page) : 200
+=== 2. Modes de vie depuis le téléphone
+sans jeton : 401 401
+actuel : perso | ['perso', 'travail', 'concentration', 'silence', 'nuit']
+concentration 25 min : True concentration | fin prévue : True
+mode inconnu : False
+durée absurde bornée : travail
+nuit automatique : True True
+retour : perso

@@ -1,0 +1,23 @@
+=== 1) VOIX LOCALE
+chargement : [('small', 'cuda'), ('base', 'cpu')] -> cpu base
+parole : 'Quelle heure est-il ?' | Google appelé : 0
+silence -> rien compris : UnknownValueError
+bruit faible (phrase fantôme) -> rien compris : UnknownValueError
+téléphone (webm) : 'Allume la lumière du salon.'
+Whisper en panne -> repli : 'texte de Google' | Google appelé : 1
+=== 2) QUOTA JOURNALIER
+limite jour apprise : 500000 | attente lue : N_UNITE
+à 76 % : econome | « Mets un minuteur et dis-moi la date » -> simple (score 0.0)
+à 94 % : reserve | « Explique la relativité » -> quota Groq du jour presque épuisé (94 %) : réponse locale
+=== 3) VISION LOCALE
+Groq saturé -> Je vois une fenêtre d'erreur Python. | image transmise à Ollama : True | modèle : qwen2.5vl:3b
+sans clé Groq -> Je vois une fenêtre d'erreur Python.
+=== 4) ROUTEUR QUI APPREND
+   "C'est quoi la capitale de l'Australie ?"     -> complexe (score 0.4 : connaissances)                                        | 'Groq répond.'
+   "Non c'est faux"                              -> correction demandée : Groq reprend                                          | 'Groq répond.'
+   'Qui a écrit Germinal ?'                      -> correction demandée : Groq reprend                                          | 'Groq répond.'
+   appris : [{'famille': 'culture', 'ok': 0.0, 'ko': 2.0, 'verdict': 'Groq'}]
+   après 6 « merci » sur la météo : [{'famille': 'meteo', 'ok': 6.0, 'ko': 0.0, 'verdict': 'local'}]
+   'Il va faire beau demain à Lyon, tu crois, et pourquoi ?' -> complexe (score 0.5 : raisonnement)                                         | 'Groq répond.'
+   'Réfléchis mieux et vérifie ça'               -> réponse plus poussée demandée                                               | 'Groq répond.'
+   oubli : []

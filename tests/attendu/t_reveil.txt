@@ -1,0 +1,4 @@
+1) résultat: '' ("" = réveil détecté) | « hey jarvis » commence à N_UNITE de l'enregistrement
+2) bruit seul: None (None = pas de réveil, veille arrêtée)
+3) test: Détecté (score 1.00, seuil 0.50). Le réveil local te reconnaît.
+4) indisponible -> repli: True

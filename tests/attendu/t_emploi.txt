@@ -1,0 +1,155 @@
+=== 1. Lien et lecture
+liens : [True, True, False, False, False]
+Emploi du temps à jour : 4 cours ou événements. | hôte : ent.exemple.fr | lien gardé en https : True
+titre replié : Développement web | salle : B204 | 8h de Paris : HH:MM | journée entière : ['Journée pédagogique']
+Agenda, demain :
+- demain, toute la journée : Journée pédagogique
+- demain à 8h : Développement web (B204)
+- demain à HH:MM : Réseaux (A101)
+- demain à 14h : Maths (C12)
+=== 2. Maintenant, ensuite, fin de journée
+qu'est-ce que j'ai maintenant ?      -> En ce moment : Développement web, salle B204, de 8h à 10h.
+c'est quoi mon prochain cours ?      -> Prochain cours : Réseaux, salle A101, aujourd'hui à HH:MM.
+je finis à quelle heure ?            -> Tu finis à 16h aujourd'hui.
+je suis en quelle salle ?            -> En ce moment : Développement web, salle B204, de 8h à 10h.
+quel temps fait-il ?                 -> None
+entre deux cours : Pas de cours en ce moment. Ensuite : Maths, salle C12, de 14h à 16h.
+=== 3. Préavis avant le cours, une seule fois
+['Dans 8 min : Développement web, salle B204.'] []
+=== 4. Cours annulé ou déplacé : signalé tout de suite
+['Pour info, ton cours de Réseaux demain de HH:MM à HH:MM change de salle, salle Labo 2.', 'Pour info, ton cours de Maths demain de 14h à 16h est annulé.']
+annulé dans l'agenda : ['- demain à 14h : Maths (C12) — ANNULÉ']
+=== 5. L'agenda se remplit à partir des discussions (avec ton accord)
+au fait j'ai un oral de PHP jeudi à 10h, je stresse    -> ('evenement', 'Oral de PHP', 'Thu HH:MM')
+je dois rendre le TP de SQL pour vendredi              -> ('tache', 'Rendre le TP de SQL', 'Fri HH:MM')
+mardi prochain j'ai rendez-vous chez le dentiste à 1   -> ('evenement', 'Rendez-vous chez le dentiste', 'Tue HH:MM')
+j'ai eu un oral hier                                   -> None
+ajoute un oral jeudi à 10h                             -> None
+il fait beau demain                                    -> None
+j'ai cours de Réseaux demain à HH:MM                   -> None
+proposé (téléphone) : 📅 Ajouter à ton agenda : « Oral de PHP », jeudi à 10h ? | écran du PC : Oral de PHP / jeudi à 10h
+pas reproposé : True
+« Ajouter » : C'est noté : « Oral de PHP », jeudi à 10
+dans l'agenda : True | préavis 1 h (examen) : [60]
+2e clic : Cette proposition a déjà été traitée.
+déjà dans l'agenda -> rien : True
+« Non merci » : D'accord, je ne l'ajoute pas. | tâches : []
+l'IA vient de l'ajouter -> pas de doublon : True
+branché : True | source d'agenda : True | serveur : True
+le quotidien laisse passer « maintenant » / « prochain cours » : [None, None, None]
+=== 6. Frise de la journée dans la conversation (vraies données seulement)
+jour : aujourd'hui | axe : 8 h -> 18 h | restants : 2 | cours : 2 | agenda : 1
+éléments : [('cours', 'Journée pédagogi', 'HH:MM', 'HH:MM', False, True), ('cours', 'Développement we', 'HH:MM', 'HH:MM', False, False), ('cours', 'Réseaux', 'HH:MM', 'HH:MM', False, False), ('cours', 'Maths', 'HH:MM', 'HH:MM', True, False), ('agenda', 'Dentiste', 'HH:MM', '', False, False)]
+c'est quoi mon emploi du temps demain ?      -> 1
+qu'est-ce que j'ai jeudi                     -> jeudi
+montre mon planning                          -> 0
+qu'est-ce que j'ai aujourd'hui               -> 0
+il fait beau demain                          -> None
+ajoute un oral demain à 10h                  -> None
+mon emploi du temps c'est https://x.fr/a.ics -> None
+mon emploi du temps de la semaine            -> None
+réponse rapide -> carte : 1 True | restants à HH:MM : 3
+même jour dans la minute -> pas de 2e carte : 1
+semaine -> pas de frise : 1
+journée vide montrée vide : [] 0 8 18
+=== 7. « En janvier » : tout le mois, pas aujourd'hui ; le briefing redemande sa journée
+janvier        -> ('DATE', 'DATE', 'janvier 2027')
+en janvier     -> ('DATE', 'DATE', 'janvier 2027')
+mars 2027      -> ('DATE', 'DATE', 'mars 2027')
+le 4 janvier   -> None
+décembre       -> ('DATE', 'DATE', 'décembre 2026')
+aujourd'hui    -> None
+frise pour « janvier » : None
+agenda du mois du stage : ['Stage']
+journée renvoyée au briefing : True True | lien : True
+=== 8. EcoleDirecte : connexion, question de sécurité, cours, « pour info » une seule fois
+mauvais mot de passe : erreur | EcoleDirecte refuse l'identifiant ou le mot de passe. Rien n'a été enregistré. | gardé : False
+question : question | Quel est votre mois de naissance ? ['Mars', 'Juin', 'Octobre']
+cookie GTK renvoyé au login : gtk-123
+réponse « Juin » : ok | EcoleDirecte relié (Flo, Lycée Test). Emploi du temps à jour : 3 cours ou événements. 0 devoir(s) à venir, 0 note(s).
+annoncé tout de suite : ["Pour info, ton cours de SISR demain de HH:MM à HH:MM a été modifié par l'école, salle Labo 2.", 'Pour info, ton cours de CEJM demain de 14h à 16h est annulé.']
+relié : True | compte : {'id': 4242, 'nom': 'Flo', 'etab': 'Lycée Test'} | mot de passe dans config.json : False
+cours lus : [('SLAM', 'HH:MM', 'B204', False, False), ('SISR', 'HH:MM', 'Labo 2', False, True), ('CEJM', 'HH:MM', 'A12', True, False)]
+frise reliée : True
+relancé (HAPPY redémarré) -> rien de répété : []
+cours déplacé : ['Pour info, ton cours de SLAM de 8h à 10h a été déplacé : maintenant demain de 13h à 15h, salle B204.']
+reconnexion sans reposer la question : ['login.awp', 'login.awp', 'E/4242/emploidutemps.awp']
+préavis : ['Dans 8 min : SLAM, salle B204.']
+question expirée : La question a expiré : reconnecte-toi.
+EcoleDirecte oublié : identifiant et mot de passe effacés de ce PC. | relié : False | cours gardés : 0
+=== 9. Lien iCal qui n'a jamais marché : le formulaire reste proposé, avec la vraie erreur
+lien gardé : False | message : Emploi du temps injoignable (ce lien ne renvoie pas un calendrier iCal). Lien non gardé : vérifie que c'est bien le lien iCal (« Exporter … au format iCal »).
+compte comme relié : False | erreur montrée : Emploi du temps injoignable (ce lien ne renvoie pas un calendrier iCal).
+bouton « Connecter EcoleDirecte » -> briefing avec formulaire : True True
+=== 10. Agenda Apple (lien iCal) combiné avec l'école : répétitions, plusieurs jours, exceptions
+Emploi du temps à jour : 3 cours ou événements.
+Agenda perso à jour : 7 événements. | hôte : p42-caldav.icloud.com
+basket : ['J+0 HH:MM', 'J+7 HH:MM', 'J+9 HH:MM', 'J+14 HH:MM', 'J+16 HH:MM']
+jour +0 : [('agenda', 'Stage', 'HH:MM', 'HH:MM', True), ('cours', 'SLAM', 'HH:MM', 'HH:MM', False), ('agenda', 'Dentiste', 'HH:MM', 'HH:MM', False), ('cours', 'Maths', 'HH:MM', 'HH:MM', False), ('agenda', 'Basket', 'HH:MM', 'HH:MM', False)] | cours : 2 | perso : 3
+jour +2 : [('agenda', "Stage (jusqu'au J+4)", 'HH:MM', '', True)] | cours : 0 | perso : 1
+jour +3 : [('agenda', "Stage (jusqu'au J+4)", 'HH:MM', '', True)] | cours : 0 | perso : 1
+« qu'est-ce que j'ai lundi » (outil) : ['Stage', 'SLAM (B204)', 'Dentiste', 'Maths (C12)', 'Basket (Gymnase)']
+mauvais lien perso : Agenda perso injoignable (ce lien ne renvoie pas un calendrier iCal). Lien non gardé. | nouveau gardé : False
+l'ancien lien reste : True
+Agenda perso retiré. 0
+=== 11. Jour sans cours (week-end, vacances) : le prochain cours est indiqué
+veille : 0 cours | prochain : SLAM demain · 8h B204
+=== 12. Vacances déduites des vrais cours : HAPPY le dit et passe sur l'agenda perso
+vacances : (True, 'SLAM', 'B204') | perso ce jour : ['Stage', 'Dentiste', 'Basket']
+dit par HAPPY : ["Vacances : pas de cours jusqu'au <rentrée> · 8h (SLAM)"]
+simple week-end avant la rentrée : None
+jour de cours : None
+sans emploi du temps : rien de déduit : None
+=== 13. Devoirs et notes EcoleDirecte : rien d'inventé, nouveautés dites une fois, rappel la veille
+relié : ok | première lecture : Emploi du temps à jour : 3 cours ou événements. 3 devoir(s) à venir, 2 note(s).
+rien annoncé à la première lecture : []
+notes lues : [('SLAM', '15,50', '20', 'TP PHP'), ('Mathématiques', 'Abs', '20', 'Suites')]
+matières : ['Culture générale et expression', 'Anglais LV1', 'SLAM', 'Maths approfondies', 'Ed.physique & sport.']
+nouveautés : ['Nouvelle note en Mathématiques : 17,JJ/MM (Probabilités), coef 2, moyenne de la classe 11,20.', 'Nouveau devoir en CEJM pour vendredi : Lire le chapitre 4.']
+relu -> rien de répété : []
+devoirs lus : [('DATE', 'Anglais LV1', 'Apprendre le vocabulaire', True, False, 'Mme Y'), ('DATE', 'Mathématiques', 'Exercices 3 et 4 page 45', False, False, 'Mme Y'), ('DATE', 'CEJM', 'Lire le chapitre 4', False, False, 'Mme Y'), ('DATE', 'SLAM', 'Finir le TP PHP (formulaire)', False, True, 'Mme Y')]
+rappel à HH:MM : None
+rappel à 18h : Pour demain : Mathématiques (Exercices 3 et 4 page 45).
+une seule fois : None
+vendredi soir -> lundi : Pour lundi : SLAM (interro : Finir le TP PHP (formulaire)).
+quels sont mes devoirs ?                 -> 3 devoirs à faire. Demain : Mathématiques (Exercices 3 et 4 page 45). Vendredi : CEJM (Lire le chapitre 4). Lundi : SLAM (interro : Finir le TP PHP (formulaire)).
+j'ai quoi à faire pour demain            -> Pour demain (1 déjà coché comme fait) : Anglais LV1 (Apprendre le vocabulaire) ; Mathématiques (Exercices 3 et 4 page 45).
+mes devoirs de maths                     -> 1 devoir à faire en Mathématiques. Demain : Mathématiques (Exercices 3 et 4 page 45).
+j'ai des devoirs pour lundi ?            -> Pour lundi : SLAM (interro : Finir le TP PHP (formulaire)).
+j'ai des devoirs pour mardi ?            -> Rien à rendre pour mardi d'après EcoleDirecte.
+ma dernière note ?                       -> Dernière note : Mathématiques : 17,JJ/MM (Probabilités), coef 2, moyenne de la classe 11,20.
+mes dernières notes en slam              -> Tes dernières notes en SLAM : SLAM : 15,JJ/MM (TP PHP), moyenne de la classe 12,30.
+ma moyenne                               -> Moyenne générale, 1er semestre : 13,42 (classe : 11,90).
+ma moyenne en maths                      -> Ta moyenne en Mathématiques, 1er semestre : 12,50 (classe : 10,80).
+c'est quoi mes notes                     -> None
+note que je dois appeler Léo             -> None
+rappelle-moi de faire mes devoirs à 18h  -> None
+agenda (consulter_agenda) : [('DATE', 'À rendre : Anglais LV1 — Apprendre le vocabulaire (fait)', True), ('DATE', 'À rendre : Mathématiques — Exercices 3 et 4 page 45', True), ('DATE', 'À rendre : CEJM — Lire le chapitre 4', True)]
+briefing jeudi : [{'matiere': 'Anglais LV1', 'resume': 'Apprendre le vocabulaire', 'fait': True, 'interro': False}, {'matiere': 'Mathématiques', 'resume': 'Exercices 3 et 4 page 45', 'fait': False, 'interro': False}] | suite : {'quand': 'vendredi', 'date': 'DATE', 'nb': 1, 'matieres': ['CEJM']} | note : {'matiere': 'Mathématiques', 'note': '17,JJ/MM', 'devoir': 'Probabilités', 'classe': '11,20'}
+frise : devoirs à part : [] 2 vendredi
+oublié : [] [] | réponse : Je n'ai pas encore lu ton cahier de texte : connecte EcoleDirecte (Réglages › Agenda) et je m'en occupe.
+=== 14. Point du matin (une fois par jour, discret si occupé) et préparation de la veille
+Bonjour. 3 cours aujourd'hui : tu commences à 8 h, SLAM en B204, et tu finis à 16 h. Annulé : EPS. À rendre aujourd'hui : Mathématiques (Exercices 3 et 4 page 45). Nouvelle note : SLAM 15,JJ/MM (TP PHP). À l'agenda : Basket à 18 h.
+vacances : Pas de cours : vacances jusqu'au lundi 4 janvier.
+week-end : Pas de cours aujourd'hui. | sans emploi du temps : ''
+HH:MM, 6h, HH:MM, HH:MM, 12h : [False, True, True, False, False]
+dit : True | briefing ouvert : True True | refait le même jour : False | lendemain : True
+en jeu : mis de côté : True | pas dit : True
+fais-moi le point                          -> Bonjour. 3 cours aujourd'hui : tu commences à 8 h, SLAM en B…
+Happy, le point du jour                    -> Bonjour. 3 cours aujourd'hui : tu commences à 8 h, SLAM en B…
+briefing                                   -> Bonjour. 3 cours aujourd'hui : tu commences à 8 h, SLAM en B…
+le point sur la situation au Moyen-Orient  -> None
+désactive le point du matin                -> Point du matin désactivé. Dis « fais-moi le point » quand tu…
+active le point du matin                   -> Point du matin activé : je te le fais chaque jour la premièr…
+désactive le brief du matin                -> None
+veille 19h : Demain tu commences à 8 h : SLAM en B204. À rendre : Mathématiques (Exercices 3 et 4 page 45).
+pas de cours ni de devoir le lendemain : rien : None
+=== 15. Outil de l'IA « consulter_ecole » (questions libres) : choisi au bon moment, données réelles seulement
+est-ce que j'ai un contrôle bientôt ?      -> proposé : True
+j'ai bien bossé en maths ce trimestre ?    -> proposé : True
+mets de la musique                         -> proposé : False
+interros : Aucune interro ni contrôle signalé dans le cahier de texte EcoleDirecte (à venir).
+notes : True | moyenne maths : Ta moyenne en Mathématiques, 1er semestre : 12,50 (classe : 10,80).
+paramètre inconnu ignoré : Moyenne générale, 1er semestre : 13,42 (classe : 11,90).
+non relié : EcoleDirecte n'est pas relié : aucun devoir ni note disponible. Dis à l'utilisateur de le connecter dans Réglages › Agenda (bouton « Connecter EcoleDirecte »).
+anneau du jour : sans ouvrir le briefing : ['jour', 'lien'] | journée : True

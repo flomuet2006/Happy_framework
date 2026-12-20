@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="jarvis-jeton" content="__JETON__">
+<title>HAPPY · Hologramme</title>
+<style>
+:root { --accent: #5ad8ff; --soft: #cdf3ff; --deep: #1b6a8c; --gold: #ffc247; --red: #ff5a4d; --bg: #010409;
+  --verre: rgba(8, 28, 44, .55); --ligne: rgba(90, 216, 255, .35); --mono: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: radial-gradient(ellipse at 50% 60%, #06182a 0%, var(--bg) 70%); color: #e8f3fb;
+  font: 14px "Segoe UI", system-ui, sans-serif; user-select: none; }
+#scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+#mains { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 30; }
+#etiquettes { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
+.etiquette { position: absolute; transform: translate(-50%, -120%); padding: 6px 10px; border: 1px solid var(--ligne); background: rgba(4, 18, 30, .82);
+  font: 12px var(--mono); color: var(--soft); white-space: nowrap; box-shadow: 0 0 18px rgba(90, 216, 255, .25); }
+.etiquette b { color: var(--accent); font-size: 13px; letter-spacing: .08em; }
+header { position: fixed; top: 0; left: 0; right: 0; z-index: 20; display: flex; align-items: center; gap: 8px; padding: 12px 16px; flex-wrap: wrap;
+  background: linear-gradient(180deg, rgba(1, 4, 9, .85), transparent); }
+header h1 { margin: 0 12px 0 0; font: 700 15px var(--mono); letter-spacing: .35em; color: var(--accent); text-shadow: 0 0 12px rgba(90, 216, 255, .6); }
+header button, .fenetre button { background: rgba(8, 28, 44, .6); border: 1px solid var(--ligne); color: var(--soft); padding: 7px 11px;
+  font: 11px var(--mono); letter-spacing: .08em; cursor: pointer; text-transform: uppercase;
+  clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 7px 100%, 0 calc(100% - 7px)); transition: background .15s, color .15s; }
+header button.on { background: var(--accent); color: #02121c; border-color: var(--accent); }
+header button:hover, .fenetre button:hover { border-color: var(--accent); }
+header .espace { flex: 1; }
+#chercher { background: rgba(8, 28, 44, .6); border: 1px solid var(--ligne); color: #e8f3fb; padding: 7px 10px; font: 12px var(--mono); width: 160px; }
+header { flex-wrap: nowrap !important; } header button { padding: 7px 9px; white-space: nowrap; }
+#etat { position: fixed; left: 16px; bottom: 12px; z-index: 20; font: 11px var(--mono); color: rgba(205, 243, 255, .7); }
+#date-images { position: fixed; right: 72px; bottom: 30px; z-index: 20; font: 11px var(--mono); color: rgba(205, 243, 255, .75); }
+#date-images.vieille { color: #ffb347; }
+#attribution { position: fixed; right: 72px; bottom: 12px; z-index: 20; font: 10px "Segoe UI", sans-serif; color: rgba(205, 243, 255, .65); text-align: right; }
+#aide { position: fixed; left: 50%; bottom: 40px; transform: translateX(-50%); z-index: 20; font: 12px var(--mono); color: rgba(205, 243, 255, .75);
+  padding: 8px 14px; border: 1px solid rgba(90, 216, 255, .2); background: rgba(1, 8, 16, .6); transition: opacity 1s; text-align: center; }
+/* Sans flou d'arrière-plan : recalculé à chaque image au-dessus du globe animé, il faisait ramer l'hologramme. */
+.fenetre { position: fixed; z-index: 10; min-width: 230px; max-width: 420px; border: 1px solid var(--ligne);
+  background: linear-gradient(160deg, rgba(10, 38, 58, .88), rgba(3, 14, 24, .9) 70%);
+  box-shadow: 0 0 30px rgba(90, 216, 255, .18), inset 0 0 40px rgba(90, 216, 255, .06); transform: perspective(900px) rotateY(var(--ry, 0deg));
+  transition: box-shadow .2s, opacity .4s, transform .4s; will-change: transform; animation: apparition .45s cubic-bezier(.2, .9, .3, 1.2); }
+@keyframes apparition { from { opacity: 0; translate: 0 18px; scale: .94; } to { opacity: 1; translate: 0 0; scale: 1; } }
+.fenetre::before, .fenetre::after { content: ""; position: absolute; width: 14px; height: 14px; pointer-events: none; }
+.fenetre::before { left: -1px; top: -1px; border-left: 2px solid var(--accent); border-top: 2px solid var(--accent); }
+.fenetre::after { right: -1px; bottom: -1px; border-right: 2px solid var(--accent); border-bottom: 2px solid var(--accent); }
+.fenetre.focus { box-shadow: 0 0 40px rgba(90, 216, 255, .45), inset 0 0 40px rgba(90, 216, 255, .1); border-color: var(--accent); }
+.fenetre.saisie { cursor: grabbing; box-shadow: 0 0 55px rgba(255, 194, 71, .45); border-color: var(--gold); }
+.fenetre .titre { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 6px 8px 6px 12px; cursor: grab;
+  font: 700 11px var(--mono); letter-spacing: .25em; color: var(--accent); border-bottom: 1px solid var(--ligne); }
+.fenetre .titre button { padding: 2px 8px; }
+.fenetre .corps { padding: 12px; font-size: 13.5px; line-height: 1.5; }
+.fenetre .grand { font: 700 28px var(--mono); color: var(--soft); }
+.fenetre img.flux { display: block; width: 400px; max-width: 100%; }
+.fenetre img.flux.miroir { transform: scaleX(-1); }            /* comme un miroir : ta main droite à droite */
+.ecran-cam { position: relative; border: 1px solid var(--ligne); box-shadow: 0 0 22px rgba(90, 216, 255, .25); overflow: hidden; }
+.ecran-cam::after { content: ""; position: absolute; inset: 0; pointer-events: none;                 /* lignes holographiques légères */
+  background: repeating-linear-gradient(0deg, rgba(90, 216, 255, .07) 0 1px, transparent 1px 3px), radial-gradient(ellipse at center, transparent 60%, rgba(1, 8, 16, .45)); }
+.info-cam { position: absolute; right: 6px; bottom: 5px; z-index: 1; font: 10px var(--mono); letter-spacing: .1em; color: var(--accent);
+  background: rgba(1, 8, 16, .7); padding: 2px 6px; }
+.jauge { height: 6px; background: rgba(90, 216, 255, .15); margin: 3px 0 9px; } .jauge i { display: block; height: 100%; background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+.fenetre.partie { opacity: 0; transform: perspective(900px) translateX(var(--sortie, 600px)) rotateY(35deg); }
+#menu-objets { position: fixed; top: 52px; z-index: 25; display: none; flex-direction: column; border: 1px solid var(--ligne); background: rgba(4, 16, 28, .92); }
+#menu-objets button { text-align: left; border: 0; border-bottom: 1px solid rgba(90, 216, 255, .15); background: none; color: var(--soft); padding: 8px 14px; font: 12px var(--mono); cursor: pointer; }
+#menu-objets button:hover { background: rgba(90, 216, 255, .15); }
+/* HUD : coins d'écran, réticule central, télémétrie (tout en CSS : aucun coût pour la 3D) */
+.coin { position: fixed; width: 46px; height: 46px; z-index: 4; pointer-events: none; border-color: rgba(90, 216, 255, .55); border-style: solid; border-width: 0; }
+.coin.hg { left: 14px; top: 58px; border-left-width: 2px; border-top-width: 2px; } .coin.hd { right: 14px; top: 58px; border-right-width: 2px; border-top-width: 2px; }
+.coin.bg { left: 14px; bottom: 14px; border-left-width: 2px; border-bottom-width: 2px; } .coin.bd { right: 14px; bottom: 14px; border-right-width: 2px; border-bottom-width: 2px; }
+#reticule { position: fixed; left: 50%; top: 50%; width: 84px; height: 84px; margin: -42px 0 0 -42px; z-index: 4; pointer-events: none; opacity: .55; }
+#reticule .tour { animation: tourne 14s linear infinite; transform-origin: 42px 42px; }
+@keyframes tourne { to { transform: rotate(360deg); } }
+#telemetrie { position: fixed; left: 26px; bottom: 34px; z-index: 20; display: grid; grid-template-columns: auto auto; gap: 2px 12px;
+  font: 11px var(--mono); letter-spacing: .12em; color: rgba(205, 243, 255, .85); pointer-events: none; }
+#telemetrie span:nth-child(odd) { color: rgba(90, 216, 255, .7); }
+#perf { position: fixed; right: 26px; top: 64px; z-index: 20; font: 10px var(--mono); letter-spacing: .12em; color: rgba(90, 216, 255, .55); pointer-events: none; }
+#etat { left: 26px !important; bottom: 14px !important; }
+/* fiche de la cible (tapée lettre par lettre) et viseur qui se resserre à l'arrivée */
+.etiquette.fiche { transform: translate(34px, -112%); padding: 10px 14px 10px 12px; min-width: 240px; border: 1px solid rgba(255, 194, 71, .45);
+  border-left: 3px solid var(--gold); background: linear-gradient(120deg, rgba(30, 22, 4, .85), rgba(4, 18, 30, .85)); box-shadow: 0 0 26px rgba(255, 194, 71, .22); }
+.fiche .l1 { font: 700 10px var(--mono); letter-spacing: .3em; color: var(--gold); min-height: 13px; }
+.fiche .l2 { font: 700 18px var(--mono); letter-spacing: .12em; color: #fff; margin: 4px 0 6px; min-height: 22px; text-shadow: 0 0 12px rgba(90, 216, 255, .6); }
+.fiche .l3 { font: 11px var(--mono); letter-spacing: .14em; color: var(--soft); min-height: 15px; }
+#viseur { position: fixed; width: 54px; height: 54px; margin: -27px 0 0 -27px; z-index: 6; pointer-events: none; display: none; }
+#viseur i { position: absolute; width: 14px; height: 14px; border: 0 solid var(--gold); }
+#viseur i:nth-child(1) { left: 0; top: 0; border-left-width: 2px; border-top-width: 2px; } #viseur i:nth-child(2) { right: 0; top: 0; border-right-width: 2px; border-top-width: 2px; }
+#viseur i:nth-child(3) { left: 0; bottom: 0; border-left-width: 2px; border-bottom-width: 2px; } #viseur i:nth-child(4) { right: 0; bottom: 0; border-right-width: 2px; border-bottom-width: 2px; }
+#viseur b { position: absolute; inset: 12px; border: 1px dashed rgba(255, 194, 71, .8); border-radius: 50%; animation: tourne 3s linear infinite; }
+#viseur.actif { animation: verrou .75s cubic-bezier(.2, .85, .25, 1) both; }
+@keyframes verrou { 0% { transform: scale(3.4) rotate(45deg); opacity: 0; } 55% { opacity: 1; } 80% { transform: scale(.9) rotate(0deg); } 100% { transform: scale(1); opacity: 1; } }
+/* atelier : la Terre disparaît, une étagère de modèles prend sa place en bas de l'écran */
+#etagere { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 20; display: none; gap: 6px; max-width: calc(100vw - 520px); flex-wrap: wrap; justify-content: center; }
+#etagere button { background: rgba(8, 28, 44, .6); border: 1px solid var(--ligne); color: var(--soft); padding: 7px 11px; font: 11px var(--mono); letter-spacing: .08em; cursor: pointer; text-transform: uppercase;
+  clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 7px 100%, 0 calc(100% - 7px)); transition: background .15s, color .15s; }
+#etagere button:hover { border-color: var(--accent); }
+#etagere button.on { background: var(--accent); color: #02121c; border-color: var(--accent); }
+#etagere button.special { border-color: rgba(255, 194, 71, .6); color: var(--gold); }
+#etagere button.toggle { border-color: rgba(90, 216, 255, .42); color: var(--accent); }
+#etagere button.toggle.on { background: rgba(90, 216, 255, .16); color: #b7eeff; border-color: var(--accent); }
+body.atelier #etagere { display: flex; }
+body.atelier #chercher, body.atelier #b-source, body.atelier #date-images, body.atelier #attribution, body.atelier #reticule { display: none; }
+body.atelier #aide { bottom: 78px; }
+body.atelier #telemetrie { bottom: 70px; }
+body.atelier #etat { max-width: 330px; bottom: 14px !important; }
+header h1 { white-space: nowrap; }
+body.atelier { background: radial-gradient(ellipse at 50% 70%, #082338 0%, #020a13 55%, var(--bg) 100%); }
+#fils { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 6; pointer-events: none; }
+#fils polyline { fill: none; stroke: rgba(255, 194, 71, .48); stroke-width: 1; filter: drop-shadow(0 0 2px rgba(255, 194, 71, .24)); }
+#notes { position: fixed; inset: 0; z-index: 7; pointer-events: none; }
+.note { position: absolute; padding: 2px 6px; font: 10px var(--mono); letter-spacing: .07em; text-transform: uppercase; white-space: nowrap; color: #e8c879;
+  border: 1px solid rgba(255, 194, 71, .32); background: rgba(4, 12, 19, .84); box-shadow: 0 0 8px rgba(255, 194, 71, .1); }
+#piece-focus { position: fixed; z-index: 19; top: 62px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; max-width: min(94vw, 760px); padding: 8px 11px; border: 1px solid rgba(90,216,255,.55); background: rgba(2,12,20,.9); box-shadow: 0 0 18px rgba(90,216,255,.16); color: #d7f6ff; font: 10px var(--mono); letter-spacing: .08em; }
+#piece-focus[hidden] { display: none; }
+#piece-focus b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+#piece-focus button { flex: none; border: 1px solid rgba(90,216,255,.4); background: transparent; color: var(--accent); padding: 5px 7px; font: inherit; cursor: pointer; }
+#armure-mk { position: fixed; z-index: 18; left: 18px; top: 76px; width: min(292px, 30vw); max-height: calc(100vh - 190px); overflow: auto; padding: 10px; border: 1px solid rgba(90,216,255,.42); background: rgba(2,12,20,.88); box-shadow: 0 0 22px rgba(90,216,255,.12); font: 10px var(--mono); }
+#armure-mk[hidden] { display: none; } #armure-mk h2 { margin: 0 0 8px; color: var(--accent); font: 700 11px var(--mono); letter-spacing: .16em; }
+#armure-zones, #armure-actions { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
+#armure-mk button { border: 1px solid rgba(90,216,255,.3); background: rgba(8,28,44,.65); color: var(--soft); padding: 5px 7px; font: 10px var(--mono); cursor: pointer; }
+#armure-mk button:hover, #armure-mk button.on { border-color: var(--gold); color: var(--gold); }
+#armure-liste { display: grid; gap: 3px; } #armure-liste .titre-zone { color: var(--gold); margin-top: 6px; letter-spacing: .12em; }
+.piece-ligne { display: grid; grid-template-columns: minmax(0,1fr) auto auto; gap: 3px; }
+.piece-ligne button { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.piece-ligne .piece-choisir { text-align: left; } .piece-ligne .piece-mini { min-width: 30px; padding: 4px; }
+#piece-survol { position: fixed; z-index: 22; display: none; pointer-events: none; padding: 5px 8px; color: #fff3c9; border: 1px solid rgba(255,194,71,.65); background: rgba(12,9,3,.9); font: 11px var(--mono); box-shadow: 0 0 16px rgba(255,194,71,.22); }
+body.cinema #armure-mk, body.cinema #piece-survol { opacity: 0; pointer-events: none; }
+body.cinema #etagere { opacity: 0; pointer-events: none; }
+body.cinema #piece-focus { opacity: 0; pointer-events: none; }
+/* mode cinéma (touche C, « mode cinéma », ou automatique pendant une démo vidéo) */
+body.cinema header, body.cinema #aide, body.cinema #perf, body.cinema #etat, body.cinema #date-images, body.cinema #menu-objets { opacity: 0; pointer-events: none; }
+header, #aide, #perf, #etat { transition: opacity .6s; }
+body.cinema .coin.hg, body.cinema .coin.hd { top: 14px; }
+@media (prefers-reduced-motion: reduce) { #reticule .tour { animation: none; } .fenetre { animation: none; } }
+/* mode Réalité : la webcam (en miroir) derrière la scène 3D */
+#fond-ar { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+#fond-ar[hidden], #fond-ar-page[hidden] { display: none; }
+#fond-ar-page { position: fixed; inset: 0; width: 100%; height: 100%; }
+body.ar #scene { filter: url(#dore) drop-shadow(0 0 3px rgba(90, 45, 0, .9)) drop-shadow(0 0 14px rgba(255, 170, 0, .6)); }
+body.ar #reticule, body.ar #telemetrie { display: none; }
+/* recherche de lieux : repères numérotés sur le globe + liste à gauche */
+.badge-lieu { position: absolute; transform: translate(-50%, -135%); display: flex; align-items: center; gap: 5px; padding: 2px 7px 2px 2px;
+  border: 1px solid rgba(255, 194, 71, .55); background: rgba(4, 18, 30, .85); font: 11px var(--mono); color: var(--soft); white-space: nowrap;
+  box-shadow: 0 0 12px rgba(255, 194, 71, .25); }
+.badge-lieu b { display: inline-grid; place-items: center; min-width: 17px; height: 17px; background: var(--gold); color: #02121c; font-size: 10px; }
+.badge-lieu.vous { border-color: var(--ligne); box-shadow: 0 0 12px rgba(90, 216, 255, .3); } .badge-lieu.vous b { background: var(--accent); }
+.badge-lieu span { max-width: 170px; overflow: hidden; text-overflow: ellipsis; }
+#lieux { position: fixed; z-index: 18; left: 18px; top: 76px; width: min(310px, 32vw); max-height: calc(100vh - 190px); display: flex; flex-direction: column;
+  padding: 10px; border: 1px solid rgba(255, 194, 71, .42); background: rgba(2, 12, 20, .88); box-shadow: 0 0 22px rgba(255, 194, 71, .12); font: 11px var(--mono); }
+#lieux[hidden], body.atelier #lieux, body.cinema #lieux { display: none; }
+#lieux header { position: static; display: flex; align-items: center; padding: 0 0 4px; background: none; }
+#lieux h2 { flex: 1; margin: 0; color: var(--gold); font: 700 11px var(--mono); letter-spacing: .14em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#lieux-fermer { border: 1px solid var(--ligne); background: transparent; color: var(--soft); cursor: pointer; padding: 2px 7px; }
+#lieux-sous { color: rgba(205, 243, 255, .65); margin-bottom: 8px; }
+#lieux-liste { overflow: auto; display: flex; flex-direction: column; gap: 4px; }
+#lieux-liste button { text-align: left; border: 1px solid rgba(90, 216, 255, .22); background: rgba(8, 28, 44, .6); color: var(--soft); padding: 6px 8px; cursor: pointer; font: inherit; }
+#lieux-liste button:hover, #lieux-liste button.on { border-color: var(--gold); }
+#lieux-liste .l1 { display: flex; gap: 7px; align-items: center; } #lieux-liste .l1 span { flex: 1; color: #e8f3fb; }
+#lieux-liste .l1 b { display: inline-grid; place-items: center; min-width: 18px; height: 18px; background: var(--gold); color: #02121c; font-size: 10px; }
+#lieux-liste .l1 em { font-style: normal; color: var(--gold); } #lieux-liste .l2 { margin: 3px 0 0 25px; color: rgba(205, 243, 255, .6); font-size: 10px; }
+#lieux-osm { margin-top: 6px; color: rgba(205, 243, 255, .4); font-size: 9px; }
+</style>
+</head>
+<body>
+<!-- mode Réalité : le noir devient transparent, la lumière devient dorée (visible même sur un mur blanc) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="dore" color-interpolation-filters="sRGB">
+  <feColorMatrix type="matrix" values="0.03 0.10 0.01 0 0.90   0.12 0.42 0.04 0 0.18   0.04 0.14 0.02 0 0   0.32 1.07 0.11 0 -0.04"/>
+</filter></svg>
+<img id="fond-ar" alt="" hidden>
+<canvas id="fond-ar-page" hidden></canvas>
+<canvas id="scene"></canvas>
+<div id="etiquettes"></div>
+<canvas id="mains"></canvas>
+<header>
+  <h1>H.A.P.P.Y. · HOLO</h1>
+  <input id="chercher" placeholder="Aller à… (ville, pays)" autocomplete="off" spellcheck="false">
+  <button id="b-mains" title="Suivi des mains par la webcam">✋ Mains</button>
+  <button id="b-ar" title="Le modèle posé sur ta main, dans l'image de la webcam">Réalité</button>
+  <button data-fen="camera">Caméra</button>
+  <button data-fen="meteo">Météo</button>
+  <button data-fen="agenda">Agenda</button>
+  <button data-fen="systeme">Système</button>
+  <button data-fen="minuteurs">Minuteurs</button>
+  <button id="b-mode" title="Atelier (table holographique) ou Terre (globe) — touche T">Vue : Atelier</button>
+  <button id="b-objets">Objets ▾</button>
+  <button id="b-rendu" title="Rendu holographique ou réaliste">Rendu : holo</button>
+  <button id="b-source" title="Source des images satellite">Images : détaillées</button>
+  <span class="espace"></span>
+  <button id="b-fermer" title="Fermer l'hologramme">✕</button>
+</header>
+<div id="menu-objets"></div>
+<div id="aide">Souris : glisser pour tourner · Pièce éclatée : glisser pour la déplacer · Molette : zoomer · T : Atelier / Terre · E : vue éclatée · ✋ Mains : pincer pour saisir, deux mains pour zoomer · Voix : « montre-moi Lyon » · C : mode cinéma · Maj + glisser ou clic droit : incliner la vue · V : vue verticale · B : inclinaison auto</div>
+<div id="etat"></div>
+<div id="date-images"></div>
+<div class="coin hg"></div><div class="coin hd"></div><div class="coin bg"></div><div class="coin bd"></div>
+<svg id="reticule" viewBox="0 0 84 84" aria-hidden="true">
+  <g class="tour" fill="none" stroke="#5ad8ff" stroke-width="1"><circle cx="42" cy="42" r="30" stroke-dasharray="4 7"/></g>
+  <g fill="none" stroke="#5ad8ff" stroke-width="1.2"><circle cx="42" cy="42" r="3"/><path d="M42 4v14M42 66v14M4 42h14M66 42h14"/></g>
+</svg>
+<div id="telemetrie"><span id="tm-k1">LAT</span><span id="tm-lat">—</span><span id="tm-k2">LON</span><span id="tm-lon">—</span><span id="tm-k3">ALT</span><span id="tm-alt">—</span></div>
+<div id="etagere"></div>
+<aside id="armure-mk" hidden><h2>ARMURE · PIÈCES</h2><div id="armure-zones"></div><div id="armure-actions"></div><div id="armure-liste"></div></aside>
+<div id="piece-survol"></div>
+<div id="piece-focus" hidden><span id="piece-focus-etat">PIÈCE ISOLÉE</span><b id="piece-focus-nom"></b><button id="piece-focus-retirer" type="button">RETIRER CETTE PIÈCE</button><button id="piece-focus-retablir" type="button">TOUT RÉTABLIR</button></div>
+<svg id="fils"></svg><div id="notes"></div>
+<div id="perf"></div>
+<aside id="lieux" hidden><header><h2 id="lieux-titre">LIEUX</h2><button id="lieux-fermer" type="button" title="Effacer les résultats">✕</button></header>
+  <div id="lieux-sous"></div><div id="lieux-liste"></div><div id="lieux-osm">Données © les contributeurs d'OpenStreetMap</div></aside>
+<div id="viseur"><i></i><i></i><i></i><i></i><b></b></div>
+<div id="attribution">Images satellite : Esri, Maxar, Earthstar Geographics et la communauté des utilisateurs SIG · Powered by Esri · Relief : Mapzen Terrain Tiles (SRTM, GMTED, ETOPO1…)</div>
+<script type="module" src="hologramme.js"></script>
+</body>
+</html>

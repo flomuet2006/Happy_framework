@@ -1,0 +1,8 @@
+=== transcription locale Whisper
+chargement : [('small', 'cuda'), ('base', 'cpu')] -> cpu base
+parole : 'Quelle heure est-il ?' | Google appelé : 0
+silence -> rien compris : UnknownValueError
+bruit faible (phrase fantôme) -> rien compris : UnknownValueError
+téléphone (webm) : 'Allume la lumière du salon.'
+Whisper en panne, réglage par défaut -> refus : RequestError | Google appelé : 0
+Whisper en panne -> repli : 'texte de Google' | Google appelé : 1

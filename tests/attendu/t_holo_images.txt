@@ -1,0 +1,49 @@
+=== 1) « Terre d'hier » : la mosaïque NASA de la veille (UTC), jamais plus précise que le niveau 9
+   date pour le JJ/MM à HH:MM UTC : DATE
+   tuile JJ/MM/4 : b'JPEG-NASA' | demandée à : epsg3857/best/VIIRS_SNPP_CorrectedReflectance_TrueColor/default/DATE/GoogleMapsCompatible_Level9/JJ/MM/4.jpg
+   niveau 12 : pas plus précis : vue de la Terre d'hier
+   les images Esri restent la source par défaut : b'JPEG-ESRI' | cache séparé : True
+=== 2) date des photos Esri selon le zoom (la bonne couche de métadonnées)
+   zoom  5 : {'date': 'DATE', 'source': 'Landsat', 'precision_m': 15.0} | couche 0 | point : 2.2945,48.8584
+   zoom 13 : {'date': 'DATE', 'source': 'Maxar', 'precision_m': 0.5} | couche 1 | point : 2.2945,48.8584
+   zoom 18 : {'date': 'DATE', 'source': 'Maxar', 'precision_m': 0.3} | couche 2 | point : 2.2945,48.8584
+   même endroit redemandé : aucune requête (cache) : True
+=== 3) route HTTP
+   (200, {'date': 'DATE', 'source': 'Maxar', 'precision_m': 0.3})
+   NASA VIIRS
+   (200, 'image/jpeg')
+   (404, {'erreur': "pas plus précis : vue de la Terre d'hier"})
+=== 4) à la voix (pendant l'hologramme)
+   "Montre-moi la Terre d'hier"             -> "Voici la Terre d'hier, vue par le satellite de la NASA." [{'cmd': 'source', 'source': 'nasa'}]
+   'images de la NASA'                      -> "Voici la Terre d'hier, vue par le satellite de la NASA." [{'cmd': 'source', 'source': 'nasa'}]
+   'Happy, repasse en images détaillées'    -> 'Retour aux images détaillées.' [{'cmd': 'source', 'source': 'esri'}]
+=== mode Réalité : taille de la webcam et image pour le suivi des mains
+   normal               -> (1280, 720)
+   Économie             -> (640, 480)
+   HD coupée            -> (640, 480)
+   webcam lente en HD   -> (640, 480)
+   1280×720 -> mains sur (640, 360) | 640×480 inchangée : (640, 480)
+=== suivi des mains : points 3D en mètres transmis à la page
+   côté, points, monde : Right 21 [0.01, -0.02, 0.003]
+   sans points 3D : None
+=== webcam prise par la page : les gestes la libèrent puis la reprennent
+   page prend la webcam : [False] | réglage gardé : True
+   page la rend (en test, pas de relance réelle) : [False] | état : False
+=== « lance l'hologramme » mal transcrit par la reconnaissance vocale
+   'lance moi l hologramme'           -> ouvrir
+   "y'a dit lance-moi l'eau l'eau"    -> ouvrir
+   "l'encement du gramme"             -> ouvrir
+   'lance l olo gramme'               -> ouvrir
+   'lancement de l hologramme'        -> ouvrir
+   'ferme l eau l eau'                -> fermer
+   'montre moi l eau'                 -> -
+   "j'ai bu de l'eau"                 -> -
+   'lance le jeu du gramme'           -> -
+   'lance spotify'                    -> -
+=== amorce de Whisper : vocabulaire de HAPPY, recopie sur du bruit ignorée
+   amorce : Happy. hologramme, mode Réalité, Docteur PC, scanner, Boost, Spotify, agenda, minuteur.
+   'Hologramme, mode Réalité, Docteur PC.'  -> ignoré
+   'Happy, scanner, Boost'                  -> ignoré
+   "lance l'hologramme"                     -> gardé
+   'Spotify'                                -> gardé
+   'active le boost'                        -> gardé

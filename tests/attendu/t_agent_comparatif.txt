@@ -1,0 +1,60 @@
+=== comparatif de PC gamer (boutiques simulées)
+  journal :
+    1. 🔎 RECHERCHE LANCÉE : DuckDuckGo
+       ☰ RÉSULTATS LUS : DuckDuckGo — 3 piste(s) mise(s) en file
+    2. 🔗 LIEN OUVERT : https://boutique-une.fr/pc-gamer — piste suivante de DuckDuckGo
+       ☰ LISTE DE PRODUITS : boutique-une.fr — 3 fiche(s) à ouvrir
+    3. 🔗 LIEN OUVERT : https://boutique-une.fr/pc/alpha — fiche trouvée dans la liste
+       ✔ PAGE VÉRIFIÉE : boutique-une.fr
+       ★ SOURCE AJOUTÉE AU RAPPORT (1 sur 3) : PC Gamer Alpha — 1 199,90 €
+    4. 🔗 LIEN OUVERT : https://boutique-une.fr/pc/ancien — fiche trouvée dans la liste
+       ✘ PAGE ÉCARTÉE : boutique-une.fr — occasion ou reconditionné
+    5. 🔗 LIEN OUVERT : https://boutique-une.fr/pc/beta — fiche trouvée dans la liste
+       ✔ PAGE VÉRIFIÉE : boutique-une.fr
+       ★ SOURCE AJOUTÉE AU RAPPORT (2 sur 3) : PC Gamer Beta — 1 449 €
+    6. ⛔ LIEN NON OUVERT : https://boutique-bloquee.fr/pc — le site refuse l'accès (HTTP 403)
+    7. 🔗 LIEN OUVERT : https://boutique-deux.fr/pc/gamma — piste suivante de DuckDuckGo
+       ✔ PAGE VÉRIFIÉE : boutique-deux.fr
+       ★ SOURCE AJOUTÉE AU RAPPORT (3 sur 3) : PC Gamer Gamma — 999 €
+    8. terminé
+  rapport :
+    Comparatif — fiches ouvertes le JJ/MM
+    Mission : Compare-moi des PC gamers à moins de 1500 euros avec les prix et les références
+    Offres vérifiées : 3 sur 3 visées, budget 1 500 €.
+    | N° | Modèle | Prix | Processeur | Carte graphique | RAM | SSD | Référence | Boutique |
+    |---|---|---:|---|---|---|---|---|---|
+    | 1 | PC Gamer Gamma | 999 € | Ryzen 5 5600 | Radeon RX 7600 | 16 Go | 500 Go | GAM-7600 | boutique-deux.fr |
+    | 2 | PC Gamer Alpha | 1 199,90 € | AMD Ryzen 5 7600 | GeForce RTX 4060 | 16 Go | 1 To | ALP-4060 | boutique-une.fr |
+    | 3 | PC Gamer Beta | 1 449 € | Intel Core i5-14400F | RTX 4070 SUPER | 32 Go | 1 To | BET-4070 | boutique-une.fr |
+    ## Liens directs
+    - N° 1 : https://boutique-deux.fr/pc/gamma
+    - N° 2 : https://boutique-une.fr/pc/alpha
+    - N° 3 : https://boutique-une.fr/pc/beta
+    La moins chère est la n° 1 (999 €), 450 € de moins que la plus chère. Le prix seul ne dit pas laquelle est la meilleure.
+    Prix lus dans les données produit de chaque fiche au moment de la visite, hors frais de livraison. Vérifie sur la page avant d'acheter.
+    ## Pistes écartées (aucune information reprise)
+    - boutique-une.fr : occasion ou reconditionné
+    - boutique-bloquee.fr : le site refuse l'accès (HTTP 403)
+    Moteurs essayés — DuckDuckGo : a fourni au moins une source vérifiée.
+=== sujet complet exigé
+  journal :
+    1. 🔎 RECHERCHE LANCÉE : DuckDuckGo
+       ☰ RÉSULTATS LUS : DuckDuckGo — 2 piste(s) mise(s) en file
+    2. 🔗 LIEN OUVERT : https://island-passant.org/volcans — Ouvrir un résultat externe à vérifier.
+       ✘ PAGE ÉCARTÉE : island-passant.org — aucun passage ne parle du sujet complet
+    3. 🔗 LIEN OUVERT : https://island-complet.org/volcans — piste suivante de DuckDuckGo
+       ✔ PAGE VÉRIFIÉE : island-complet.org
+       ★ SOURCE AJOUTÉE AU RAPPORT (1 sur 1) : Géologie du nord
+    4. terminé
+  rapport :
+    Rapport de recherche — pages ouvertes le JJ/MM
+    Mission : Cherche une source sur les volcans d'Islande
+    Pages consultées : 1 sur 1 visées.
+    ## Éléments relevés sur les pages ouvertes
+    ### Géologie du nord
+    Source : https://island-complet.org/volcans
+    Extrait : Les volcans d'Islande entrent régulièrement en éruption à cause de la dorsale océanique.
+    Les extraits reprennent le texte visible des pages ; ils ne constituent pas une vérification indépendante des affirmations.
+    ## Pistes écartées (aucune information reprise)
+    - island-passant.org : aucun passage ne parle du sujet complet
+    Moteurs essayés — DuckDuckGo : a fourni au moins une source vérifiée.

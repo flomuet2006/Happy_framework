@@ -1,0 +1,39 @@
+=== 1) état de départ
+   micro coupé : False | micro coupé (cœur) : False | photo.micro_coupe : False
+=== 2) micro coupé en pleine veille : le micro est libéré
+   veille lancée : True | boucle démarrée : True
+   micro coupé -> True | veille : False | arrêt demandé à la boucle : True
+   événements : [('veille', {'actif': True}), ('veille', {'actif': False})]
+   photo.micro_coupe : True | cœur : True
+=== 3) micro coupé : plus rien n'écoute
+🔇 Micro coupé : réactive-le (bouton Micro) pour me parler à la voix.
+   ecouter_micro -> ''
+   ecouter_suite -> ''
+   mot de réveil ignoré : True
+   bouton Parler : False | bouton Veille : False | mode vocal : False
+   messages : ['Le micro est coupé : réactive-le (bouton M']
+=== 4) micro rendu : la veille reprend toute seule
+   micro coupé -> False | cœur : False
+   veille relancée : True | nouvelle boucle : True | arrêtée : False
+   sans veille avant le micro coupé -> après : (True, False, False)
+=== 5) bascule sans valeur (le bouton)
+   True False | deux fois la même valeur : False False
+=== 6) STOP
+   résultat : {'ok': True, 'message': "J'arrête après l'étape en cours."} | voix coupée : ['voix'] | génération +1 : True
+   ARRET_TOUR sans traitement : False
+   ARRET_TOUR pendant un traitement : True
+   texte encore affiché : True | prononcé : []
+   rien à arrêter -> {'ok': True, 'message': ''}
+=== 6b) MUTE : la voix de HAPPY
+   départ : False | photo.muet : False
+   mute -> True | cœur : True | voix en cours coupée : ['voix'] | micro intact : False False
+   parler + lecture en flux -> prononcé : [] | file du lecteur : 0
+   événement : [('muet', {'actif': True})]
+   rétablir -> False | cœur : False
+   après rétablissement -> prononcé : ['bonjour voix.']
+=== 7) l'écoute en cours est jetée si on appuie sur Stop
+   phrase captée puis Stop -> traitée : []
+   sans Stop -> traitée : ['ouvre la musique']
+=== 8) routes
+   /api/stop, /api/annuler, /api/muet, /api/micro présentes : True
+FIN

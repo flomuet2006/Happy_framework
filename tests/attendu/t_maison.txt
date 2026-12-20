@@ -1,0 +1,29 @@
+mauvais jeton: Home Assistant refuse le jeton : recrée un jeton d'accès longue durée.
+bon jeton: Connecté à « Maison test » : 8 appareils et capteurs.
+réglages renvoyés à la page: {'url': 'http://127.0.0.1:PORT', 'jeton': True}
+- lumières du salon: Fait (allumer) : Plafonnier salon, Lampadaire salon. -> [('light/turn_on', ''), ('light/turn_on', '')]
+- lampadaire à 40 %: Fait (luminosité) : Lampadaire salon. -> [('light/turn_on', {'brightness_pct': 40})]
+- cuisine en bleu: Fait (couleur) : Lumière cuisine. -> [('light/turn_on', {'rgb_color': [0, 0, 255]})]
+- chauffage 21: Fait (température) : Chauffage séjour. -> [('climate/set_temperature', {'temperature': 21.0})]
+- volet chambre: Fait (fermer) : Volet chambre. -> [('cover/close_cover', '')]
+- scène cinéma: Fait (activer) : Cinéma. -> [('scene/turn_on', '')]
+- déverrouiller: Non fait : Porte d'entrée : je ne déverrouille jamais une serrure (sécurité), fais-le depuis Home Assistant. -> []
+- verrouiller: Fait (verrouiller) : Porte d'entrée. -> [('lock/lock', '')]
+- inconnu: Je ne trouve aucun appareil nommé « garage » dans Home Assistant. -> []
+État de la maison :
+- Plafonnier salon (lumière) : éteint
+- Lampadaire salon (lumière) : allumé, 50 %
+État de la maison :
+- Température chambre (capteur) : 18.2 °C
+sélection outils: True
+téléphone autorisé: True
+Routine « cinema » enregistrée : maison : activer scène cinéma, maison : éteindre les lumières du salon.
+Routine « cinema » lancée : 2 actions. ['scene/turn_on', 'light/turn_off', 'light/turn_off']
+--- après correctif
+- la lumière (ambigu): Plusieurs appareils correspondent, précise lequel (ou dis « toutes ») : Plafonnier salon, Lampadaire salon, Lumière cuisine. -> []
+- toutes les lumières: Fait (éteindre) : Plafonnier salon, Lampadaire salon, Lumière cuisine. -> [('light/turn_off', ''), ('light/turn_off', ''), ('light/turn_off', '')]
+- le chauffage (unique): Fait (éteindre) : Chauffage séjour. -> [('climate/turn_off', '')]
+- lampadaire: Fait (allumer) : Lampadaire salon. -> [('light/turn_on', '')]
+- chauffage éteindre: Fait (éteindre) : Chauffage séjour. -> [('climate/turn_off', '')]
+- chauffage allumer: Fait (allumer) : Chauffage séjour. -> [('climate/turn_on', '')]
+- lampadaire éteins: Fait (éteins) : Lampadaire salon. -> [('light/turn_off', '')]

@@ -1,0 +1,35 @@
+=== 1. Chaque PC a déjà ses données avant d'être relié
+changements (pavilion, asus) : (3, 3)
+taches.json     identiques : True ['rendre le TP PHP', 'réviser le SQL']
+notes.json      identiques : True ['code du portail 4521']
+agenda.json     identiques : True ['dentiste', 'partiel de réseau']
+souvenirs.json  identiques : True ['je préfère le thé', 'je suis en BTS SIO SLAM']
+numéros d'agenda distincts sur l'ASUS : True | souvenirs : True
+2e échange sans rien changer : (0, 0)
+=== 2. Modifier, ajouter, effacer sur un PC
+Tâche terminée : « réviser le
+changements : (0, 3)
+tâches faites sur le Pavilion : ['réviser le SQL']
+tâches : ['acheter une clé USB', 'rendre le TP PHP', 'réviser le SQL']
+notes du Pavilion : []
+=== 3. Conflit : la version la plus récente gagne ; effacer ne gagne pas sur une modification plus récente
+priorité de « rendre le TP PHP » (Pavilion, ASUS) : haute haute
+notes après effacement (Pavilion) puis ajout (ASUS) : ["note écrite ensuite sur l'ASUS"] ["note écrite ensuite sur l'ASUS"]
+=== 4. Profils et leurs souvenirs
+profil reçu : ['Léa'] | profil actif inchangé : principal
+souvenirs de Léa : ['Léa aime le basket']
+=== 5. Ce qui n'est pas partagé, et ce qui est refusé
+fichiers envoyés : ['agenda.json', 'courses.json', 'notes.json', 'profils.json', 'profils/<Léa>/souvenirs.json', 'souvenirs.json', 'taches.json']
+config, conversation, visages absents : True
+changements acceptés d'un paquet piégé : 0 | hors.json créé : False
+désactivé : {} 0
+branché dans le groupe : True
+=== 6. Relais OneDrive chiffré : l'ASUS récupère ce que le Pavilion a fait, Pavilion éteint
+dépôt chiffré (aucun texte lisible) : True True
+tâche reçue sur l'ASUS : True | relais OK
+note reçue sur le Pavilion : True
+rien de changé -> pas de nouveau dépôt : True
+autre groupe : illisible
+fichier modifié : refusé
+dépôt d'un PC présenté comme un autre : refusé
+relais coupé : True

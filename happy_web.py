@@ -1,0 +1,362 @@
+r"""
+H.A.P.P.Y. — version « interface web » (cerveau Python + interface Three.js).
+
+Lance le cerveau et son petit serveur local, puis ouvre l'interface dans une
+VRAIE fenêtre d'application (pywebview : moteur WebView2 d'Edge, déjà présent
+sous Windows 10/11). Si pywebview n'est pas installé, l'interface s'ouvre dans
+le navigateur par défaut (le programme s'arrête quand l'onglet est fermé).
+
+Installation :  pip install pywebview
+Lancement    :  Lancer_HAPPY_Web.pyw  (double-clic, sans console)
+
+En cas de plantage au démarrage : %USERPROFILE%\.happy\lancement_erreur.log
+"""
+import os
+import sys
+import time
+import traceback
+
+if getattr(sys, "frozen", False):
+    DOSSIER = os.path.dirname(sys.executable)
+else:
+    DOSSIER = os.path.dirname(os.path.abspath(__file__))
+os.chdir(DOSSIER)
+if DOSSIER not in sys.path:
+    sys.path.insert(0, DOSSIER)
+
+# pythonw / exe fenêtré : ni stdout ni stderr -> on redirige vers un journal
+import happy_chemins                      # 6.5 : renomme ~/.happy en ~/.happy au premier lancement (sinon garde l'ancien)
+_DOSSIER_LOG = happy_chemins.dossier_donnees()
+os.makedirs(_DOSSIER_LOG, exist_ok=True)
+_CHEMIN_LOG = os.path.join(_DOSSIER_LOG, "lancement_erreur.log")
+if sys.stdout is None:
+    sys.stdout = open(os.devnull, "w", encoding="utf-8")
+if sys.stderr is None:
+    sys.stderr = open(_CHEMIN_LOG, "a", encoding="utf-8", buffering=1)
+
+
+def _prevenir(message: str):
+    try:
+        import happy_os                       # Windows : MessageBox ; macOS : alerte ; Linux : zenity / kdialog
+        happy_os.message_erreur(message, "HAPPY")
+    except Exception:
+        pass
+
+
+class Pont:
+    """Fonctions natives offertes à la page (fenêtre pywebview uniquement).
+    Les attributs qui commencent par « _ » ne sont PAS exposés à la page."""
+
+    def __init__(self):
+        self._fenetre = None
+        self._plein = False            # passe à True dans main() : la fenêtre démarre en plein écran
+        self._fermer = None            # branché dans main() : même comportement que la croix native
+
+    def plein_ecran(self, activer=None):
+        """Bascule (ou force) le plein écran. Renvoie l'état final : True = plein écran."""
+        try:
+            if self._fenetre is None:
+                return False
+            voulu = (not self._plein) if activer is None else bool(activer)
+            if voulu != self._plein:
+                self._fenetre.toggle_fullscreen()
+                self._plein = voulu
+        except Exception:
+            pass
+        return self._plein
+
+    def etat_plein(self):
+        """État actuel du plein écran (la page l'interroge au démarrage pour afficher les commandes de fenêtre)."""
+        return bool(self._plein)
+
+    def noter_plein(self, etat):
+        """La page a constaté que la fenêtre est (ou n'est plus) en plein écran sans passer par nos boutons
+        (Win+↑, double-clic…) : on met l'état à jour sans rien basculer."""
+        self._plein = bool(etat)
+        return self._plein
+
+    def reduire(self):
+        """Réduit la fenêtre dans la barre des tâches (bouton « - » du mode plein écran)."""
+        try:
+            if self._fenetre is not None:
+                self._fenetre.minimize()
+            return True
+        except Exception:
+            return False
+
+    def fermer(self):
+        """Bouton « × » du mode plein écran : sort du plein écran puis ferme comme la croix native."""
+        try:
+            if self._plein:
+                self.plein_ecran(False)
+            if self._fermer is not None:
+                self._fermer()
+            return True
+        except Exception:
+            return False
+
+    def choisir_dossier(self):
+        """Sélecteur de dossier Windows pour la page Projets. Renvoie le chemin, ou ''."""
+        try:
+            import webview
+            if self._fenetre is None:
+                return ""
+            type_dossier = (webview.FileDialog.FOLDER if hasattr(webview, "FileDialog")
+                            else webview.FOLDER_DIALOG)
+            choix = self._fenetre.create_file_dialog(type_dossier)
+            return str(choix[0]) if choix else ""
+        except Exception:
+            return ""
+
+    def choisir_pdf(self):
+        """Sélecteur d'un fichier PDF (CV exporté de Canva, pour le portfolio). Renvoie le chemin, ou ''."""
+        try:
+            import webview
+            if self._fenetre is None:
+                return ""
+            ouvrir = webview.FileDialog.OPEN if hasattr(webview, "FileDialog") else webview.OPEN_DIALOG
+            choix = self._fenetre.create_file_dialog(ouvrir, file_types=("PDF (*.pdf)",))
+            return str(choix[0]) if choix else ""
+        except Exception:
+            return ""
+
+
+def main():
+    import happy_lenteurs
+    happy_lenteurs.etape("Lancement de Python")
+    import happy as core
+    happy_lenteurs.etape("Cœur de HAPPY chargé")
+    import happy_serveur
+    import happy_systeme as sysm
+
+    # Les sons de l'interface (bip d'écoute, alertes) doivent marcher même avant le premier clic
+    # (écoute lancée par le raccourci global, par exemple).
+    os.environ.setdefault("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", "--autoplay-policy=no-user-gesture-required")
+    reduit = "--reduit" in sys.argv[1:]          # lancé par Windows : directement dans la barre des tâches
+
+    # Instance unique : relancer HAPPY ramène la fenêtre existante au premier plan.
+    existante = sysm.instance_existante()
+    if existante:
+        sysm.montrer_instance(*existante)
+        return
+
+    serveur, url = happy_serveur.lancer_serveur()
+    presence = None
+    try:                                             # statut « Joue à H.A.P.P.Y. » sur Discord (facultatif)
+        from happy_discord_presence import HappyDiscordPresence
+        presence = HappyDiscordPresence()
+        presence.start_async()
+    except Exception:
+        core.logger.exception("Présence Discord impossible.")
+    happy_lenteurs.etape("Serveur de l'interface prêt")
+    ctrl = happy_serveur.CTRL
+    try:
+        import webview
+    except Exception:
+        webview = None
+
+    if webview is not None:
+        try:
+            webview.settings["ALLOW_DOWNLOADS"] = True      # export des discussions en Markdown
+        except Exception:
+            pass
+        cacher = reduit and sysm.barre_disponible()         # sans icône, on ne cache pas (injoignable)
+        ctrl.demarrage_reduit = cacher
+        ctrl._fenetre_montree = not cacher
+        etat = {"quitter": False, "prevenu": False}
+        pont = Pont()
+        plein_au_demarrage = bool(core.CONFIG.get("demarrer_plein_ecran", True))   # réglable dans Réglages
+        fenetre = webview.create_window("H.A.P.P.Y.", url, width=1280, height=820, js_api=pont, hidden=cacher,
+                                        min_size=(900, 600), background_color="#04070d",
+                                        fullscreen=plein_au_demarrage)
+        pont._fenetre = fenetre
+        pont._plein = plein_au_demarrage
+
+        def montrer():
+            for action in (lambda: fenetre.show(), lambda: fenetre.restore()):
+                try:
+                    action()
+                except Exception:
+                    pass
+            try:                                             # force le premier plan (Windows bloque le vol de focus)
+                fenetre.on_top = True
+                fenetre.on_top = False
+            except Exception:
+                pass
+
+        def quitter():
+            etat["quitter"] = True
+            ctrl.arreter()
+            try:
+                fenetre.destroy()
+            except Exception:
+                pass
+
+        barre = sysm.Barre({"ouvrir": ctrl.montrer, "ecouter": ctrl.raccourci_appele,
+                            "veille": ctrl.basculer_veille, "quitter": quitter},
+                           veille_active=lambda: ctrl.veille_active)
+
+        def a_la_fermeture():
+            """La croix réduit dans la barre des tâches (si l'icône existe) au lieu de quitter."""
+            if etat["quitter"] or not core.CONFIG.get("reduire_dans_la_barre", True) or not barre.icone:
+                return True
+            try:
+                fenetre.hide()
+            except Exception:
+                return True
+            if not etat["prevenu"]:
+                etat["prevenu"] = True
+                lib = happy_serveur.SYS.raccourci.libelle if happy_serveur.SYS else ""
+                barre.notifier("HAPPY reste actif dans la barre des tâches."
+                               + (f" Raccourci : {lib}." if lib else ""))
+            return False
+
+        # --- HUD holographique : petite fenêtre sans bordure, toujours au premier plan (happy_hud.py) ---
+        hud = {"fenetre": None}
+
+        def style_hud():
+            """Windows : pas de bouton dans la barre des tâches ; translucide si demandé (expérimental)."""
+            if sys.platform != "win32":
+                return
+            try:
+                import ctypes
+                u32 = ctypes.windll.user32
+                hwnd = u32.FindWindowW(None, "HAPPY HUD")
+                if not hwnd:
+                    return
+                ex = u32.GetWindowLongW(hwnd, -20)
+                ex = (ex | 0x80) & ~0x40000                      # WS_EX_TOOLWINDOW, sans WS_EX_APPWINDOW
+                if core.CONFIG.get("hud_transparent"):
+                    ex |= 0x80000                                 # WS_EX_LAYERED
+                u32.SetWindowLongW(hwnd, -20, ex)
+                if core.CONFIG.get("hud_transparent"):
+                    u32.SetLayeredWindowAttributes(hwnd, 0, 222, 2)     # LWA_ALPHA : ~87 % d'opacité
+            except Exception:
+                core.logger.exception("HUD : style de fenêtre impossible.")
+
+        def basculer_hud(afficher):
+            if not afficher:
+                f, hud["fenetre"] = hud["fenetre"], None
+                core.sauvegarder_config()                        # garde la position du HUD
+                if f is not None:
+                    try:
+                        f.destroy()
+                    except Exception:
+                        pass
+                return
+            if hud["fenetre"] is not None:
+                return
+            larg, haut = 330, 372
+            x, y = core.CONFIG.get("hud_x"), core.CONFIG.get("hud_y")
+            if not isinstance(x, int) or not isinstance(y, int):
+                try:
+                    ecran = webview.screens[0]
+                    x, y = int(ecran.width) - larg - 24, 24
+                except Exception:
+                    x, y = 40, 40
+            f = webview.create_window("HAPPY HUD", url.rstrip("/") + "/hud.html", width=larg, height=haut, x=x, y=y,
+                                      frameless=True, on_top=True, easy_drag=True, resizable=False,
+                                      background_color="#03080f")
+            hud["fenetre"] = f
+            try:
+                f.events.shown += style_hud
+                f.events.moved += lambda nx, ny: core.CONFIG.update(hud_x=int(nx), hud_y=int(ny))
+            except Exception:
+                pass
+
+        def fermer_comme_la_croix():
+            """Même logique que la croix native : réduit dans la barre si possible, sinon quitte."""
+            if a_la_fermeture() is True:
+                quitter()
+        pont._fermer = fermer_comme_la_croix
+
+        hud_module = getattr(core, "_hud", None)
+        if hud_module is not None:
+            hud_module.definir_fenetre(basculer_hud)
+            if core.CONFIG.get("hud_actif"):
+                basculer_hud(True)
+
+        # --- Hologramme : fenêtre plein écran (happy_hologramme.py) ---
+        holo = {"fenetre": None}
+
+        def basculer_holo(afficher):
+            if not afficher:
+                f, holo["fenetre"] = holo["fenetre"], None
+                if f is not None:
+                    try:
+                        f.destroy()
+                    except Exception:
+                        pass
+                return
+            if holo["fenetre"] is not None:
+                return
+            f = webview.create_window("HAPPY Hologramme", url.rstrip("/") + "/hologramme.html", fullscreen=True,
+                                      background_color="#010409")
+            holo["fenetre"] = f
+            try:
+                f.events.closed += lambda: holo.update(fenetre=None)
+            except Exception:
+                pass
+
+        holo_module = getattr(core, "_hologramme", None)
+        if holo_module is not None:
+            holo_module.definir_fenetre(basculer_holo)
+
+        ctrl.fonction_montrer = montrer
+        ctrl.sur_fermeture = quitter
+        if happy_serveur.SYS is not None:
+            happy_serveur.SYS.barre = barre
+        barre.demarrer()
+        fenetre.events.closing += a_la_fermeture
+        fenetre.events.closed += lambda: ctrl.arreter()
+        webview.start()                       # bloque jusqu'à la fermeture de la fenêtre
+        ctrl.arreter()
+        barre.arreter()
+        if presence is not None:
+            presence.stop()
+        return
+
+    # --- repli : navigateur par défaut ---
+    import webbrowser
+    webbrowser.open(url)
+    ctrl.fonction_montrer = lambda: webbrowser.open(url)
+    ferme = threading_event()
+    ctrl.sur_fermeture = ferme.set
+    deja_vu, sans_client = False, None
+    while not ferme.is_set():
+        time.sleep(1.0)
+        if ctrl._abonnes:
+            deja_vu, sans_client = True, None
+        elif deja_vu:
+            sans_client = sans_client or time.time()
+            if time.time() - sans_client > 20:        # l'onglet a été fermé
+                break
+    ctrl.arreter()
+    if presence is not None:
+        presence.stop()
+
+
+def threading_event():
+    import threading
+    return threading.Event()
+
+
+def lancer():
+    try:
+        main()
+    except Exception:
+        detail = traceback.format_exc()
+        try:
+            with open(_CHEMIN_LOG, "a", encoding="utf-8") as f:
+                f.write(detail + "\n")
+        except Exception:
+            pass
+        _prevenir("HAPPY n'a pas pu démarrer.\n\n" + detail.strip().splitlines()[-1]
+                  + f"\n\nDétail : {_CHEMIN_LOG}")
+
+
+if __name__ == "__main__":
+    if "--jarvis-bac-a-sable" in sys.argv:          # 6.0 : processus isolé du bac à sable Python (pas d'interface)
+        import happy_python_isole
+        happy_python_isole.point_entree()
+    lancer()

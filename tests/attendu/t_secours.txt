@@ -1,0 +1,30 @@
+=== 1) configuration : clé refusée, puis bonne clé (meilleur modèle choisi ET testé avec outils)
+  mauvaise clé : {'ok': False, 'message': 'Clé refusée par le fournisseur : vérifie-la (copie complète, sans espace).'}
+  prêt après refus : False | rien d'enregistré : True
+  bonne clé : True | modèle : mistral-small-latest | (medium écarté : pas d'outils)
+  test fait avec un outil : True | prêt : True | ia_disponible : True
+  classement : ['mistral-medium-latest', 'mistral-small-latest', 'open-mistral-7b']
+=== 2) Groq répond : le secours ne sert pas
+   Réponse de Groq. | via : openai/gpt-oss-120b | secours appelé : 0
+=== 3) Groq saturé / en panne / clé refusée / modèle retiré -> secours
+   limite  -> Réponse du secours (mistral-small-latest). | via : secours:mistral-small-latest | prévenu : True | Groq mis en pause : True
+   panne   -> Réponse du secours (mistral-small-latest). | via : secours:mistral-small-latest | prévenu : True | Groq mis en pause : False
+   clé     -> Réponse du secours (mistral-small-latest). | via : secours:mistral-small-latest | prévenu : True | Groq mis en pause : False
+   bascules notées : [('Groq', 'Mistral', 'cle'), ('Groq', 'Mistral', 'serveur'), ('Groq', 'Mistral', 'quota')]
+   requête refusée (erreur de NOTRE demande) : pas de secours : OK (erreur remontée)
+=== 4) outils et historique : appels d'outils, identifiants courts (Mistral), objets du SDK
+  appel d'outil reçu : donner_heure | arguments en texte : '{}'
+  identifiants envoyés : c00000001 = c00000001
+  option propre à Groq retirée : True
+=== 5) réponse en flux (stream), texte puis outil
+  texte : Bonjour depuis le secours. | via : secours:mistral-small-latest
+  outil en flux : donner_heure | index : 0 | suite des arguments : {}
+=== 6) le secours tombe aussi / est désactivé / pas de clé Groq du tout
+  les deux en panne : l'erreur de Groq est remontée : Internal Server Error
+  secours désactivé : pas utilisé, prêt = False
+  sans clé Groq : Réponse du secours (mistral-small-latest). | via : secours:mistral-small-latest
+=== 7) santé du cerveau
+  secours : Mistral mistral-small-latest | prêt : True | appels : True | erreurs notées : True
+  dernier état Groq : False serveur
+  test manuel : True
+  retirer : {'ok': True} | prêt : False | clé effacée : True

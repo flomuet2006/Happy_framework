@@ -1,0 +1,39 @@
+=== 1) dépôt des mises à jour lu dans happy.py, notes de la version SANS les passages privés
+   dépôt : moi/happy_maj | version : 9.1
+   notes : ## 9.1 · Nouveautés | secret retiré : False | autre version absente : True
+=== 2) publication (dépôt privé) : demande ton « o », puis crée la Release avec l'exe et son SHA-256
+  Dépôt      : moi/happy_maj (privé)
+  Release    : v9.1 (nouvelle)
+  Fichier    : installateur\Happy-Setup.exe (N_UNITE)
+  SHA-256    : d3d35e485d3b98ac872f9ed71ef7bdafccc504cc264afea525de2780a9efb858
+  Notes      : ## 9.1 · Nouveautés
+  Rien n'a été publié.
+   tu réponds non                     -> 1 | publié : rien
+  Dépôt      : moi/happy_maj (privé)
+  Release    : v9.1 (nouvelle)
+  Fichier    : installateur\Happy-Setup.exe (N_UNITE)
+  SHA-256    : d3d35e485d3b98ac872f9ed71ef7bdafccc504cc264afea525de2780a9efb858
+  Notes      : ## 9.1 · Nouveautés
+  [OK] HAPPY 9.1 est en ligne : https://github.com/moi/happy_maj/releases/tag/v9.1
+  Les HAPPY déjà installés la proposeront d'eux-mêmes (Réglages › Système › Mises à jour).
+   tu réponds oui                     -> 0 | publié : ['release create']
+   fichiers envoyés : ['Happy-Setup.exe', 'Happy-Setup.exe.sha256'] | titre : True | notes : ## 9.1 · Nouveautés
+  Dépôt      : moi/happy_maj (privé)
+  Release    : v9.1 (existe déjà : le fichier sera REMPLACÉ)
+  Fichier    : installateur\Happy-Setup.exe (N_UNITE)
+  SHA-256    : d3d35e485d3b98ac872f9ed71ef7bdafccc504cc264afea525de2780a9efb858
+  Notes      : ## 9.1 · Nouveautés
+  [OK] HAPPY 9.1 est en ligne : https://github.com/moi/happy_maj/releases/tag/v9.1
+  Les HAPPY déjà installés la proposeront d'eux-mêmes (Réglages › Système › Mises à jour).
+   Release déjà là : fichier remplacé -> 0 | publié : ['release upload']
+=== 3) refus
+  Dépôt      : moi/happy_maj (public)
+  Release    : v9.1 (existe déjà : le fichier sera REMPLACÉ)
+  Fichier    : installateur\Happy-Setup.exe (N_UNITE)
+  SHA-256    : d3d35e485d3b98ac872f9ed71ef7bdafccc504cc264afea525de2780a9efb858
+  Notes      : ## 9.1 · Nouveautés
+  [OK] HAPPY 9.1 est en ligne : https://github.com/moi/happy_maj/releases/tag/v9.1
+  Les HAPPY déjà installés la proposeront d'eux-mêmes (Réglages › Système › Mises à jour).
+   dépôt public                       -> 0 | publié : ['release upload']
+   installeur plus vieux que le code  -> [ERREUR] L'installeur est plus vieux que happy.py : relance build_web.bat pour qu'il contienne la version 9.1. | publié : rien
+   pas d'installeur                   -> [ERREUR] installateur\Happy-Setup.exe introuvable : lance d'abord build_web.bat. | publié : rien

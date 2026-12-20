@@ -1,0 +1,184 @@
+/* HAPPY 7.0 — appli téléphone, style « futur » : verre, aurore, îlot vivant, dock flottant, sphère de particules.
+   S'ajoute PAR-DESSUS m.css (rien n'est retiré) : couleurs du thème du PC conservées (--accent), mode clair compris. */
+@property --r { syntax: "<angle>"; inherits: false; initial-value: 140deg; }
+:root {
+  --a2: #8a7dff; --a3: var(--amber); --grille: rgba(90,216,255,.035);
+  --verre-fond: linear-gradient(160deg, rgba(255,255,255,.085), rgba(255,255,255,.02));
+  --verre-ombre: inset 0 1px 0 rgba(255,255,255,.13), 0 18px 40px -22px rgba(0,0,0,.9);
+  --rayon: 24px; --dock-h: 66px; --dock-bas: calc(12px + var(--bas));
+  --fin: 200; --affiche: -apple-system, "SF Pro Display", system-ui, "Segoe UI", Inter, Roboto, sans-serif;
+}
+html[data-mode="clair"] {
+  --verre-fond: linear-gradient(160deg, rgba(255,255,255,.85), rgba(255,255,255,.55));
+  --verre-ombre: inset 0 1px 0 rgba(255,255,255,.9), 0 14px 30px -18px rgba(30,60,90,.35); --grille: rgba(30,90,140,.05);
+}
+
+/* ---- fond : aurore cyan / violette au-dessus des étoiles du canevas ---- */
+body::after { content: ""; position: fixed; inset: -10%; z-index: 0; pointer-events: none; filter: blur(14px);
+  background: radial-gradient(38% 26% at 28% 14%, color-mix(in srgb, var(--accent) 26%, transparent), transparent 70%),
+              radial-gradient(34% 26% at 82% 28%, color-mix(in srgb, var(--a2) 24%, transparent), transparent 70%),
+              radial-gradient(50% 28% at 50% 98%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%); }
+html[data-mode="clair"] body::after { opacity: .55; }
+#vue-appairage, #vue-app { z-index: 2; }
+
+/* ---- verre + bordure irisée qui tourne ---- */
+.verre, .carte, #carte-plan, #panneau-chats, #bandeau-reveil, .saisie, .bulle.toi, .suggestions button, .acc-raccourcis button {
+  position: relative; background: var(--verre-fond); backdrop-filter: blur(22px) saturate(140%); -webkit-backdrop-filter: blur(22px) saturate(140%);
+  border: 0; box-shadow: var(--verre-ombre); }
+.verre::before, .carte::before, #carte-plan::before, .saisie::before, .bulle.toi::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none; width: auto; height: auto; filter: none;
+  background: conic-gradient(from var(--r), color-mix(in srgb, var(--accent) 75%, transparent), color-mix(in srgb, var(--a2) 18%, transparent),
+              color-mix(in srgb, var(--a3) 50%, transparent), color-mix(in srgb, var(--accent) 10%, transparent), color-mix(in srgb, var(--accent) 75%, transparent));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+  animation: irise 14s linear infinite; }
+.carte::after { display: none; }
+@keyframes irise { to { --r: 500deg; } }
+.carte { border-radius: var(--rayon); padding: 18px; }
+
+/* ---- typographie : grands titres fins, étiquettes machine ---- */
+.mono { font: 600 9.5px/1.2 var(--mono); letter-spacing: .24em; text-transform: uppercase; color: var(--muted); }
+.mono.ambre { color: var(--a3); }
+h2 { font: 600 9.5px var(--mono); letter-spacing: .24em; color: color-mix(in srgb, var(--accent) 80%, var(--text)); }
+h2::before, h2::after { display: none; }
+.gros { font: var(--fin) 30px/1 var(--affiche); letter-spacing: -.04em; }
+.gros small { font-size: .5em; color: var(--muted); margin-left: 1px; }
+.mono-chiffres { font-family: var(--mono); font-weight: 300; letter-spacing: -.06em; }
+
+/* ---- îlot vivant (comme la Dynamic Island) ---- */
+#ile { position: fixed; z-index: 30; top: calc(var(--haut) + 6px); left: 50%; transform: translateX(-50%); height: 34px; padding: 0 14px 0 9px;
+  display: flex; align-items: center; gap: 9px; border-radius: 18px; background: #000; color: #e8f6ff;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent), 0 0 22px color-mix(in srgb, var(--accent) 35%, transparent); transition: box-shadow .3s; }
+#ile .ile-orbe { width: 17px; height: 17px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, var(--accent) 45%, color-mix(in srgb, var(--accent) 30%, #102040) 85%); box-shadow: 0 0 10px var(--accent); }
+#ile-texte { font: 600 9.5px var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--accent); white-space: nowrap; }
+.ile-onde { display: inline-flex; gap: 2px; align-items: center; height: 16px; }
+.ile-onde u { display: block; width: 2.5px; height: 30%; border-radius: 2px; background: linear-gradient(var(--accent), var(--a2)); animation: onde 1.6s ease-in-out infinite; }
+.ile-onde u:nth-child(2) { animation-delay: -.2s } .ile-onde u:nth-child(3) { animation-delay: -.5s } .ile-onde u:nth-child(4) { animation-delay: -.8s }
+.ile-onde u:nth-child(5) { animation-delay: -1.1s } .ile-onde u:nth-child(6) { animation-delay: -1.3s }
+@keyframes onde { 50% { height: 100%; } }
+[data-etat="veille"] .ile-onde u { animation-duration: 3.2s; opacity: .7; }
+[data-etat="ecoute"] .ile-onde u, [data-etat="parle"] .ile-onde u { animation-duration: .55s; }
+[data-etat="reflexion"] .ile-onde u { animation-duration: .9s; background: linear-gradient(var(--a3), var(--a2)); }
+#ile[data-etat="reflexion"] #ile-texte { color: var(--a3); }
+#ile[data-etat="hors"] .ile-onde u { animation: none; background: var(--muted); }
+#ile[data-etat="hors"] #ile-texte { color: var(--red); } #ile[data-etat="hors"] .ile-orbe { background: var(--muted); box-shadow: none; }
+#ile[data-etat="hors"] { box-shadow: 0 0 0 1px color-mix(in srgb, var(--red) 40%, transparent); }
+body.clavier #ile { display: none; }
+
+/* ---- structure : place pour l'îlot en haut et le dock en bas ---- */
+body:not([data-onglet="chat"]) #entete { display: none; }
+#entete { padding-top: calc(var(--haut) + 46px); border-bottom: 0; background: transparent; backdrop-filter: none; }
+#entete::after { display: none; }
+.titre .marque { display: none; }
+.titre b { font: 650 19px var(--affiche); letter-spacing: -.01em; color: var(--text); }
+.titre .statut { color: var(--green); }
+.icone { border-radius: 50%; border: 0; background: var(--verre-fond); box-shadow: var(--verre-ombre); }
+.puce { border-radius: 999px; padding: 7px 11px; }
+#page-etat, #page-reglages, #page-accueil { padding: calc(var(--haut) + 54px) 16px calc(var(--dock-h) + var(--dock-bas) + 24px); overflow-y: auto; }
+#page-etat::before, #page-reglages::before { display: block; font: 300 34px/1.1 var(--affiche); letter-spacing: -.02em; margin: 0 4px 18px; }
+#page-etat::before { content: "Mon PC."; } #page-reglages::before { content: "Réglages."; }
+#page-chat { padding-bottom: calc(var(--dock-h) + var(--dock-bas) + 8px); }
+body.clavier #page-chat { padding-bottom: 0; }
+.grille { gap: 14px; }
+
+/* ---- accueil ---- */
+#page-accueil { display: flex; flex-direction: column; }
+#page-accueil[hidden] { display: none; }
+#page-accueil > * { flex-shrink: 0; }
+.acc-haut { display: flex; justify-content: space-between; align-items: flex-end; padding: 0 8px; }
+.acc-salut { font: 300 34px/1.1 var(--affiche); letter-spacing: -.02em; margin-top: 6px; }
+.acc-salut i { font-style: normal; font-weight: 700; color: var(--accent); }
+.acc-heure { text-align: right; } .acc-heure b { display: block; font: 200 34px/1 var(--affiche); letter-spacing: -.03em; }
+.acc-heure .mono { display: block; margin-top: 6px; }
+.acc-sphere { flex: none; height: min(30vh, 290px); min-height: 180px; margin: 0 -16px; }
+body[data-onglet="accueil"] #carte-plan { display: none; }
+.acc-plan { border-radius: 999px; padding: 11px 16px; margin: 0 0 12px; color: var(--a3); font-size: 14px; text-align: left; cursor: pointer; }
+.acc-plan[hidden] { display: none; }
+.acc-statut { text-align: center; color: var(--accent); margin: 0 0 12px; }
+.acc-raccourcis { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 14px; margin: 0 -16px; padding-left: 16px; scrollbar-width: none; }
+.acc-raccourcis::-webkit-scrollbar { display: none; }
+.acc-raccourcis button { flex: none; border-radius: 999px; padding: 10px 15px; font-size: 14px; color: var(--text); cursor: pointer; }
+.bento { display: grid; grid-template-columns: 1.25fr 1fr; grid-template-rows: auto auto; gap: 12px; }
+.tuile { border-radius: var(--rayon); padding: 15px; text-align: left; color: var(--text); cursor: pointer; display: flex; align-items: center; gap: 12px; }
+.tuile.grande { grid-row: span 2; flex-direction: column; align-items: stretch; gap: 0; cursor: default; }
+.tuile.grande b { font: 650 18px/1.2 var(--affiche); margin-top: 10px; overflow-wrap: anywhere; }
+.tuile.grande small { color: var(--muted); font-size: 13px; margin-top: 4px; }
+.tuile.grande .gros { font-size: 44px; margin-top: 14px; }
+.tuile .gros { display: block; font-size: 28px; }
+.tuile .mono { display: block; margin-top: 4px; font-size: 8.5px; }
+.arc { --p: 0; --c: var(--accent); flex: none; width: 46px; height: 46px; border-radius: 50%;
+  background: conic-gradient(var(--c) calc(var(--p) * 1%), color-mix(in srgb, var(--text) 10%, transparent) 0);
+  -webkit-mask: radial-gradient(circle, transparent 55%, #000 57%); mask: radial-gradient(circle, transparent 55%, #000 57%);
+  filter: drop-shadow(0 0 6px var(--c)); transition: background .6s; }
+.arc.vert { --c: var(--green); }
+
+/* ---- dock flottant ---- */
+#onglets.dock { position: fixed; z-index: 25; left: 14px; right: 14px; bottom: var(--dock-bas); height: var(--dock-h); padding: 0 6px; border-top: 0;
+  border-radius: 33px; display: flex; align-items: center; justify-content: space-around; background: color-mix(in srgb, var(--bg) 55%, transparent); }
+html[data-mode="clair"] #onglets.dock { background: rgba(255,255,255,.72); }
+#onglets.dock button[data-page] { flex: 1; padding: 6px 0; background: none; border: 0; font: 500 10.5px var(--affiche); letter-spacing: 0; text-transform: none; color: var(--muted); }
+#onglets.dock button[data-page].actif { color: var(--accent); background: none; text-shadow: 0 0 12px color-mix(in srgb, var(--accent) 60%, transparent); }
+#onglets.dock button[data-page].actif::before { top: -6px; left: 38%; right: 38%; border-radius: 2px; }
+#onglets.dock button.actif svg { filter: drop-shadow(0 0 6px var(--accent)); }
+#onglets.dock .voix { flex: none; width: 60px; height: 60px; margin: -30px 4px 0; border: 0; border-radius: 50%; display: grid; place-items: center; cursor: pointer;
+  background: radial-gradient(circle at 35% 28%, #fff 0, var(--accent) 32%, color-mix(in srgb, var(--accent) 55%, #3b5bff) 75%, var(--a2));
+  box-shadow: 0 0 0 7px color-mix(in srgb, var(--accent) 9%, transparent), 0 0 0 14px color-mix(in srgb, var(--accent) 4%, transparent), 0 10px 36px color-mix(in srgb, var(--accent) 65%, transparent); }
+#onglets.dock .voix .ile-onde { height: 22px; gap: 3px; } #onglets.dock .voix .ile-onde u { width: 3px; background: #04121f; }
+#onglets.dock .voix:active { transform: scale(.94); }
+body.clavier #onglets.dock { display: none; }
+
+/* ---- discussion ---- */
+#fil { padding-top: 8px; }
+.bulle { border-radius: 20px; }
+.bulle.jarvis .nom { font: 600 9px var(--mono); letter-spacing: .22em; color: var(--accent); }
+.bulle.jarvis .nom span::before { content: "✦ "; }
+.bulle.jarvis .corps { font-size: 16px; line-height: 1.55; }
+.bulle.jarvis .corps strong, .bulle.jarvis .corps b { background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--a2) 70%, #fff) 60%, var(--a3)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.bulle.toi { background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 26%, transparent), color-mix(in srgb, var(--a2) 22%, transparent)); border-radius: 22px 22px 6px 22px; }
+.suggestions button { border-radius: 999px; color: var(--accent); }
+#form-saisie { border-top: 0; background: transparent; padding: 6px 12px 10px; }
+.saisie { border-radius: 26px; }
+.saisie:focus-within { box-shadow: var(--verre-ombre), 0 0 24px -6px var(--accent); }
+.rond { border: 0; background: var(--verre-fond); box-shadow: var(--verre-ombre); }
+.rond.primaire { background: linear-gradient(135deg, var(--accent), var(--a2)); color: #021; box-shadow: 0 6px 22px -6px var(--accent); }
+
+/* ---- cartes, boutons, réglages ---- */
+.bouton { border-radius: 16px; border: 0; background: var(--verre-fond); box-shadow: var(--verre-ombre); color: var(--accent); font: 600 14px var(--affiche); letter-spacing: 0; text-transform: none; }
+.bouton.primaire { background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 50%, var(--a2))); color: #021; box-shadow: 0 8px 26px -8px var(--accent); }
+.bouton.danger { background: color-mix(in srgb, var(--red) 10%, transparent); }
+.champ { border-radius: 14px; border: 0; background: var(--verre-fond); box-shadow: var(--verre-ombre); }
+.ligne input[type=checkbox] { width: 50px; height: 30px; border-radius: 999px; border: 0; background: color-mix(in srgb, var(--text) 14%, transparent); }
+.ligne input[type=checkbox]::after { top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.35); }
+.ligne input[type=checkbox]:checked { background: linear-gradient(90deg, var(--accent), var(--a2)); }
+.ligne input[type=checkbox]:checked::after { transform: translateX(20px); background: #fff; }
+.liste li { border-bottom-color: color-mix(in srgb, var(--text) 8%, transparent); }
+#carte-plan { border-radius: var(--rayon); margin: 6px 12px; }
+#panneau-chats { border-radius: 0 var(--rayon) var(--rayon) 0; }
+#bandeau-reveil { border-radius: 18px; margin: 6px 12px; }
+.telecommande button { border-radius: 16px; border: 0; background: var(--verre-fond); box-shadow: var(--verre-ombre); }
+.mode { border-radius: 16px; }
+#conv, #rv { background: radial-gradient(60% 40% at 50% 30%, color-mix(in srgb, var(--accent) 18%, transparent), transparent), var(--bg); }
+
+/* ---- sobriété : animations coupées si le téléphone le demande ---- */
+@media (prefers-reduced-motion: reduce) {
+  .verre::before, .carte::before, #carte-plan::before, .saisie::before, .bulle.toi::before, .ile-onde u { animation: none; }
+}
+
+/* ---- 7.0 (correctif 7) : légèreté sur iPhone ----
+   Sur iPhone, le flou d'arrière-plan et les bordures animées sur de GRANDES cartes saturaient la puce graphique
+   (écran qui clignote ou se fige, par exemple en ouvrant le guide Siri). Le flou et l'animation restent sur les petits
+   éléments (dock, îlot, tuiles, champ de saisie) ; les grandes cartes gardent leur bordure irisée, immobile, sur un
+   verre légèrement opaque qui rend presque pareil sans rien recalculer. */
+body::after { filter: none; inset: 0;
+  background: radial-gradient(60% 42% at 26% 12%, color-mix(in srgb, var(--accent) 20%, transparent), transparent 75%),
+              radial-gradient(55% 40% at 84% 28%, color-mix(in srgb, var(--a2) 18%, transparent), transparent 75%),
+              radial-gradient(70% 40% at 50% 100%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 75%); }
+.carte, #carte-plan, #panneau-chats, #bandeau-reveil, .bulle.toi, .suggestions button, .acc-raccourcis button {
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--card) 70%, rgba(255,255,255,.06)), color-mix(in srgb, var(--card2) 82%, transparent)); }
+html[data-mode="clair"] .carte, html[data-mode="clair"] #carte-plan, html[data-mode="clair"] #panneau-chats, html[data-mode="clair"] #bandeau-reveil,
+html[data-mode="clair"] .bulle.toi, html[data-mode="clair"] .suggestions button, html[data-mode="clair"] .acc-raccourcis button { background: rgba(255,255,255,.82); }
+.bulle.toi { background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 24%, var(--card)), color-mix(in srgb, var(--a2) 20%, var(--card))); }
+.verre::before, .carte::before, #carte-plan::before, .saisie::before, .bulle.toi::before { animation: none; }
+.tuile::before, #onglets.dock::before, .saisie:focus-within::before { animation: irise 14s linear infinite; }
+.verre, .carte, #carte-plan { contain: paint; }
+#onglets.dock, #ile { transform: translateZ(0); }

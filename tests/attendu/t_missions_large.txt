@@ -1,0 +1,17 @@
+modules: True True True
+Mission n°1 lancée en arrière-plan : « Compare les meilleurs PC portables à moins de 1200 euros ». Je te préviens dès que le rapport est prêt ; tu peux continuer à me parler en attendant.
+A état: terminee | étapes: ['Recherche : meilleurs PC portables 2026 moins de 1200 euros', 'Lecture : a.example', 'Lecture : b.example'] | sources: ['https://a.example/pc', 'https://b.example/top']
+A résumé: Le modèle X est le meilleur choix à 999 €. Il tient 12 heures.
+A rapport commence par: # Comparatif | Modèle | Prix |
+A outils autorisés: ['calculer', 'convertir_devise', 'lire_page', 'rechercher_web']
+A interdits absents: True
+A annonce: ['HAPPY > Mission terminée : Compare les meilleurs PC portables à moins de 1200 euros. Le modèle X est le meilleur choix à 999 €. Il tient 12 heures.'] | push: ['Mission terminée : Compare les meilleurs PC portables à moins de 1200 euros. Le modèle X est le meilleur choix à 999 €. Il tient 12 heures.']
+A mémoire conversation: [Rapport de la mission « Compare les meilleurs PC portables
+A outil lire_rapport: Rapport de la mission n°1 « Compare les meilleurs PC portables à moins
+Mission n°2 lancée en arrière-plan : « Prépare un dossier sur l'isolation des combles ». Je te préviens dès que le rapport est prêt ; tu peux continuer à me parler en attendant.
+B annuler: J'arrête la mission n°2.
+B état: annulee
+Mission n°3 lancée en arrière-plan : « Cherche le contrat dans mes fichiers ». Je te préviens dès que le rapport est prêt ; tu peux continuer à me parler en attendant.
+C fichiers interdits depuis le téléphone: True
+D sélection: True
+E fichier missions: ['terminee', 'annulee', 'echec']

@@ -1,0 +1,15 @@
+=== 1) installation existante : ~/.jarvis et Documents/JARVIS sont renommés, le contenu est intact
+   données : .happy | documents : Documents/HAPPY
+   config retrouvée : Alex | fiche retrouvée : # OSI
+   anciens dossiers partis : True True
+   état : {'donnees': '.happy', 'documents': 'Documents/HAPPY', 'ancien_donnees_restant': False, 'en_attente': False}
+=== 2) nouvelle installation : directement ~/.happy
+   données : .happy | documents : Documents/HAPPY
+=== 3) renommage refusé (dossier verrouillé) : on garde l'ancien, rien n'est perdu, nouvel essai au lancement suivant
+   données : .jarvis | en attente : True
+   lancement suivant : .happy | souvenirs là : True
+=== 4) les deux existent déjà : on garde ~/.happy, on ne touche pas à l'ancien
+   données : .happy | ancien laissé : True | signalé : True
+=== 5) HAPPY lui-même range tout au nouvel endroit
+   DOSSIER_DONNEES : .happy | journal : True
+   tes tâches ont suivi : True | ancien dossier parti : True

@@ -1,0 +1,12 @@
+Prévision à Lyon, Mercredi 11 : pluie modérée, de 8 à 13 °C, risque de pluie 85 %, vent jusqu'à 45 km/h.
+Prévision à Lyon, Jeudi 12 : cloudy, de 4 à 9 °C, risque de pluie 20 %.
+Je n'ai des prévisions que pour les 3 prochains jours à Lyon.
+Prévisions à Lyon. Mardi 10 : ensoleillé, de 6 à 12 °C, risque de pluie 10 %. Mercredi 11 : pluie modérée, de 8 à 13 °C, risque de pluie 85 %, vent jusqu'à 45 km/h. Jeudi 12 : cloudy, de 4 à 9 °C, risque de pluie 20 %.
+1 250,00 USD = 1 151,62 EUR (taux 0,9213, référence BCE du DATE).
+Devise inconnue : bitcoin. Utilise un code ISO (USD, GBP, JPY...).
+A: Demain, pluie modérée. 5 dollars valent 4,61 euros. | durée N_UNITE (parallèle si ~0.5) | paroles d'outils: []
+A tool msgs: [('prevision_meteo', 'Prévision à Paris, Mercredi 11 : pluie m'), ('convertir_devise', '5,00 USD = 4,61 EUR (taux 0,9213, référe')]
+A outils envoyés contiennent prevision/devise: True
+B: Minuteur de 3 minutes lancé pour le thé. | minuteurs: 1 | synthèse sans tools: True
+C: ["Erreur : paramètres incorrects pour donner_heure (<lambda>() got an unexpected keyword argument 'fuseau'). Corrige l'appel."]
+D distant vu dans le thread: [True]

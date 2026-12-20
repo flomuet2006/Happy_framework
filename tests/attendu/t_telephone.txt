@@ -1,0 +1,40 @@
+serveur démarré : True
+=== 1) fichiers de la page
+  /md.js                   200 text/javascript
+  /vendor/mermaid.min.js   200 text/javascript
+  /m.js                    200 text/javascript
+  /sw.js                   200 text/javascript
+  /manifest.webmanifest    200 application/manifest+json
+  partage : /partage | raccourcis : ['Nouvelle', 'Photo', 'Télécommande']
+  partage sans service worker -> retour à l'appli : 303
+=== 2) documents et photos
+  sans jeton : 401
+  document : document | cours POO.txt lu (1 page(s)). Pose ta question. | ['cours POO.txt']
+  réponse avec le cours : True {'modele': None, 'images': 0, 'cours': True, 'systeme_tel': True} | note : True
+  documents gardés dans la discussion : ['cours POO.txt']
+  photo : image exo.jpg
+  photo envoyée au modèle de vision : 1 True
+  message gardé : Que vois-tu sur cette photo ?
+[📷 1 photo(s)]
+  photo d'un autre appareil ignorée : True
+  rien dans la discussion du Chat IA du PC : True
+  document retiré : []
+  sans document -> chemin habituel (outils) : réponse avec outils : quelle heure est-il
+  fichier refusé (secret) : ⚠ .env : fichier potentiellement confidentiel : non lu, non envoyé à l'IA
+  trop gros : 413
+=== 3) images créées par HAPPY
+  avec jeton : 200 | sans jeton : 401 | chemin piégé : 404
+  « dessine-moi » : ![logo-1.png](/api/images/logo-1.png)
+=== 4) minuteurs et télécommande
+  minuteurs : [{'libelle': 'pâtes', 'reste_s': 300, 'duree_s': 600}] | télécommande proposée : True
+  actions : [('média', 'lecture'), ('média', 'suivant'), ('volume', 'monter'), ('volume', 'couper'), ('verrou',)]
+  action inconnue : 400 | sans jeton : 401
+  outils autorisés depuis le téléphone : ['chercher_connaissances', 'controle_media', 'demarrer_pomodoro', 'lancer_minuteur', 'programmer_demande', 'regler_volume', 'verrouiller_pc']
+  toujours interdits : []
+=== 4b) protocole sécurité depuis le téléphone
+  état montré : {'arme': False}
+   {'ok': True, 'message': 'Protocole sécurité activé.', 'arme': True}
+   {'ok': True, 'message': 'Protocole sécurité désactivé.', 'arme': False} ['armé', 'depuis Test']
+  sans jeton : 401
+=== 5) suppression
+  documents effacés avec la discussion : True

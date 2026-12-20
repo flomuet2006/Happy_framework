@@ -1,0 +1,15 @@
+1) PETITE CONVERSATION
+   'ça va ?'                                        -> Très bien, merci. Prêt à t'aider.
+   'Ca va ?'                                        -> Parfaitement, tous mes systèmes sont au vert. Et toi ?
+   'Happy, ça va ?'                                 -> Parfaitement, tous mes systèmes sont au vert. Et toi ?
+   'comment vas-tu ?'                               -> Parfaitement, tous mes systèmes sont au vert. Et toi ?
+   'merci !'                                        -> Je t'en prie.
+   'Bonjour'                                        -> SALUTATION SELON L'HEURE
+   "t'es là ?"                                      -> Je suis là. Que puis-je faire ?
+   'ok'                                             -> Entendu.
+   'qui es-tu ?'                                    -> Je suis HAPPY, ton assistant personnel. Je gère ton PC, ta maison, ton agenda et tes recherches, et je fais de mon mieux pour garder un certain flegme.
+   "ça va, tu peux m'expliquer la relativité ?"     -> (IA)
+   "merci de m'expliquer ce code"                   -> (IA)
+   'bonjour, quelle météo demain ?'                 -> (IA)
+2) conversation via demander_a_lia : 'Parfaitement, tous mes systèmes sont au vert. Et toi ?' | appels fournisseur : 0
+3) sans fournisseur : Je n'ai pas accès à une IA pour l'instant. Configure ta clé Groq dans Réglages, ou connecte un fournisseur dans l'onglet « Mes IA ».

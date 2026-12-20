@@ -1,0 +1,12 @@
+=== 1) clé Groq + Gemini connecté
+  IA principale = Gemini -> actif : 'Google Gemini', pastille : vert
+  IA principale = Groq (aucun choix) -> actif : 'Groq', pastille : vert
+  IA principale = Mistral -> actif : 'Mistral', pastille : vert
+=== 2) le service choisi est en pause : on retombe sur Groq, pastille orange
+  Gemini en pause -> actif : 'Groq', pastille : orange
+=== 3) sans clé Groq
+  Gemini choisi, pas de Groq -> actif : 'Google Gemini', pastille : vert
+  aucun choix, pas de Groq -> actif : 'Google Gemini', pastille : vert
+=== 4) Groq en pause (quota), Gemini choisi
+  Gemini choisi, Groq en pause -> actif : 'Google Gemini', pastille : orange
+FIN

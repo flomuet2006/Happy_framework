@@ -1,0 +1,20 @@
+=== 1. Sans voix enregistrée : rien n'est filtré par la voix
+voix inconnue : 'et donc la dérivée de x carré'
+=== 2. Ta voix enregistrée : les voix inconnues sont ignorées
+voix inconnue (le prof) : ''
+ta voix : 'mets un minuteur de dix minutes'
+phrase trop courte pour juger : 'oui merci'
+option coupée, voix inconnue : 'et donc la dérivée de x carré'
+=== 3. On a parlé sans pause jusqu'à la limite (N_UNITE) : ignoré
+N_UNITE sans pause : ''
+N_UNITE : 'rappelle-moi de réviser les fonctions affines ce soir'
+=== 4. Bouton « parler » ou raccourci clavier : aucun filtre (c'est toi qui as appuyé)
+voix inconnue au bouton : 'note que le contrôle est jeudi'
+=== 5. Veille en ligne : « Happy » d'une voix inconnue ignoré
+réveillé par : 'quelle heure est-il' | restant : 0
+=== 6. Conversation continue : 5 échanges au plus, puis veille
+réglage par défaut : 5
+échanges traités : 5
+avec 2 : 2
+=== 7. Réglage dans l'interface
+{'voix_connues': False} False

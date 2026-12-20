@@ -1,0 +1,4 @@
+réponse: OK. | modèles essayés: ['openai/gpt-oss-120b', 'llama-3.3-70b-versatile', 'qwen/qwen3.8-27b']
+limite apprise: 7000 | secours retiré: '' | notif: ["Le modèle de secours llama-3.3-70b-versatile n'existe plus c"]
+demande avec gros historique : sous la cible de 3500 jetons ? True
+faux PDF -> texte: '' | messages sur stderr: ''

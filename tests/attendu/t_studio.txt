@@ -1,0 +1,22 @@
+=== 1) les contrôles DU CODE trouvent les vrais défauts
+   - scène 3 : finir par un résumé (visuel « liste »)
+   - pas assez de variété : au moins 4 visuels différents
+   - scène 2 : le chiffre « 250 » n'est pas dans les faits
+   - scène 3 : même visuel que la scène précédente (jauge)
+   bon scénario : aucun problème
+=== 2) le studio : scénariste -> critique (autre modèle) -> révision
+   rôles : ['scenariste', 'critique', 'revision', 'critique']
+   critique = un autre modèle : True
+   étapes montrées : ['Le scénariste écrit…', 'Le critique relit (tour 1)…', 'Le scénariste corrige (tour 1)…', 'Le critique relit (tour 2)…']
+   tours : [(2.6, 4), (8.8, 0)] | problèmes restants : []
+   scénario final : ['accroche', 'jauge', 'plan', 'chat', 'liste']
+=== 3) si la révision ne règle rien, le code répare quand même (raccourcit, varie les visuels)
+   voix scène 1 : 24 mots | visuels : ['titre', 'jauge', 'titre']
+=== 4) le studio est bien appelé par « fais une vidéo explicative sur … » ; échec -> présentation de HAPPY
+   vidéo faite avec la présentation de HAPPY : True | rapport : None
+=== 5) vidéo LONGUE : plan, puis chaque chapitre écrit / critiqué / corrigé ; un chapitre raté ne fait pas de trou
+   appels : ['plan', 'chapitre:Lui parler', 'critique', 'chapitre:Il agit', 'critique', 'chapitre:Ton PC', 'chapitre:Partout', 'critique']
+   scènes : ['accroche', 'chapitre', 'voix', 'console', 'chapitre', 'plan', 'chapitre', 'titre', 'chapitre', 'telephone', 'liste']
+   cartes de chapitre : [1, 2, 3, 4] / {4}
+   chapitre raté remplacé par une scène simple : True | accroche retirée du chapitre 4 : True
+   rapport : {'duree': 'moyenne', 'chapitres': 4, 'note': 7.7} | restants : ['scène 11 : voix trop courte (3 mots)']

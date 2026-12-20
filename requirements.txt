@@ -1,0 +1,6 @@
+# Modules OBLIGATOIRES de HAPPY (installés par build_exe.bat dans .venv)
+pywebview
+groq
+requests
+psutil
+numpy

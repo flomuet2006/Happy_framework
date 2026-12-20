@@ -1,0 +1,75 @@
+=== 1. Module branché
+dans MODULES : True | intercepteur : True
+outils IA : ['liste_courses_ajouter', 'liste_courses_lire', 'liste_courses_retirer', 'liste_courses_vider']
+téléphone : ['liste_courses_ajouter', 'liste_courses_lire', 'liste_courses_retirer', 'liste_courses_vider']
+=== 2. Liste de courses
+ajoute du lait à la liste de courses
+   -> Ajouté à la liste de courses : lait. 1 article(s) en tout.
+ajoute pain et œufs à ma liste de courses
+   -> Ajouté à la liste de courses : pain, œufs. 3 article(s) en tout.
+il faut acheter des pommes
+   -> Ajouté à la liste de courses : pommes. 4 article(s) en tout.
+qu'est-ce que je dois acheter ?
+   -> Sur la liste de courses (4) : lait, pain, œufs, pommes.
+enlève le lait de la liste de courses
+   -> Retiré de la liste : lait. Il reste 3 article(s).
+j'ai acheté les œufs
+   -> Retiré de la liste : œufs. Il reste 2 article(s).
+fichier : ['pain', 'pommes']
+coché sur le téléphone : 1 article(s) restant(s). | encore : Déjà retiré.
+j'ai acheté une voiture
+   -> [IA] (réponse de l'IA)
+vide la liste de courses
+   -> Liste de courses vidée (1 article(s)).
+fichier : []
+=== 3. Tâches
+ajoute une tâche : payer le loyer
+   -> Tâche ajoutée : « Payer le loyer ». 1 tâche(s) à faire.
+ajoute appeler la banque à ma liste de tâches
+   -> Tâche ajoutée : « Appeler la banque ». 2 tâche(s) à faire.
+qu'est-ce que j'ai à faire ?
+   -> 2 tâche(s) à faire :
+1. Payer le loyer
+2. Appeler la banque
+j'ai fini payer le loyer
+   -> Tâche terminée : « Payer le loyer ». Il en reste 1.
+j'ai payé l'électricité
+   -> [IA] (réponse de l'IA)
+=== 4. Notes
+note que le code du portail est 4521
+   -> Note enregistrée : « le code du portail est 4521 » (n°1).
+=== 5. Rappels, réveil, agenda
+rappelle-moi demain à HH:MM d'appeler le dentiste
+   -> C'est noté : « Appeler le dentiste », QUAND à HH:MM.
+mets une alarme à HH:MM
+   -> Réveil programmé, QUAND à HH:MM. Je sonnerai sur le PC et en notification sur ton téléphone.
+c'est quand mon prochain rendez-vous ?
+   -> Prochain dans ton agenda : QUAND à HH:MM : Réveil.
+j'ai rendez-vous chez le coiffeur jeudi à 18h
+   -> C'est noté : « Rendez-vous chez le coiffeur », QUAND à 18h, avec un préavis de 30 minutes.
+rappelle-moi de truc quand ça me chante
+   -> Dis-moi par exemple : rappelle-moi QUAND à HH:MM d'appeler le dentiste.
+=== 6. Calcul et questions générales
+combien font 15 fois 23 ?
+   -> 15 fois 23 = 345
+c'est quoi la capitale de l'Australie ?
+   -> [IA] (réponse de l'IA)
+=== 7. Brief du matin
+règle le brief du matin à HH:MM
+   -> Brief du matin réglé à 07 h 15 sur ton téléphone.
+heure : HH:MM | actif : True
+désactive le brief du matin
+   -> Brief du matin désactivé.
+actif : False
+active le brief du matin
+   -> Brief du matin activé : je te l'envoie chaque jour sur le téléphone.
+brief : Ciel dégagé, 4 à 11 °C | tâches : 1 tâche(s), dont « Appeler la banque ».
+=== 8. Feuille « Courses » du téléphone (vraies requêtes HTTP sur 127.0.0.1)
+sans jeton : 401
+ajouter : True ['beurre', 'café', 'œufs']
+cocher le café : 2 article(s) restant(s). ['beurre', 'œufs']
+lire : ['beurre', 'œufs']
+qu'est-ce qu'il y a sur ma liste de courses ?
+   -> Sur la liste de courses (2) : beurre, œufs.
+vider : []
+action inconnue : {'ok': False, 'message': 'Action inconnue.'}

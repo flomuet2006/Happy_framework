@@ -1,0 +1,227 @@
+{
+ "t_reveil": {
+  "reseau": true
+ },
+ "reg_t1": {
+  "masques": [
+   [
+    "cle publique: \\S+",
+    "cle publique: CLE"
+   ],
+   [
+    "^version \\d+(?:\\.\\d+)+",
+    "version X"
+   ]
+  ]
+ },
+ "t_telegram": {
+  "masques": [
+   [
+    "/start \\d{6}",
+    "/start CODE"
+   ]
+  ]
+ },
+ "t_google": {
+  "masques": [
+   [
+    "Dans \\d+ minutes",
+    "Dans N minutes"
+   ]
+  ]
+ },
+ "t_rapide": {
+  "masques": [
+   [
+    "('Bonjour'\\s+->).*",
+    "\\1 SALUTATION SELON L'HEURE"
+   ]
+  ]
+ },
+ "t_modele": {
+  "masques": [
+   [
+    "encore \\d+ (?:minutes?|secondes?)",
+    "encore N"
+   ]
+  ],
+  "necessite": [
+   "happy_cerveau_agent"
+  ]
+ },
+ "t_vague4": {
+  "masques": [
+   [
+    "\\[[0-9a-f]{6}\\]",
+    "[ID]"
+   ]
+  ]
+ },
+ "t_agent_sources": {
+  "necessite": [
+   "playwright",
+   "happy_cerveau_agent"
+  ]
+ },
+ "t_agent_comparatif": {
+  "necessite": [
+   "playwright",
+   "happy_cerveau_agent"
+  ]
+ },
+ "t_navigateur": {
+  "necessite": [
+   "playwright"
+  ],
+  "masques": [
+   [
+    "127\\.0\\.0\\.1:\\d+",
+    "127.0.0.1:PORT"
+   ]
+  ]
+ },
+ "t_demo": {
+  "necessite": [
+   "imageio_ffmpeg",
+   "numpy"
+  ],
+  "masques": [
+   [
+    "prête : .*\\.mp4",
+    "prête : CHEMIN.mp4"
+   ],
+   [
+    "\\(\\d+ secondes maximum\\)",
+    "(N secondes maximum)"
+   ],
+   [
+    "Démo de \\d+ secondes",
+    "Démo de N secondes"
+   ],
+   [
+    "il y est [^,]+,",
+    "il y est HEURE,"
+   ]
+  ]
+ },
+ "t_archives": {
+  "masques": [
+   [
+    "Résumé du \\w+ \\d+ \\w+(?: \\d{4})?",
+    "Résumé du JOUR"
+   ]
+  ]
+ },
+ "t_github": {
+  "masques": [
+   [
+    "-\\d{8}-\\d{4}\\b",
+    "-HORODATAGE"
+   ],
+   [
+    "Jeton (?:gardé dans un f|chiffré par Win)\\w*",
+    "Jeton CHIFFRÉ"
+   ]
+  ]
+ },
+ "t_44": {
+  "necessite": [
+   "faster_whisper"
+  ]
+ },
+ "t_connexion_auto": {
+  "necessite": [
+   "playwright"
+  ]
+ },
+ "t_pense": {
+  "masques": [
+   [
+    "estimation: \\d+ jetons",
+    "estimation: N jetons"
+   ]
+  ]
+ },
+ "t_sens": {
+  "masques": [
+   [
+    "temps question \\(ms\\) : \\d+",
+    "temps question (ms) : N"
+   ]
+  ]
+ },
+ "t_agent_ia": {
+  "necessite": [
+   "playwright",
+   "happy_cerveau_agent"
+  ]
+ },
+ "t_quota": {
+  "necessite": [
+   "happy_missions"
+  ]
+ },
+ "t_rapports": {
+  "necessite": [
+   "happy_missions"
+  ]
+ },
+ "t_missions_large": {
+  "necessite": [
+   "happy_missions"
+  ]
+ },
+ "t_allumage": {
+  "necessite": [
+   "happy_mobile"
+  ]
+ },
+ "t_quotidien": {
+  "necessite": [
+   "happy_mobile"
+  ]
+ },
+ "t_reseau": {
+  "necessite": [
+   "happy_mobile"
+  ]
+ },
+ "t_revision": {
+  "necessite": [
+   "happy_mobile"
+  ]
+ },
+ "t_tel6": {
+  "necessite": [
+   "happy_mobile"
+  ]
+ },
+ "t_tel_hud": {
+  "necessite": [
+   "happy_mobile"
+  ]
+ },
+ "t_telephone": {
+  "necessite": [
+   "happy_mobile"
+  ]
+ },
+ "t_agent_titre": {
+  "necessite": [
+   "happy_cerveau_agent"
+  ]
+ },
+ "t_evolution": {
+  "masques": [
+   [
+    "'ms': \\d+",
+    "'ms': N"
+   ]
+  ]
+ },
+ "t_explication": {
+  "necessite": [
+   "imageio_ffmpeg"
+  ]
+ }
+}

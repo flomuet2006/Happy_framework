@@ -1,0 +1,26 @@
+=== 1) contrôle du code généré
+   ok                     -> accepté
+   script externe         -> ['ressource externe']
+   police en ligne        -> ['ressource externe']
+   adresse sans protocole -> ['ressource externe']
+   fetch                  -> ['appel réseau']
+   websocket              -> ['appel réseau']
+   trop gros              -> ['trop gros']
+=== 2) création : 1er essai refusé, 2e accepté
+   Appli « Minuteur BTS » créée et ouverte (page Applis, écrite avec Groq). Pour la modifier : « ajoute … à mon appli Minuteur BTS ».
+   titre lu dans la page : Minuteur BTS | fichier : True
+=== 3) livraison : CSP sandbox + pont de stockage injecté
+   sandbox sans allow-same-origin : True
+   aucun réseau : True | pont présent : True
+   identifiant « ../../etc/passwd » refusé
+   identifiant « abc » refusé
+   identifiant « 1a2b3c/../x » refusé
+=== 4) stockage par appli, limité
+   {'ok': True} [{'m': 'SQL', 'n': 9}]
+   trop gros : Stockage de l'appli plein (N_UNITE).
+   appli inconnue : Appli inconnue.
+=== 5) modifier, revenir, supprimer
+   Appli « Minuteur BTS » modifiée avec Groq (l'ancienne version est gardée : bouton « Revenir »).
+   titre : Minuteur BTS v2 | Version précédente remise (re- | titre du fichier : True
+   Appli supprimée. | données effacées : True
+   outils de l'IA : ['creer_appli', 'modifier_appli'] | dans les plans (écriture) : True

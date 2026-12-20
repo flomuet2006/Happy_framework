@@ -1,0 +1,40 @@
+=== 1) forme des clés : seul ce qui ressemble à la clé du service attendu est retenu
+  Gemini reconnue          : True
+  guillemets / espaces     : True
+  phrase ignorée           : True
+  clé d'un AUTRE service   : True True
+  trop court ignoré        : True
+  trop long ignoré         : True
+=== 2) pas d'autorisation, pas d'assistant
+  sans autorisation : False | False
+  via l'interface sans autorisation : False | 0 page ouverte
+  Cloudflare et 9router jamais proposés : True
+=== 3) parcours complet : Gemini -> Mistral (mauvaise clé d'abord) -> OpenRouter passé
+  démarrage : {'ok': True, 'total': 3}
+  page de Gemini ouverte : True | True
+  vieux presse-papiers ignoré : True | courant = gemini
+  texte quelconque ignoré : True
+  clé fausse -> message, on attend encore : True | courant = gemini
+  bonne clé Gemini -> connecté : True
+  presse-papiers vidé : True | vidages = 1
+  on passe à Mistral : True | page ouverte : True
+  clé de Gemini jamais envoyée à Mistral : True | courant = mistral
+  bonne clé Mistral -> connecté : True
+  on passe à OpenRouter : True
+  bouton « Passer ce service » : True
+  assistant terminé : True
+  bilan : [('gemini', 'ok'), ('mistral', 'ok'), ('openrouter', 'passe')] | total = 3
+  Gemini et Mistral utilisables par la passerelle : True
+=== 4) délai dépassé : on passe au suivant tout seul
+  rien reçu -> terminé : True | [('openrouter', 'delai')]
+=== 5) arrêt à tout moment, et rien ne tourne ensuite
+  arrêt : True | actif = False
+  clé copiée après l'arrêt : ignorée : True
+=== 6) Groq : même geste, clé testée avant d'être gardée
+  clé Groq refusée : False | gardée : True
+  clé Groq valide : True | gardée : True
+  Groq proposé en premier : True
+=== 7) sécurité : aucune clé dans l'état, les réglages ni les journaux
+  aucune clé visible : True
+  les clés se relisent depuis le coffre : True
+  rien ne tourne en tâche de fond : True

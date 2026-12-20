@@ -1,0 +1,128 @@
+=== 1. Table ARP de Windows
+français : [{'ip': '192.168.1.1', 'mac': 'A4:3E:HH:MM:22'}, {'ip': '192.168.1.20', 'mac': '3C:22:FB:AA:BB:CC'}, {'ip': '192.168.1.37', 'mac': '9A:HH:MM:DE:AD:01'}]
+anglais identique : True
+hors du réseau local filtré : ['192.168.1.1', '192.168.1.20', '192.168.1.37']
+/proc/net/arp : [{'ip': '192.168.1.5', 'mac': 'AA:BB:CC:HH:MM'}]
+adresse privée : True | fabricant : False
+nom donné par la box : Téléphone ou tablette (Host-001) | Appareil sans nom (Host-006) | Bbox-TV-001 | iPhone de Flo
+=== 2. Point de départ, puis un inconnu (une seule alerte)
+1re analyse, nouveaux : [] | connus : 4
+2e analyse, nouveaux : ['Appareil sans nom (192.168.1.66)']
+3e analyse, encore signalé : []
+absents (sans alerte) : ['Appareil sans nom (192.168.1.66)', 'Téléphone ou tablette (192.168.1.37)', 'iPhone-de-Flo']
+adresse privée renouvelée, même nom -> pas d'alerte : [] | ancienne adresse retirée : True
+=== 3. Analyse complète (réseau simulé) et voix
+--- verrou : clé créateur + visage + Windows Hello (installation neuve : analyse verrouillée)
+verrouillée : True | paquets : 0 | appareils montrés : 0 | clé créateur : False | Pas de clé créateur sur ce PC : cette fo
+IA : Je ne peux pas faire ça. | paquets : 0
+invisible : écran du PC {'dispo': False} | réglage {'dispo': False} | voix None | « montre le réseau » None | outil IA déclaré : False
+la connexion du PC répond toujours : Internet répond en N_UNITE, ta b
+téléphone : None
+sans clé, « Me reconnaître » : {'dispo': False}
+clé d'un autre PC : ('', 'Cette clé créateur a été faite pour un autre PC.')
+clé signée par quelqu'un d'autre : ('', 'Clé créateur invalide : elle a été signée avec une autre clé privée que celle de cette version de HAPPY. Double-clique cle_createur.bat pour la refaire.')
+vraie clé : ('principal', '') | liste : True
+ouverture de HAPPY, visage inconnu : True | Hello demandé : 0
+ouverture de HAPPY, Léa : True | Hello demandé : 0
+créateur, Hello annulé : True | Vérification annulée.
+« Me reconnaître » : False | Créateur reconnu (visage + Windows Hello) : analyse du réseau ouverte pour cette session. | scan avec mouvement : True
+rien sur le disque : True
+Léa passe devant (« qui suis-je ? ») : True
+à la voix sur le PC : Créateur reconnu (visage + Windows Hello) : analyse du réseau ouverte pour cette session. Dis « qui est connecté au Wi-Fi ? ».
+clé retirée : True
+Analyse du réseau fermée : elle se rouvrira quand HAPPY reconnaîtra ton visage. | fermée : True
+sans Windows Hello sur ce PC : Créateur reconnu : analyse du réseau ouverte pour cette session. Windo | ouverte : True | hello : False
+écran Réseau ouvert : « chez toi ? » : True
+analyse automatique avant toute demande :  | paquets envoyés : 0
+demandée sans confirmation : Avant d'analyser : es-tu chez toi, sur le Wi-Fi de ta propre | à confirmer : True | paquets : 0
+l'IA ne confirme pas à ta place : Avant d'analyser : es-tu chez toi, sur l | paquets : 0
+4 appareils connectés : Ce PC, bbox, iPhone-de-Flo, Téléphone ou tablette (192.1 | paquets : 1
+Première analyse : 4 appareils, considérés comme les tiens. | à confirmer : False | [('Ce PC', True, True), ('bbox', True, True), ('iPhone-de-Flo', True, True), ('Téléphone ou tablette (192.168.1.37)', True, True)]
+alertes : []
+5 appareils connectés : Ce PC, bbox, iPhone-de-Flo, Téléphone ou tablette (192.168.1.37). Dont 1 inconnu : Appareil sans nom (192.168.1.66). Sur le téléphone, touche-les pour dire s'ils sont à toi.
+alerte : ["📶 Nouvel appareil sur ton réseau : Appareil sans nom (192.168.1.66). Si ce n'est pas un de tes appareils ou un invité, change le mot de passe du Wi-Fi sur ta box."]
+5 appareils connectés : Ce PC, bbox, iPhone-de-Flo, Téléphon | nouvelle alerte : 1
+Surveillance du réseau désactivée. False
+Surveillance du réseau activée : je te préviens si un appareil inconnu se connecte. True
+question ordinaire ignorée : None
+Voici ton réseau. J'analyse les appareils connectés. | écran du PC : ('reseau', ['ouvrir'])
+après « qui est connecté » : ('reseau', ['ouvrir'])
+écran du PC, réglages : « Tablette » : un de tes appareils. | Surveillance désactivée. | Surveillance activée. | False
+branché : True | outil IA : False | téléphone : False
+=== 4. Téléphone (vraies requêtes HTTP sur 127.0.0.1)
+téléphone, analyse fermée : 404 404
+sans jeton : 401
+liste : [('Ce PC', True), ('bbox', True), ('iPhone-de-Flo', True), ('Tablette', True), ('Téléphone ou tablette (192.168.1.37)', True)]
+c'est à moi : « Console de Léo » : un de tes appareils. | inconnus : []
+oublier : Appareil oublié : s'il revient, je te préviendrai.
+nouvelle analyse : Avant d'analyser : es-tu chez toi, sur le Wi-Fi de ta propre box ? Je n'analyse que chez toi (jamais au lycée, au travail ou ailleurs). Si oui, dis « je suis chez moi » ou touche « Oui, je suis chez moi ». | alertes : 1
+action inconnue : 400
+=== 5. Hors de la maison (lycée, travail) : rien n'est envoyé
+analyse auto : Tu n'es pas sur le réseau de ta maison : je n'analyse que chez toi (ni au lycée, ni au travail, ni ailleurs). | paquets : 0 | ailleurs : True | présents affichés : 0
+à la voix : 4 appareils connectés : Ce PC, bbox, iPhone-de-Flo, Téléphone ou tablette (192.168.1.37). | paquets : 0 | alertes : 1
+de retour : False | paquets : 1
+=== 6. Première analyse sur un grand réseau : refusée, rien d'enregistré
+Ce réseau compte 68 appareils : ce n'est pas une maison (lycée, entreprise ?). Je ne le surveille pas et je n'ai rien enregistré. | enregistré : False
+=== 7. Connexion de ce PC (mesures réelles, ici simulées)
+ping : 3.0 0.5 12.4 None
+coupure terminée : {'debut': 30, 'fin': 120, 'duree_s': 90, 'cause': 'box'}
+un seul échec n'est pas une coupure : None
+applis : [{'nom': 'chrome', 'internet': 2, 'local': 1}, {'nom': 'Spotify', 'internet': 1, 'local': 0}]
+coupures du jour : 1
+Internet répond en N_UNITE, ta box en N_UNITE. Débit du PC : 0 o/s en réception, 0 o/s en envoi. Aucune coupure aujourd'hui.
+ligne coupée : Pas d'Internet : ta box répond, c'est la ligne qui est coupée
+coupure enregistrée : [('internet', True)]
+Applis connectées à Internet : chrome (1), Spotify (1). Le nombre entre parenthèses, ce sont les connexions ouvertes : Windows ne donne pas le débit par appli.
+écran du PC : ['box_ms', 'box_ok', 'coupure_en_cours', 'coupures_jour', 'coupures_jour_s', 'debits'] | applis : ['chrome', 'Spotify']
+=== 8. « Tu es bien chez toi ? » : liste jamais confirmée, effacement
+nouvelle ouverture de l'écran : True
+demande sans réponse : Avant d'analyser : es-tu chez toi, sur l
+ancienne liste non confirmée : True | présents affichés : 0
+surveillance de fond : '' | paquets : 0
+téléphone, « oui, chez moi » : Première analyse : 4 appareils, considérés comme les tiens. | PC_LYCEE oublié : True | box : A4:3E:HH:MM:22 | coupures gardées : 1
+None
+Liste effacée : je ne garde plus rien de ce réseau. Chez toi, relance une analyse.
+après effacement : ['coupures'] | à confirmer : False
+téléphone, effacer : True 0 | écran du PC : False False
+téléphone, déverrouiller : 400
+=== 9. Identification poussée : ce que l'appareil dit de lui-même
+question Bonjour : 187.1.168.192.in-addr.arpa | type PTR : True
+réponse Bonjour (nom compressé) : iPhone-de-Flo | réponse vide : '' | tronquée : ''
+question NetBIOS : 50 octets | nom « * » encodé : True | type NBSTAT : True
+réponse NetBIOS : PC-SALON (le groupe WORKGROUP est ignoré) | vide : ''
+UPnP : {'nom': '[LG] webOS TV OLED55', 'marque': 'LG Electronics', 'modele': 'OLED55C3'}
+SSDP : {'192.168.1.24': 'http://192.168.1.24:1400/xml/device.xml'} (description sur un autre appareil ou hors réseau : ignorée)
+choix : ('iPhone-de-Flo', 'trouvé par Bonjour') | ('[LG] webOS TV OLED55', 'LG Electronics OLED55C3 · trouvé par UPnP') | ('PC-SALON', 'nom Windows') | ('bbox', '') | ('Host-003', '')
+aller-retour UDP : iPhone-de-Flo | appareil muet : b''
+iPhone muet à l'analyse suivante : garde son nom : iPhone-de-Flo
+autre adresse privée nommée Host-001 par la box : pas confondue avec l'iPhone : 2 | signalée : 1
+=== 10. Services Bonjour (AirDrop, AirPlay, Chromecast) : le nom choisi par la personne
+question : 2 services | premier : _companion-link._tcp.local
+noms : {'192.168.1.45': 'iPhone de Flo', '192.168.1.60': 'MacBook-de-Lea', '192.168.1.24': 'TV du salon'}
+noms passe-partout : [True, True, False, True]
+=== 11. Présence réelle : Windows garde en mémoire les appareils partis
+téléphone parti (Wi-Fi coupé) : ['192.168.1.187', '192.168.1.60'] | adresse reprise par un autre appareil : True
+vérification impossible sur ce PC : liste gardée : 3
+hors Windows : (None, '')
+=== 12. Annonces publiques à la connexion (DHCP, Bonjour)
+Android : Android 14 | iPhone : Apple (iPhone, iPad ou Mac), probablement | PC : Windows | inconnu : ''
+réponse de la box (pas une demande) : {} | bout de paquet : {}
+retenu : {'nom': 'Galaxy-S23-de-Lea', 'systeme': 'Android 14', 't': 1000.0} | {'systeme': 'Apple (iPhone, iPad ou Mac), probablement', 't': 1000.0} | {'nom': 'iPad de Léa'}
+choix : ('Galaxy-S23-de-Lea', 'Android 14 · nom annoncé à la connexion') | ('Host-002', 'Apple (iPhone, iPad ou Mac), probablement') | ('iPhone de Flo', 'Apple (iPhone, iPad ou Mac), probablement · trouvé par Bonjour')
+libellé sans nom : Téléphone ou tablette (Host-002)
+=== 13. Liste de la Bbox (API locale, mot de passe chiffré)
+lecture : {'5E:HH:MM:AD:F0:01': {'nom': '', 'type': 'Smartphone', 'lien': 'Wifi 5', 'actif': True}, 'B0:F7:C4:HH:MM:E7': {'nom': 'Echo-Salon', 'type': '', 'lien': '', 'actif': True}, 'AA:HH:MM:HH:MM': {'nom': 'Console de Léo', 'type': 'Console', 'lien': '', 'actif': False}}
+réponse inattendue : {} {}
+choix : ('Host-002', 'Smartphone') | ('Echo-Salon', 'nom connu de la box')
+sans mot de passe : {} | {'relie': False, 'appareils': 0, 'message': 'Mot de passe de la box nécessaire.'}
+mauvais mot de passe : {'relie': False, 'appareils': 0, 'message': "Mot de passe de la box refusé. Rien n'a été enregistré."} | appels : ['hosts', 'hosts', 'login']
+bon mot de passe : {'relie': True, 'appareils': 3, 'message': 'Liste de la box lue : 3 appareils.'} | rien en clair sur le disque : True
+liste gardée 5 min (pas de nouvel appel) : 6 3 6
+écran : {'relie': True, 'appareils': 3, 'message': 'Liste de la box lue : 3 appareils.'}
+oublier : {'relie': False, 'appareils': 0, 'message': 'Mot de passe de la box oublié.'}
+=== 14. Suivi en direct : départ en quelques secondes, retour, téléphone en veille
+changements : [('5E:HH:MM:AD:F0:01', 'parti'), ('AA:HH:MM:HH:MM', 'revenu')] | écran prévenu : [{'maj': True}]
+téléphone parti : True | PS5 revenue : True | en veille mais là : True | parti depuis longtemps : pas interrogé : True
+vérification impossible : rien ne change : []
+=== 15. Liens réels de CE PC vers les appareils de la maison
+{'192.168.1.180': ['copilotapp'], '192.168.1.92': ['vlc']}

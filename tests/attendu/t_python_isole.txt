@@ -1,0 +1,19 @@
+calcul               ok=True  '338350'  fichiers=[]
+numpy/pandas         ok=True  '12.0 0.816496580927726'  fichiers=[]
+graphique            ok=True  'ok'  fichiers=['g.png']
+écrire dedans        ok=True  'a,b | 1,2'  fichiers=['resultat.csv']
+lire hors dossier    ok=False '' PermissionError: Bac à sable : lecture permise seulement dans le dossier de travail. fichiers=[]
+/etc/passwd          ok=False '' PermissionError: Bac à sable : lecture permise seulement dans le dossier de travail. fichiers=[]
+écrire hors dossier  ok=False '' PermissionError: Bac à sable : écriture permise seulement dans le dossier de travail. fichiers=[]
+supprimer hors       ok=False '' PermissionError: Bac à sable : modification permise seulement dans le dossier de travail. fichiers=[]
+réseau               ok=False '' PermissionError: Bac à sable : « socket.__new__ » est interdit (pas de réseau, de programme, de système). fichiers=[]
+urllib               ok=False refusé : True
+subprocess           ok=False refusé : True
+os.system            ok=False '' PermissionError: Bac à sable : « os.system » est interdit (pas de réseau, de programme, de système). fichiers=[]
+ctypes               ok=False refusé : True
+retirer le contrôle  ok=False '' PermissionError: Bac à sable : lecture permise seulement dans le dossier de travail. fichiers=[]
+boucle infinie       ok=False '' Arrêté au bout de N_UNITE (boucle infinie ou calcul trop long). fichiers=[]
+chemin relatif ..    ok=False '' PermissionError: Bac à sable : lecture permise seulement dans le dossier de travail. fichiers=[]
+secret toujours là : True
+module interne interdit  ok=False PermissionError: Bac à sable : le module « _posixsubprocess » est interdit.
+inspection mémoire       ok=False PermissionError: Bac à sable : « gc.get_objects » est interdit.

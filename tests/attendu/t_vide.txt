@@ -1,0 +1,2 @@
+direct: 'Lima, Monsieur.' | appels locaux: 1 | Groq: 1
+flux: 'Lima, Monsieur.' | appels locaux: 2 | Groq: 2

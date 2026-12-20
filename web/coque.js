@@ -1,0 +1,809 @@
+// Nouvelle interface de HAPPY : la « coque ».
+// Trois états autour d'un seul noyau : Repos (noyau + widgets), Conversation (voix d'abord) et Travail
+// (les écrans existants, sous la nouvelle barre). Elle se branche sur app.js par window.HAPPY et
+// l'événement « happy:flux » (copie de chaque message du serveur) : aucune logique n'est dupliquée.
+// Désactivable : palette Ctrl+K → « Revenir à l'interface classique » (mémorisé dans ce navigateur).
+
+import { rendreMarkdown } from "./md.js";
+import { ouvrirConstellation } from "./constellation.js";
+import { ouvrirReseau, rafraichirReseau } from "./reseau.js";
+import { ouvrirScan, finScan, scanOuvert, configurerVisage } from "./visage.js";
+import { brancherPanneaux } from "./panneaux.js";
+import { svgAnneau, apercu } from "./anneau.js";
+import { ouvrirBriefing, fermerBriefing, briefingOuvert, peutFermerSurQuestion, sousTitre, preparer, htmlFrise, htmlListe, htmlVide, htmlSuite, brancherRelier, majTemps, LARGEUR_MIN, HAUTEUR_MIN } from "./briefing.js";
+import { ouvrirScanner } from "./scanner.js";
+
+const H = window.HAPPY;
+const CLE = "happy.coque";
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const TAU = Math.PI * 2;
+const calme = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const echapper = t => String(t ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const sansAccent = s => String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+const fmt = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = s % 60;
+  return (h ? h + ":" + String(m).padStart(2, "0") : String(m).padStart(2, "0")) + ":" + String(x).padStart(2, "0"); };
+
+const actif = localStorage.getItem(CLE) !== "off";
+const lienClassique = $("#essai-coque");
+if (lienClassique) {
+  lienClassique.textContent = actif ? "" : "Passer à la nouvelle interface ↗";
+  lienClassique.hidden = actif;
+  lienClassique.onclick = e => { e.preventDefault(); localStorage.removeItem(CLE); location.reload(); };
+}
+if (H && actif) { if (H.pret) demarrer(); else document.addEventListener("happy:pret", demarrer, { once: true }); }
+
+function demarrer() {
+  /* ================= Structure ================= */
+  const racine = document.createElement("div");
+  racine.id = "coque";
+  racine.innerHTML = `
+  <div id="cq-fond"></div>
+  <div id="cq-voile-nuit"></div>
+  <div id="cq-noyau" title="Parler à HAPPY"><canvas></canvas></div>
+  <div id="cq-anneau"></div>
+  <header id="cq-barre">
+    <div class="cq-marque" id="cq-marque">HAPPY</div>
+    <nav id="cq-etats" aria-label="Affichage">
+      <button data-cq-vers="repos">Repos</button><button data-cq-vers="conversation">Conversation</button><button data-cq-vers="travail">Travail</button>
+    </nav>
+    <div class="cq-droite">
+      <div id="cq-mode-zone">
+        <button id="cq-mode" class="cq-puce" title="Mode de vie : change d'un coup la voix, les alertes et les suggestions de HAPPY"><span id="cq-mode-ic">◉</span><span id="cq-mode-nom">Perso</span><em id="cq-mode-fin"></em></button>
+        <div id="cq-modes" hidden></div>
+      </div>
+      <button id="cq-pal-bouton" class="cq-puce" title="Palette de commandes"><kbd>Ctrl</kbd><kbd>K</kbd></button>
+      <span id="cq-eco" class="cq-puce" hidden title="Animations ralenties pour laisser le PC respirer">Économie</span>
+      <button id="cq-muet" class="cq-puce" title="Couper ou rétablir la voix de HAPPY">Voix</button>
+      <button id="cq-act-bouton" class="cq-puce" title="Centre d'activité">Activité <i id="cq-nb"></i></button>
+      <time id="cq-heure">--:--</time>
+    </div>
+  </header>
+  <section id="cq-repos" class="cq-vue">
+    <div class="cq-salut"><h1 id="cq-salut">Bonjour</h1><p id="cq-phrase">Dis « HAPPY » ou touche le noyau pour me parler.</p></div>
+    <div class="cq-widgets">
+      <button class="cq-w cq-cadre" data-w="meteo"><h3>Météo</h3><b id="cq-w-meteo">—</b><p id="cq-w-meteo2">…</p><small id="cq-w-meteo3"></small></button>
+      <button class="cq-w cq-cadre" data-w="agenda"><h3>À venir</h3><b id="cq-w-ag">—</b><p id="cq-w-ag2">…</p><small id="cq-w-ag3"></small></button>
+      <button class="cq-w cq-cadre" data-w="minuteur"><h3>Minuteur</h3><b id="cq-w-min">--:--</b><p id="cq-w-min2">Aucun en cours</p><small>« mets un minuteur de 10 min »</small></button>
+      <button class="cq-w cq-cadre" data-w="pc"><h3>PC</h3><b id="cq-w-pc">—</b><p id="cq-w-pc2">…</p><small id="cq-w-pc3"></small></button>
+      <button class="cq-w cq-cadre" data-w="reseau" hidden><h3>Réseau</h3><b id="cq-w-re">—</b><p id="cq-w-re2">…</p><small id="cq-w-re3"></small></button>
+      <button class="cq-w cq-cadre" data-w="missions"><h3>En fond</h3><b id="cq-w-mi">0</b><p id="cq-w-mi2">Rien en cours</p><small id="cq-w-mi3"></small></button>
+    </div>
+    <div class="cq-dock">
+      <button class="gros" data-a="parler"><i></i>Parler</button><button data-a="ecrire">Écrire</button><button data-a="memoire" title="Tes souvenirs dans le cerveau de HAPPY, en 3D">Ma mémoire</button><button data-a="travail">Mes écrans</button><button data-a="reglages" title="Paramètres de HAPPY (voix, micro, IA, comptes, sécurité…)">⚙ Paramètres</button>
+    </div>
+  </section>
+  <section id="cq-conversation" class="cq-vue">
+    <div class="cq-voix"><span id="cq-voix">En veille</span><em id="cq-voix2"></em></div>
+    <div id="cq-fil" aria-live="polite"></div>
+    <div id="cq-docs" hidden></div>
+    <form id="cq-saisie" autocomplete="off">
+      <button type="button" id="cq-micro" class="cq-rond" title="Écouter maintenant (Ctrl+Espace)">●</button>
+      <button type="button" id="cq-joindre" class="cq-rond" title="Joindre un document : HAPPY le lit et répond ici (ou glisse-le dans la conversation)">📎</button>
+      <input type="file" id="cq-fichiers" multiple hidden>
+      <input id="cq-champ" placeholder="Écris à HAPPY, ou parle…" spellcheck="false">
+      <button type="button" id="cq-stop" class="cq-rond stop" title="Stop (Échap)" hidden>■</button>
+      <button type="submit" class="cq-rond" title="Envoyer">➤</button>
+    </form>
+  </section>
+  <div id="cq-palette" hidden>
+    <div class="cq-boite" role="dialog" aria-label="Palette de commandes">
+      <input id="cq-pal-champ" placeholder="Que veux-tu faire ? Un écran, une action, ou une phrase pour HAPPY…" spellcheck="false">
+      <ul id="cq-pal-liste" role="listbox"></ul>
+      <footer><span><kbd>↑</kbd><kbd>↓</kbd> choisir</span><span><kbd>Entrée</kbd> lancer</span><span><kbd>Échap</kbd> fermer</span></footer>
+    </div>
+  </div>
+  <aside id="cq-centre" hidden>
+    <header><h2>Activité</h2><button class="cq-lien" id="cq-centre-fermer">Fermer</button></header>
+    <h4>En attente de toi</h4><ul class="cq-taches" id="cq-c-attente"></ul>
+    <h4>En cours</h4><ul class="cq-taches" id="cq-c-cours"></ul>
+    <h4>Récemment</h4><ul class="cq-taches" id="cq-c-histo"></ul>
+  </aside>`;
+  document.body.appendChild(racine);
+  document.body.classList.add("cq");
+  const fen = $("#fen-ctrl"); if (fen) $(".cq-droite").appendChild(fen);   // plus de chevauchement en plein écran
+
+  brancherPanneaux($("#cq-conversation"));   // ce que HAPPY consulte, en vrai, sur les côtés
+  const app = { apercu: "", jour: null, etat: "", voix: "repos", eco: false, ecoManuel: false, derniere: performance.now(), mcp: null, stats: H.S.stats || {}, histo: [] };
+
+  /* ================= États ================= */
+  function allerA(etat) {
+    if (etat !== "conversation") fermerBriefing(true);
+    if (app.etat === etat) return;
+    const avant = app.etat;
+    app.etat = etat; document.body.dataset.cq = etat;
+    $$("#cq-etats button").forEach(b => b.classList.toggle("actif", b.dataset.cqVers === etat));
+    noyau.onde();
+    if (etat === "conversation") { setTimeout(() => $("#cq-champ").focus({ preventScroll: true }), 350); majAnneau(true); }
+    if (etat === "travail" && H.S.page === "vocal") H.quitterVocal();
+    if (etat === "travail" && (H.S.page === "chat" || H.S.page === "vocal")) H.aller("agenda");
+    if (avant === "travail" && etat !== "travail") H.redim && H.redim();
+    sessionStorage.setItem("happy.coque.etat", etat);
+    activite();
+  }
+  const activite = () => { app.derniere = performance.now(); };
+  H.coque = { allerA, etat: () => app.etat };      // pour les captures de GitHub Manager (HAPPY se photographie)
+
+  /* ================= Anneau du jour autour du noyau (Conversation, au repos) ================= */
+  let anneauLu = 0;
+  async function majAnneau(relire) {
+    if (relire || Date.now() - anneauLu > 5 * 60000) {           // la journée : relue toutes les 5 min au plus
+      anneauLu = Date.now();
+      try { const r = await H.api("emploi", { action: "regler", cle: "apercu" }); app.jour = r && r.jour && r.lien ? r.jour : null; }
+      catch { app.jour = null; }
+    }
+    const zone = $("#cq-anneau"), premier = !zone.firstChild;
+    zone.innerHTML = svgAnneau(app.jour);
+    zone.classList.toggle("dessin", premier);
+    app.apercu = apercu(app.jour);
+    majVoix();
+  }
+  setInterval(() => { if (app.etat === "conversation") majAnneau(false); }, 60000);
+
+  const VOIX = { repos: ["En veille", ""], ecoute: ["Je t'écoute", "Parle normalement, je coupe quand tu t'arrêtes."],
+    reflexion: ["Je réfléchis", "Échap pour m'arrêter."], reponse: ["Je réponds", "Échap pour me couper."] };
+  function majVoix() {
+    const e = doc.enCours ? (doc.recu ? "parle" : "reflexion") : H.etatEffectif ? H.etatEffectif() : H.S.etat;
+    const v = e === "ecoute" ? "ecoute" : e === "reflexion" ? "reflexion" : e === "parle" ? "reponse" : "repos";
+    if (v !== app.voix) { app.voix = v; noyau.onde(); }
+    document.body.dataset.cqvoix = v;
+    publierCore(v);
+    const t = VOIX[v];
+    $("#cq-voix").textContent = v === "repos" && H.S.micro ? "Micro coupé" : v === "repos" && H.S.veille ? `En veille · dis « ${H.S.motReveil || "Happy"} »` : t[0];
+    $("#cq-voix2").textContent = v === "repos" ? app.apercu : t[1];
+    $("#cq-stop").hidden = !(H.S.traitement || doc.enCours || v === "reponse");
+    $("#cq-micro").classList.toggle("on", v === "ecoute");
+    $("#cq-muet").classList.toggle("on", !!H.S.muet);
+    $("#cq-muet").textContent = H.S.muet ? "Voix coupée" : "Voix";
+  }
+
+  /* ================= Audio : vrai niveau du micro envoyé par HAPPY ================= */
+  const audio = { spectre: new Float32Array(48), niveau: 0 };
+  function majAudio(t) {
+    const n = audio.spectre.length, v = app.voix;
+    let cible;
+    if (H.S.niveau != null && (v === "ecoute" || v === "reponse")) cible = Math.min(1, H.S.niveau * 1.4);
+    else if (v === "reponse") { const s = Math.max(0, Math.sin(t / 95) * .6 + Math.sin(t / 37) * .4); cible = .25 + s * .6 * (Math.sin(t / 410) > -.6 ? 1 : .15); }
+    else if (v === "ecoute") cible = .06 + Math.random() * .04;
+    else if (v === "reflexion") cible = .18 + Math.sin(t / 160) * .08;
+    else cible = 0;
+    audio.niveau += (cible - audio.niveau) * .22;
+    for (let i = 0; i < n; i++) {
+      const forme = Math.exp(-Math.pow((i / n - .28) * 3.2, 2));
+      const x = audio.niveau * forme * (.55 + Math.random() * .6);
+      audio.spectre[i] += (x - audio.spectre[i]) * .35;
+    }
+  }
+
+  /* ================= Noyau (Canvas 2D, couleurs du thème) ================= */
+  const noyau = (() => {
+    const cv = $("#cq-noyau canvas"), ctx = cv.getContext("2d");
+    let L = 0, ondes = [], rot = 0, rot2 = 0, dernier = performance.now(), prochain = 0, coul = null;
+    const particules = Array.from({ length: 46 }, () => ({ a: Math.random() * TAU, r: .5 + Math.random() * .32, v: (.08 + Math.random() * .25) * (Math.random() < .5 ? -1 : 1), t: .6 + Math.random() * 1.6 }));
+    const hex = h => { h = String(h).trim().replace("#", ""); if (h.length === 3) h = h.replace(/./g, "$&$&"); const n = parseInt(h, 16); return isNaN(n) ? [90, 216, 255] : [n >> 16 & 255, n >> 8 & 255, n & 255]; };
+    let teintes = {};
+    function lireTheme() {
+      const cs = getComputedStyle(document.documentElement), v = n => hex(cs.getPropertyValue(n));
+      teintes = { repos: v("--accent"), ecoute: v("--soft"), reflexion: v("--gold"), reponse: v("--amber"), or: v("--gold") };
+      if (!coul) coul = teintes.repos.slice();
+    }
+    lireTheme(); setInterval(lireTheme, 3000);
+    const OR = [255, 170, 56];
+    const rgba = (k, a) => `rgba(${k[0] | 0},${k[1] | 0},${k[2] | 0},${a})`;
+    function taille() {
+      const d = Math.min(devicePixelRatio || 1, app.eco ? 1 : 2), w = Math.round(cv.clientWidth * d);
+      if (w && w !== L) { L = w; cv.width = cv.height = w; }
+    }
+    function dessiner(t) {
+      taille(); if (!L) return;
+      const dt = Math.min(.05, (t - dernier) / 1000); dernier = t;
+      const R = L / 2, n = audio.niveau, v = app.voix, c = coul;
+      const cible = teintes[v] || teintes.repos; for (let i = 0; i < 3; i++) c[i] += (cible[i] - c[i]) * .06;
+      const vitesse = v === "reflexion" ? 2.6 : v === "reponse" ? 1.4 : v === "ecoute" ? 1 : .45;
+      rot += dt * .35 * vitesse; rot2 -= dt * .22 * vitesse;
+      ctx.clearRect(0, 0, L, L); ctx.save(); ctx.translate(R, R); ctx.globalCompositeOperation = "lighter";
+      const halo = ctx.createRadialGradient(0, 0, 0, 0, 0, R * .62);
+      halo.addColorStop(0, rgba(OR, .22 + n * .25)); halo.addColorStop(.35, rgba(c, .07 + n * .08)); halo.addColorStop(1, rgba(c, 0));
+      ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(0, 0, R * .62, 0, TAU); ctx.fill();
+      const rc = R * (.11 + n * .035 + Math.sin(t / 700) * .004), coeur = ctx.createRadialGradient(0, 0, 0, 0, 0, rc * 1.6);
+      coeur.addColorStop(0, "rgba(255,246,220,.95)"); coeur.addColorStop(.35, rgba(OR, .85)); coeur.addColorStop(1, rgba(OR, 0));
+      ctx.fillStyle = coeur; ctx.beginPath(); ctx.arc(0, 0, rc * 1.6, 0, TAU); ctx.fill();
+      ctx.lineWidth = Math.max(1, L / 400);
+      for (let i = 0; i < 6; i++) { const a = rot * 1.7 + i * TAU / 6, r = R * (.17 + (i % 2) * .025 + n * .02); ctx.strokeStyle = rgba(OR, .55); ctx.beginPath(); ctx.arc(0, 0, r, a, a + .7); ctx.stroke(); }
+      // couronne-visualiseur : le spectre de la voix (en miroir)
+      const nb = 96, r1 = R * .3; ctx.lineWidth = Math.max(1, L / 260); ctx.lineCap = "round";
+      for (let i = 0; i < nb; i++) {
+        const k = i % (nb / 2), idx = Math.floor((k < nb / 4 ? k : nb / 2 - k) / (nb / 4) * (audio.spectre.length - 1));
+        const s = audio.spectre[idx] || 0, a = i / nb * TAU - Math.PI / 2, h = R * (.012 + s * .2);
+        ctx.strokeStyle = rgba(c, .35 + s * .6); ctx.beginPath(); ctx.moveTo(Math.cos(a) * r1, Math.sin(a) * r1); ctx.lineTo(Math.cos(a) * (r1 + h), Math.sin(a) * (r1 + h)); ctx.stroke();
+      }
+      ctx.lineCap = "butt";
+      const r2 = R * .5; ctx.strokeStyle = rgba(c, .35); ctx.lineWidth = Math.max(1, L / 600); ctx.beginPath(); ctx.arc(0, 0, r2, 0, TAU); ctx.stroke();
+      for (let i = 0; i < 120; i++) {
+        const a = i / 120 * TAU + rot2 * .3, g = i % 10 === 0 ? .035 : .014; ctx.strokeStyle = rgba(c, i % 10 === 0 ? .7 : .3);
+        ctx.beginPath(); ctx.moveTo(Math.cos(a) * r2, Math.sin(a) * r2); ctx.lineTo(Math.cos(a) * (r2 - R * g), Math.sin(a) * (r2 - R * g)); ctx.stroke();
+      }
+      ctx.lineWidth = Math.max(2, L / 150);
+      for (let i = 0; i < 3; i++) { const a = rot + i * TAU / 3; ctx.strokeStyle = rgba(c, .75); ctx.beginPath(); ctx.arc(0, 0, R * .42, a, a + .9 + n * .5); ctx.stroke(); }
+      ctx.lineWidth = Math.max(1, L / 320);
+      for (let i = 0; i < 4; i++) { const a = rot2 * 1.3 + i * TAU / 4; ctx.strokeStyle = rgba(OR, v === "reflexion" ? .8 : .4); ctx.beginPath(); ctx.arc(0, 0, R * .58, a, a + .35); ctx.stroke(); }
+      ctx.strokeStyle = rgba(c, .16); ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(0, 0, R * .66, 0, TAU); ctx.stroke();
+      if (L > 220) {
+        ctx.fillStyle = rgba(c, .5); ctx.font = `${Math.round(L / 64)}px Consolas, monospace`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        for (let i = 0; i < 12; i++) { const a = i / 12 * TAU - Math.PI / 2 + rot2 * .1; ctx.fillText(String(i * 30).padStart(3, "0"), Math.cos(a) * R * .72, Math.sin(a) * R * .72); }
+      }
+      if (!app.eco) for (const p of particules) {
+        p.a += p.v * dt * vitesse; const r = R * (p.r + n * .06);
+        ctx.fillStyle = rgba(p.r > .7 ? c : OR, .55); ctx.fillRect(Math.cos(p.a) * r, Math.sin(p.a) * r, p.t * L / 500, p.t * L / 500);
+      }
+      ondes = ondes.filter(o => t - o < 1200);
+      for (const o of ondes) { const k = (t - o) / 1200; ctx.strokeStyle = rgba(c, (1 - k) * .6); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, R * (.2 + k * .5), 0, TAU); ctx.stroke(); }
+      ctx.restore();
+    }
+    // 60 i/s normalement, 15 i/s en économie, rien quand la fenêtre est cachée ou le démarrage affiché
+    const mesures = [], debut = performance.now();
+    function boucle(t) {
+      requestAnimationFrame(boucle);
+      if (document.hidden || $("#demarrage")?.offsetParent) { mesures.length = 0; return; }
+      if (core && app.etat === "conversation") { mesures.length = 0; return; }   // en Conversation, c'est HAPPY CORE qui dessine
+      const lent = app.eco || app.etat === "travail";
+      if (lent && t < prochain) return;
+      prochain = t + 1000 / 15;
+      // mesure de fluidité : seulement après le démarrage (les 10 premières secondes sont toujours chargées)
+      if (!lent && t - debut > 10000) { mesures.push(t); if (mesures.length > 180) mesures.shift(); }
+      majAudio(t); dessiner(t);
+      if (!app.ecoManuel && !app.eco && mesures.length >= 180 && (mesures[179] - mesures[0]) / 179 > 50) { setEco(true, "auto"); mesures.length = 0; }
+    }
+    if (calme) setInterval(() => { if (core && app.etat === "conversation") return; majAudio(performance.now()); dessiner(performance.now()); }, 250);
+    else requestAnimationFrame(boucle);
+    return { onde: () => ondes.push(performance.now()) };
+  })();
+  /* ================= HAPPY CORE en Conversation : le même noyau que sur le téléphone ================= */
+  // Moteur partagé avec l'appli téléphone (web/m/happy-core-*.js) : WebGL, sinon Canvas 2D. Il suit les vrais
+  // états de HAPPY (canal « pc », publié par majVoix) et le vrai niveau du micro. Repos et Travail gardent le
+  // noyau 2D ci-dessus ; si le moteur manque, Conversation le garde aussi.
+  const VERS_CORE = { repos: "repos", ecoute: "ecoute", reflexion: "reflexion", reponse: "parole" };
+  const core = (() => {
+    const HC = window.HappyCore;
+    if (!HC || !HC.creer) return null;
+    const cv = document.createElement("canvas"); cv.id = "cq-core"; cv.setAttribute("aria-hidden", "true");
+    $("#cq-noyau").appendChild(cv);
+    try {
+      const c = HC.creer(cv, { canal: "pc", densite: 1600, audio: () => typeof H.S.niveau === "number" ? Math.min(1, H.S.niveau * 1.4) : null });
+      $("#cq-noyau").classList.add("core");
+      return c;
+    } catch (e) { console.warn("HAPPY CORE indisponible, noyau 2D gardé", e); cv.remove(); return null; }
+  })();
+  function publierCore(v) {
+    if (!core) return;
+    const e = v === "reflexion" && H.S.traitement ? "traitement" : VERS_CORE[v] || "repos";
+    window.HappyCore.publier("pc", e);
+  }
+
+  function setEco(on, pourquoi) {
+    app.eco = on; $("#cq-eco").hidden = !on;
+    if (pourquoi === "manuel") app.ecoManuel = on;
+    H.toast(on ? (pourquoi === "auto" ? "Le PC rame : je passe en mode économie." : "Mode économie activé.") : "Animations complètes.", "info");
+  }
+
+  /* ================= Conversation ================= */
+  const fil = $("#cq-fil");
+  let collé = true, sugg = null;
+  fil.addEventListener("scroll", () => { collé = fil.scrollHeight - fil.scrollTop - fil.clientHeight < 60; });
+  const enBas = () => { if (collé) fil.scrollTop = fil.scrollHeight; };
+  const file = [];
+  function ajouter(role, texte, instant) {
+    const d = document.createElement("div");
+    d.className = "cq-msg " + (role === "toi" ? "toi" : role === "jarvis" ? "jarvis" : "systeme");
+    const p = document.createElement("div"); d.appendChild(p);
+    if (sugg) fil.insertBefore(d, sugg); else fil.appendChild(d);
+    while (fil.children.length > 200) fil.firstChild.remove();
+    if (role === "toi") { collé = true; retirerSugg(); }
+    if (instant || role !== "jarvis") { p.textContent = texte; if (role === "jarvis") outils(d, texte); }
+    else { p.classList.add("cq-curseur"); file.push({ p, d, texte, pos: 0 }); }
+    enBas();
+    return d;
+  }
+  setInterval(() => {   // effet « tapé » comme l'interface classique
+    const it = file[0]; if (!it) return;
+    it.pos = Math.min(it.pos + 3, it.texte.length); it.p.textContent = it.texte.slice(0, it.pos); enBas();
+    if (it.pos >= it.texte.length) { it.p.classList.remove("cq-curseur"); outils(it.d, it.texte); file.shift(); }
+  }, 14);
+  function outils(d, texte) {
+    const o = document.createElement("div"); o.className = "cq-outils";
+    o.innerHTML = `<button data-o="copier">Copier</button>`;
+    o.onclick = e => {
+      const b = e.target.dataset.o;
+      if (b === "copier") { navigator.clipboard?.writeText(texte); H.toast("Copié.", "info"); }
+    };
+    d.appendChild(o);
+  }
+  function retirerSugg() { if (sugg) { sugg.remove(); sugg = null; } }
+  function suggestions(liste) {
+    retirerSugg(); if (!liste || !liste.length) return;
+    sugg = document.createElement("div"); sugg.className = "cq-sugg";
+    liste.forEach(t => { const b = document.createElement("button"); b.textContent = t; b.onclick = () => H.envoyer(t); sugg.appendChild(b); });
+    fil.appendChild(sugg); enBas();
+  }
+  // reprend les derniers échanges de la session
+  (H.messagesInitiaux || []).slice(-12).forEach(m => { if (m && m.texte) ajouter(m.role, m.texte, true); });
+  if (!fil.children.length) ajouter("systeme", "Les échanges avec HAPPY s'affichent ici, à l'oral comme à l'écrit.", true);
+
+  $("#cq-saisie").addEventListener("submit", async e => {
+    e.preventDefault(); const v = $("#cq-champ").value.trim();
+    if (!doc.actif) { if (!v) return; $("#cq-champ").value = ""; H.envoyer(v); return; }
+    if (doc.enCours) return;
+    if (!v && !doc.pieces.length) return;
+    $("#cq-champ").value = "";
+    ajouter("toi", v || "(lis le document joint)", true);
+    doc.local = true;
+    const r = await H.api("chat/envoyer", { message: v });
+    if (!r || r.ok === false) { doc.local = false; H.toast((r && r.erreur) || "Envoi impossible.", "alerte"); }
+  });
+
+  /* ---- Documents : HAPPY lit les fichiers joints et répond dans la même conversation ---- */
+  const doc = { actif: false, pieces: [], docs: [], enCours: false, recu: false, local: false, bulle: null };
+  const lireBase64 = f => new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1] || ""); r.onerror = ko; r.readAsDataURL(f); });
+  async function joindre(f) {
+    if (f.size > 25_000_000) { H.toast(`« ${f.name} » dépasse 25 Mo.`, "alerte"); return; }
+    H.toast(`Lecture de « ${f.name} »…`, "info");
+    const r = await H.api("chat/piece", { nom: f.name, donnees: await lireBase64(f) });
+    if (!r || !r.ok) { H.toast((r && r.erreur) || "Fichier non joint.", "alerte"); return; }
+    doc.actif = true; doc.pieces = r.pieces || [];
+    const p = doc.pieces.find(x => x.nom === f.name); if (p && p.avertissement) H.toast(`« ${f.name} » : ${p.avertissement}.`, "alerte");
+    if (app.etat !== "conversation") allerA("conversation");
+    majDocs(); $("#cq-champ").focus();
+  }
+  async function rechargerDocs() {
+    const e = await H.api("chat/etat"); if (!e) return;
+    doc.pieces = e.pieces || []; doc.docs = e.documents || []; majDocs();
+  }
+  function majDocs() {
+    const z = $("#cq-docs");
+    z.hidden = !doc.actif;
+    if (!doc.actif) { z.innerHTML = ""; $("#cq-champ").placeholder = "Écris à HAPPY, ou parle…"; return; }
+    const puce = (x, genre) => `<span class="cq-doc">📄 ${echapper(x.nom)}<button data-genre="${genre}" data-id="${echapper(x.id)}" title="Retirer">✕</button></span>`;
+    z.innerHTML = `<em>Questions sur :</em>` + [...doc.docs.map(x => puce(x, "document")), ...doc.pieces.map(x => puce(x, "piece"))].join("")
+      + `<button class="cq-doc-fin" title="Revenir aux demandes normales (minuteurs, applis, MCP…)">Terminer</button>`;
+    $("#cq-champ").placeholder = "Pose ta question sur le document…";
+  }
+  $("#cq-docs").addEventListener("click", async e => {
+    const b = e.target.closest("button"); if (!b || doc.enCours) return;
+    if (b.classList.contains("cq-doc-fin")) { doc.actif = false; majDocs(); return; }
+    await H.api(b.dataset.genre === "piece" ? "chat/piece/retirer" : "chat/document/retirer", { id: b.dataset.id });
+    await rechargerDocs();
+    if (!doc.pieces.length && !doc.docs.length) { doc.actif = false; majDocs(); }
+  });
+  $("#cq-joindre").onclick = () => $("#cq-fichiers").click();
+  $("#cq-fichiers").onchange = async e => { for (const f of e.target.files) await joindre(f); e.target.value = ""; };
+  const zoneDepot = $("#cq-conversation");
+  zoneDepot.addEventListener("dragover", e => { if (e.dataTransfer && [...e.dataTransfer.types].includes("Files")) { e.preventDefault(); zoneDepot.classList.add("depot"); } });
+  zoneDepot.addEventListener("dragleave", e => { if (e.target === zoneDepot) zoneDepot.classList.remove("depot"); });
+  zoneDepot.addEventListener("drop", async e => { e.preventDefault(); zoneDepot.classList.remove("depot"); for (const f of e.dataTransfer.files) await joindre(f); });
+  function evenementDoc(m) {   // réponses du moteur de lecture de documents (événements « ia », k = chat)
+    if (m.k !== "chat" || !doc.local) return;
+    if (m.phase === "debut") {
+      doc.enCours = true; doc.recu = false;
+      doc.bulle = ajouter("jarvis", "", true); doc.bulle.firstChild.className = "md cq-curseur";
+    } else if (m.phase === "morceau") {
+      doc.recu = true; if (doc.bulle) { doc.bulle.firstChild.innerHTML = rendreMarkdown(m.texte || ""); enBas(); }
+    } else if (m.phase === "fin") {
+      if (!doc.bulle) doc.bulle = ajouter("jarvis", "", true);
+      doc.bulle.firstChild.className = "md"; doc.bulle.firstChild.innerHTML = rendreMarkdown(m.texte || "");
+      doc.bulle.querySelector(".cq-outils")?.remove(); outils(doc.bulle, m.texte || "");
+      doc.enCours = false; doc.local = false; doc.bulle = null; enBas(); rechargerDocs();
+    }
+    majVoix();
+  }
+  $("#cq-micro").onclick = () => H.api("ecouter", {});
+  $("#cq-stop").onclick = () => doc.enCours ? H.api("ia/arreter", { k: "chat" }) : H.arreter();
+  $("#cq-muet").onclick = () => $("#b-muet")?.click();
+
+  /* ---- Cartes vivantes ---- */
+  function el(html) { const t = document.createElement("template"); t.innerHTML = html.trim(); return t.content.firstChild; }
+  let carteMcp = null;
+  function majAttenteMcp(a) {
+    app.mcp = a && a.outil ? a : null;
+    if (!app.mcp) { if (carteMcp && !carteMcp.classList.contains("fait")) { carteMcp.classList.add("fait"); carteMcp.querySelector(".cq-actions")?.remove(); carteMcp.querySelector("h4 span:last-child").textContent = "traité"; } carteMcp = null; majCentre(); return; }
+    if (carteMcp) carteMcp.remove();
+    const args = JSON.stringify(a.arguments || {});
+    carteMcp = el(`<div class="cq-carte cq-cadre confirmer"><h4><span>Autorisation demandée</span><span>MCP · ${echapper(a.serveur || "")}</span></h4>
+      <div>Utiliser l'outil <code>${echapper(a.outil)}</code>${args !== "{}" ? ` avec <code>${echapper(args.slice(0, 240))}</code>` : ""}</div>
+      <div class="garde">À l'oral, seul un « oui » dit avec ta voix est accepté.</div>
+      <div class="cq-actions"><button class="primaire" data-a="confirmer">Oui, cette fois</button><button data-a="toujours">Oui, toujours</button><button class="danger" data-a="annuler">Non</button></div></div>`);
+    carteMcp.querySelector(".cq-actions").onclick = async e => {
+      const action = e.target.dataset.a; if (!action) return;
+      const c = carteMcp; c.classList.add("fait"); c.querySelector(".cq-actions").remove();
+      c.querySelector("h4 span:last-child").textContent = action === "annuler" ? "refusé" : action === "toujours" ? "autorisé · toujours" : "autorisé";
+      const r = await H.api("mcp", { action }); if (r && r.message) H.toast(r.message, "info");
+    };
+    fil.appendChild(carteMcp); collé = true; enBas();
+    if (app.etat === "repos") allerA("conversation");
+    majCentre();
+  }
+  // Rendez-vous repéré dans la discussion (happy_emploi) : ajouté seulement si tu dis oui
+  function carteAgenda(m) {
+    if (fil.querySelector(`[data-prop="${CSS.escape(m.id)}"]`)) return;
+    const c = el(`<div class="cq-carte cq-cadre agenda" data-prop="${echapper(m.id)}"><h4><span>${m.genre === "tache" ? "Tâche repérée" : "Rendez-vous repéré"}</span><span>proposition</span></h4>
+      <div class="grand">${echapper(m.titre)}</div><div>${m.genre === "tache" ? "pour " + echapper(String(m.quand).split(" à ")[0]) : echapper(m.quand)}</div>
+      <div class="cq-actions"><button class="primaire" data-a="oui">${m.genre === "tache" ? "Ajouter à mes tâches" : "Ajouter à l'agenda"}</button><button data-a="non">Non merci</button></div></div>`);
+    c.querySelector(".cq-actions").onclick = async e => {
+      const action = e.target.dataset.a; if (!action) return;
+      c.querySelector(".cq-actions").remove(); c.classList.add("fait");
+      const r = await H.api("emploi", { action: "regler", cle: action, valeur: m.id });
+      c.querySelector("h4 span:last-child").textContent = action === "oui" ? "ajouté" : "ignoré";
+      if (r && r.message) { const d = document.createElement("div"); d.className = "garde"; d.textContent = r.message; c.appendChild(d); }
+    };
+    fil.appendChild(c); collé = true; enBas();
+  }
+  // Emploi du temps de la journée (happy_emploi, web/briefing.js) : briefing autour du noyau sur grand écran,
+  // carte avec frise dans la conversation sinon ; une ligne dans le fil permet de rouvrir le briefing.
+  const frises = new Map();
+  // emploi du temps relié depuis le briefing (lien iCal ou EcoleDirecte), comme dans Réglages › Agenda
+  const relierEmploi = (cle, valeur) => H.api("emploi", { action: "regler", cle, valeur });
+  function carteJournee(d) {
+    fil.querySelectorAll(`[data-jour="${CSS.escape(d.jour)}"]`).forEach(x => { x.classList.add("fait"); frises.delete(x); });
+    if (app.etat !== "conversation") allerA("conversation");
+    if (innerWidth >= LARGEUR_MIN && innerHeight >= HAUTEUR_MIN) {
+      ouvrirBriefing(d, $("#cq-conversation"), relierEmploi);
+      const l = el(`<div class="cq-msg systeme cq-br-lien" data-jour="${echapper(d.jour)}">Emploi du temps · ${echapper(d.date_fr)} <button class="cq-lien">Revoir</button></div>`);
+      l.querySelector("button").onclick = () => ouvrirBriefing(d, $("#cq-conversation"), relierEmploi);
+      fil.appendChild(l); collé = true; enBas();
+      return;
+    }
+    const P = preparer(d), corps = (P.horaires.length ? htmlFrise(P) + htmlListe(P) : htmlVide(d)) + htmlSuite(d);
+    const resume = [d.nb_cours ? `${d.nb_cours} cours` : "", d.nb_agenda ? `${d.nb_agenda} rendez-vous` : ""].filter(Boolean).join(" · ") || "rien de prévu";
+    const c = el(`<div class="cq-carte cq-cadre frise" data-jour="${echapper(d.jour)}">
+      <h4><span>Emploi du temps · ${echapper(d.nom)}</span><span>${String(d.debut_h).padStart(2, "0")}:00 – ${String(d.fin_h).padStart(2, "0")}:00</span></h4>
+      <div class="fr-tete"><div><b>${echapper(d.date_fr)}</b><small>${resume}</small></div><div class="fr-reste"><b>${d.restants}</b><small>restant${d.restants > 1 ? "s" : ""}</small></div></div>
+      ${P.entiers.map(e => `<div class="fr-entier ${e.annule ? "annule" : ""}">Toute la journée · ${echapper(e.titre)}</div>`).join("")}${corps}</div>`);
+    brancherRelier(c, d, relierEmploi);
+    fil.appendChild(c); frises.set(c, P); majCarte(c); collé = true; enBas();
+  }
+  function majCarte(c) {
+    const reste = majTemps(c, frises.get(c)), r = c.querySelector(".fr-reste");
+    r.querySelector("b").textContent = reste; r.querySelector("small").textContent = reste > 1 ? "restants" : "restant";
+  }
+  setInterval(() => { for (const c of frises.keys()) { if (!c.isConnected) frises.delete(c); else majCarte(c); } }, 30000);
+  const cartesMinuteurs = new Map();
+  function majMinuteursCartes(liste) {
+    const vus = new Set();
+    for (const m of liste) {
+      vus.add(m.id);
+      if (!cartesMinuteurs.has(m.id) && m.duree_s - m.reste_s < 20) {   // minuteur qui vient d'être lancé
+        const c = el(`<div class="cq-carte cq-cadre"><h4><span>Minuteur · ${echapper(m.libelle || "")}</span><span>en cours</span></h4><div class="grand">--:--</div><div class="barre"><i></i></div></div>`);
+        fil.appendChild(c); collé = true; enBas(); cartesMinuteurs.set(m.id, c);
+      }
+    }
+    for (const [id, c] of cartesMinuteurs) if (!vus.has(id)) { c.classList.add("fait"); c.querySelector("h4 span:last-child").textContent = "terminé"; c.querySelector(".grand").textContent = "00:00"; c.querySelector(".barre i").style.width = "0"; cartesMinuteurs.delete(id); }
+  }
+
+  /* ================= Repos : widgets sur les vraies données ================= */
+  const minuteurs = { liste: [], t: 0 };
+  function majWidgets() {
+    const s = app.stats;
+    // minuteurs (décompte local, resynchronisé à chaque « stats »)
+    const ecoule = (Date.now() - minuteurs.t) / 1000;
+    const liste = minuteurs.liste.map(m => ({ ...m, reste: Math.max(0, m.reste_s - ecoule) }));
+    const w = $('.cq-w[data-w="minuteur"]');
+    if (liste.length) { w.classList.add("chaud"); $("#cq-w-min").textContent = fmt(liste[0].reste); $("#cq-w-min2").textContent = liste[0].libelle || "Minuteur"; }
+    else { w.classList.remove("chaud"); $("#cq-w-min").textContent = "--:--"; $("#cq-w-min2").textContent = "Aucun en cours"; }
+    for (const m of liste) { const c = cartesMinuteurs.get(m.id); if (c) { c.querySelector(".grand").textContent = fmt(m.reste); c.querySelector(".barre i").style.width = (m.duree_s ? m.reste / m.duree_s * 100 : 0) + "%"; } }
+    // PC
+    if (s.cpu != null) {
+      const alerte = s.cpu > 88 || s.ram > 88;
+      $("#cq-w-pc").textContent = alerte ? "Chargé" : "Sain";
+      $('.cq-w[data-w="pc"]').classList.toggle("chaud", alerte);
+      $("#cq-w-pc2").textContent = `CPU ${s.cpu} % · RAM ${s.ram ?? "—"} %`;
+      $("#cq-w-pc3").textContent = s.ia ? "Moteur IA en ligne" : "Moteur IA hors ligne";
+    }
+    // missions
+    const tf = (s.taches_fond || []).filter(t => ["file", "en_cours", "attend_oui"].includes(t.etat));
+    const mi = [...tf.map(t => ({ objectif: `${t.titre || t.objectif} · ${t.pct || 0} %`, etape: t.etat === "attend_oui" ? "Attend ton « oui »" : t.etape })),
+                ...(s.missions || []).filter(m => m.etat === "en_cours")];
+    $("#cq-w-mi").textContent = mi.length;
+    $("#cq-w-mi2").textContent = mi[0] ? mi[0].objectif : "Rien en cours";
+    $("#cq-w-mi3").textContent = mi[1] ? mi[1].objectif : mi[0] ? (mi[0].etape || "") : "";
+    $('.cq-w[data-w="missions"]').classList.toggle("chaud", tf.some(t => t.etat === "attend_oui"));
+  }
+  setInterval(() => { majWidgets(); if (!$("#cq-centre").hidden) majCentre(); }, 1000);
+  async function majMeteo() {
+    const m = await H.api("meteo"); if (!m) return;
+    $("#cq-w-meteo").textContent = m.temp || "—";
+    $("#cq-w-meteo2").textContent = m.cond || "Indisponible";
+    $("#cq-w-meteo3").textContent = [m.ville, m.detail].filter(Boolean).join(" · ");
+  }
+  async function majAgendaWidget(d) {
+    d = d || await H.api("agenda"); if (!d || !d.dispo) { $("#cq-w-ag2").textContent = "Agenda non chargé"; return; }
+    const prochains = [...(d.agenda || []).filter(e => !e.passe), ...(d.cours || [])].sort((a, b) => String(a.quand).localeCompare(String(b.quand)));
+    const taches = (d.taches || []).filter(t => !t.fait);
+    $("#cq-w-ag").textContent = prochains.length;
+    $("#cq-w-ag2").textContent = prochains[0] ? `${prochains[0].quand_fr} · ${prochains[0].titre}` : "Rien de prévu";
+    $("#cq-w-ag3").textContent = prochains[1] ? `${prochains[1].quand_fr} · ${prochains[1].titre}` : taches.length ? `${taches.length} tâche${taches.length > 1 ? "s" : ""} à faire` : "";
+  }
+  majMeteo(); setInterval(majMeteo, 30 * 60 * 1000);
+  // réseau de la maison : vraie dernière analyse (happy_reseau, toutes les 10 min sur le PC)
+  function majReseauWidget(d) {
+    reseauVisible = !!(d && d.dispo !== false);           // sans accréditation : rien ne montre que l'analyse existe
+    $('.cq-w[data-w="reseau"]').hidden = !reseauVisible;
+    if (!reseauVisible) return;
+    const presents = (d.appareils || []).filter(a => a.present), inconnus = presents.filter(a => !a.connu);
+    $("#cq-w-re").textContent = d.verrouille ? "🔒" : presents.length || "—";
+    $("#cq-w-re2").textContent = inconnus.length ? `${inconnus.length} inconnu${inconnus.length > 1 ? "s" : ""} : ${inconnus[0].nom}` : presents.length ? "appareils connectés" : d.verrouille ? "Analyse verrouillée" : d.confirmer ? "À lancer chez toi" : "Pas encore analysé";
+    $("#cq-w-re3").textContent = d.verrouille ? "Réservée au créateur" : d.actif === false ? "Surveillance coupée" : "Surveillance active";
+    $('.cq-w[data-w="reseau"]').classList.toggle("chaud", inconnus.length > 0);
+  }
+  const chargerReseauWidget = async () => majReseauWidget(await H.api("reseau"));
+  chargerReseauWidget(); setInterval(chargerReseauWidget, 5 * 60 * 1000);
+  // Reconnaissance du visage : proposée une fois, comme sur un téléphone neuf (aucun visage configuré sur ce PC)
+  setTimeout(async () => {
+    const e = await H.api("visage");
+    if (!e || e.dispo === false || !e.proposer || document.getElementById("bienvenue")) return;
+    const c = document.createElement("div"); c.id = "cq-visage-propose"; c.setAttribute("role", "dialog");
+    c.innerHTML = `<b>Reconnaissance du visage</b><p>Je peux te reconnaître à chaque ouverture et passer sur ton profil, comme un téléphone.
+      Une empreinte de 128 nombres, pas de photo, gardée sur ce PC.</p><div><button type="button" class="oui">Configurer</button><button type="button" class="non">Plus tard</button></div>`;
+    document.body.appendChild(c);
+    c.querySelector(".non").onclick = () => { c.remove(); H.api("visage", { action: "regler", cle: "plus_tard" }); };
+    c.querySelector(".oui").onclick = () => { c.remove(); configurerVisage(H); };
+  }, 6000);
+  let reseauVisible = false;
+  const reseau = () => { if (reseauVisible) ouvrirReseau(H, { maj: majReseauWidget }); };
+  majAgendaWidget();
+
+  function horloge() {
+    const d = new Date(), h = d.getHours();
+    $("#cq-heure").textContent = d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+    const nom = H.S.prenom || "";
+    $("#cq-salut").textContent = (h < 5 || h >= 18 ? "Bonsoir" : h < 12 ? "Bonjour" : "Bon après-midi") + (nom ? " " + nom : "");
+    $("#cq-marque").textContent = (H.S.nom || "HAPPY").toUpperCase();
+  }
+  setInterval(horloge, 10000); horloge();
+
+  /* ================= Modes de vie ================= */
+  const mode = { actuel: "perso", modes: [], fin: null, ecoAvant: null };
+  function majMode(e) {
+    if (!e || !e.actuel) return;
+    const avant = mode.actuel;
+    Object.assign(mode, { actuel: e.actuel, modes: e.modes && e.modes.length ? e.modes : mode.modes, fin: e.fin || null, nom: e.nom, icone: e.icone, description: e.description });
+    if ("nuit_auto" in e) { mode.nuitAuto = !!e.nuit_auto; mode.plage = e.plage; }
+    document.body.dataset.mode = e.actuel;
+    $("#cq-mode-ic").textContent = e.icone || "◉"; $("#cq-mode-nom").textContent = e.nom || "Perso";
+    $("#cq-phrase").textContent = e.actuel === "perso" ? "Dis « HAPPY » ou touche le noyau pour me parler." : `Mode ${e.nom} · ${e.description}`;
+    // la nuit, l'interface ralentit aussi ses animations (comme le mode économie)
+    if (e.actuel === "nuit" && !app.eco) { mode.ecoAvant = false; app.eco = true; $("#cq-eco").hidden = false; }
+    if (avant === "nuit" && e.actuel !== "nuit" && mode.ecoAvant === false && !app.ecoManuel) { app.eco = false; $("#cq-eco").hidden = true; mode.ecoAvant = null; }
+    if (avant !== e.actuel) noyau.onde();
+    majFinMode(); dessinerModes();
+  }
+  function majFinMode() {
+    const z = $("#cq-mode-fin");
+    if (!mode.fin) { z.textContent = ""; return; }
+    const reste = Math.max(0, mode.fin * 1000 - Date.now()) / 60000;
+    z.textContent = reste >= 60 ? ` · ${Math.floor(reste / 60)} h ${String(Math.round(reste % 60)).padStart(2, "0")}` : ` · ${Math.ceil(reste)} min`;
+  }
+  setInterval(majFinMode, 15000);
+  function dessinerModes() {
+    $("#cq-modes").innerHTML = mode.modes.map(m => `
+      <div class="cq-mode-ligne ${m.id === mode.actuel ? "actif" : ""}" data-mode="${m.id}">
+        <button data-mode="${m.id}"><b>${m.icone}</b><span><strong>${echapper(m.nom)}</strong><small>${echapper(m.description)}</small></span></button>
+        ${m.id === "concentration" ? `<div class="cq-durees"><button data-mode="concentration" data-min="25">25 min</button><button data-mode="concentration" data-min="50">50 min</button><button data-mode="concentration" data-min="90">1 h 30</button></div>` : ""}
+      </div>`).join("") + `
+      <label class="cq-nuit-auto" title="Pendant tes heures calmes (réglables dans Mémoire › Mes consignes), HAPPY passe en Nuit puis revient le matin au mode d'avant">
+        <input type="checkbox" id="cq-nuit-auto" ${mode.nuitAuto ? "checked" : ""}><span><strong>🌙 Nuit automatique</strong><small>${echapper(mode.plage || "23:00 → 07:00")} · retour au mode d'avant le matin</small></span>
+      </label>
+      <p class="cq-mode-note">Minuteurs, réveils et rappels sonnent dans tous les modes. Le micro reste actif.</p>`;
+  }
+  async function choisirMode(id, minutes = 0) {
+    $("#cq-modes").hidden = true;
+    const r = await H.api("modes", { mode: id, minutes });
+    if (r && r.actuel) { majMode(r); if (r.message) H.toast(r.message, "info"); }
+    else H.toast((r && r.message) || "Changement de mode impossible.", "alerte");
+  }
+  $("#cq-mode").onclick = e => { e.stopPropagation(); $("#cq-modes").hidden = !$("#cq-modes").hidden; };
+  $("#cq-modes").addEventListener("click", e => { const b = e.target.closest("button[data-mode]"); if (b) choisirMode(b.dataset.mode, +(b.dataset.min || 0)); });
+  $("#cq-modes").addEventListener("change", async e => {
+    if (e.target.id !== "cq-nuit-auto") return;
+    const r = await H.api("modes", { action: "nuit_auto", valeur: e.target.checked });
+    if (r && r.actuel) { majMode(r); if (r.message) H.toast(r.message, "info"); }
+    else { e.target.checked = !e.target.checked; H.toast((r && r.message) || "Réglage impossible.", "alerte"); }
+  });
+  document.addEventListener("click", e => { if (!e.target.closest("#cq-mode-zone")) $("#cq-modes").hidden = true; });
+  H.api("modes").then(majMode);
+
+  /* ================= Centre d'activité ================= */
+  function noter(texte) {
+    const h = new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+    app.histo.unshift({ h, texte }); app.histo.length = Math.min(app.histo.length, 30);
+    if (!$("#cq-centre").hidden) majCentre();
+  }
+  function majCentre() {
+    const att = [];
+    if (app.mcp) att.push(`<li>Action MCP « ${echapper(app.mcp.outil)} » <em>serveur ${echapper(app.mcp.serveur || "")} · réponds dans la conversation</em></li>`);
+    const tfs = app.stats.taches_fond || [];
+    for (const t of tfs.filter(x => x.etat === "attend_oui" && x.question))
+      att.push(`<li>Tâche ${t.id} · ${echapper(t.titre || t.objectif)}<em>Je peux ${echapper(t.question.libelle)} ?</em><span class="cq-tf-q"><button data-tf="${t.id}" data-oui="1">Oui</button><button data-tf="${t.id}" data-oui="0">Non</button></span></li>`);
+    $("#cq-c-attente").innerHTML = att.join("") || `<li class="vide">Rien</li>`;
+    const ecoule = (Date.now() - minuteurs.t) / 1000;
+    const cours = [
+      ...minuteurs.liste.map(m => { const r = Math.max(0, m.reste_s - ecoule); return `<li>Minuteur · ${echapper(m.libelle || "")}<small>${fmt(r)}</small><div class="prog"><i style="width:${m.duree_s ? 100 - r / m.duree_s * 100 : 0}%"></i></div></li>`; }),
+      ...tfs.filter(t => t.etat === "en_cours" || t.etat === "file").map(t => `<li>Tâche ${t.id} · ${echapper(t.titre || t.objectif)}<em>${echapper(t.etape || "en cours")}</em><small>${t.pct || 0} %</small><div class="prog"><i style="width:${t.pct || 0}%"></i></div></li>`),
+      ...(app.stats.missions || []).filter(m => m.etat === "en_cours").map(m => `<li>${echapper(m.objectif)}<em>${echapper(m.etape || "en cours")}</em><div class="prog indet"><i></i></div></li>`),
+    ];
+    if (H.S.traitement) cours.unshift(`<li>HAPPY travaille sur ta demande<div class="prog indet"><i></i></div></li>`);
+    $("#cq-c-cours").innerHTML = cours.join("") || `<li class="vide">Rien en cours</li>`;
+    const finies = [...tfs.filter(t => !["file", "en_cours", "attend_oui"].includes(t.etat)).map(t => ({ h: "", texte: `Tâche de fond ${t.etat === "terminee" ? "terminée" : t.etat} : ${t.titre || t.objectif}${t.resume ? " · " + t.resume : ""}` })),
+      ...(app.stats.missions || []).filter(m => m.etat !== "en_cours").map(m => ({ h: "", texte: `Mission ${m.etat === "terminee" ? "terminée" : m.etat} : ${m.objectif}` }))];
+    $("#cq-c-histo").innerHTML = [...app.histo, ...finies].slice(0, 30).map(x => `<li>${x.h ? `<b>${x.h}</b>` : ""}${echapper(x.texte)}</li>`).join("") || `<li class="vide">Rien pour l'instant</li>`;
+    const n = (app.mcp ? 1 : 0) + minuteurs.liste.length + (app.stats.missions || []).filter(m => m.etat === "en_cours").length
+      + tfs.filter(t => ["file", "en_cours", "attend_oui"].includes(t.etat)).length;
+    $("#cq-nb").textContent = n || "";
+  }
+  $("#cq-c-attente").addEventListener("click", async e => {
+    const b = e.target.closest("button[data-tf]"); if (!b) return;
+    const r = await H.api("tache_fond/repondre", { id: +b.dataset.tf, oui: b.dataset.oui === "1" });
+    if (r && r.message) H.toast(r.message, r.ok ? "info" : "alerte");
+  });
+  const basculerCentre = ouvrir => { $("#cq-centre").hidden = ouvrir === undefined ? !$("#cq-centre").hidden : !ouvrir; majCentre(); };
+  $("#cq-act-bouton").onclick = () => basculerCentre();
+  $("#cq-centre-fermer").onclick = () => basculerCentre(false);
+
+  /* ================= Constellation de la mémoire ================= */
+  const constellation = () => ouvrirConstellation(H, { eco: () => app.eco, allerMemoire: () => { allerA("travail"); H.aller("memoire"); } });
+  const teteMemoire = $("#p-memoire .tete");
+  if (teteMemoire) {
+    const b = document.createElement("button");
+    b.className = "cq-vers-ciel"; b.textContent = "✦ Cerveau 3D"; b.title = "Voir tes souvenirs dans le cerveau de HAPPY";
+    b.onclick = constellation; teteMemoire.appendChild(b);
+  }
+
+  /* ================= Palette Ctrl+K ================= */
+  const clic = sel => () => $(sel)?.click();
+  function commandes() {
+    const ecrans = $$(".nav button[data-page]").filter(b => b.dataset.page !== "chat").map(b => ({
+      t: (b.textContent || "").replace(/^\s*\S+\s+/, "").trim() || b.dataset.page, g: "écran",
+      f: () => { allerA("travail"); H.aller(b.dataset.page); },
+    }));
+    return [
+      { t: "Parler à HAPPY (écouter maintenant)", g: "voix", f: () => { allerA("conversation"); H.api("ecouter", {}); } },
+      { t: "Repos", g: "affichage", f: () => allerA("repos") },
+      { t: "Paramètres de HAPPY (réglages)", g: "affichage", f: () => { allerA("travail"); H.aller("reglages"); } },
+      { t: "Conversation", g: "affichage", f: () => allerA("conversation") },
+      { t: "Travail (tous mes écrans)", g: "affichage", f: () => allerA("travail") },
+      ...ecrans,
+      ...(mode.modes || []).map(m => ({ t: `Mode ${m.nom}`, g: "mode", f: () => choisirMode(m.id) })),
+      { t: "Mode Concentration pendant 25 min", g: "mode", f: () => choisirMode("concentration", 25) },
+      { t: "Mode Concentration pendant 50 min", g: "mode", f: () => choisirMode("concentration", 50) },
+      { t: "Cerveau de la mémoire (mes souvenirs en 3D, constellation)", g: "écran", f: () => constellation() },
+      ...(reseauVisible ? [{ t: "Réseau de la maison (appareils connectés au Wi-Fi, inconnus)", g: "écran", f: () => reseau() }] : []),
+      { t: "Apprendre mon visage (reconnaissance à l'ouverture de HAPPY)", g: "visage", f: () => H.api("visage", { action: "regler", cle: "apprendre" }) },
+      { t: "Qui suis-je ? (scanner mon visage)", g: "visage", f: () => H.api("visage", { action: "regler", cle: "reconnaitre" }) },
+      { t: "Je m'arrête (HAPPY mémorise mes applis et mes fenêtres)", g: "pc", f: () => { allerA("conversation"); H.envoyer("Je m'arrête"); } },
+      { t: "On reprend (rouvre mes applis et remet mes fenêtres en place)", g: "pc", f: () => { allerA("conversation"); H.envoyer("On reprend"); } },
+      { t: "Scanner du PC en direct (processeur, carte graphique, programmes, démarrage, banc d'essai)", g: "pc", f: () => ouvrirScanner(H) },
+      { t: "Boost : priorité au jeu ou à l'appli au premier plan", g: "pc", f: () => H.api("docteur", { action: "regler", cle: "boost", valeur: true }).then(r => r && H.toast && H.toast(r.message, "info")) },
+      { t: "Arrêter le Boost (tout revient comme avant)", g: "pc", f: () => H.api("docteur", { action: "regler", cle: "boost", valeur: false }).then(r => r && H.toast && H.toast(r.message, "info")) },
+      { t: "Entretien automatique du PC maintenant (pilote automatique)", g: "pc", f: () => H.api("docteur", { action: "regler", cle: "auto_maintenant" }).then(r => r && H.toast && H.toast(r.message, "info")) },
+      { t: "Explique l'erreur affichée à l'écran", g: "pc", f: () => { allerA("conversation"); H.envoyer("Explique l'erreur"); } },
+      { t: "Surveillances en cours (« préviens-moi quand… »)", g: "pc", f: () => { allerA("conversation"); H.envoyer("Quelles surveillances en cours ?"); } },
+      { t: "Joindre un document", g: "action", f: () => { allerA("conversation"); $("#cq-fichiers").click(); } },
+      { t: "Discussions enregistrées (historique, export)", g: "écran", f: () => { allerA("travail"); H.aller("chat"); } },
+      { t: "Couper / rétablir la voix de HAPPY", g: "voix", f: clic("#b-muet") },
+      { t: "Couper / rétablir le micro", g: "voix", f: clic("#b-micro") },
+      { t: "Veille", g: "voix", f: clic("#b-veille") },
+      { t: "Arrêter ce que fait HAPPY", g: "action", f: () => H.arreter() },
+      { t: "Centre d'activité", g: "affichage", f: () => basculerCentre(true) },
+      { t: "Plein écran", g: "affichage", f: clic("#b-plein") },
+      { t: "Mode économie (activer / couper)", g: "affichage", f: () => setEco(!app.eco, "manuel") },
+      { t: "Revenir à l'interface classique", g: "affichage", f: () => { localStorage.setItem(CLE, "off"); location.reload(); } },
+    ];
+  }
+  let liste = [], filtrees = [], sel = 0, mots = [];
+  function ouvrirPalette() { liste = commandes(); $("#cq-palette").hidden = false; $("#cq-pal-champ").value = ""; filtrer(""); $("#cq-pal-champ").focus(); }
+  const fermerPalette = () => { $("#cq-palette").hidden = true; };
+  function filtrer(q) { mots = sansAccent(q).split(/\s+/).filter(Boolean); filtrees = liste.filter(c => mots.every(m => sansAccent(c.t + " " + c.g).includes(m))); sel = 0; dessiner(); }
+  function dessiner() {
+    const q = $("#cq-pal-champ").value.trim();
+    $("#cq-pal-liste").innerHTML = filtrees.slice(0, 40).map((c, i) => {
+      let t = echapper(c.t);
+      for (const m of mots) { const k = sansAccent(c.t).indexOf(m); if (k >= 0) { t = echapper(c.t.slice(0, k)) + "<mark>" + echapper(c.t.slice(k, k + m.length)) + "</mark>" + echapper(c.t.slice(k + m.length)); break; } }
+      return `<li class="${i === sel ? "sel" : ""}" data-i="${i}" role="option"><span>${t}</span><small>${c.g}</small></li>`;
+    }).join("") + (q ? `<li class="${filtrees.length ? "" : "sel"}" data-i="dire"><span>Demander à HAPPY : « ${echapper(q)} »</span><small>phrase</small></li>` : "");
+  }
+  function lancer(i) {
+    const q = $("#cq-pal-champ").value.trim(); fermerPalette();
+    if (i === "dire" || !filtrees[i]) { if (q) { allerA("conversation"); H.envoyer(q); } return; }
+    filtrees[i].f();
+  }
+  $("#cq-pal-champ").addEventListener("input", e => filtrer(e.target.value));
+  $("#cq-pal-champ").addEventListener("keydown", e => {
+    if (e.key === "ArrowDown") { sel = Math.min(filtrees.length - 1, sel + 1); dessiner(); e.preventDefault(); }
+    if (e.key === "ArrowUp") { sel = Math.max(0, sel - 1); dessiner(); e.preventDefault(); }
+    if (e.key === "Enter") { e.preventDefault(); lancer(filtrees.length ? sel : "dire"); }
+  });
+  $("#cq-pal-liste").addEventListener("click", e => { const li = e.target.closest("li[data-i]"); if (li) lancer(li.dataset.i === "dire" ? "dire" : +li.dataset.i); });
+  $("#cq-palette").addEventListener("click", e => { if (e.target.id === "cq-palette") fermerPalette(); });
+  $("#cq-pal-bouton").onclick = ouvrirPalette;
+
+  /* ================= Flux du serveur ================= */
+  document.addEventListener("happy:flux", ({ detail: m }) => {
+    if (!m) return;
+    if (m.type === "message") {
+      const { type, ...msg } = m.message || m;
+      ajouter(msg.role, msg.texte || "", msg.role !== "jarvis");
+      if (msg.role === "toi" && app.etat === "repos") allerA("conversation");
+      if (msg.role === "toi" && peutFermerSurQuestion()) fermerBriefing();
+      else if (msg.role === "jarvis" && briefingOuvert()) sousTitre(msg.texte);
+    } else if (m.type === "suggestions") suggestions(m.liste);
+    else if (m.type === "effacer") { fil.innerHTML = ""; sugg = null; frises.clear(); fermerBriefing(); }
+    else if (m.type === "visage") { if (m.ouvrir && !scanOuvert()) ouvrirScan(H, { titre: m.apprendre ? "J'apprends ton visage" : "Qui est là ?" }); else if (m.fin) { finScan(m.ok, m.message); setTimeout(chargerReseauWidget, 400); } }
+    else if (m.type === "reseau") { if (m.ouvrir) reseau(); else { rafraichirReseau(); chargerReseauWidget(); } }
+    else if (m.type === "stats") {
+      app.stats = m.stats || m; minuteurs.liste = app.stats.minuteurs || []; minuteurs.t = Date.now();
+      majMinuteursCartes(minuteurs.liste); majWidgets(); majCentre();
+    } else if (m.type === "agenda") majAgendaWidget(m.agenda);
+    else if (m.type === "ia") evenementDoc(m);
+    else if (m.type === "mode") majMode(m);
+    else if (m.type === "mcp") majAttenteMcp(m.attente);
+    else if (m.type === "agenda_propose") carteAgenda(m);
+    else if (m.type === "emploi_journee") carteJournee(m);
+    else if (m.type === "toast") noter(m.texte);
+    else if (m.type === "vocal" || (m.type === "etat" && m.vocal !== undefined)) {
+      const v = m.type === "vocal" ? !!m.actif : !!m.vocal;
+      if (v && app.etat !== "conversation") allerA("conversation");
+    }
+    if (m.type === "etat" && m.etat === "ecoute" && app.etat === "repos") allerA("conversation");
+    if (["etat", "traitement", "muet", "micro", "veille", "message"].includes(m.type)) majVoix();
+    activite();
+  });
+  setInterval(majVoix, 400);   // l'effet « tapé » de HAPPY change l'état sans événement
+
+  /* ================= Navigation ================= */
+  $$("[data-cq-vers]").forEach(b => b.addEventListener("click", () => allerA(b.dataset.cqVers)));
+  $("#cq-noyau").addEventListener("click", () => {
+    if (app.etat === "travail") return allerA("conversation");
+    allerA("conversation"); H.api("ecouter", {});
+  });
+  $(".cq-dock").addEventListener("click", e => {
+    const a = e.target.closest("button")?.dataset.a;
+    if (a === "parler") { allerA("conversation"); H.api("ecouter", {}); }
+    if (a === "ecrire") allerA("conversation");
+    if (a === "travail") allerA("travail");
+    if (a === "memoire") constellation();
+    if (a === "reglages") { allerA("travail"); H.aller("reglages"); }
+  });
+  $(".cq-widgets").addEventListener("click", e => {
+    const w = e.target.closest(".cq-w")?.dataset.w;
+    if (w === "meteo") { allerA("conversation"); H.envoyer("Quel temps fera-t-il aujourd'hui ?"); }
+    if (w === "agenda") { allerA("travail"); H.aller("agenda"); }
+    if (w === "minuteur") { allerA("conversation"); $("#cq-champ").value = "Mets un minuteur de "; $("#cq-champ").focus(); }
+    if (w === "pc") ouvrirScanner(H);
+    if (w === "missions") { allerA("travail"); H.aller("agent"); }
+    if (w === "reseau") reseau();
+  });
+  $("#app").addEventListener("click", e => { if (e.target.closest(".nav button[data-page]") && app.etat !== "travail") allerA("travail"); }, true);
+
+  document.addEventListener("keydown", e => {
+    activite();
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); $("#cq-palette").hidden ? ouvrirPalette() : fermerPalette(); return; }
+    if (e.key === "Escape") {
+      if (!$("#cq-palette").hidden) { fermerPalette(); return; }
+      if (briefingOuvert()) { fermerBriefing(); return; }
+      if (!$("#cq-modes").hidden) { $("#cq-modes").hidden = true; return; }
+      if (!$("#cq-centre").hidden) { basculerCentre(false); return; }
+      if (app.etat === "conversation" && !H.S.traitement && app.voix !== "reponse" && !(H.modaleActive && H.modaleActive())) allerA("repos");
+      return;
+    }
+    // Au repos, taper une lettre ouvre directement la conversation.
+    const cible = e.target, saisie = cible && (cible.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(cible.tagName));
+    if (app.etat === "repos" && !saisie && e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey && $("#cq-palette").hidden) {
+      allerA("conversation"); $("#cq-champ").focus();
+    }
+  });
+  ["pointermove", "pointerdown"].forEach(t => document.addEventListener(t, activite, { passive: true }));
+  // Retour au repos après 3 minutes sans rien en conversation
+  setInterval(() => { if (app.etat === "conversation" && app.voix === "repos" && !H.S.traitement && !app.mcp && performance.now() - app.derniere > 180000) allerA("repos"); }, 5000);
+
+  minuteurs.liste = app.stats.minuteurs || []; minuteurs.t = Date.now(); majWidgets();
+  allerA(sessionStorage.getItem("happy.coque.etat") || "repos");
+  majVoix(); majCentre();
+}

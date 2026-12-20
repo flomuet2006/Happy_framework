@@ -1,0 +1,33 @@
+=== 1) lecture de tous les formats
+  binaire.txt    pages=0  ⚠ ce fichier n'est pas un document texte lisible
+  cahier.docx    pages=0  # Cahier des charges : médiathèque ⏎ Un adhérent emprunte au plus 5 livres pendant 3 semaines. ⏎ Le bibliothéc
+  casse.docx     pages=0  ⚠ fichier abîmé ou mal enregistré : ouvre-le et enregistre-le à nouveau
+  cours.pptx     pages=3  [Diapo 1] ⏎ UML : introduction ⏎  ⏎ [Diapo 2] ⏎ Diagramme de classes ⏎ (notes) Insister sur les multiplicités
+  cours_uml.pdf  pages=3  [Page 1] ⏎ Cours UML ⏎ 1. Introduction ⏎  ⏎ [Page 2] ⏎ 2. Le diagramme de cas d'utilisation ⏎ Un acteur est ex
+  notes.xlsx     pages=0  [Feuille 1] ⏎ Matière | Note ⏎ UML | 15.5
+  scan.pdf       pages=3  ⚠ ce PDF semble scanné (des images de pages, sans texte) : HAPPY ne peut pas le lire. Joins plutôt des captures des pages utiles (images), ou une version texte du document
+  script.py      pages=0  def addition(a, b): ⏎     return a + b
+  sujet.odt      pages=0  Sujet ⏎ Réaliser le MCD de la médiathèque.
+  vieux.doc      pages=0  ⚠ l'ancien format Word (.doc) n'est pas lisible : ouvre-le et enregistre-le en .docx ou en PDF
+  .env (fichier sensible) : fichier potentiellement confidentiel : non lu, non envoyé à l'IA
+  code joint mis en bloc : ```python
+=== 2) passages, plan, pertinence
+  [p. 1] 'Cours UML\n1. Introduction'
+  [p. 2] "2. Le diagramme de cas d'utilisation\nUn acteur est externe a"
+  [p. 3] '3. Le diagramme de classes\nAttributs, méthodes, multiplicité'
+  plan : - 1. Introduction | - 2. Le diagramme de cas d'utilisation | - 3. Le diagramme de classes
+  mots : ['diagramm', 'class', 'multiplicit']
+  question précise : ['cahier.docx : en entier', 'gros_cours.pdf : 2 extrait(s) sur 40 (p. 9, p. 23)'] | taille True | p.9 : True | p.23 : True
+  question générale : ['cahier.docx : en entier', 'gros_cours.pdf : 5 extrait(s) sur 40 (p. 1, p. 9, p. 17, p. 25, p. 33)']
+  petit document : ['cahier.docx : en entier'] | contenu présent : True
+  document non lu : ['scan.pdf : non lu'] | ### Document « scan.pdf » : NON LU (ce PDF semble scanné (des images de pages, s
+=== 3) la discussion garde ses documents (vrai chemin du Chat IA)
+  réponse : Voici l'analyse. ⏎ ```mermaid ⏎ classDiagram ⏎   Adherent "1" --> "*" Emprunt ⏎ ``` ⏎  ⏎ --- ⏎ ⚠ scan.pdf : ce PDF semble scanné (des images de pages, sans texte) : HAPPY ne peut pas le lire. Joins plutôt des captures des pages utiles (images), ou une version texte du document ⏎ *📄 Lu pour cette réponse : scan.pdf : non lu · cahier.docx : en entier · cours_uml.pdf : en entier*
+  documents gardés : [('cahier.docx', 0, False), ('cours_uml.pdf', 3, False), ('scan.pdf', 3, True)]
+  2e question sans rejoindre les fichiers -> documents encore envoyés : True
+  nouvelle discussion -> documents vidés : []
+  discussion rouverte -> documents revenus : ['cahier.docx', 'cours_uml.pdf', 'scan.pdf']
+  un document retiré : ['cours_uml.pdf', 'scan.pdf']
+  retrait enregistré : ['cours_uml.pdf', 'scan.pdf']
+=== 4) demande trop grosse pour Groq : documents réduits, puis nouvel essai
+  appels : 2 | 2e demande plus petite : True | réponse obtenue : True

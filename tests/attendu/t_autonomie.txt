@@ -1,0 +1,66 @@
+=== 1) ce que le pilote automatique fait seul, ce qu'il propose, ce qu'il laisse
+   seul     : ['vider_temp', 'vider_dumps', 'demarrage:OneDrive', 'vider_dns', 'adapter_happy:reduit']
+   proposé  : ['demarrage:Spotify', 'reinitialiser_winsock']
+   analyse vide : ([], []) ([], [])
+=== 2) quand il a le droit de passer
+   tout est bon             -> ''
+   déjà passé il y a 3 h    -> "déjà passé aujourd'hui"
+   jamais passé             -> ''
+   plein écran              -> 'plein écran (jeu, vidéo)'
+   tu tapes encore          -> 'tu utilises le PC'
+   batterie 30 %            -> 'sur batterie faible'
+   batterie 70 %            -> ''
+   analyse en cours         -> 'Docteur PC déjà occupé'
+   Boost actif              -> 'Boost actif'
+=== 3) compte rendu
+   Pilote automatique : rien à faire, ton PC est propre.
+   Pendant ta pause, j'ai fait seul : Vider les temporaires (1,2 Go libérés). Note de santé : 61 → 64. Tout s'annule dans le Docteur PC (Historique).
+   Pendant ta pause, j'ai fait seul : A (ok) ; B (ok). Note de santé : 61 → 50. La note avait baissé, donc j'ai annulé : B. Il me faut ton accord pour : Réinitialiser Winsock. Réponds « oui » si tu veux que je le fasse.
+   Il me faut ton accord pour : P1 ; P2 ; P3 ; P4. Réponds « oui » si tu veux que je le fasse.
+=== 4) un passage complet avec un Docteur PC simulé
+   note après 63 : {'faits': ['titre vider_temp (fait)', 'titre vider_dumps (fait)', 'titre demarrage:OneDrive (fait)', 'titre vider_dns (fait)', 'titre adapter_happy:reduit (fait)'], 'annules': [], 'proposes': ['titre demarrage:Spotify', 'titre reinitialiser_winsock'], 'avant': 60, 'apres': 63}
+     annulés côté Docteur : [] | attente : ['demarrage:Spotify', 'reinitialiser_winsock'] | tour : 7
+     dernier passage noté : True
+   note après 48 : {'faits': ['titre vider_temp (fait)', 'titre vider_dumps (fait)', 'titre demarrage:OneDrive (fait)', 'titre vider_dns (fait)', 'titre adapter_happy:reduit (fait)'], 'annules': ['titre demarrage:OneDrive'], 'proposes': ['titre demarrage:Spotify', 'titre reinitialiser_winsock'], 'avant': 60, 'apres': 48}
+     annulés côté Docteur : ['s-demarrage:OneDrive'] | attente : ['demarrage:Spotify', 'reinitialiser_winsock'] | tour : 7
+     dernier passage noté : True
+   annonces : 2
+   désactivé : Pilote automatique désactivé. | forcé : True
+=== 5) Boost : qui est ralenti
+   ['chrome.exe', 'OneDrive.exe']
+=== 5 bis) Boost automatique : qu'est-ce qu'un jeu au premier plan ?
+   (500, 'HappyWeb.exe', 'HAPPY')                -> False
+   (501, 'msedgewebview2.exe', 'HAPPY')          -> False
+   (42, 'explorer.exe', '')                      -> False
+   (43, 'Discord.exe', 'Discord')                -> False
+   (44, 'VALORANT-Win64-Shipping.exe', 'VALORANT') -> True
+   (45, 'UnJeuInconnu.exe', 'Mon jeu')           -> True
+   (46, 'UnJeuInconnu.exe', 'Mon jeu')           -> False
+   (47, 'code.exe', 'x')                         -> False
+   None                                          -> False
+=== 6) Boost : activer puis tout remettre (processus simulés)
+   Boost activé (à ta demande). 2 programmes de fond calmés (Updater.exe, chrome.exe). Tout revient comme avant à la fin.
+   priorités pendant : {'chrome.exe': 'basse', 'Discord.exe': 'normale', 'Updater.exe': 'basse', 'calme.exe': 'normale'} | HAPPY en pause : True
+   état : {'actif': True, 'auto': False, 'calmes': ['Updater.exe', 'chrome.exe']}
+   deux fois : Boost déjà actif.
+   Boost terminé (à ta demande) | rendus : 1 programme).
+   priorités après : {'chrome.exe': 'normale', 'Discord.exe': 'normale', 'Autre.exe': 'basse', 'calme.exe': 'normale'}
+   arrêter sans Boost : Le Boost n'est pas actif.
+=== 7) à la voix
+   active le boost                          -> boost
+   boost                                    -> boost
+   mode boost                               -> boost
+   booste mon pc                            -> boost
+   arrête le boost                          -> arrêt
+   coupe le boost                           -> arrêt
+   désactive le mode boost                  -> arrêt
+   entretiens mon pc tout seul              -> entretien
+   répare mon ordi toi-même                 -> entretien
+   c'est quoi un boost de carrière ?        -> -
+   nettoie mon bureau                       -> -
+=== 8) réglages et état exposés à l'interface
+   défauts : {'autopilote': True, 'autopilote_dernier': None, 'boost_auto': True} | boost : False
+   {'ok': True} {'ok': True} {'ok': False, 'message': 'Action inconnue.'}
+   après : False False
+   délégué par le Docteur : True True
+   un réflexe sans rapport ne passe pas : None

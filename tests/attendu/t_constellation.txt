@@ -1,0 +1,25 @@
+=== 1. Étoiles
+16 souvenirs | ['fait', 'habitude', 'objectif', 'personne', 'preference', 'projet'] | épinglé : ['Il développe HAPPY, son assistant vocal en Python']
+par le sens : False
+=== 2. Liens par les mots en commun (sans mémoire sémantique)
+  [mots] 'Il préfère le thé vert au café le matin' — 'Il préfère les réponses courtes et directes'
+  [mots] 'Il préfère le thé vert au café le matin' — 'Il boit un thé vert avant de réviser'
+  [mots] 'Il préfère le thé vert au café le matin' — 'Il fait du sport le samedi matin'
+  [mots] 'Il développe HAPPY, son assistant vocal en Python' — 'HAPPY a une nouvelle interface avec un noyau animé'
+  [mots] 'Il développe HAPPY, son assistant vocal en Python' — 'Publier HAPPY en open source sous licence MIT'
+  [mots] 'HAPPY a une nouvelle interface avec un noyau animé' — 'Publier HAPPY en open source sous licence MIT'
+  [mots] 'Il prépare son portfolio pour le BTS SIO' — 'Karim est son binôme pour le projet de BTS'
+  [mots] 'Il prépare son portfolio pour le BTS SIO' — 'Obtenir le BTS SIO en juin'
+  [mots] 'Karim est son binôme pour le projet de BTS' — 'Obtenir le BTS SIO en juin'
+  [mots] 'Sa sœur Léa étudie la médecine à Lyon' — 'Il habite à Lyon'
+  [conflit] 'Il habite à Lyon' — 'Il habite à Paris'
+au plus 3 liens forts par souvenir (+ contradictions) : True
+=== 3. Contradiction repérée
+[('Il habite à Lyon', 'Il habite à Paris')]
+=== 4. Lecture seule
+fichier inchangé : True
+=== 5. Par le sens, quand les vecteurs existent déjà
+par le sens : True | vectorisés : 10
+liens par le sens : [('Il code le soir après 21 heure', 'HAPPY a une nouvelle interface'), ('Il préfère le thé vert au café', 'Il boit un thé vert avant de r'), ('Il prépare son portfolio pour ', 'Karim est son binôme pour le p')]
+=== 6. Mémoire absente
+{'ok': False, 'message': "La mémoire longue n'est pas chargée.", 'etoiles': [], 'liens': []}

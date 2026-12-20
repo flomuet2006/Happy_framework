@@ -1,0 +1,24 @@
+=== 1) le bac à sable est là pour l'IA
+   Sortie :
+1267650600228229401496703205376
+   dossier de travail : Travail | - notes.csv (N_UNITE)
+=== 2) un travail : proposé, rien ne démarre sans le « oui »
+   TRAVAIL PROPOSÉ, NON DÉMARRÉ : « analyse mes notes et fais-moi un rapport ». Je
+   état : propose | aucun appel au modèle avant le oui : True
+=== 3) il agit, regarde, se corrige ; il demande avant une action visible
+   en pause pour : Ouvrir une application : notepad | notification : 🧭 HAPPY demande : Ouvrir une application : notepad
+   étapes jusque-là : [('lister_travail', 'ok'), ('executer_python', 'ok'), ('ecrire_fichier_travail', 'ok'), ('lancer_application', 'en_cours')]
+   résultat RÉEL du bac à sable : Sortie : | 13.0 | sql |
+   outil interdit refusé, le travail continue : True
+   refusé -> rien ouvert : True | le vérificateur a recalé la 1re fin : True
+   2e demande : Ouvrir une application : notepad
+   Autorisé, je continue.
+   fin : termine | Moyenne 13.0 ; matière la plus faible : SQL ; rapport.md créé et relu. | vérifié
+   ouvert après autorisation : ['notepad'] | fichier réel : # Bilan
+   étapes : [('lister_travail', 'ok'), ('executer_python', 'ok'), ('ecrire_fichier_travail', 'ok'), ('lancer_application', 'saute'), ('lire_fichier_travail', 'ok'), ('lancer_application', 'ok')]
+=== 4) budget, arrêt, téléphone
+   budget : Budget atteint (3 étapes) avant la fin : voici où j'en suis. | étapes : 3
+   J'arrête après l'étape en cours.
+   arrêté : Arrêté par toi.
+   depuis le téléphone, pas de code exécuté : True
+   l'IA ne peut ni démarrer ni autoriser : True

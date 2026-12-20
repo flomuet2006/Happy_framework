@@ -1,0 +1,28 @@
+=== 1) règles chiffrées : comprises sans IA
+   « si mon disque C passe sous 20 Go » -> {'mesure': 'disque', 'lettre': 'C', 'op': '<', 'seuil': 20.0, 'unite': 'go'}
+   « si le disque D a moins de 10 % » -> {'mesure': 'disque', 'lettre': 'D', 'op': '<', 'seuil': 10.0, 'unite': '%'}
+   « si ma batterie descend sous 15 % » -> {'mesure': 'batterie', 'op': '<', 'seuil': 15.0}
+   « si la mémoire dépasse 90 % » -> {'mesure': 'ram', 'op': '>', 'seuil': 90.0}
+   « si un prof m'envoie un mail » -> None
+=== 2) ajout, doublon, voix
+   Je surveille : « si mon disque C passe sous 20 Go » (vérifiée sans IA).
+   Je surveille : « si ma batterie descend sous 15 % » (vérifiée sans IA).
+   Je surveille : « si un prof m'envoie un mail ».
+   doublon : Cette règle existe déjà.
+   à la voix : Je surveille : « si j'ai un contrôle demain et que je n'ai pas révisé ».
+   pas pour les pages web (la veille s'en charge) : None
+   liste : Je surveille : Si mon disque C passe sous 20 Go ; Si ma batterie descend sous 15 % ; Si un prof m'envoie un mail ; Si j'ai un contrôle demain et que je n'ai pas révisé.
+=== 3) un tour de vigie
+   déclenchées : ['Disque C : plus que 14,2 Go libres (seuil 20 Go).', 'Batterie : 12 % (seuil 15 %).', "M. Dupont t'a écrit : contrôle de réseau vendredi."]
+   une seule demande à l'IA, avec les mails : True | règles chiffrées hors IA : True
+   mail piégé transmis comme DONNÉE : True
+   batterie en charge -> pas d'alerte : (False, '')
+   téléphone : 3 | PC : 3
+=== 4) pas de répétition pendant 6 h ; silence si rien
+   2e tour aussitôt : rien à signaler | alertes : 0 | appel à l'IA : 1 (seule la règle non déclenchée est rejugée)
+   tout va bien : rien à signaler | alertes : 0
+=== 5) sans règle libre : aucun appel à l'IA
+   appels à l'IA : 0
+=== 6) l'IA ne peut ni ajouter ni retirer de règle
+   True
+   heures calmes : l'alerte passe par _alerter (qui respecte le silence) : True

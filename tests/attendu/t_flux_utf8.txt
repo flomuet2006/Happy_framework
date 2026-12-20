@@ -1,0 +1,6 @@
+=== 1) le flux garde les accents
+   identique : True
+   reçu : Le document présente quatre questions : « tendance générale », prédictions 2024 — ça marche. Ligne coupée en deux 😀
+=== 2) pas de mojibake
+   « Ã » absent : True
+FIN

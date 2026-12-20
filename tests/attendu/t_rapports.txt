@@ -1,0 +1,41 @@
+A pc | Compare des PC gamer à 1500 €
+A pc | Trouve-moi un PC gamer pour 1200 euros
+A general | Compare des logiciels de montage vidéo
+A general | Quel logiciel pour mon PC gamer ?
+A achat | Compare des PC portables gamer à 1000 €
+A general | Prépare un dossier sur l'isolation
+B prix en tête : PRIX_STRUCTURE | 1399.95 | neuf | PC Alpha
+B form lu : True | sous 2400 car. : True
+B form sans données : True
+C état : terminee  | pages lues : 11
+C réponse réservée au rapport : 4000
+## Offres confirmées
+| Modèle | Boutique | Prix relevé | Fiche directe |
+|---|---|---:|---|
+| Aucune offre confirmée | — | prix non vérifié | — |
+## Pourquoi le rapport s'arrête
+- Il faut trois fiches produit directes confirmant le nom exact, le processeur, la carte graphique et le prix en euros dans la limite de 1 500 €.
+- 0 offre(s) seulement passent les contrôles ; les pages de recherche, catégories et prix isolés ne comptent pas.
+- Aucun classement ni recommandation n'est établi avant d'avoir trois offres vérifiées.
+- Vérification effectuée le JJ/MM.
+## Liens trouvés pendant les recherches
+- [https://www.ldlc.com/pc-a](https://www.ldlc.com/pc-a)
+## Fiches produit effectivement ouvertes
+- PC Alpha — [https://www.ldlc.com/pc-a](https://www.ldlc.com/pc-a) — prix structuré : 1 399,95 €.
+- PC Beta — [https://www.materiel.net/pc-b](https://www.materiel.net/pc-b) — prix structuré : 1 299 €.
+- PC Gamma — [https://www.topachat.com/pc-c](https://www.topachat.com/pc-c) — montants repérés, non validés comme prix : 1 449 €.
+- Piece processeur — [https://www.ldlc.com/processeur](https://www.ldlc.com/processeur) — prix structuré : 100 €.
+- Piece carte_graphique — [https://www.ldlc.com/carte_graphique](https://www.ldlc.com/carte_graphique) — prix structuré : 101 €.
+- Piece memoire — [https://www.ldlc.com/memoire](https://www.ldlc.com/memoire) — prix structuré : 102 €.
+- Piece stockage — [https://www.ldlc.com/stockage](https://www.ldlc.com/stockage) — prix structuré : 103 €.
+- Piece carte_mere — [https://www.ldlc.com/carte_mere](https://www.ldlc.com/carte_mere) — prix structuré : 104 €.
+- Piece alimentation — [https://www.ldlc.com/alimentation](https://www.ldlc.com/alimentation) — prix structuré : 105 €.
+- Piece boitier — [https://www.ldlc.com/boitier](https://www.ldlc.com/boitier) — prix structuré : 106 €.
+- Piece refroidissement — [https://www.ldlc.com/refroidissement](https://www.ldlc.com/refroidissement) — prix structuré : 107 €.
+## Pistes écartées ou non confirmées
+Ces liens et motifs décrivent les vérifications tentées ; ils ne constituent pas des offres confirmées.
+- [https://www.ldlc.com/pc-a](https://www.ldlc.com/pc-a) — nom exact du modèle non confirmé par le titre produit; processeur et carte graphique non recoupés sur la même fiche.
+- [https://www.materiel.net/pc-b](https://www.materiel.net/pc-b) — nom exact du modèle non confirmé par le titre produit; processeur et carte graphique non recoupés sur la même fiche.
+- [https://www.fnac.com/jamais-ouvert](https://www.fnac.com/jamais-ouvert) — fiche non ouverte; fiche directe sans prix produit vérifiable; nom exact du modèle non confirmé par le titre produit; processeur et carte graphique non recoupés sur la même fiche; prix non confirmé par les données produit de cette fiche.
+D terminee | Rapport partiel : 0 offre sur 3 confirmé | True
+E terminee | gardé : True True | masqué : True | composants PC : False

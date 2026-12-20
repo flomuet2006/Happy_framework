@@ -1,0 +1,23 @@
+version X
+OK minuteur de 30 secondes 30.0
+OK rappelle-moi dans 2 heures 7200.0
+OK minuteur HH:MM 5400
+OK minuteur de 2,5 minutes 150.0
+OK minuteur d'une demi-heure 1800.0
+OK minuteur 5 300.0
+OK minuteur de 1 heure et demie 5400.0
+OK minuteur de 1 minute 30 90.0
+OK minuteur d'un quart d'heure 900.0
+Minuteur de 1 seconde lancé : thé.
+Minuteur de 10 minutes lancé : pâtes.
+Minuteur 1 (thé) : encore 1 seconde. Minuteur 2 (pâtes) : encore 10 minutes.
+Il y a 2 minuteurs en cours : lequel faut-il annuler ?
+Minuteur annulé.
+restants []
+dernier dit: HAPPY > ⏰ Minuteur terminé : thé.
+HAPPY > Minuteur de 45 secondes lancé : oeufs. [{'id': 3, 'libelle': 'oeufs', 'reste_s': 45, 'duree_s': 45}]
+HAPPY > Minuteur 1 (oeufs) : encore 45 secondes.
+HAPPY > Minuteur annulé. []
+push hooks: [<function pousser_alerte at 0xADR>, <function alerte at 0xADR>, <function alerte_mp at 0xADR>] core ok: True
+cle publique: CLE
+au moins 68 outils : True ['annuler_minuteur', 'prevision_meteo', 'convertir_devise']

@@ -1,0 +1,105 @@
+module branché : True
+=== 1) les demandes reconnues
+   'tiens fais moi un portofolio pour mon bts sio slam'    -> True
+   'Fais-moi un portfolio pour mon BTS SIO SLAM'           -> True
+   'crée mon site portfolio'                               -> True
+   'refais mon portfolio'                                  -> True
+   "c'est quoi un portfolio ?"                             -> False
+   'fais moi un résumé du cours'                           -> False
+   infos lues : {'option': 'SLAM', 'session': '2027', 'prenom': 'Flo'}
+=== 2) profil nettoyé (rien de dangereux, liens vérifiés)
+   {'prenom': 'Flo', 'option': 'SLAM', 'email': '', 'github': 'https://github.com/flo-dev', 'linkedin': '', 'session': '2027', 'couleur': 'bleu'}
+=== 3) sans IA : site complet avec des exemples à adapter
+   ok : True | réalisations : 7 | IA : False
+   couverture des 6 compétences : {1: 1, 2: 4, 3: 2, 4: 2, 5: 3, 6: 1}
+   pages : ['bts-sio.html', 'competences.html', 'contact.html', 'cv.html', 'index.html', 'parcours.html', 'realisations.html', 'tableau-synthese.html', 'veille.html']
+   fiches de réalisation : 7
+   archive zip : True
+=== 4) avec l'IA : rédaction, jury, révision, contrôles dans le code
+   appels : ['rédaction', 'jury', 'révision']
+   IA : True | tours du jury : 1
+   - Application de gestion des stages en PHP                   | formation | C[2, 4, 5] | lieu='' | à compléter=False
+   - Site de la mairie                                          | stage1    | C[3] | lieu='' | à compléter=True
+   - API REST en Python alert(1)                                | formation | C[2, 5] | lieu='' | à compléter=False
+   - Application mobile Flutter                                 | perso     | C[5] | lieu='' | à compléter=False
+   - Portfolio professionnel et veille technologique            | formation | C[3, 6] | lieu='' | à compléter=False
+   problèmes relevés par le code : ["La compétence 1 « Gérer le patrimoine informatique » n'est couverte par aucune réalisation.", "La compétence 6 « Organiser son développement professionnel » n'est couverte par aucune réalisation."]
+   couverture : {1: 0, 2: 2, 3: 2, 4: 1, 5: 3, 6: 1}
+   reste à compléter : 4 points
+=== 5) le site écrit
+   aucune balise venue de l'IA : True
+   prénom en titre : True | liens du menu : 7
+   liens internes cassés : []
+   tableau imprimable : 3 parties True | 6 compétences True
+   CSV : 5 réalisations, 10 colonnes
+   contact : mail True | GitHub True | LinkedIn absent True
+=== 6) une deuxième génération garde l'ancienne version
+   même dossier : True | ancienne version gardée : True
+=== 7) commandes
+   regler inconnu : {'ok': False, 'message': 'Action inconnue.'}
+   réflexe hors sujet : None
+   réflexe : Je fais le nécessaire tout seul. Pour un portfolio vraiment  …
+   réponse : D'accord, seulement ma mémoire. Je construis ton portfolio B …
+   fini : True | Ton portfolio BTS SIO SLAM est prêt : 7 réalisations, les 6  | profil retenu :  SLAM
+=== 8) sources, avec ton accord seulement (mémoire, PC, GitHub, pages, CV)
+   tout refusé (hors CV donné) : ['CV : lu (cv_canva.txt)']
+   - Mémoire de HAPPY : 1 souvenir(s), 0 passage(s) de conversations
+   - Ton PC : 1 projet(s) (gestion-stages), 1 document(s)
+   - GitHub : 1 dépôt(s) public(s)
+   - Web : 1 page(s) lue(s)
+   - CV : lu (cv_canva.txt)
+   projet vu : [('gestion-stages', ['PHP', 'JavaScript'], 'commits du 09/2024 au 03/2025, 2 commit(s)')]
+   secret du .env jamais lu : True | node_modules ignoré : True
+   rapport de stage lu : True | GitHub sans les forks : True
+   accord donné à la voix : {'src_pc': 'oui', 'src_web': 'oui'}
+=== 9) sans IA, les projets trouvés deviennent des réalisations ; dates et lieux trouvés sont gardés
+   réalisations : ['gestion-stages', 'quiz-flutter', 'Application web de gestion en PHP (MVC)', 'Application de bureau C# avec base de données']
+   sources du rapport : 5
+   LISEZMOI cite les sources : True
+   trouvé gardé : Mairie de Lyon | 06/2025 à 07/2025
+   inventé retiré : '' '' | à compléter : True
+=== 10) internet : seulement des propositions, utilisées une fois validées par toi
+   sans nom : Donne ton prénom et ton nom pour que je puisse te chercher.
+   requêtes : ['"Flo Martin" BTS SIO', '"Flo Martin" linkedin', '"Flo Martin" Lycée Exemple', '"flo-dev" développeur']
+   proposés : [('https://fr.linkedin.com/in/flo-martin', True), ('https://exemple.org/projet#haut', True), ('https://exemple.org/boulangerie', False)]
+   rien d'utilisé avant validation : True
+   après validation : ['Internet : 1 page(s) validée(s) par toi'] | mur LinkedIn ignoré : True
+=== 11) LinkedIn : navigateur de HAPPY, sinon export PDF
+    ["LinkedIn : non lu (le navigateur de HAPPY n'est pas installé (playwright)) : l'export PDF de ton profil marche aussi", 'LinkedIn : export PDF lu']
+   adresse du profil : https://fr.linkedin.com/in/flo-martin | https://www.linkedin.com/in/me/
+   accord à la voix : {'src_recherche': 'oui', 'src_linkedin': 'oui'}
+=== 12) CV de LinkedIn et coordonnées (proposées, affichées seulement si tu confirmes)
+   coordonnées lues : {'email': 'flo.martin@mail.fr', 'telephone': '06 12 34 56 78'}
+   téléphone nettoyé : +33 6 12 34 56 78 | ''
+   sources : ['LinkedIn : PDF de ton profil récupéré', 'LinkedIn : profil lu']
+   CV LinkedIn copié : True | bouton : True
+   coordonnées proposées : {'email': 'flo.martin@mail.fr', 'telephone': '06 12 34 56 78'}
+   pas encore affichées : True
+   rappel en tête du reste à faire : Contact : j'ai trouvé ton e-mail (flo.martin@mail.fr) et ton
+   après accord : mail True | téléphone True
+   sans PDF, CV rédigé par HAPPY : True True | coordonnées dans le CV : True
+=== 13) « fais-moi un portfolio » suffit : une seule question, puis HAPPY devine ce qui manque
+   1re fois : Je fais le nécessaire tout seul. Pour un portfolio vraiment précis, je …
+   question affichée : True
+   « oui » : D'accord, je fais le nécessaire à chaque fois. Je construis  …
+   retenu : oui | sources activées : ['src_memoire', 'src_pc', 'src_web', 'src_recherche', 'src_linkedin']
+   2e fois, pas de question : True
+   deviné et vérifié : ['nom', 'session', 'github'] | établissement inventé ignoré : True
+   pseudo GitHub d'après .git/config : flo-dev
+   proposé pour le profil : {'github': 'https://github.com/flo-dev'}
+   « oui » sans question en attente : None
+   « oui » tapé dans l'Atelier ou le Chat : D'accord, je fais le nécessaire à chaque fois. J …
+=== 14) tout seul, depuis le CV LinkedIn : rien à compléter sur le site
+   message : Ton portfolio BTS SIO SLAM est prêt : 5 réalisations, JJ/MM compétences du bloc 1 couvertes (idées pour les autres dans LISEZMOI), tableau de synthèse E5 inclus.
+   aucun « À compléter » sur le site : True
+   CV LinkedIn en téléchargement : True | pas de CV inventé : True
+   parcours du CV : True | inventés retirés : True
+   profil complété tout seul : Martin | Lycée Exemple | 2027 | contact : flo.martin@mail.fr 06 12 34 56 78
+   internet : seulement le résultat sûr : ['Internet : 1 page(s) sûrement à toi'] | plombier absent : True
+   aucune question en attente : True
+=== 15) HAPPY se renseigne : ce que sont les organisations du CV, et une vraie veille
+   recherches : ['CAPI Isère', "L'intelligence artificielle dans le développement logiciel actualité AAAA"]
+   le rédacteur sait ce qu'est la CAPI : True | règle « pour ce qu'elle est vraiment » : True | Google (absent du CV) pas cherché : True
+   sources : ['Renseigné sur : CAPI', 'Veille : 1 article(s) récent(s) trouvés']
+   le jury vérifie les organisations : True
+   veille : vrai lien gardé True | lien inventé retiré True

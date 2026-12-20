@@ -1,0 +1,27 @@
+# Seuls ces fichiers et dossiers du dossier de HAPPY peuvent partir sur GitHub : tout le reste reste sur le PC
+# (portfolio, notes, documents personnels, nouveaux dossiers…). Un dossier finit par « / » ; « * » reste dans un dossier.
+# HAPPY écarte en plus, même ici : fichiers privés (.happyprive), clés, secrets, e-mails et numéros de téléphone.
+*.py
+*.pyw
+*.bat
+*.sh
+*.spec
+*.iss
+*.md
+requirements*.txt
+LICENCE_*.txt
+GUIDE_HAPPY.html
+happy.ico
+happy.png
+createur.pub
+LICENSE
+.gitignore
+.happyprive
+.happypublie
+.github/
+.githooks/
+docs/
+documentation/
+tests/
+voix/
+web/

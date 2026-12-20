@@ -1,0 +1,46 @@
+=== 1. Calculs
+cosinus identique / opposé : 1.0 -1.0
+moyenne normée : [0.995, 0.1]
+lacet de face : 0.0 | tourné : 0.3
+vivant : immobile False | gauche seulement False | gauche et droite True
+numpy -> JSON : {"vivant": true, "lacet": 0.3}
+Flo : {'profil': 'principal', 'avance': 0.98, 'inconnu': False} | inconnu : True | base vide : True
+=== 2. Apprendre, puis reconnaître (webcam simulée)
+configuration proposée (aucun visage) : sans OpenCV ici
+profil Léa créé : True
+Visage de Principal enregistré. Je te reconnaîtrai à l'ouverture de HAPPY.
+inscription guidée (de face puis tête tournée) : (True, True) | plus proposée : False
+trop peu d'images : Je n'ai pas bien vu ton visage : recommence, de face, bien éclairé.
+deux personnes : Je vois plusieurs visages : recommence seul devant la caméra.
+sans webcam : Webcam introuvable ou déjà utilisée par une autre application.
+fichier : ['principal'] | 128 nombres : 128 | pas d'image : True
+reconnu : True principal Bonjour Pr | dernier : principal
+inconnu : False Visage non reconnu (ressemblance 19%, il en faut 38%). Si c'est bien toi : mets-toi face à l'écran, bien éclairé, ou refais ton visage dans Réglages › Profils. | dernier inconnu : True
+=== 3. Preuve de vie pour un verrou
+photo immobile : Visage reconnu, mais il n'a pas bougé : tourne la tête quand je le demande.
+tête tournée : True | profil non autorisé : Visage reconnu, mais ce profil n'a pas accès à cette fonction.
+=== 4. Écran, voix, téléphone
+état : ['bibliotheque', 'cadre', 'consigne', 'demande', 'dernier', 'en_cours'] | visages : ['principal'] | image hors scan : ''
+« qui suis-je ? » : Bonjour Pr | écran : [('visage', ['apprendre', 'ouvrir']), ('visage', ['fin', 'message', 'ok'])]
+téléphone : La reconnaissance du visage se fait devant la webcam du PC, pas depuis le téléphone.
+question ordinaire : None
+Empreinte du visage effacée. | restants : []
+branché : True | serveur : True
+« Plus tard » : False True
+=== 4b. Reconnaissance plus tolérante : échantillons de l'inscription, et HAPPY s'habitue à ton visage
+avec la seule moyenne : reconnu False (0.37) | avec un échantillon proche : reconnu True (1.00)
+échantillons gardés à l'inscription : 12
+après 15 reconnaissances sûres : 24 (plafond 24 )
+personne devant l'écran à l'ouverture -> essais : 2 | scan lancé après l'écran branché : True
+PC du créateur, tête immobile : preuve de vie demandée True | prévenu : Visage reconnu, mais il n'a pas bougé : tourne la tête quand
+« Qui suis-je ? » sur le PC du créateur : preuve de vie aussi : True
+=== 5. Webcam qui ne répond pas : délai, message clair, annulation (OpenCV simulé)
+bloquee     : La webcam ne répond pas. Vérifie la touche | < N_UNITE : True
+fermee      : La webcam ne répond pas. Vérifie la touche | < N_UNITE : True
+sans_image  : La webcam ne répond pas. Vérifie la touche | < N_UNITE : True
+coupe       : La webcam a cessé d'envoyer des images. Vé | < N_UNITE : True
+ok          : scan terminé | < N_UNITE : True
+annulé pendant l'ouverture : Scan annulé. | < N_UNITE : True
+=== 6. L'écran attend la réponse de SA demande (même refusée)
+demande 1 -> {'demande': 1, 'ok': False, 'message': 'Un scan du visage est déjà en cours.'}
+annuler pendant un scan : True True

@@ -1,0 +1,9 @@
+=== 1) tuile d'altitudes : adresse z/x/y d'AWS (x avant y), puis cache mémoire
+   réponse : (200, 'image/png', b'PNG-RELIEF', 'private, max-age=2592000') | demandée à : terrarium/10/532/362.png
+   deuxième fois, sans réseau : True | séparée des images : True
+=== 2) limites et absences
+   /api/holo/relief/JJ/MM/0      -> (502, {'erreur': 'tuile de relief hors limites'})
+   /api/holo/relief/JJ/MM/0       -> (502, {'erreur': 'tuile de relief hors limites'})
+   /api/holo/relief/JJ/MM/1      -> (404, {'erreur': 'pas de relief ici'})
+=== 3) source réglable (holo_relief)
+    https://exemple.invalid/JJ/MM.png

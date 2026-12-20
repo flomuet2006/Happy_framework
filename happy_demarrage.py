@@ -1,0 +1,264 @@
+"""
+H.A.P.P.Y. -- Démarrage sûr et mises à jour
+==========================================
+Extrait de happy.py (9.6, découpage). Le code lit et modifie l'état de HAPPY par « _core » (le module
+happy) : un réglage, un remplacement fait par un autre module ou par un test vaut donc ici aussi.
+happy.py réimporte chaque fonction : « happy.nom » et « core.nom » restent valables.
+"""
+import sys
+import hashlib
+import json
+import os
+import re
+import requests
+import subprocess
+from urllib.parse import urlparse
+
+_core = sys.modules.get("happy") or sys.modules["__main__"]
+
+
+def _lire_etat_session() -> dict:
+    if os.path.exists(_core.CHEMIN_ETAT_SESSION):
+        try:
+            with open(_core.CHEMIN_ETAT_SESSION, "r", encoding="utf-8") as f:
+                return json.load(f)
+        except Exception:
+            _core.logger.exception("Impossible de lire session.json.")
+    return {"session_ouverte": False, "crashs_consecutifs": 0}
+
+
+def _ecrire_etat_session(etat: dict):
+    # Écriture atomique : un crash pendant l'écriture laissait un
+    # session.json vide/illisible, donc un compteur de crashs remis à zéro.
+    try:
+        _core._ecrire_json_atomique(_core.CHEMIN_ETAT_SESSION, etat)
+    except Exception:
+        _core.logger.exception("Impossible d'écrire session.json.")
+
+
+def marquer_session_demarree() -> bool:
+    """À appeler une seule fois, tout au début du programme. Retourne
+    True si la session précédente ne s'est pas terminée proprement
+    (crash probable) et incrémente le compteur de crashs consécutifs."""
+    etat = _core._lire_etat_session()
+    crash_precedent = bool(etat.get("session_ouverte"))
+    if crash_precedent:
+        etat["crashs_consecutifs"] = etat.get("crashs_consecutifs", 0) + 1
+        _core.logger.warning(
+            "Session précédente non terminée proprement (crash probable). "
+            f"Crashs consécutifs : {etat['crashs_consecutifs']}."
+        )
+    else:
+        etat["crashs_consecutifs"] = 0
+    etat["session_ouverte"] = True
+    _core._ecrire_etat_session(etat)
+    return crash_precedent
+
+
+def marquer_session_terminee():
+    """À appeler à la fermeture normale du programme (closeEvent de la
+    GUI, ou sortie propre du mode texte). Remet le compteur de crashs à
+    zéro : une fermeture propre casse la série d'échecs."""
+    etat = _core._lire_etat_session()
+    etat["session_ouverte"] = False
+    etat["crashs_consecutifs"] = 0
+    _core._ecrire_etat_session(etat)
+
+
+def quitter_mode_sans_echec():
+    """Réactive IA et voix manuellement (bouton dans Réglages) sans
+    attendre un prochain redémarrage propre."""
+    pass
+    _core.SAFE_MODE_ACTIF = False
+    etat = _core._lire_etat_session()
+    etat["crashs_consecutifs"] = 0
+    _core._ecrire_etat_session(etat)
+    _core.logger.info("Mode sans échec désactivé manuellement.")
+
+
+def _decouper_version(version: str) -> list:
+    return [int(p) for p in re.findall(r"\d+", version)]
+
+
+def _version_plus_recente(version_distante: str, version_locale: str) -> bool:
+    """True si version_distante > version_locale (comparaison numérique
+    'x.y.z', pas alphabétique -> évite que '1.10.0' soit vu comme plus
+    ancien que '1.9.0')."""
+    return _core._decouper_version(version_distante) > _core._decouper_version(version_locale)
+
+
+def _url_api_github(url: str):
+    """Transforme un lien de dépôt GitHub en URL de l'API « dernière
+    release ». Accepte :
+      https://github.com/USER/REPO            (avec ou sans /releases, .git, /)
+      https://api.github.com/repos/USER/REPO/releases/latest
+    Renvoie None si ce n'est pas un lien GitHub de dépôt (-> version.json)."""
+    p = urlparse(url)
+    if p.netloc == "api.github.com":
+        return url
+    if p.netloc in ("github.com", "www.github.com"):
+        morceaux = [m for m in p.path.split("/") if m]
+        if len(morceaux) >= 2:
+            depot = morceaux[1][:-4] if morceaux[1].endswith(".git") else morceaux[1]
+            return f"https://api.github.com/repos/{morceaux[0]}/{depot}/releases/latest"
+    return None
+
+
+def _lire_release_github(donnees: dict) -> dict:
+    """Extrait version / lien .exe / notes / SHA-256 d'une Release GitHub.
+    On prend l'installeur .exe (de préférence celui dont le nom contient
+    'setup'). GitHub fournit l'empreinte dans asset['digest'] ('sha256:...')."""
+    version = str(donnees.get("tag_name", "")).strip().lstrip("vV")
+    exes = [a for a in donnees.get("assets", [])
+            if str(a.get("name", "")).lower().endswith(".exe")]
+    # PREFIXE_INSTALLEUR : la version web ("HappyWeb") ne doit pas télécharger l'installeur de l'ancienne
+    # version Qt si la Release contient les deux.
+    pref = (_core.PREFIXE_INSTALLEUR or "").lower()
+    exes.sort(key=lambda a: (bool(pref) and not a.get("name", "").lower().startswith(pref),
+                             "setup" not in a.get("name", "").lower()))
+    lien, sha = donnees.get("html_url", ""), ""
+    if exes:
+        lien = exes[0].get("browser_download_url", lien)
+        digest = str(exes[0].get("digest") or "")
+        if digest.lower().startswith("sha256:"):
+            sha = digest.split(":", 1)[1]
+    return {"version": version, "url": lien,
+            "notes": (donnees.get("body") or "").strip()[:300], "sha256": sha}
+
+
+def verifier_mise_a_jour() -> dict:
+    """Retourne un dict {'disponible', 'version', 'url', 'notes', 'sha256', 'erreur'}.
+    L'URL configurée peut être :
+      - un lien de dépôt GitHub (lit la dernière Release) ;
+      - un lien vers un fichier version.json (ancien système).
+    'disponible' est False (avec un message dans 'erreur') si aucune URL
+    n'est configurée ou si la vérification échoue."""
+    url = (_core.CONFIG.get("url_verification_maj") or "").strip()
+    if not url:
+        return {"disponible": False, "erreur": "Aucun lien de mise à jour configuré."}
+    api_github = _core._url_api_github(url)
+    try:
+        reponse = _core._appel_avec_retries(
+            lambda: requests.get(api_github or url, timeout=6,
+                                 headers={"Accept": "application/vnd.github+json"}
+                                 if api_github else None),
+            tentatives=2, delai_initial=1.0, description="Vérification de mise à jour",
+        )
+        mode_release = bool(api_github)
+        if reponse.status_code == 404 and api_github:
+            # Pas (encore) de Release : repli sur version.json à la racine
+            # de la branche main du même dépôt.
+            m = re.search(r"/repos/([^/]+)/([^/]+)/", api_github)
+            if not m:
+                return {"disponible": False, "erreur": "Aucune Release trouvée."}
+            reponse = _core._appel_avec_retries(
+                lambda: requests.get(
+                    f"https://raw.githubusercontent.com/{m.group(1)}/{m.group(2)}/main/version.json",
+                    timeout=6),
+                tentatives=2, delai_initial=1.0, description="Vérification (version.json)",
+            )
+            mode_release = False
+        reponse.raise_for_status()
+        donnees = reponse.json()
+        info = _core._lire_release_github(donnees) if mode_release else {
+            "version": str(donnees.get("version", "")).strip(),
+            "url": donnees.get("url", ""),
+            "notes": donnees.get("notes", ""),
+            "sha256": str(donnees.get("sha256", "")).strip(),
+        }
+        return {
+            "disponible": _core._version_plus_recente(info["version"], _core.VERSION_JARVIS),
+            "erreur": None,
+            **info,
+        }
+    except Exception as e:
+        _core.logger.exception("Échec de la vérification de mise à jour.")
+        return {"disponible": False, "erreur": str(e)}
+
+
+# ------------------------------------------------------------
+# MISE À JOUR EN UN CLIC
+# ------------------------------------------------------------
+# Le fichier version.json peut contenir en plus (optionnel) :
+#   "sha256": "..."   -> l'installeur est vérifié avant d'être lancé.
+# L'URL "url" doit pointer DIRECTEMENT vers l'installeur .exe (Inno Setup),
+# pas vers une page web. Sinon on retombe sur l'ouverture du navigateur.
+# ------------------------------------------------------------
+def maj_installable(url: str) -> bool:
+    """True si on sait installer automatiquement depuis cette URL
+    (Windows + lien https direct vers un .exe)."""
+    if not url or not sys.platform.startswith("win"):
+        return False
+    p = urlparse(url)
+    return p.scheme == "https" and p.path.lower().endswith(".exe")
+
+
+def telecharger_mise_a_jour(url: str, sha256: str = "", progression=None) -> str:
+    """Télécharge l'installeur dans ~/.happy/maj et renvoie son chemin.
+    `progression(pourcent)` est appelée pendant le téléchargement.
+    Le fichier est écrit en .part puis renommé : un téléchargement
+    interrompu ne laisse jamais un .exe tronqué prêt à être lancé."""
+    if urlparse(url).scheme != "https":
+        raise ValueError("Le lien de mise à jour doit être en https.")
+    # L'installeur est lancé ensuite en silencieux : sans empreinte à
+    # comparer, rien ne prouve que le fichier téléchargé est le bon.
+    # (Désactivable via "maj_exiger_sha256": false dans config.json.)
+    if not sha256 and _core.CONFIG.get("maj_exiger_sha256", True):
+        raise ValueError("Aucune empreinte SHA-256 fournie pour cette mise à jour : "
+                         "installation automatique refusée par sécurité.")
+    dossier = os.path.join(_core.DOSSIER_DONNEES, "maj")
+    os.makedirs(dossier, exist_ok=True)
+    nom = os.path.basename(urlparse(url).path) or "Happy-Setup.exe"
+    chemin = os.path.join(dossier, nom)
+    partiel = chemin + ".part"
+
+    hash_calcule = hashlib.sha256()
+    lu = 0
+    dernier_pct = -1
+    with requests.get(url, stream=True, timeout=20, allow_redirects=True) as r:
+        r.raise_for_status()
+        total = int(r.headers.get("content-length") or 0)
+        with open(partiel, "wb") as f:
+            for bloc in r.iter_content(chunk_size=64 * 1024):
+                if not bloc:
+                    continue
+                f.write(bloc)
+                hash_calcule.update(bloc)
+                lu += len(bloc)
+                if progression and total:
+                    pct = int(lu * 100 / total)
+                    if pct != dernier_pct:
+                        dernier_pct = pct
+                        progression(pct)
+    if total and lu != total:
+        os.remove(partiel)
+        raise IOError("Téléchargement incomplet, réessaie.")
+    if sha256 and hash_calcule.hexdigest().lower() != sha256.strip().lower():
+        os.remove(partiel)
+        raise IOError("Empreinte SHA-256 incorrecte : fichier rejeté.")
+    os.replace(partiel, chemin)
+    return chemin
+
+
+def lancer_installation(chemin: str):
+    """Lance l'installeur Inno Setup en mode automatique, détaché de
+    Happy (il doit survivre à la fermeture de l'appli).
+    /SILENT            : barre de progression seulement, aucune question
+    /CLOSEAPPLICATIONS : ferme Happy s'il tourne encore
+    /RESTARTAPPLICATIONS : le relance ensuite"""
+    drapeaux = 0x00000008 | 0x00000200  # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
+    subprocess.Popen(
+        [chemin, "/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART",
+         "/CLOSEAPPLICATIONS", "/RESTARTAPPLICATIONS"],
+        creationflags=drapeaux, close_fds=True,
+    )
+    _core.logger.info("Installeur de mise à jour lancé : %s", chemin)
+
+
+def _chemin_historique() -> str:
+    """Conversation du profil actif (happy_profils.py) ; le profil principal garde memoire.json."""
+    try:
+        import happy_profils
+        return happy_profils.chemin_historique(_core)
+    except Exception:
+        return _core.CHEMIN_MEMOIRE

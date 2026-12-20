@@ -1,0 +1,73 @@
+=== 1) ce qui est cherché : une enseigne nommée, sinon une catégorie OpenStreetMap
+   'salles Neoness'         -> (None, 'Neoness')
+   'les salles Neoness'     -> (None, 'Neoness')
+   'pharmacies'             -> (['["amenity"="pharmacy"]'], '')
+   'salles de sport'        -> (['["leisure"="fitness_centre"]'], '')
+   'les hôpitaux'           -> (['["amenity"="hospital"]'], '')
+   'boulangerie Paul'       -> (None, 'Paul')
+   'des magasins Lidl'      -> (None, 'Lidl')
+   'Crédit Agricole'        -> (None, 'Crédit Agricole')
+   'arrêts de bus'          -> (['["highway"="bus_stop"]'], '')
+=== 2) d'où on cherche : lieu dit, position réglée, ville par défaut
+   (rien)                : {'nom': 'Paris', 'lat': 48.8566, 'lon': 2.3522, 'zone': ''}
+   « autour de moi »     : Paris
+   « Lyon »              : {'nom': 'Lyon', 'lat': 45.764, 'lon': 4.8357, 'zone': '', 'code_pays': 'FR'}
+   « France » (un pays)  : {'nom': 'France', 'lat': 46.0, 'lon': 2.0, 'zone': 'pays', 'code_pays': 'FR'}
+   ma_position réglée    : {'nom': 'ta position', 'lat': 48.84, 'lon': 2.37, 'zone': ''}
+   ma_position (dict)    : {'nom': 'Maison', 'lat': 48.85, 'lon': 2.3, 'zone': ''}
+   aucune position       : Je ne connais pas ta position : dis par exemple « autour de Lyon », ou règle ta ville dans les paramètres.
+=== 3) requêtes Overpass : pas les rues qui portent le nom, un pays entier par son code
+   [out:json][timeout:25];(nwr["name"~"N[eéèêë][oôö]n[eéèêë]ss",i][!"highway"][!"place"][!"boundary"][!"landuse"][!"natural"][!"waterway"][!"route"][!"railway"](around:10000,48.85660,2.35220);nwr["brand"~"N[eéèêë][oôö]n[eéèêë]ss",i][!"highway"][!"place"][!"boundary"][!"landuse"][!"natural"][!"waterway"][!"route"][!"railway"](around:10000,48.85660,2.35220);nwr["operator"~"N[eéèêë][oôö]n[eéèêë]ss",i][!"highway"][!"place"][!"boundary"][!"landuse"][!"natural"][!"waterway"][!"route"][!"railway"](around:10000,48.85660,2.35220););out center tags 200;
+   [out:json][timeout:25];area["ISO3166-1"="FR"][admin_level=2]->.z;(nwr["amenity"="pharmacy"](area.z););out center tags 200;
+   guillemets retirés : N[eéèêë][oôö]n[eéèêë]ss
+=== 4) « trouve-moi les salles Neoness autour de moi » (Paris)
+   rayon : 10 km | appels Overpass : 1 | source : OpenStreetMap
+   {'nom': 'Neoness Châtelet', 'lat': 48.8606, 'lon': 2.347, 'adresse': '12 Rue de Rivoli, 75004 Paris', 'distance_km': 0.6, 'horaires': 'Mo-Su sunrise-sunset', 'site': '', 'telephone': ''}
+   {'nom': 'Neoness Gare du Nord', 'lat': 48.879, 'lon': 2.355, 'adresse': '', 'distance_km': 2.5, 'horaires': '', 'site': '', 'telephone': ''}
+   {'nom': 'Neoness', 'lat': 48.93, 'lon': 2.36, 'adresse': '', 'distance_km': 8.2, 'horaires': '', 'site': '', 'telephone': ''}
+   distances triées : True
+=== 5) rien à 10 km autour de Lyon : le rayon s'élargit tout seul
+   rayons essayés : ['10000', '40000'] | retenu : 40 km | 1 lieux, le plus proche à 1.9 km
+=== 6) dans tout un pays : distances depuis toi (Paris), pas depuis le milieu de la France
+   zone : pays | centre : France | depuis : Paris | plus proche : Neoness Châtelet 0.6 km | requête par pays : True
+=== 7) Overpass en panne : Nominatim prend le relais
+   source : OpenStreetMap (Nominatim) | appels : ['overpass', 'overpass', 'nominatim'] | bornée : 1 | Neoness Châtelet · 12 Rue de Rivoli, 75004 Paris
+=== 8) outil de l'IA : texte pour la réponse + résultats envoyés au globe
+3 résultat(s) pour « salles Neoness » à moins de 10 km de Paris (source OpenStreetMap), du plus proche au plus loin de Paris :
+1. Neoness Châtelet : 0.6 km (12 Rue de Rivoli, 75004 Paris · horaires Mo-Su sunrise-sunset)
+2. Neoness Gare du Nord : 2.5 km
+3. Neoness : 8.2 km
+Les résultats sont affichés sur le globe de l'hologramme.
+   événement : [('holo_cmd', 'lieux', 3, 'Paris')]
+   repris à l'ouverture de la page : salles Neoness
+Je ne trouve pas « Atlantide ».
+   rien envoyé au globe : True
+Aucun résultat pour « pharmacies » à moins de 40 km de Paris dans OpenStreetMap. Le nom est peut-être écrit autrement, ou le lieu n'y est pas encore référencé.
+Que veux-tu que je cherche ?
+=== 9) outil proposé au bon moment, en lecture seule
+   'trouve-moi où sont les salles Neoness en fonction de ma posi' -> proposé : True
+   'les pharmacies les plus proches'                              -> proposé : True
+   'y a une boulangerie près de chez moi ?'                       -> proposé : True
+   'salles de sport autour de Lyon'                               -> proposé : True
+   'quelle heure est-il ?'                                        -> proposé : False
+   'raconte une blague'                                           -> proposé : False
+   niveau : lecture
+=== 10) route de la page : /api/holo/lieux
+   pharmacies : 200 ["Pharmacie de l'Hôtel de Ville"]
+   rien : (404, {'erreur': "Aucun résultat pour « Neoness » à moins de 400 km de Lyon dans OpenStreetMap. Le nom est peut-être écrit autrement, ou le lieu n'y est pas encore référencé."})
+   lieu inconnu : (404, {'erreur': 'Je ne trouve pas « Atlantide ».'})
+=== 11) ta position sans te la demander : localisation Windows, sinon d'après la connexion Internet
+   position : {'nom': 'Bourgoin-Jallieu (environ)', 'lat': 45.5866, 'lon': 5.2736, 'zone': '', 'precision_m': 5000, 'source': "position approximative d'après ta connexion Internet"} | demandée : ['ip']
+   gardée 10 min (pas de nouvelle demande) : True
+   rien d'automatique -> ville par défaut : Paris
+   ma_position réglée passe avant : Lyon
+   localisation_auto coupée -> ville par défaut : Paris
+=== 12) la phrase de Flo part directement sur le globe (sans demander la ville ni chercher sur le web)
+   'trouve moi ou sont les salles du groupe neoness en fonction de' -> les salles du groupe neoness
+   'trouve-moi où sont les salles Neoness autour de moi'            -> les salles neoness
+   'où est la pharmacie la plus proche ?'                           -> la pharmacie
+   'Happy, il y a une boulangerie près de chez moi ?'               -> une boulangerie
+   'montre-moi Lyon'                                                -> None
+   'où sont mes clés'                                               -> None
+   Le plus proche : Neoness Châtelet, à 426 km, 12 Rue de Rivoli, 75004 Paris. Ensuite Neoness Gare du Nord (427 km) et Neoness (432 km). J'en ai trouvé 3, toutes posées sur le globe.
+   globe : [('lieux', 'Bourgoin-Jallieu (environ)', "position approximative d'après ta connexion Internet")]

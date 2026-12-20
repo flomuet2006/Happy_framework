@@ -1,0 +1,9 @@
+contexte par défaut: 4096 | modèle conseillé: qwen2.5:3b
+A) réponse: 'Bonjour, je suis HAPPY, votre assistant. Tout est prêt.' | détecté « pense toujours »: True
+B) coupée: 'Bonjour, je suis HAPPY, votre assistant. Tout est prêt.'
+C) flux: '\n\nBonjour, je suis HAPPY, votre assistant. Tout est prêt.'
+D) sonde: {'pense_toujours': True, 'gpu_pct': 70} | conseils: ['Ce modèle réfléchit avant chaque réponse (lent, et peu adapté à la voi', 'Seulement 70 % du modèle tient sur la carte graphique : le reste tourn']
+E) /no_think qwen3:8b: True | instruct: False
+F) messages envoyés: JJ/MM | estimation: N jetons (contexte 4096) | dernier = question: 'Quelle heure ?'
+   outils compacts (plus courts que les complets) : True
+G) trop long -> contexte

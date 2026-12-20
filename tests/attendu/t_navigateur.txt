@@ -1,0 +1,16 @@
+=== agent navigateur (vrai navigateur sur une boutique locale, IA simulée)
+  règles : « Acheter maintenant » risqué : True | « Rechercher » : False | « Tout refuser » : False | carte : True | mot de passe : True
+   Je m'en occupe dans une fenêtre de navigateur à part : tu pe
+  pages vues : ['', 'Boutique test', 'Boutique test', 'Résultats', 'Paiement', 'Paiement', 'Paiement']
+  étapes :
+    1. aller : ouvert http://127.0.0.1:PORT/index.html
+    2. cliquer : clic sur « Tout refuser » — cookies
+    3. ecrire : écrit « switch 2 » + Entrée
+    4. cliquer : clic sur « Acheter maintenant »
+    5. ecrire : REFUSÉ : champ de mot de passe ou de paiement, l'utilisateur doit le remplir lui-même
+    6. ecrire : REFUSÉ : champ de mot de passe ou de paiement, l'utilisateur doit le remplir lui-même
+    7. terminé
+  « oui » de l'utilisateur pour le clic risqué : ["D'accord, je continue."]
+  réponse : La Switch 2 coûte 449,99 € sur la boutique test.
+  ton « non » : Très bien, je ne clique pas. | 2. cliquer : clic sur « Acheter maintenant » REFUSÉ par l'utilisateur (ne réessaie pas)
+  depuis le téléphone : False

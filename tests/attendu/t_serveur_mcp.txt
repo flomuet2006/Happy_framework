@@ -1,0 +1,38 @@
+=== 1. Coupé par défaut
+module chargé : True | voulu : False | actif : False
+activé : True | lecture seule : True | outils : ['agenda', 'ecole', 'taches', 'etat_pc']
+=== 2. Sécurité
+sans jeton : 401
+faux jeton : 401
+site web (Origin) : 403
+Host étranger (rebinding) : 403
+GET : 405 | autre adresse : 404
+jeton dans l'adresse : 200
+écoute seulement en local : 127.0.0.1
+=== 3. Protocole
+initialize : DATE happy | outils annoncés : True
+version inconnue -> la nôtre : DATE
+notification : 202
+discover : DATE
+version 2026 sans initialize : complete
+version refusée : -32022
+tools/list : ['agenda', 'ecole', 'taches', 'etat_pc'] | tous en lecture seule : True
+méthode inconnue : -32601 | outil inconnu : -32602
+lot : [7, 8]
+=== 4. Lectures
+agenda demain : False | oral trouvé : True
+tâches : False | 1. Réviser le TP réseau
+école sans EcoleDirecte : False | le dit : True
+état du PC : False | champs : ['allume_depuis', 'disque_pct', 'happy', 'memoire_pct', 'processeur_pct']
+rien d'écrit : tâches toujours 1 : True
+journal : [('python-requests', 'etat_pc'), ('python-requests', 'ecole')]
+=== 5. Couper un outil
+liste : ['agenda', 'taches', 'etat_pc'] | appel refusé : -32602
+=== 6. Pont stdio (Claude Desktop)
+réponses : [1, 2, 3] | outils : 4 | tâche lue : True
+client noté : claude-ai (pont)
+config Claude Desktop : ['command', 'args']
+=== 7. HAPPY fermé
+fermé : True | voulu : False
+initialize : happy | outils gardés : 4 | lecture : True True
+nouveau jeton : Nouveau jeton True

@@ -1,0 +1,106 @@
+module branché : True | intercepteur : True | mode par défaut : observation
+=== 1) le carnet (vrais crochets de HAPPY)
+  échanges gardés : 8 | questions : ['mets un minuteur de 10 minutes pour pâtes', 'mets un minuteur de 25 minutes pour thé', 'mets un minuteur de 5 minutes pour riz', 'mets un minuteur de 40 minutes pour four', 'quel temps fait-il à Nice', 'raconte-moi une blague', 'appelle le <téléphone> demain', "non c'est 99 minutes"]
+  mail / mot de passe / modèle local exclus : True
+  numéro masqué : ['appelle le <téléphone> demain']
+  réponse gardée en entier : True
+  masquage : écris à <mail> ou au <téléphone>, compte <iban>, lien https://a.fr/x
+=== 2) exemples, examen, recopie
+  'mets un minuteur de 10 minutes pour pâtes'   -> lancer_minuteur {"libelle":"pâtes","minutes":10}
+  'mets un minuteur de 25 minutes pour thé'     -> lancer_minuteur {"libelle":"thé","minutes":25}
+  'mets un minuteur de 5 minutes pour riz'      -> lancer_minuteur {"libelle":"riz","minutes":5}
+  'mets un minuteur de 40 minutes pour four'    -> lancer_minuteur {"libelle":"four","minutes":40}
+  'quel temps fait-il à nice'                   -> obtenir_meteo {"ville":"nice"}
+  'raconte-moi une blague'                      -> aucun
+  'appelle le <téléphone> demain'               -> aucun
+  la répartition examen ne dépend que de la question : True
+  paramètres recopiés appris : {'lancer_minuteur': ['libelle', 'minutes']}
+  outils qui répondent par une phrase : ['lancer_minuteur']
+  1 présent dans 'minuteur de 17 minutes' : False
+  17 présent dans 'minuteur de 17 minutes' : True
+  5 présent dans '2,5 minutes' : False
+  30 présent dans 'volume à 30 %' : True
+  'nice' présent dans 'météo à nice' : True
+  hallucination refusée : True
+  augmentation : 10 variantes, aucune question d'examen : True
+    'mets un minuteur de 26 minutes pour four' -> lancer_minuteur {"libelle":"four","minutes":26}
+    'mets un minuteur de 24 minutes pour mu' -> lancer_minuteur {"libelle":"mu","minutes":24}
+    'mets un minuteur de 14 minutes pour riz' -> lancer_minuteur {"libelle":"riz","minutes":14}
+=== 3) inférence numpy (poids aléatoires) : cache des clés/valeurs exact
+  logits identiques avec et sans cache : True
+  génération déterministe : True | confiance entre 0 et 1 : True
+=== 4) observation et action (prédictions imposées)
+  observation -> rien exécuté : True | prédiction gardée : True
+  comparée à la réponse de l'API : {'n': 1, 'justes': 1, 'surs': 1, 'surs_justes': 1, 'precision_surs': 1.0, 'precision': 1.0}
+  actif mais pas encore assez observé -> API : True | elle doit d'abord être observée sur 20 cas où elle est sûre d'elle (1 pour l'instant)
+  actif et fiable -> exécuté par MON modèle : Minuteur de 7 minutes lancé : thé. | par_modele : True
+HAPPY > Minuteur 1 (thé) : encore N.
+  le minuteur tourne vraiment : True
+  sa propre réponse n'entre pas au carnet : True
+  correction juste après -> erreur comptée : {'n': 1, 'erreurs': 1}
+  valeur inventée (riz) -> API : True
+  confiance sous le seuil -> API : True
+  outil sensible -> API : True
+  paramètre inventé -> API : True
+  conversation -> API : True
+  HAPPY vient de poser une question -> API : True
+  désactivé -> rien : True
+=== 5) état et réglages
+  clés : ['actions', 'agent', 'autonomes', 'carnet', 'derniere', 'duree_min', 'en_cours', 'examen', 'exemples', 'faibles', 'fiabilite', 'heure', 'historique', 'installation', 'message', 'mode', 'modele', 'pret', 'repartition', 'seuil', 'synthetiques', 'taille']
+  carnet : 9 | modèle : None | installation prête : False
+  entraîner sans environnement : Installe d'abord l'entraînement (bouton « Installer l'entraînement »).
+  réglages bornés : observation 0.99 23
+=== 6) carnet en cache (plus relu à chaque question)
+  20 appels de plus -> aucune relecture : True
+  nouvel échange -> relu une fois : True
+=== 7) le nom que tu donnes à ton assistant
+  « Max, mets un minuteur » -> 'mets un minuteur'
+  « mets un minuteur, hey happy. » -> 'mets un minuteur'
+=== 8) variantes de formulation (politesse, hésitations)
+  variantes : True | aucune n'est une question d'examen : True
+  cible inchangée : True
+  jamais trop long : True
+  exemples : ['alors mets un minuteur de 10 minutes pour pâtes', 'mets un minuteur de 10 minutes pour pâtes tout de suite']
+=== 9) fiabilité PAR OUTIL
+  fiabilité générale toujours bonne : True
+  outil raté 3 fois sur 4 -> reste à l'API : pour « lancer_minuteur », sa précision est de 25 % sur 4 cas : cet outil reste à l'API
+  un autre outil n'est pas touché : True
+  intercepter -> API pour cet outil : True
+  outil refiable -> exécuté : True
+  correction attribuée à l'outil : True
+=== 10) reprise de l'entraînement (poids de la version en service)
+  fichier de reprise créé : True | lignes : True True
+  poids de l'outil conservé : True
+  nouvel outil = à initialiser (NaN) : True | positions en plus : True
+  outils dans un autre ordre -> ligne retrouvée par NOM : True
+  version inconnue -> repart de zéro : True
+=== 11) l'entraînement n'écrase plus ce qui s'est passé pendant ce temps
+  observation faite pendant l'entraînement conservée : True
+  actions comptées pendant l'entraînement conservées : True
+  version promue et historique écrits : True
+=== 12) exemples synthétiques (l'API invente des commandes, le code les vérifie)
+  outils sans danger seulement : True | aucun outil sensible : True
+  exemple valide : {'x': 'lance un minuteur de 12 minutes pour les œufs', 'y': 'lancer_minuteur {"libelle":"œufs","minutes":12}', 'outil': 'lancer_minuteur'}
+  valeur non recopiée refusée : True
+  paramètre inventé refusé : True
+  mauvais type refusé : True
+  outil inconnu / sensible refusé : True
+  mot de passe refusé : True
+  bilan : {'ajoutes': 4, 'rejetes': 2, 'appels': 2}
+  enregistrés : [('allez, un minuteur de 30 minutes pour la lessive', 'lancer_minuteur {"libelle":"lessive","minutes":30}'), ('minuteur de 7 minutes', 'lancer_minuteur {"minutes":7}'), ('pourquoi le ciel est bleu ?', 'aucun'), ("raconte-moi l'histoire de rome", 'aucun')]
+  prêts pour l'entraînement (jamais à l'examen) : 4 True
+  compté dans l'état : 4
+=== 13) les outils ratés reçoivent plus d'exemples, en premier
+  outils faibles : ['lancer_minuteur']
+  demande faite à l'API : 1 | l'outil raté est demandé en premier : True
+  consigne : tournures ambiguës demandées : True
+=== 14) l'agent IA apprend aussi de ses clics ratés
+  clic raté (non passager) -> 1 exemple négatif : [('nav_aucun {}', False)]
+  lu par l'entraînement : ['nav_aucun {}']
+  même état réussi plus tard -> le négatif disparaît : ['nav_cliquer {"cible":"Offre spéciale"}']
+  réseau (timeout) et élément introuvable : pas de leçon tirée : True
+=== 15) onglet « Happy IA » : état groupé et boutons
+  état agent : ['abstentions_apprises', 'dispo', 'echecs_actions', 'echecs_moteurs', 'en_cours', 'erreur', 'examen', 'exemples', 'exemples_synthetiques', 'experiences_locales', 'moteurs_ignores_appris', 'pret', 'simulation', 'transitions_reussies', 'version']
+  fabriquer sans IA en ligne -> refusé : True
+  fabriquer -> lancé en fond : True | terminé : True
+  entraîner l'agent sans exemples -> message clair : True

@@ -1,0 +1,18 @@
+=== 1) HAPPY sait quand il parle
+   pendant qu'il parle : True | parle_pendant : True
+   juste après (écho de la pièce) : True
+   N_UNITE après : False | écoute commencée avant sa phrase : True
+=== 2) ce que le micro a entendu pendant qu'il parlait
+   'Je suis Happy ton assistant'                    -> ignoré (sa propre voix)
+   "Happy dis-moi si tu as besoin d'autre chose"    -> ignoré (sa propre voix)
+   'Happy, mets de la musique'                      -> gardé (c est toi)
+   "non merci c'est bon"                            -> gardé (c est toi)
+   sa phrase répétée PLUS TARD par toi, micro ouvert après : gardée
+=== 3) la suite de conversation attend la VRAIE fin de sa voix
+   a attendu la fin + la marge d'écho : True
+=== 4) lecture en flux : ses mots sont notés et il est marqué « en train de parler »
+   chemin « wav » enveloppé par je_parle : True
+   en train de parler pendant la lecture : True | mots notés -> écho reconnu : True
+=== 5) veille : le mot de réveil prononcé PAR HAPPY ne le réveille pas (vraie boucle, faux micro)
+   réveillé par : 'mets de la musique'
+   écartées avant (sa propre voix) : ['il est quinze heures je suis happy ton assistant', 'je suis happy ton assistant dis-moi']

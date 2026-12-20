@@ -1,0 +1,24 @@
+1) ROUTEUR
+   LOCAL | Quelle heure est-il ? (simple (score 0.0))
+   LOCAL | Allume la lumière du salon (simple (score 0.0))
+   LOCAL | Merci beaucoup (simple (score 0.0))
+   LOCAL | Mets un minuteur de 5 minutes pour les pâtes (simple (score 0.0))
+   GROQ  | Explique-moi pourquoi le ciel est bleu (complexe (score 0.35 : raisonnement))
+   GROQ  | Compare Python et Java pour un débutant (complexe (score 0.85 : code, raisonnement))
+   GROQ  | Écris un script Python qui trie une liste (complexe (score 1.0 : code, raisonnement))
+   GROQ  | Qui est le président du Brésil ? (complexe (score 0.4 : connaissances))
+   GROQ  | Fais ceci puis ensuite cela et aussi autre chose (complexe (score 0.45 : etapes))
+   LOCAL | Ça va ? (simple (score 0.0))
+2) réponse: Il est HH:MM, Monsieur. | requêtes Ollama: 2 | Groq: 0
+   think désactivé: True | num_ctx: 4096 | outils envoyés: 8
+   tour 2 (format Ollama) : [('assistant', None, {'name': 'donner_heure', 'arguments': {}}), ('tool', 'donner_heure', None)]
+3) flux: [] | <think> absent: True
+4) complexe: Réponse détaillée de Groq. | Groq: 1 | Ollama: 0
+5) Groq saturé: Bonjour. Je suis HAPPY, en local. Tout va bien. | Ollama: 1 | notif: ['Groq est saturé ou injoignable : je réponds avec le modèle local.'] | groq_sature: True
+   suivante complexe pendant saturation: Groq saturé : réponse locale
+6) Ollama éteint: Avec plaisir. | Groq: 0
+7) sans Groq: Bonjour. Je suis HAPPY, en local. Tout va bien. | Ollama: 1 | ia_disponible: True
+8) modèle de fond: local:qwen3:4b
+9) stats: part locale 80 % | local 4 appels | groq 2 appels (1 erreurs) | jetons groq auj. 1500
+10) Téléchargement de llama3.2:3b…
+     {'en_cours': False, 'pourcent': 100, 'message': 'Modèle prêt.', 'modele': 'llama3.2:3b'} | présent: True

@@ -1,0 +1,50 @@
+=== recherche sur plusieurs sites (sites simulés)
+  journal :
+    1. 🔎 RECHERCHE LANCÉE : DuckDuckGo
+       ☰ RÉSULTATS LUS : DuckDuckGo — 5 piste(s) mise(s) en file
+    2. 🔗 LIEN OUVERT : https://premier-site.fr/volcans-islande — Ouvrir un résultat externe à vérifier.
+       ✔ PAGE VÉRIFIÉE : premier-site.fr
+       ★ SOURCE AJOUTÉE AU RAPPORT (1 sur 3) : Volcans d'Islande - le premier site
+    3. ⛔ LIEN NON OUVERT : https://site-ferme.fr/volcans-islande — le site refuse l'accès (HTTP 403)
+    4. 🔗 LIEN OUVERT : https://site-vide.fr/volcans-islande — piste suivante de DuckDuckGo
+       ✘ PAGE ÉCARTÉE : site-vide.fr — trop peu de texte
+    5. ⛔ LIEN NON OUVERT : https://site-mort.fr/volcans-islande — adresse introuvable
+    6. 🔗 LIEN OUVERT : https://deuxieme-site.org/volcans-islande — piste suivante de DuckDuckGo
+       ✔ PAGE VÉRIFIÉE : deuxieme-site.org
+       ★ SOURCE AJOUTÉE AU RAPPORT (2 sur 3) : Volcans d'Islande - le deuxième site
+       ⚠ PISTES ÉPUISÉES : DuckDuckGo — toutes ses pistes retenues ont été essayées
+    7. 🔎 RECHERCHE LANCÉE : Bing
+       ⚠ RECHERCHE SANS RÉSULTAT LISIBLE : Bing — blocage anti-robot (CAPTCHA)
+    8. 🔎 RECHERCHE ÉCHOUÉE : Google — le site limite les demandes (HTTP 429)
+       ⚠ RECHERCHE SANS RÉSULTAT LISIBLE : Google — le site limite les demandes (HTTP 429)
+    9. 🔎 RECHERCHE LANCÉE : Wikipédia
+       ☰ RÉSULTATS LUS : Wikipédia — 1 piste(s) mise(s) en file
+    10. 🔗 LIEN OUVERT : https://fr.wikipedia.org/wiki/Volcans_d_Islande — Ouvrir un résultat externe à vérifier.
+       ✔ PAGE VÉRIFIÉE : fr.wikipedia.org
+       ★ SOURCE AJOUTÉE AU RAPPORT (3 sur 3) : Volcans d'Islande - Wikipédia
+    11. terminé
+  rapport :
+    Rapport de recherche — pages ouvertes le JJ/MM
+    Mission : Cherche sur trois sites différents des informations sur les volcans d'Islande
+    Pages consultées : 3 sur 3 visées.
+    ## Éléments relevés sur les pages ouvertes
+    ### Volcans d'Islande - le premier site
+    Source : https://premier-site.fr/volcans-islande
+    Extrait : Les volcans d'Islande sont suivis de près par les scientifiques, d'après le premier site, à cause de leur activité.
+    ### Volcans d'Islande - le deuxième site
+    Source : https://deuxieme-site.org/volcans-islande
+    Extrait : Les volcans d'Islande sont suivis de près par les scientifiques, d'après le deuxième site, à cause de leur activité.
+    ### Volcans d'Islande - Wikipédia
+    Source : https://fr.wikipedia.org/wiki/Volcans_d_Islande
+    Extrait : Les volcans d'Islande sont suivis de près par les scientifiques, d'après Wikipédia, à cause de leur activité.
+    Les extraits reprennent le texte visible des pages ; ils ne constituent pas une vérification indépendante des affirmations.
+    ## Pistes écartées (aucune information reprise)
+    - site-ferme.fr : le site refuse l'accès (HTTP 403)
+    - site-vide.fr : trop peu de texte
+    - site-mort.fr : adresse introuvable
+    Moteurs essayés — DuckDuckGo : a fourni au moins une source vérifiée ; Bing : blocage anti-robot (CAPTCHA) ; Google : le site limite les demandes (HTTP 429) ; Wikipédia : a fourni au moins une source vérifiée.
+  sources retenues : ['https://premier-site.fr/volcans-islande', 'https://deuxieme-site.org/volcans-islande', 'https://fr.wikipedia.org/wiki/Volcans_d_Islande']
+  chargements de DuckDuckGo : 1
+  exemples appris : ['premier-site.fr', 'fr.wikipedia.org']
+  échecs mémorisés : [('action', 'aller', 'refus_du_site'), ('action', 'aller', 'site_inaccessible'), ('moteur', 'Bing', 'blocage anti-robot (CAPTCHA)'), ('action', 'aller', 'refus_du_site'), ('moteur', 'Google', 'le site limite les demandes (HTTP 429)')]
+  modèle appris déclaré prêt : False

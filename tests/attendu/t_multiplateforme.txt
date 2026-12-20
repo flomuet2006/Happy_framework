@@ -1,0 +1,97 @@
+=== 1) volume
+   Linux (PipeWire) : règle à 65 -> Volume réglé à 65 %.
+        $ wpctl set-mute @DEFAULT_AUDIO_SINK@ 0
+        $ wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.65
+   Linux : monte de 10 -> Volume réglé à 50 %.
+        $ wpctl get-volume @DEFAULT_AUDIO_SINK@
+        $ wpctl set-mute @DEFAULT_AUDIO_SINK@ 0
+        $ wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.50
+   Linux : coupe -> Son coupé.
+        $ wpctl set-mute @DEFAULT_AUDIO_SINK@ 1
+   Linux (PulseAudio) : baisse -> Volume réglé à 30 %.
+        $ pactl get-sink-volume @DEFAULT_SINK@
+        $ pactl set-sink-mute @DEFAULT_SINK@ 0
+        $ pactl set-sink-volume @DEFAULT_SINK@ 30%
+   Linux sans outil -> Installe « wireplumber », « pulseaudio-utils » ou « alsa-utils » pour régler le son.
+   macOS : règle à 20 -> Volume réglé à 20 %.
+        $ osascript -e set volume output volume 20 without output muted
+   macOS : monte -> Volume réglé à 65 %.
+        $ osascript -e output volume of (get volume settings)
+        $ osascript -e set volume output volume 65 without output muted
+=== 2) musique
+   Linux : pause -> Lecture / pause basculée.
+        $ playerctl play-pause
+   Linux : suivant -> Morceau suivant.
+        $ playerctl next
+   Linux, aucun lecteur -> Aucun lecteur de musique ou de vidéo n'est ouvert.
+        $ playerctl play-pause
+   macOS, Spotify ouvert : précédent -> Morceau précédent.
+        $ osascript -e application "Spotify" is running
+        $ osascript -e tell application "Spotify" to previous track
+=== 3) luminosité
+   Linux : à 70 -> Luminosité réglée à 70 %.
+        $ brightnessctl -q set 70%
+   Linux : baisse de 15 -> Luminosité réglée à 25 %.
+        $ brightnessctl -m
+        $ brightnessctl -q set 25%
+   macOS sans l'outil brightness -> Je n'ai pas pu régler la luminosité. Installe l'outil « brightness » (brew install brightness) pour régler la luminosité.
+=== 4) applications
+   index : ['Calculatrice', 'Navigateur Web Firefox', 'Visual Studio Code']
+   Linux : « calculatrice » (nom connu) -> calculatrice ouvert (gnome-calculator).
+        $ gnome-calculator
+   Linux : « firefox » -> Navigateur Web Firefox lancé.
+        $ gtk-launch firefox
+   Linux sans gtk-launch : « visual studio code » -> Je n'ai pas réussi à lancer « visual studio code » : outil « /usr/share/code/code » absent
+   Linux : appli inconnue -> Aucune application installée ne correspond à « photoshop ». Vérifie le nom.
+   Exec nettoyé : ['env', 'FOO=1', '/opt/mon appli/bin', '--x']
+=== 5) extinction : jamais sans « oui », N_UNITE pour annuler
+   demande : Action préparée, NON EXÉCUTÉE : éteindre l'ordinateur. Deman | lancées : []
+   « oui » au même tour : Confirmation absente : j'attends ta réponse.
+   « oui » au tour suivant -> Extinction dans 30 secondes. Dis « annule l'extinction » pour l'arrêter.
+   programmée : eteindre
+   annule : Extinction annulée. | programmée : None
+   annule encore : Aucune extinction en cours.
+   veille confirmée (immédiate) -> Mise en veille.
+        $ systemctl suspend
+   macOS, hibernation : Je ne peux pas mettre l'ordinateur en hibernation sous macOS.
+   Linux sans systemctl : Je ne peux pas redémarrer l'ordinateur : l'outil « systemctl » manque sur ce Linux.
+=== 6) fichiers : jamais un script par son nom
+   rapport stage -> Ouverture de rapport stage.pdf.
+        $ xdg-open TEMP stage.pdf
+   installer.sh -> « installer.sh » est un programme ou un script : je ne l'ouvre pas par son nom de fichier.
+   macOS : lien -> True
+        $ open https://example.org
+=== 7) dossiers français de Linux (user-dirs.dirs)
+   Downloads -> Téléchargements
+   Desktop -> Bureau
+   Music -> Music
+   Pictures -> Pictures
+=== 8) démarrage avec la session
+   linux actif avant : False | activer : True | après : True
+      ['Type=Application', 'Name=H.A.P.P.Y.', 'X-GNOME-Autostart-enabled=true'] | --reduit : True
+     désactiver : True | après : False
+   macos actif avant : False | activer : True | après : True
+       fr.happy.assistant True --reduit
+     désactiver : True | après : False
+=== 9) fenêtres (Linux : wmctrl)
+   Fenêtres ouvertes : | - Firefox — Mozilla Firefox (firefox) | - Rapport.odt - LibreOffice Writer (soffice.bin)
+   premier plan « rapport » -> « Rapport.odt - LibreOffice Writer » passe au premier plan.
+        $ wmctrl -lp
+        $ wmctrl -ia 0xADR
+   minimise (la plus récente) -> « Firefox — Mozilla Firefox » minimisée.
+        $ wmctrl -lp
+        $ xdotool windowminimize 71303172
+   ferme firefox (poliment) -> Fermeture demandée : Firefox — Mozilla Firefox (1 fenêtre(s)).
+        $ wmctrl -lp
+        $ wmctrl -ic 0xADR
+=== 10) AppleScript : un titre piégé reste du texte
+   notification ->
+        $ osascript -e display notification "Fini\" & do shell script \"rm -rf ~" with title "HAPPY"
+=== 11) protocole sécurité : quelqu'un touche le clavier
+   personne : True | quelqu'un : True
+   sans xprintidle : 0
+   session verrouillée : True
+=== 12) son : le lecteur du système
+   Linux wav : ['paplay', 'TEMP'] | mp3 : None
+   macOS mp3 : ['afplay', 'TEMP']
+FIN

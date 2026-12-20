@@ -1,0 +1,21 @@
+=== 1) choix du moteur
+   auto      -> parakeet
+   parakeet  -> parakeet
+   whisper   -> whisper
+=== 2) parole du micro (tableau 16 kHz) : Parakeet
+   "Lance l'hologramme." [('charge', 'nemo-parakeet-tdt-0.6b-v3', 'int8'), ('parakeet', 16000, 16000), ('parakeet', 32000, 16000)]
+   silence : '' [('parakeet', 8000, 16000)]
+=== 3) WAV du téléphone : Parakeet ; webm : Whisper (il sait le décoder)
+   wav  : "Lance l'hologramme." parakeet
+   webm : 'texte de Whisper' whisper
+=== 4) Parakeet en panne sur une phrase : Whisper prend le relais
+   'texte de Whisper' ['parakeet', 'whisper']
+=== 5) Parakeet impossible à charger : Whisper, et « auto » le retient
+   'texte de Whisper' ['whisper'] | moteur : whisper
+   état : {'moteur': 'whisper', 'moteur_reglage': 'auto', 'parakeet_installe': True, 'modele': ''}
+   « parakeet » demandé explicitement : parakeet
+=== 6) voix lointaine (micro intégré) : volume remonté avant la transcription
+   voix faible      pic 0.04  -> 0.32
+   voix très faible pic 0.01  -> 0.08
+   voix normale     pic 0.6   -> 0.60
+   silence          pic 0.0   -> 0.00

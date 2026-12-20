@@ -1,0 +1,19 @@
+=== 1) création à partir d'un sujet : cartes invalides écartées, paquet « à vérifier »
+   Paquet « Le modèle OSI » : 4 cartes (sans cours : à vérifier). | types : ['qcm', 'qcm', 'carte', 'qcm']
+   sans cours -> l'IA le sait : True
+=== 2) à partir d'un cours du dossier « À retenir » (le cours est une DONNÉE)
+   Paquet « Le modèle OSI » : 4 cartes. | cours transmis : True | consigne DONNÉE dans le prompt système : True
+   cours inconnu : Ce cours est vide ou illisible (dossier « À retenir »).
+   l'outil de l'IA retrouve le cours par un mot : Paquet « Le modèle OSI » : 4 cartes.
+=== 3) répétition espacée (Leitner : 0, 1, 3, 7, 16 jours)
+   1re session : toutes les cartes : 4
+   QCM juste : {'reussi': True, 'boite': 2}
+   QCM faux : {'reussi': False, 'explication': 'Couche 3.', 'boite': 1}
+   carte « je savais » : 2
+   15 min après : la ratée revient d'abord : À quelle couche travaille un
+   carte sue 3 fois de suite : boîte 4 | prochaine révision dans 7 jours
+   statistiques : {'cartes': 4, 'maitrise': 25} | points faibles : ['À quelle couche travaille un routeur ?']
+=== 4) depuis le téléphone (vraies requêtes HTTP)
+   paquets vus : 3 | sans jeton : 401
+   réponse depuis le téléphone : True
+   créer ou supprimer depuis le téléphone : refusé : 400

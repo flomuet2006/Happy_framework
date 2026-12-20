@@ -1,0 +1,20 @@
+=== 1) quand délibérer
+   auto désactivé | « Réfléchis bien : combien de couches a le modèle OS » -> demande
+   auto désactivé | « Mode expert, explique les VLAN » -> demande
+   auto désactivé | « Explique-moi en détail pourquoi la normalisation é » -> non
+   auto désactivé | « Quelle heure est-il ? » -> non
+   auto activé    | « Explique-moi en détail pourquoi la normalisation é » -> auto
+   auto activé    | « Cherche sur le web et explique pourquoi le prix de » -> non
+   auto activé    | « Ouvre Spotify » -> non
+=== 2) une erreur rattrapée par un AUTRE modèle
+   Le modèle OSI compte 7 couches : physique, liaison, réseau, transport, session, présentation, application.
+(relu par kimi-k2-instruct, 1 correction appliquée)
+   appels : [('redaction', 'openai/gpt-oss-120b'), ('critique', 'moonshotai/kimi-k2-instruct'), ('revision', 'openai/gpt-oss-120b')]
+   relecteur différent du rédacteur : True
+=== 3) réponse juste : pas de révision inutile
+   (relu par kimi-k2-instruct : rien à corriger) | appels : ['redaction', 'critique']
+=== 4) le cerveau de secours relit en priorité ; relecture impossible = dit honnêtement
+   relecteur : secours:mistral-small-latest
+   (relecture indisponible pour l'instant)
+=== 5) passe par le tour normal de HAPPY (question, puis historique)
+   Le modèle OSI compte 5 couches. | dans l'historique : True

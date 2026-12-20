@@ -1,0 +1,40 @@
+=== 1) Groq seul : la demande tient dans SA limite (~8 000 jetons consigne + réponse)
+   Appli « Petit minuteur » créée et ouverte (page Applis, écrite avec Groq). Pour la modifier : « ajoute … à mon appli Petit minuteur ».
+   jetons de réponse demandés à Groq : 7185 (avant : 8000 + la consigne, au-dessus de la limite)
+   modifier une GROSSE appli avec Groq seul -> refusé honnêtement : trop gros pour Groq gratuit (une demande y est limitée à ~8 000 jetons) : ajoute Codestral ou OpenRouter dans la page Ap
+=== 2) clés : testées avant d'être gardées, jamais renvoyées à l'interface
+   Clé refusée ou service injoignable : Mistral Codestral : clé refusée (
+   gardée ? : False
+   Mistral Codestral prêt (codestral-latest) : les applis l'utiliseront en premier. | clé dans l'état : False
+   OpenRouter prêt (qwen/qwen3-coder:free) : les applis l'utiliseront en premier. (modèle de code gratuit choisi tout seul)
+=== 3) création : Codestral d'abord, réponse coupée -> il continue tout seul
+   Appli « Gros tableau de bord » créée et ouverte (page Applis, écrite avec Mistral Codestral). Pour la modifier : « ajoute … à mon appli Gros tableau de bord ».
+   appels : [('codestral', 'codestral-latest', 16000), ('codestral', 'codestral-latest', 16000)] | appli entière : True
+   Groq pas sollicité : True
+=== 4) Codestral en panne -> OpenRouter prend le relais
+   Appli « Quiz ports » créée et ouverte (page Applis, écrite avec OpenRouter). Pour la modifier : « ajoute … à mon appli Quiz ports ».
+=== 5) modification : seulement les morceaux à changer (blocs AVANT / APRÈS)
+   Appli « Gros tableau de bord » modifiée avec Mistral Codestral (l'ancienne version est gardée : bouton « Revenir »).
+   2 changements faits : True | reste intact : True
+   jetons de réponse demandés : 6000 (au lieu de réécrire ~ 16695 jetons)
+=== 6) blocs qui ne collent pas -> redemande ; un bloc ambigu n'est jamais appliqué au hasard
+   bloc présent 2 fois -> refusé : True | fichier inchangé : True
+   espaces de fin de ligne différents -> appliqué : True
+   Appli « Gros tableau de bord » modifiée avec Mistral Codestral (l'ancienne version est gardée : bouton « Revenir »). | corrigé au 2e essai : True
+=== 7) un moteur ne peut pas contourner les contrôles de sécurité
+   Je n'ai pas réussi à créer l'appli (appli refusée par les contrôles (appel réseau)).
+   retirer une clé : OpenRouter retiré.
+=== 8) OpenRouter : raison claire, autre modèle gratuit essayé, raison affichée si Groq reprend
+   404 -> OpenRouter : tes réglages de confidentialité bloquent les modèles gratuits ; sur openrouter.ai › Settings › Privacy, aut
+   429 -> OpenRouter : quota gratuit atteint pour le moment (minute ou jour)
+   404 -> OpenRouter : modèle introuvable ou retiré
+   400 -> OpenRouter : réponse demandée trop longue pour ce modèle
+   503 -> OpenRouter : service surchargé ou en panne (erreur 503)
+   Appli « Notes » créée et ouverte (page Applis, écrite avec OpenRouter). Pour la  | modèles essayés : ['qwen/qwen3-coder:free', 'meta/llama-3.3-70b:free'] | retenu : meta/llama-3.3-70b:free
+   Appli « Mini » créée et ouverte (page Applis, écrite avec Groq (OpenRouter : tes réglages de confidentialité bloquent les modèles gratuits ; sur openrouter.ai › Settings › Privacy, autorise les modèles gratuits (« free endpoints »))). Pour la modifier : « ajoute … à mon appli Mini ».
+   raison montrée dans la page Applis : ['OpenRouter : tes réglages de confidentialité bloquent les mo']
+=== 9) three.js local : injecté seulement si l'appli l'utilise, sans réseau
+   THREE fourni : True | taille : N_UNITE environ | CSP inchangée : True
+   appli sans 3D -> rien d'ajouté : True
+   la consigne parle de THREE : True
+   les plantages remontent à HAPPY (bouton Réparer) : True | pont chargé AVANT three.js : True

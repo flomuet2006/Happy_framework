@@ -1,0 +1,73 @@
+=== 1) lecture du Wi-Fi (netsh en français)
+   {'ssid': 'Bbox-1234', 'radio': '802.11ac', 'bande': '2,4 GHz', 'canal': 6, 'debit_recu': 72.2, 'signal': 44}
+=== 2) analyse
+  [disque]
+     ko      Disque C : 38,0 Go libres sur 476,0 Go (8 %)
+     info    142 fichiers de plus de 6 mois dans Téléchargements (6,2 Go) : à trier toi-même (je ne supprime jamais tes fichiers).
+     info    Plus gros fichiers : rush.mp4 (8,0 Go)
+     -> ☑ Vider tes fichiers temporaires | ≈ 2,4 Go | risque aucun
+     -> ☑ Vider les fichiers temporaires de Windows | ≈ N_UNITE | risque aucun | admin
+     -> ☑ Effacer les mises à jour Windows déjà installées | ≈ 3,1 Go | risque faible | admin
+     -> ☑ Vider le cache d'Edge | ≈ N_UNITE | risque aucun
+     -> ☐ Vider la corbeille | ≈ 1,5 Go | risque irréversible
+     -> ☐ Nettoyage profond de Windows (composants) | souvent 1 à 5 Go | risque faible | admin
+  [memoire]
+     alerte  Mémoire : 88 % utilisée sur 16,0 Go
+     info    Plus gourmands : chrome (3,2 Go), Discord (N_UNITE)
+     info    6 programmes se lancent avec Windows.
+     -> ☑ Ne plus lancer « Spotify » au démarrage | démarrage plus rapide | risque aucun | annulable
+     -> ☑ Ne plus lancer « Discord » au démarrage | démarrage plus rapide | risque aucun | annulable
+     -> ☑ Ne plus lancer « EpicGamesLauncher » au démarrage | démarrage plus rapide | risque aucun | admin | annulable
+  [reseau]
+     info    Wi-Fi : Realtek RTL8822CE 802.11ac PCIe Adapter · lien 433.3 Mbps
+     alerte  Pilote de « Wi-Fi » daté de 2021 (version 2024.0.10.137) : clique « Chercher des pilotes » pour voir si Windows Update en a un plus récent.
+     alerte  Wi-Fi « Bbox-1234 » : signal 44 %, 2,4 GHz, 802.11ac, 72 Mb/s
+     alerte  Tu es en Wi-Fi 2,4 GHz : si ta box propose un réseau 5 GHz (souvent le même nom avec « 5G » ou une option « bandes séparées »), connecte-toi dessus : en général 2 à 4 fois plus rapide à courte distance.
+     alerte  Signal faible : rapproche-toi de la box, évite les murs épais ; un répéteur ou du CPL aide beaucoup.
+     ok      DNS actuel (192.168.1.254) : N_UNITE par recherche de site
+     ok      Latence Internet : N_UNITE (gigue N_UNITE)
+     -> ☑ Couper l'économie d'énergie de « Wi-Fi » | connexion plus stable | risque aucun | admin | annulable
+     -> ☑ Passer au DNS Cloudflare | −N_UNITE par site | risque aucun | admin | annulable
+     -> ☐ Vider le cache DNS |  | risque aucun
+  [systeme]
+     alerte  Allumé depuis 12 jours sans vrai redémarrage
+     alerte  Redémarre le PC (« Redémarrer », pas « Arrêter » : avec le démarrage rapide, l'arrêt ne remet pas tout à zéro). Ça libère la mémoire et termine les mises à jour.
+     info    Mode d'alimentation : Utilisation normale
+     -> ☐ Mode « Performances élevées » sur secteur | jusqu'à 10-15 % en charge | risque aucun | annulable
+  [pilotes]
+     info    Clique « Chercher des pilotes » : HAPPY regarde chez Windows Update, dans le catalogue Microsoft et, sur un PC HP, dans le catalogue HP du modèle, s'il existe des pilotes plus récents pour ce PC.
+   score : 31 | place à gagner (cochées) : 6,7 Go
+   jamais proposés au démarrage : ['SecurityHealth', 'Riot Vanguard', 'OneDrive']
+=== 3) commandes admin : fixes, noms vérifiés
+   DNS : ["Set-DnsClientServerAddress -InterfaceAlias 'Wi-Fi' -ServerAddresses ('1.1.1.1','1.0.0.1')", 'Clear-DnsClientCache']
+   annulation DNS (box en automatique) : ["Set-DnsClientServerAddress -InterfaceAlias 'Wi-Fi' -ResetServerAddresses"]
+   nom de carte piégé refusé : nom refusé : Wi-Fi'; Remove-Item C:\ -Recurse; '
+   réparation hors catalogue refusée : réparation admin inconnue : format_c
+   démarrage HKLM : ["Remove-ItemProperty -Path 'HKLM:\\Software\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Run' -Name 'EpicGamesLauncher'"] | annulation : ["New-ItemProperty -Path 'HKLM:\\Software\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Run' -Name 'EpicGamesLauncher' -Value 'EpicGamesLauncher.exe -silent' -PropertyType String -Force"]
+   script : point de restauration d'abord : True | chaque commande isolée : True
+=== 4) nettoyage réel d'un cache de test (sans suivre les liens, fichiers récents gardés)
+   résultat : N_UNITE libérés
+   restent : ['lien_vers_documents', 'recent.tmp'] | documents intacts : True
+=== 5) appliquer : journal, avant / après, annulation
+   2 réparations sur 2 réussies. Espace libéré : 2,3 Go.
+   journal : [('vider_temp', True, 'N_UNITE libérés'), ('demarrage:Steam', True, 'raccourci retiré du démarrage (gardé de ')]
+   raccourci retiré : True
+   annuler : Annulé : Ne plus lancer « Steam » au démarrage (raccourci remis au démarrage). | raccourci revenu : True
+   annuler 2 fois : False
+   analyse trop vieille -> refus : Analyse trop ancienne : relance l'analyse avant de réparer.
+=== 6) à la voix : l'IA analyse, TOI tu dis oui
+   Bilan de santé du PC : 31/100. | True
+   « oui » dans le même message : None
+   « oui » ensuite : Je m'en occupe. Si Windows demande une autorisation, accepte-la ; je te dis le résultat à la fin.
+   réparations lancées (seulement les cochées par défaut) : ['vider_temp', 'vider_temp_windows', 'nettoyer_maj_windows', 'vider_cache_edge', 'demarrage:Spotify', 'demarrage:Discord', 'demarrage:EpicGamesLauncher', 'economie_carte:Wi-Fi', 'dns:cloudflare']
+   outil en lecture seule pour les plans : True | depuis le téléphone : True
+=== progression des réparations (script admin simulé, rien n'est exécuté)
+   étapes : ["Réparation de l'image de Windows (DISM, 5 à 20 min)", 'Vérification des fichiers de Windows (SFC, 5 à 15 min)', 'Vérification du disque (1 à 5 min)']
+   fichier de suivi échappé : True
+   repères d'étape : ['HappyEtape 1', 'HappyEtape 2', 'HappyEtape 3', 'HappyEtape 4']
+   sorties de DISM et SFC lues pour le % : 2 | plus rien jeté : True
+   sans suivi, script inchangé : True
+   même étape : temps conservé, % mis à jour : True 40
+   étape suivante : % remis à vide : None | dans l'état de l'interface : True
+=== état envoyé à l'interface : numéroté, dans l'ordre
+   numéros croissants : True | dernier état envoyé : ''

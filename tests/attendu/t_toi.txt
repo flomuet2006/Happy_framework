@@ -1,0 +1,44 @@
+=== 1) consignes permanentes
+   Consigne ajoutée : « Tutoie-moi ».
+   Consigne ajoutée : « Je suis en BTS SIO ».
+   doublon : Cette consigne existe déjà.
+   tentative de lever les protections : False
+   pas d'outil pour l'IA : True
+   dans le prompt vocal : True
+   dans le prompt du Chat IA : True
+   en pause -> hors du prompt : True
+=== 2) à la voix
+   « ajoute une consigne : explique avec des exemples » -> Consigne ajoutée : « Explique avec des exemples ».
+   « quelles sont mes consignes » -> Tes consignes : 1, Tutoie-moi (en pause) ; 2, Je suis en BTS SIO ; 3, Explique avec des exemples.
+   « réactive la consigne 1 » -> Consigne réactivée : « Tutoie-moi ».
+   « supprime la consigne 3 » -> Consigne supprimée : « Explique avec des exemples ».
+   « supprime la consigne 9 » -> Je n'ai pas de consigne numéro 9.
+=== 3) heures calmes (appliquées par le code)
+   HH:MM -> normal
+   HH:MM -> calme
+   HH:MM -> calme
+   HH:MM -> calme
+   HH:MM -> normal
+   HH:MM -> normal
+   désactivées à HH:MM : False
+   alerte pendant le calme : dite = False | affichée en silence = True
+=== 4) bilan de la semaine
+   semaine : 2026-S47 DATE -> DATE
+   activité : 840 min (avant 630 ) | jours actifs : 7 | inactif ignoré : True
+   catégories : [('code', 630, 420), ('jeu', 210, 210)]
+   concentration : {'minutes': 100, 'seances': 4, 'minutes_avant': 0} | tâches : {'nb_faites': 1, 'nb_restantes': 2} | en retard : [{'texte': 'Portfolio', 'depuis': 'DATE'}]
+   appris : ['Il est en BTS SIO']
+   points : ['1 h 40 de concentration en 4 séances.', '1 tâche terminée.', 'Activité principale : code (10 h 30), +50 %.', 'Une tâche attend depuis le 2 novembre : « Portfolio ».']
+   dit : Bilan de ta semaine. Environ 14 heures sur le PC : 10 heures 30 de code, 3 heures 30 de jeu. 1 heure 40 de concentration. 1 tâche terminée, il en reste 2. La plus ancienne : « Portfolio ».
+   quand le livrer (dimanche HH:MM, une fois par semaine) :
+     DATE -> False
+     DATE -> True
+     DATE -> True
+     DATE -> False
+     déjà livré cette semaine -> False
+   « fais le bilan de ma semaine » (pas celui de la journée) : Bilan de ta semaine
+   bilan de journée intact : True
+   gardé dans l'historique : True
+=== 5) souvenirs : épinglés toujours fournis, dernière utilisation
+   épinglé présent malgré le budget plein : True | en premier : True
+   dernière utilisation notée : True

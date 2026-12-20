@@ -1,0 +1,61 @@
+module branché : True
+=== 1) diagnostic d'un portable (Windows en français) : HP, câble Realtek + Wi-Fi Intel, veille moderne
+  PC : HP HP Pavilion Gaming Laptop 15-dk2xxx | carte câble : Realtek PCIe GbE Family Controller | MAC : A1:B2:C3:D4:E5:F6 | IP : 192.168.1.42 | veille : moderne, Wi-Fi connecté
+   ✅ Mode repos (écran éteint, PC joignable) — Toujours possible : réveil instantané depuis l'appli, même hors de chez toi.
+   ✅ Carte réseau pour la veille : câble (Ethernet) — Realtek PCIe GbE Family Controller
+   ⬜ Réveil par paquet magique activé — À activer : bouton « Préparer le PC ».
+   ⬜ Carte autorisée à réveiller le PC — À autoriser : bouton « Préparer le PC ».
+  prêt : False | Mode repos : prêt. Pour la vraie veille, il reste des étapes : le bouton « Préparer le PC » s'en occupe.
+=== 2) après « Préparer le PC » (réveil activé, carte autorisée)
+  prêt : True | Mode repos : prêt. Veille réveillée par le câble : prête (sur secteur) …
+=== 3) sans câble : le portable en Wi-Fi seulement (ton cas)
+  carte : Intel(R) Wi-Fi 6 AX201 160MHz | par Wi-Fi : True | MAC : HH:MM:HH:MM | veille : moderne, Wi-Fi connecté
+   ✅ Mode repos (écran éteint, PC joignable) — Toujours possible : réveil instantané depuis l'appli, même hors de chez toi.
+   ✅ Carte réseau pour la veille : Wi-Fi — Intel(R) Wi-Fi 6 AX201 160MHz
+   ✅ Réveil par paquet magique activé — Activé.
+   ✅ Carte autorisée à réveiller le PC — Autorisée.
+   ✅ Le Wi-Fi reste connecté pendant la veille — Oui (veille moderne, réseau connecté).
+   Mode repos : prêt. Veille réveillée par le Wi-Fi : configurée, à TESTER (toutes les cartes Wi-Fi ne se réveillent pas, et surtout depuis la maison). Si le test échoue, garde le mode repos.
+  veille classique (S3) en Wi-Fi : Pas avec la veille classique (S3) : utilise le mode repos.
+  préparation Wi-Fi : ["Set-NetAdapterPowerManagement -Name 'Wi-Fi' -WakeOnMagicPacket", "Set-NetAdapterPowerManagement -Name 'Wi-Fi' -WakeOnPattern", 'powercfg /setacvalueindex scheme_current sub_none', 'powercfg /setactive scheme_current', "Get-NetAdapterAdvancedProperty -Name 'Wi-Fi' |", 'powercfg /deviceenablewake "Intel(R) Wi-Fi', 'powercfg /setacvalueindex scheme_current sub_sleep', 'powercfg /setactive scheme_current']
+=== 3b) cas difficiles
+  aucune carte : Pas de carte réseau : seul le mode repos est possible.
+  câble débranché : Realtek PCIe GbE Family Controller (non connectée)
+  Windows en anglais, veille S3 : classique (S3)
+  un seul élément (PowerShell ne renvoie pas de liste) : Ethernet
+=== 3c) veille prolongée automatique : elle coupe la carte réseau (10.1)
+   ⬜ Pas de veille prolongée automatique sur secteur — Le PC passe en veille prolongée après 3 h : la carte réseau s'éteint et plus rien ne peut le réveiller. À couper : bouton « Préparer la veille Wi-Fi ».
+  prêt : False | délais (secteur, batterie) : [10800, 2880]
+  après préparation : Aucune sur secteur. Sur batterie : après 48 min (là, le réveil à distance ne marche plus).
+  Windows en anglais : [10800, 2880]
+  veille prolongée désactivée sur le PC : [0, 0]
+  réponse illisible : None | étape ajoutée : False
+=== 4) préparation : seulement la carte câble, noms échappés
+   ["$ErrorActionPreference = 'Continue'", "Set-NetAdapterPowerManagement -Name 'Ethernet ''Bureau''' -WakeOnMagic", "Get-NetAdapterAdvancedProperty -Name 'Ethernet ''Bureau''' | Where-Obj", 'powercfg /deviceenablewake "Realtek PCIe GbE"', 'powercfg /setacvalueindex scheme_current sub_sleep HIBERNATEIDLE 0', 'powercfg /setactive scheme_current']
+  aucune autre commande que réseau et réveil : True
+=== 5) paquet magique (Wake-on-LAN)
+  102 octets, 6×FF puis 16× l'adresse : True
+  adresse invalide refusée : adresse MAC invalide
+  envoyé et reçu à l'identique : True
+=== 6) appli du téléphone : infos gardées, mise en veille confirmée seulement
+  état envoyé au téléphone : {'actif': True, 'raccourci': 'Réveiller HAPPY', 'mac': 'A1:B2:C3:D4:E5:F6', 'repos': False} | veille possible = Windows : True
+  sans être appairé : 401
+  sans confirmation : 400 400
+  autre action : 400
+  confirmé : 200 Mise en veille dans quelques secondes. | veille demandée : True
+  nom du raccourci (réglage, sans saut de ligne) : 'Allume mon PC'
+=== 7) réveil détecté (l'horloge saute) -> le téléphone est prévenu
+  notification : ['💻 PC réveillé : HAPPY est en ligne.']
+=== 8) mode repos (appels Windows simulés et enregistrés)
+  entrée : Je passe en mode repos : écran éteint, session verrouillée. Je reste en ligne : réveille-moi depuis ton téléphone.
+  appels : ['LockWorkStation', 'PostMessageW', 'SetThreadExecutionState'] | écran éteint : True
+  Windows empêché de s'endormir : True | état envoyé à l'appli : True
+  souris touchée -> fin du repos : True | Windows peut se rendormir : True
+  depuis le téléphone : Je passe en mode repos  -> PC réveillé. | écran rallumé : ['SetThreadExecutionState', 'mouse_event', 'mouse_event']
+  message du téléphone : l'écran reste éteint : True
+  commande devant le PC (voix, clavier) : réveil : True
+  'mode repos'                 -> repos
+  'Happy, mets-toi en repos'   -> repos
+  'passe en repos'             -> repos
+  'repose-toi'                 -> repos
+  'je vais me reposer'         -> rien

@@ -1,0 +1,35 @@
+=== 1) l'analyse voit le vieux pilote et propose de le redémarrer (non coché)
+   ['Pilote de « Wi-Fi » daté de 2021 (version 2024.0.10.137) : clique « Ch']
+    Redémarrer le pilote de « Wi-Fi » | admin : True | coché : False
+   avant la recherche : Clique « Chercher des pilotes » : HAPPY regarde chez Windows
+=== 2) recherche chez Windows Update (sans droits admin), le pilote réseau est coché, l'identifiant piégé est écarté
+   {'ok': True, 'nb': 2, 'message': 'Windows Update : 2 pilotes plus récents. Catalogues Microsoft et du fabricant : rien de plus récent.'}
+   la recherche n'installe rien : True
+   - Installer le pilote « Realtek 8822CE Wireless LAN 802.11ac PCI-E NIC » | coché : True | admin : True | risque : faible
+   - Installer le pilote « Intel Wireless Bluetooth » | coché : False | admin : True | risque : faible
+   page du fabricant : ['Pas de nouveau pilote chez Microsoft ? Les plus récents pour']
+=== 3) commandes admin : écrites à l'avance, seul un GUID vérifié y entre
+   GUID dans la commande : True | installe : True
+   GUID piégé -> refusé (identifiant de pilote invalide)
+   carte piégée -> refusé (identifiant de carte invalide)
+   redémarrage du pilote : pnputil /restart-device 'PCI\VEN_10EC&DEV_C822&SUBSYS_85F710
+=== 4) le script admin : point de restauration AVANT le pilote
+   restauration puis pilote : True
+=== 5) Windows Update en panne : message honnête
+   {'ok': False, 'nb': 0, 'message': "Windows Update ne répond pas (service arrêté ou pas d'Internet ?). Catalogues Microsoft et HP : recherche impossible."}
+   Windows Update ne répond pas (service arrêté ou pas d'Internet ?).
+=== 6) page officielle du fabricant (ouverte, rien n'est téléchargé)
+   {'ok': True, 'message': "J'ouvre la page officielle des pilotes HP."} ['https://support.hp.com/fr-fr/drivers']
+   'Dell Inc.'                            -> Dell
+   'LENOVO'                               -> Lenovo
+   'ASUSTeK COMPUTER INC.'                -> ASUS
+   'Micro-Star International Co., Ltd.'   -> MSI
+   'Maison du PC'                         -> aucune page connue
+=== 7) à la voix : « mets à jour mes pilotes » -> recherche, proposition, « oui » installe
+   compris : "mon pilote réseau n'est plus à jour"                -> True
+   compris : 'cherche un pilote plus récent pour ma carte wifi'   -> True
+   compris : 'quel temps fait-il ?'                               -> False
+   « Happy, mets à jour mes pilotes » -> Je cherche chez Windows Update, dans le catalogue Microsoft et chez le
+   annonce : Windows Update : 1 pilote plus récent. Catalogues Microsoft et du fabricant : rien de plus récent. Je te conseille : « Realtek 8822CE Wireless LAN ».
+   « oui » -> Je m'en occupe. Si Windows demande une autorisation, accepte-la ; je te dis le résultat à la fin.
+   installé : [['pilote_wu:3f2504e0-4f89-11d3-9a0c-0305e82c3301']]

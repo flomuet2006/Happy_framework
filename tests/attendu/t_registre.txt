@@ -1,0 +1,35 @@
+1. Déclarations
+   outils annoncés non déclarés : []
+   registre chargé : True | premier réflexe : True
+   regler_volume : action | supprimer_note : critical | lire_notes : read | outil non déclaré : read
+2. Suppression de toutes les notes : « oui » exigé
+   réponse à l'IA : ACTION NON EXÉCUTÉE, EN ATTENTE DE CONFIRMATION : supprimer TOUTES les notes. Dis exactement à
+   notes encore là : True
+   attente : supprimer TOUTES les notes
+   « oui » dans le même tour ignoré : None
+   message « oui » : Toutes les notes ont été supprimées.
+   notes après : Aucune note enregistrée.
+3. « non » annule
+   message « non » : D'accord, je ne fais rien.
+   note gardée : True | attente vide : True
+4. Un autre message abandonne l'action en attente
+   message « lis mes notes » : 1 note(s) :
+   attente vide : True | un « oui » plus tard : None | note gardée : True
+5. Outils internes
+   eteindre_pc : Refusé : « eteindre_pc » est un outil interne de HAPPY, que l'IA ne peut pas app
+   ouvrir_projet : Refusé : « ouvrir_projet » est un outil interne de HAPPY, que l'IA ne peut pas a
+6. Routine : création confirmée, extinction refusée depuis le téléphone
+   réponse à l'IA : ACTION NON EXÉCUTÉE, EN ATTENTE DE CONFIRMATION : créer ou r | créer ou remplacer une routine « nuit » (dire, eteindre_pc)
+   message « ok vas-y » : Routine « nuit » enregistrée : dit « bonne nuit », éteint le PC dans N_UNITE.
+   routines : nuit (2 étapes).
+   lancée depuis le téléphone : Routine « nuit » lancée : 1 action. Problèmes : extinction refusée depuis le téléphone (utilise le bouton dédié, qui demande confirmation).
+7. Canal : une demande du téléphone se confirme au téléphone
+   réponse à l'IA : ACTION NON EXÉCUTÉE, EN ATTENTE DE CONFIRMATI
+   « oui » sur le PC ignoré : None
+   « oui » au téléphone : Oublié : « j'aime le chocolat noir ».
+   attente vide : True
+8. Mail : l'envoi attend le « oui » et décrit le destinataire
+   réponse à l'IA : ACTION NON EXÉCUTÉE, EN ATTENTE DE CONFIRMATI | envoyer le mail préparé à prof@example.org (objet : Devoir)
+9. Une tâche agent ne peut pas utiliser un outil à « oui »
+    Action refusée par le Guardian : outil critique réservé au propriétaire.
+   rien en attente : True

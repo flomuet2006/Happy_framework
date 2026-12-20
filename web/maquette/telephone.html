@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>HAPPY — maquette téléphone (refonte HUD)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+/* Maquette autonome de la refonte du téléphone, style HUD : rien n'est relié au PC, tout est simulé. */
+:root {
+  --fond: #02070c; --cyan: #3fe4ff; --cyan2: #8ff3ff; --cyanp: rgba(63, 228, 255, .12); --trait: rgba(63, 228, 255, .32); --traitp: rgba(63, 228, 255, .14);
+  --or: #ffb12e; --orp: rgba(255, 177, 46, .14); --rouge: #ff3d4a; --vert: #4dffb0;
+  --texte: #e2fbff; --doux: #7fb3c2; --pale: #4a7584;
+  --titre: "Rajdhani", "DIN Alternate", "Avenir Next Condensed", "Bahnschrift", system-ui, sans-serif;
+  --mono: "Share Tech Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --sans: -apple-system, "SF Pro Text", system-ui, "Segoe UI", Roboto, sans-serif;
+  --haut: env(safe-area-inset-top, 0px); --bas: env(safe-area-inset-bottom, 0px);
+  --coin: 12px;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; background: var(--fond); color: var(--texte); font: 16px/1.45 var(--sans); -webkit-font-smoothing: antialiased; overflow: hidden; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+[hidden] { display: none !important; }
+.app { position: fixed; inset: 0; display: flex; flex-direction: column; }
+#grille { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+.app > * { position: relative; z-index: 1; }
+/* lignes de balayage très légères sur tout l'écran */
+body::after { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 98; background: repeating-linear-gradient(0deg, rgba(63,228,255,.035) 0 1px, transparent 1px 3px); mix-blend-mode: screen; }
+
+/* panneau HUD : coins coupés + équerres lumineuses */
+.pan { position: relative; background: linear-gradient(160deg, rgba(10,40,56,.72), rgba(3,16,24,.82)); clip-path: polygon(var(--coin) 0, 100% 0, 100% calc(100% - var(--coin)), calc(100% - var(--coin)) 100%, 0 100%, 0 var(--coin)); }
+.pan::before { content: ""; position: absolute; inset: 0; pointer-events: none; padding: 1px; background: linear-gradient(160deg, var(--trait), rgba(63,228,255,.06) 40%, rgba(63,228,255,.06) 60%, var(--trait)); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+.pan::after { content: ""; position: absolute; pointer-events: none; inset: 3px; background:
+  linear-gradient(var(--cyan), var(--cyan)) left calc(var(--coin) - 2px) top 0 / 14px 2px no-repeat,
+  linear-gradient(var(--cyan), var(--cyan)) right 0 bottom calc(var(--coin) - 2px) / 2px 14px no-repeat; opacity: .9; }
+.pan.or::before { background: linear-gradient(160deg, rgba(255,177,46,.5), rgba(255,177,46,.06) 45%, rgba(255,177,46,.4)); }
+.pan.or::after { background: linear-gradient(var(--or), var(--or)) left calc(var(--coin) - 2px) top 0 / 14px 2px no-repeat, linear-gradient(var(--or), var(--or)) right 0 bottom calc(var(--coin) - 2px) / 2px 14px no-repeat; }
+.lbl { font: 400 10.5px/1 var(--mono); letter-spacing: .18em; text-transform: uppercase; color: var(--doux); }
+.lbl i { font-style: normal; color: var(--cyan); }
+
+/* ---------- barre du haut ---------- */
+.barre { display: flex; align-items: center; gap: 8px; padding: calc(var(--haut) + 10px) 12px 6px; }
+.hex { width: 42px; height: 42px; display: grid; place-items: center; color: var(--cyan); background: var(--trait); clip-path: polygon(25% 3%, 75% 3%, 100% 50%, 75% 97%, 25% 97%, 0 50%); position: relative; }
+.hex::after { content: ""; position: absolute; inset: 1.5px; background: #04131c; clip-path: polygon(25% 3%, 75% 3%, 100% 50%, 75% 97%, 25% 97%, 0 50%); }
+.hex svg { width: 19px; height: 19px; position: relative; z-index: 1; filter: drop-shadow(0 0 4px rgba(63,228,255,.7)); }
+.qui { flex: 1; display: flex; flex-direction: column; align-items: center; line-height: 1; }
+.qui b { font: 700 19px/1 var(--titre); letter-spacing: .42em; padding-left: .42em; color: var(--cyan2); text-shadow: 0 0 12px rgba(63,228,255,.75); }
+.qui span { margin-top: 5px; font: 400 10.5px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--doux); display: inline-flex; align-items: center; gap: 6px; }
+.qui span i { width: 6px; height: 6px; background: var(--vert); box-shadow: 0 0 8px var(--vert); transform: rotate(45deg); animation: clignote 2s infinite; }
+.qui em { font-style: normal; color: var(--or); }
+@keyframes clignote { 50% { opacity: .35; } }
+.telemetrie { display: flex; justify-content: space-between; padding: 0 16px 4px; font: 400 9.5px var(--mono); letter-spacing: .16em; color: var(--pale); text-transform: uppercase; }
+.telemetrie b { color: var(--cyan); font-weight: 400; }
+
+/* ---------- contenu ---------- */
+.contenu { flex: 1; overflow-y: auto; padding: 4px 14px 14px; scroll-behavior: smooth; }
+.accueil { display: flex; flex-direction: column; align-items: center; }
+.orbe { width: 210px; height: 210px; margin: -2px 0 -6px; }
+.salut { margin: 0; font: 700 30px/1 var(--titre); letter-spacing: .14em; text-transform: uppercase; text-align: center; color: var(--texte); text-shadow: 0 0 18px rgba(63,228,255,.45); }
+.sous { margin: 6px 0 14px; font: 400 11px var(--mono); letter-spacing: .2em; text-transform: uppercase; color: var(--doux); text-align: center; }
+.sous i { font-style: normal; color: var(--vert); }
+.coup-oeil { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-bottom: 12px; }
+.carte { padding: 12px 14px 13px; text-align: left; }
+.carte.large { grid-column: 1 / -1; display: flex; align-items: center; gap: 14px; }
+.carte b { display: block; margin-top: 7px; font: 600 20px/1.05 var(--titre); letter-spacing: .04em; }
+.carte small { display: block; margin-top: 3px; color: var(--doux); font-size: 12.5px; }
+.carte .grand { margin-left: auto; text-align: right; font: 400 30px/1 var(--mono); color: var(--or); text-shadow: 0 0 14px rgba(255,177,46,.55); }
+.carte .grand small { font: 400 9.5px var(--mono); letter-spacing: .2em; text-transform: uppercase; color: var(--doux); text-shadow: none; }
+.jauge { height: 5px; margin-top: 10px; background: repeating-linear-gradient(90deg, rgba(63,228,255,.14) 0 6px, transparent 6px 8px); }
+.jauge u { display: block; height: 100%; background: repeating-linear-gradient(90deg, var(--cyan) 0 6px, transparent 6px 8px); filter: drop-shadow(0 0 4px var(--cyan)); }
+.jauge.or u { background: repeating-linear-gradient(90deg, var(--or) 0 6px, transparent 6px 8px); filter: drop-shadow(0 0 4px var(--or)); }
+.puces { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.puce { --coin: 9px; padding: 11px 12px; display: flex; align-items: center; gap: 9px; font: 600 15px var(--titre); letter-spacing: .08em; text-transform: uppercase; text-align: left; }
+.puce i { font-style: normal; color: var(--cyan); text-shadow: 0 0 8px var(--cyan); width: 16px; text-align: center; }
+
+/* fil de discussion */
+.fil { display: flex; flex-direction: column; gap: 14px; padding-top: 6px; }
+.msg.toi { align-self: flex-end; max-width: 84%; padding: 10px 14px 11px; --coin: 10px; }
+.msg.toi .lbl { display: block; margin-bottom: 4px; text-align: right; color: var(--or); }
+.msg.happy { display: flex; gap: 10px; }
+.msg.happy .mini { flex: none; width: 30px; height: 30px; }
+.msg.happy .corps { flex: 1; min-width: 0; border-left: 2px solid var(--trait); padding: 0 0 0 12px; }
+.msg.happy .lbl { display: block; margin-bottom: 5px; }
+.msg.happy p { margin: 0; }
+.msg.happy p b { color: var(--cyan2); font-weight: 600; }
+.actions-msg { display: flex; gap: 16px; margin-top: 9px; font: 400 10.5px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--pale); }
+.carte-outil { margin-top: 10px; padding: 12px 14px; display: flex; align-items: center; gap: 12px; }
+.carte-outil .ico { width: 38px; height: 38px; }
+.carte-outil b { display: block; font: 600 17px var(--titre); letter-spacing: .06em; text-transform: uppercase; } .carte-outil small { color: var(--doux); font-size: 12.5px; }
+.carte-outil .chrono { margin-left: auto; font: 400 26px var(--mono); color: var(--or); text-shadow: 0 0 12px rgba(255,177,46,.6); }
+
+/* ---------- zone de saisie ---------- */
+.saisie { padding: 6px 12px calc(var(--bas) + 10px); }
+.boite { --coin: 14px; display: flex; align-items: center; gap: 4px; padding: 6px 6px 6px 4px; }
+.boite input { flex: 1; min-width: 0; height: 40px; border: 0; outline: 0; background: none; color: var(--texte); font: 16px var(--sans); padding: 0 4px; caret-color: var(--cyan); }
+.boite input::placeholder { color: var(--pale); font: 400 13px var(--mono); letter-spacing: .14em; text-transform: uppercase; }
+.btn-saisie { width: 38px; height: 40px; display: grid; place-items: center; color: var(--doux); }
+.btn-saisie svg { width: 21px; height: 21px; }
+.btn-live { width: 46px; height: 46px; display: grid; place-items: center; color: #02121a; background: var(--cyan); clip-path: polygon(25% 3%, 75% 3%, 100% 50%, 75% 97%, 25% 97%, 0 50%); }
+.btn-live svg { width: 22px; height: 22px; }
+
+/* ---------- Live (conversation vocale) ---------- */
+.live { position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; background: radial-gradient(80% 50% at 50% 62%, rgba(10,60,80,.55) 0%, rgba(1,5,10,0) 72%), #01050a; animation: entre .35s ease-out; }
+@keyframes entre { from { opacity: 0; filter: brightness(2.5); } }
+.live-haut { display: flex; align-items: center; justify-content: space-between; padding: calc(var(--haut) + 12px) 16px 6px; }
+.pilule { --coin: 8px; display: inline-flex; align-items: center; gap: 9px; padding: 7px 14px 7px 8px; font: 400 11px var(--mono); letter-spacing: .18em; text-transform: uppercase; color: var(--cyan2); }
+.pilule canvas { width: 24px; height: 24px; }
+.live-texte { flex: 1; overflow-y: auto; padding: 14px 22px; font: 600 27px/1.22 var(--titre); letter-spacing: .02em; }
+.live-texte .lu { color: var(--texte); text-shadow: 0 0 14px rgba(63,228,255,.5); } .live-texte .alire { color: rgba(127,179,194,.35); }
+.live-toi { margin: 0; padding: 0 22px 8px; color: var(--or); font: 400 12px var(--mono); letter-spacing: .08em; }
+.live-orbe { display: flex; justify-content: center; }
+.live-orbe canvas { width: 280px; height: 280px; }
+.live-ctrl { display: flex; justify-content: space-around; align-items: center; padding: 2px 28px calc(var(--bas) + 20px); }
+.live-ctrl button { width: 64px; height: 64px; display: grid; place-items: center; color: var(--cyan); background: rgba(63,228,255,.13); clip-path: polygon(25% 3%, 75% 3%, 100% 50%, 75% 97%, 25% 97%, 0 50%); }
+.live-ctrl button svg { width: 26px; height: 26px; filter: drop-shadow(0 0 5px currentColor); }
+.live-ctrl .fin { background: rgba(255,61,74,.85); color: #fff; }
+.live-ctrl small { display: block; text-align: center; margin-top: 7px; font: 400 10px var(--mono); letter-spacing: .2em; text-transform: uppercase; color: var(--doux); }
+
+/* ---------- feuilles (PC, modes) ---------- */
+.voile { position: fixed; inset: 0; z-index: 30; background: rgba(0,6,10,.6); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); animation: fondu .2s; }
+@keyframes fondu { from { opacity: 0; } }
+.feuille { position: fixed; left: 0; right: 0; bottom: 0; z-index: 31; max-height: 88vh; overflow-y: auto; padding: 10px 14px calc(var(--bas) + 18px); background: linear-gradient(180deg, #06202c, #020a10 140px); clip-path: polygon(28px 0, calc(100% - 28px) 0, 100% 28px, 100% 100%, 0 100%, 0 28px); animation: monte .3s cubic-bezier(.2,.9,.3,1); }
+.feuille::before { content: ""; position: absolute; left: 28px; right: 28px; top: 0; height: 1.5px; pointer-events: none; background: var(--cyan); box-shadow: 0 0 8px var(--cyan); }
+@keyframes monte { from { transform: translateY(100%); } }
+.poignee { width: 60px; height: 4px; margin: 2px auto 12px; background: repeating-linear-gradient(90deg, var(--cyan) 0 8px, transparent 8px 12px); opacity: .7; }
+.feuille h2 { margin: 0 2px; display: flex; align-items: baseline; gap: 10px; font: 700 24px/1 var(--titre); letter-spacing: .16em; text-transform: uppercase; color: var(--cyan2); text-shadow: 0 0 12px rgba(63,228,255,.6); }
+.feuille h2 small { font: 400 10px var(--mono); letter-spacing: .18em; color: var(--vert); text-shadow: none; }
+.feuille .legende { margin: 6px 2px 14px; color: var(--doux); font: 400 10.5px/1.5 var(--mono); letter-spacing: .1em; text-transform: uppercase; }
+.tuiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.tuile { --coin: 9px; aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; font: 400 9.5px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--doux); }
+.tuile svg { width: 24px; height: 24px; color: var(--cyan); filter: drop-shadow(0 0 5px rgba(63,228,255,.8)); }
+.tuile.danger svg { color: var(--rouge); filter: drop-shadow(0 0 5px rgba(255,61,74,.8)); }
+.tuile.large { grid-column: span 2; aspect-ratio: auto; flex-direction: row; justify-content: flex-start; gap: 12px; padding: 12px 14px; text-align: left; }
+.tuile.large b { display: block; color: var(--texte); font: 600 17px var(--titre); letter-spacing: .06em; text-transform: none; } .tuile.large small { color: var(--or); font: 400 10px var(--mono); letter-spacing: .12em; }
+.tuile.large .eq { display: flex; gap: 2px; align-items: flex-end; height: 26px; }
+.tuile.large .eq u { width: 3px; background: var(--or); box-shadow: 0 0 6px var(--or); animation: eq .9s ease-in-out infinite alternate; }
+@keyframes eq { from { height: 20%; } to { height: 100%; } }
+.curseur { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; padding: 13px 14px; font: 400 10px var(--mono); letter-spacing: .14em; color: var(--doux); }
+.curseur .piste { flex: 1; height: 14px; background: repeating-linear-gradient(90deg, rgba(63,228,255,.15) 0 4px, transparent 4px 6px); }
+.curseur .piste u { display: block; width: 62%; height: 100%; background: repeating-linear-gradient(90deg, var(--cyan) 0 4px, transparent 4px 6px); filter: drop-shadow(0 0 5px var(--cyan)); }
+.curseur b { color: var(--cyan2); font-weight: 400; font-size: 14px; }
+.titre-sec { margin: 18px 2px 9px; display: flex; align-items: center; gap: 8px; font: 400 10.5px var(--mono); letter-spacing: .22em; text-transform: uppercase; color: var(--cyan); }
+.titre-sec::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, var(--trait), transparent); }
+.mode { --coin: 10px; display: flex; gap: 14px; align-items: center; width: 100%; padding: 12px 14px; margin-bottom: 7px; text-align: left; }
+.mode:not(.actif) { background: rgba(63,228,255,.03); }
+.mode:not(.actif)::after { opacity: 0; }
+.mode i { font-style: normal; flex: none; width: 34px; height: 34px; display: grid; place-items: center; color: var(--cyan); background: var(--cyanp); clip-path: polygon(25% 3%, 75% 3%, 100% 50%, 75% 97%, 25% 97%, 0 50%); text-shadow: 0 0 8px var(--cyan); }
+.mode b { display: block; font: 600 18px/1.1 var(--titre); letter-spacing: .1em; text-transform: uppercase; } .mode small { color: var(--doux); font-size: 12.5px; }
+.mode .coche { margin-left: auto; flex: none; font: 400 10px var(--mono); letter-spacing: .16em; color: var(--or); }
+.bascule { margin-left: auto; flex: none; width: 48px; height: 22px; position: relative; background: rgba(63,228,255,.18); clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px); }
+.bascule::after { content: ""; position: absolute; top: 4px; left: 4px; width: 18px; height: 14px; background: var(--pale); }
+
+/* ---------- tiroir des discussions ---------- */
+.tiroir { position: fixed; top: 0; bottom: 0; left: 0; width: 84%; z-index: 31; padding: calc(var(--haut) + 16px) 14px calc(var(--bas) + 16px); background: linear-gradient(90deg, #020a10, #05202b); display: flex; flex-direction: column; animation: glisse .28s cubic-bezier(.2,.9,.3,1); }
+.tiroir::after { content: ""; position: absolute; top: 0; bottom: 0; right: 0; width: 1.5px; background: linear-gradient(transparent, var(--cyan) 20%, var(--cyan) 80%, transparent); box-shadow: 0 0 10px var(--cyan); }
+@keyframes glisse { from { transform: translateX(-100%); } }
+.tiroir h2 { margin: 0 2px 12px; font: 700 20px var(--titre); letter-spacing: .2em; text-transform: uppercase; color: var(--cyan2); }
+.recherche { --coin: 8px; display: flex; align-items: center; gap: 8px; padding: 10px 12px; color: var(--pale); font: 400 11px var(--mono); letter-spacing: .16em; text-transform: uppercase; }
+.groupe { margin: 18px 4px 6px; font: 400 10px var(--mono); letter-spacing: .22em; text-transform: uppercase; color: var(--pale); }
+.discussion { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 10px 8px; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-left: 2px solid transparent; }
+.discussion::before { content: ""; flex: none; width: 5px; height: 5px; background: var(--pale); transform: rotate(45deg); }
+.discussion.actif { border-left-color: var(--cyan); background: linear-gradient(90deg, var(--cyanp), transparent); color: var(--cyan2); font: 600 16px var(--titre); letter-spacing: .12em; text-transform: uppercase; }
+.discussion.actif::before { background: var(--cyan); box-shadow: 0 0 6px var(--cyan); }
+.tiroir .pied { margin-top: auto; display: flex; align-items: center; gap: 10px; padding: 12px 6px 0; border-top: 1px solid var(--traitp); }
+.avatar { width: 36px; height: 36px; display: grid; place-items: center; font: 700 17px var(--titre); color: #02121a; background: var(--or); clip-path: polygon(25% 3%, 75% 3%, 100% 50%, 75% 97%, 25% 97%, 0 50%); }
+
+/* ---------- sélecteur de démonstration (hors maquette) ---------- */
+.demo { position: fixed; z-index: 99; top: 8px; right: 8px; display: flex; flex-direction: column; gap: 4px; }
+.demo button { padding: 4px 8px; background: rgba(255,177,46,.9); color: #241500; font: 600 11px var(--sans); }
+@media (min-width: 600px) { body { display: grid; place-items: center; background: #000; } .app, .live, .feuille, .tiroir, .voile, #grille { max-width: 430px; margin: 0 auto; } }
+</style>
+</head>
+<body>
+<canvas id="grille"></canvas>
+<div class="app" id="app">
+  <header class="barre">
+    <button class="hex" id="b-tiroir" aria-label="Mes discussions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"><path d="M4 7h16M4 12h10M4 17h16"/></svg></button>
+    <button class="qui" id="b-mode"><b>HAPPY</b><span><i></i>Mode <em id="mode-nom">Perso</em></span></button>
+    <button class="hex" id="b-pc" aria-label="Contrôler le PC"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 4h18v12H3zM8 20h8M12 16v4"/></svg></button>
+  </header>
+  <div class="telemetrie"><span>Liaison <b>PC-FLO</b></span><span>Ping <b>18 ms</b></span><span id="horloge">00:40:12</span></div>
+
+  <main class="contenu" id="contenu">
+    <section class="accueil" id="accueil">
+      <canvas class="orbe" id="orbe-accueil"></canvas>
+      <h1 class="salut">Bonsoir, Flo</h1>
+      <p class="sous">Tous les systèmes <i>en ligne</i> · à ton écoute</p>
+      <div class="coup-oeil">
+        <div class="carte large pan or"><div><div class="lbl"><i>▸</i> Prochain</div><b>Dentiste</b><small>demain à 9 h 30</small></div><div class="grand">08:50<br><small>avant</small></div></div>
+        <div class="carte pan"><div class="lbl"><i>▸</i> À réviser</div><b>12 cartes</b><small>Réseaux · Maths</small><div class="jauge"><u style="width:40%"></u></div></div>
+        <div class="carte pan"><div class="lbl"><i>▸</i> PC</div><b>Nominal</b><small>CPU 23 % · RAM 61 %</small><div class="jauge"><u style="width:23%"></u></div></div>
+      </div>
+      <div class="puces">
+        <button class="puce pan"><i>☀︎</i>Ma journée</button>
+        <button class="puce pan"><i>◷</i>Minuteur 25</button>
+        <button class="puce pan"><i>✦</i>Réviser</button>
+        <button class="puce pan"><i>♫</i>Musique PC</button>
+      </div>
+    </section>
+    <section class="fil" id="fil" hidden></section>
+  </main>
+
+  <footer class="saisie">
+    <div class="boite pan">
+      <button class="btn-saisie" aria-label="Joindre une photo ou un document"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"><path d="M12 5v14M5 12h14"/></svg></button>
+      <input id="champ" placeholder="Commande…" autocomplete="off">
+      <button class="btn-saisie" aria-label="Dicter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+      <button class="btn-live" id="b-live" aria-label="Conversation vocale"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square"><path d="M5 10v4M9 7v10M13 4v16M17 8v8M21 11v2"/></svg></button>
+    </div>
+  </footer>
+</div>
+
+<!-- Live -->
+<div class="live" id="live" hidden>
+  <div class="live-haut"><div class="pilule pan"><canvas id="orbe-pilule"></canvas><span id="live-etat">HAPPY parle</span></div><span class="lbl">Canal vocal <i>●</i></span></div>
+  <div class="live-texte" id="live-texte"></div>
+  <p class="live-toi" id="live-toi">FLO › « Qu'est-ce que j'ai demain ? »</p>
+  <div class="live-orbe"><canvas id="orbe-live"></canvas></div>
+  <div class="live-ctrl">
+    <div><button aria-label="Couper le micro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><small>Micro</small></div>
+    <div><button aria-label="Écrire"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"><path d="M3 6h18v12H3zM7 10h1M11 10h1M15 10h1M8 14h8"/></svg></button><small>Clavier</small></div>
+    <div><button class="fin" id="b-fin" aria-label="Terminer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"><path d="M6 6l12 12M18 6 6 18"/></svg></button><small>Terminer</small></div>
+  </div>
+</div>
+
+<!-- Feuilles et tiroir -->
+<div class="voile" id="voile" hidden></div>
+<div class="feuille" id="f-pc" hidden>
+  <div class="poignee"></div>
+  <h2>PC-Flo <small>◆ EN LIGNE</small></h2><p class="legende">Liaison Tailscale chiffrée · commandes fixes, jamais passées par l'IA</p>
+  <div class="tuiles">
+    <button class="tuile large pan or"><span class="eq"><u></u><u style="animation-delay:-.3s"></u><u style="animation-delay:-.6s"></u><u style="animation-delay:-.15s"></u><u style="animation-delay:-.45s"></u></span><div><b>Spotify</b><small>SYNTHWAVE MIX · LECTURE</small></div></button>
+    <button class="tuile pan"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5 9 12l11 7z"/></svg>Préc.</button>
+    <button class="tuile pan"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5l11 7-11 7z"/></svg>Suiv.</button>
+    <div class="curseur pan">VOL<div class="piste"><u></u></div><b>62</b></div>
+    <button class="tuile pan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4"/></svg>Verrou</button>
+    <button class="tuile pan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 4h18v12H3zM8 20h8M12 16v4M7 8h4v4"/></svg>Écran</button>
+    <button class="tuile pan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>Veille</button>
+    <button class="tuile pan danger"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v8M6.3 6.3a8 8 0 1 0 11.4 0"/></svg>Éteindre</button>
+  </div>
+  <div class="titre-sec">Lancer sur le PC</div>
+  <div class="tuiles"><button class="tuile pan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m8 8-5 4 5 4M16 8l5 4-5 4M14 5l-4 14"/></svg>Code</button><button class="tuile pan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>Web</button><button class="tuile pan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 18V6l11-2v12"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>Musique</button><button class="tuile pan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 6h7l2 2h9v11H3z"/></svg>Fichiers</button></div>
+  <div class="titre-sec">Télémétrie</div>
+  <div class="coup-oeil"><div class="carte pan"><div class="lbl">CPU</div><b>23 %</b><div class="jauge"><u style="width:23%"></u></div></div><div class="carte pan or"><div class="lbl">Mémoire</div><b>61 %</b><div class="jauge or"><u style="width:61%"></u></div></div></div>
+</div>
+<div class="feuille" id="f-mode" hidden>
+  <div class="poignee"></div>
+  <h2>Mode de vie</h2><p class="legende">Change d'un coup la voix, les alertes et les suggestions, sur le PC et ici.</p>
+  <div id="liste-modes"></div>
+  <div class="titre-sec">Automatique</div>
+  <div class="mode pan" style="cursor:default"><i>☾</i><div><b>Nuit auto</b><small>23:00 → 07:00 · retour au mode d'avant le matin</small></div><span class="bascule"></span></div>
+</div>
+<aside class="tiroir" id="tiroir" hidden>
+  <h2>Archives</h2>
+  <div class="recherche pan">⌕ Rechercher</div>
+  <button class="discussion actif" style="margin-top:12px">＋ Nouvelle session</button>
+  <div class="groupe">// Aujourd'hui</div>
+  <button class="discussion">Exposé sur les réseaux</button><button class="discussion">Minuteur et révisions</button>
+  <div class="groupe">// Cette semaine</div>
+  <button class="discussion">Idées pour le portfolio BTS</button><button class="discussion">Recette des pâtes au pesto</button><button class="discussion">Prix des cartes graphiques</button>
+  <div class="pied"><div class="avatar">F</div><div style="flex:1"><b style="display:block;font:600 17px var(--titre);letter-spacing:.1em">FLO</b><small class="lbl" style="font-size:9.5px">iPhone · propriétaire</small></div><span style="color:var(--cyan)">⚙︎</span></div>
+</aside>
+
+<div class="demo" id="demo"><button data-v="accueil">Accueil</button><button data-v="fil">Discussion</button><button data-v="live">Live</button><button data-v="pc">PC</button><button data-v="mode">Modes</button><button data-v="tiroir">Discussions</button></div>
+
+<script>
+const $ = s => document.querySelector(s), TAU = Math.PI * 2;
+
+/* ---- fond : trame hexagonale fine + bande de balayage ---- */
+(function grille() {
+  const cv = $("#grille"), ctx = cv.getContext("2d"); let W = 0, H = 0, motif = null;
+  function taille() {
+    const d = Math.min(devicePixelRatio || 1, 2); W = cv.clientWidth * d; H = cv.clientHeight * d; cv.width = W; cv.height = H;
+    motif = document.createElement("canvas"); motif.width = W; motif.height = H; const m = motif.getContext("2d");
+    const r = 16 * d, h = r * Math.sqrt(3); m.strokeStyle = "rgba(63,228,255,.06)"; m.lineWidth = d;
+    for (let y = -h, l = 0; y < H + h; y += h / 2, l++) for (let x = (l % 2) * r * 1.5 - r * 3; x < W + r * 3; x += r * 3) {
+      m.beginPath(); for (let k = 0; k < 6; k++) { const a = k * TAU / 6; m.lineTo(x + r * Math.cos(a), y + r * Math.sin(a)); } m.closePath(); m.stroke(); }
+    const v = m.createRadialGradient(W / 2, H * .3, 0, W / 2, H * .3, Math.max(W, H) * .8); v.addColorStop(0, "rgba(2,7,12,0)"); v.addColorStop(1, "rgba(2,7,12,.95)");
+    m.fillStyle = v; m.fillRect(0, 0, W, H);
+  }
+  function f(t) {
+    requestAnimationFrame(f); if (!W) return; ctx.clearRect(0, 0, W, H); ctx.drawImage(motif, 0, 0);
+    const y = (t / 9000 % 1) * H * 1.3 - H * .15, g = ctx.createLinearGradient(0, y - 60, 0, y);
+    g.addColorStop(0, "rgba(63,228,255,0)"); g.addColorStop(1, "rgba(63,228,255,.07)"); ctx.fillStyle = g; ctx.fillRect(0, y - 60, W, 60);
+  }
+  taille(); addEventListener("resize", taille); requestAnimationFrame(f);
+})();
+setInterval(() => { $("#horloge").textContent = new Date().toTimeString().slice(0, 8); }, 1000);
+
+/* ---- le noyau de HAPPY : sphère dorée de pistes et d'éclats, anneaux en 3D, cœur en anneau ---- */
+function hasard(g) { return () => (g = (g * 16807) % 2147483647) / 2147483647; }
+function creerNoyau(nb) {
+  const r = hasard(7), E = [], A = [], B = [], P = [];
+  for (let i = 0; i < nb; i++) {
+    const q = r(); let rad, ph, th = r() * TAU;
+    if (q < .55) { rad = .78 + r() * .12; ph = Math.acos(2 * r() - 1); }              // coque extérieure, dense
+    else if (q < .7) { rad = .82 + r() * .1; ph = Math.PI / 2 + (r() - .5) * .4; }    // ceinture
+    else if (q < .9) { rad = .45 + r() * .22; ph = Math.acos(2 * r() - 1); }           // coque intérieure
+    else { rad = .25 + r() * .8; ph = Math.acos(2 * r() - 1); }                       // débris
+    const t = r();
+    E.push({ rad, th, ph, l: (.02 + .1 * r() * r()) / rad, m: (.01 + .04 * r()) * (r() < .5 ? -1 : 1), type: t < .38 ? "piste" : t < .5 ? "bloc" : "trait",
+      h: 34 + r() * 12, lum: (rad > .7 ? 56 : 48) + r() * 22, a: .45 + r() * .55, k: r() * 100 });
+  }
+  // anneaux : cercles en 3D, inclinés au hasard, avec des trous
+  for (let i = 0; i < 9; i++) A.push({ rad: .35 + r() * .6, ax: (r() - .5) * 2.6, az: r() * TAU, v: (r() < .5 ? -1 : 1) * (.4 + r()), ep: .6 + r() * 2.2, trous: 2 + Math.floor(r() * 4), k: r() * 10 });
+  for (let i = 0; i < 9; i++) B.push({ a: r() * TAU, l: .55 + r() * .4, v: (r() - .5) * .3 });   // rayons fins
+  for (let i = 0; i < 70; i++) P.push({ rad: r() * .95, th: r() * TAU, ph: Math.acos(2 * r() - 1), s: .01 + r() * .03, k: r() * 100 }); // bokeh
+  return { E, A, B, P };
+}
+function orbe(cv, opts = {}) {
+  const ctx0 = cv.getContext("2d"), flou = document.createElement("canvas"), cf = flou.getContext("2d"); let ctx = ctx0, L = 0;
+  const etat = { niveau: 0, vise: opts.vise || (() => 0) };
+  const N = opts.simple ? null : creerNoyau(opts.nb || 1300);
+  const inc = -.38, ci = Math.cos(inc), si = Math.sin(inc);
+  function rot(x, y, z, yaw) {   // rotation autour de l'axe vertical, puis inclinaison vers l'avant
+    const c = Math.cos(yaw), s = Math.sin(yaw), x1 = x * c + z * s, z1 = -x * s + z * c;
+    const y2 = y * ci - z1 * si, z2 = y * si + z1 * ci, k = 1 / (1 - z2 * .22);
+    return [x1 * k, y2 * k, z2];
+  }
+  const sph = (rad, th, ph, yaw) => rot(rad * Math.sin(ph) * Math.cos(th), rad * Math.cos(ph), rad * Math.sin(ph) * Math.sin(th), yaw);
+  function coeur(R, u, t, n, fort) {
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, R * .3);
+    g.addColorStop(0, `rgba(255,230,150,${.35 + n * .3})`); g.addColorStop(1, "rgba(255,170,40,0)");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, R * .3, 0, TAU); ctx.fill();
+    // anneau creux, vu légèrement de biais, fait de plusieurs ellipses
+    const nb = fort ? 7 : 3;
+    for (let k = 0; k < nb; k++) {
+      ctx.save(); ctx.rotate(.5 + Math.sin(t / 9000 + k) * .15); ctx.scale(1, .82 - k * .03);
+      const rr = R * (.075 + k * .012 + n * .02), d = t / (2600 + k * 700) * (k % 2 ? 1 : -1);
+      ctx.lineWidth = (fort ? 1.3 + (k === 0) * 1.4 : 2.4) * u; ctx.strokeStyle = `rgba(255,${226 - k * 8},${150 - k * 12},${.85 - k * .07 + n * .1})`;
+      ctx.beginPath(); ctx.arc(0, 0, rr, d, d + TAU - .5 - k * .3); ctx.stroke(); ctx.restore();
+    }
+  }
+  function f(t) {
+    requestAnimationFrame(f);
+    const d = Math.min(devicePixelRatio || 1, 2), w = Math.round(cv.clientWidth * d); if (!w) return;
+    if (w !== L) { L = w; cv.width = cv.height = w; flou.width = flou.height = Math.ceil(w / 4); }
+    etat.niveau += (etat.vise(t) - etat.niveau) * .12; const n = etat.niveau, R = L / 2, u = L / 200;
+    ctx = ctx0; ctx.clearRect(0, 0, L, L); ctx.save(); ctx.translate(R, R); ctx.globalCompositeOperation = "lighter"; ctx.lineCap = "round"; ctx.lineJoin = "round";
+    const h = ctx.createRadialGradient(0, 0, 0, 0, 0, R);
+    h.addColorStop(0, `rgba(255,180,60,${.2 + n * .18})`); h.addColorStop(.5, `rgba(255,140,20,${.05 + n * .05})`); h.addColorStop(1, "rgba(255,140,20,0)");
+    ctx.fillStyle = h; ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.fill();
+    if (!N) { coeur(R * 2.6, u, t, n, false); ctx.restore(); return; }
+    const yaw = t / 30000, S = R * .9;
+    // rayons fins qui partent du cœur
+    ctx.lineWidth = .7 * u;
+    for (const b of N.B) { const a = b.a + t * b.v / 20000; ctx.strokeStyle = `rgba(255,200,110,${.18 + n * .15})`;
+      ctx.beginPath(); ctx.moveTo(Math.cos(a) * R * .1, Math.sin(a) * R * .1); ctx.lineTo(Math.cos(a) * R * b.l, Math.sin(a) * R * b.l); ctx.stroke(); }
+    // passe nette puis passe floue (toile au quart, agrandie) pour la lueur
+    cf.setTransform(1, 0, 0, 1, 0, 0); cf.clearRect(0, 0, flou.width, flou.height); cf.setTransform(.25, 0, 0, .25, R / 4, R / 4);
+    cf.globalCompositeOperation = "lighter"; cf.lineCap = "round"; cf.lineJoin = "round"; cf.globalAlpha = .45;
+    for (const [c, ep] of [[ctx0, 1], [cf, 1.8]]) { ctx = c;
+      // anneaux 3D
+      for (const an of N.A) {
+        const sa = Math.sin(an.ax), ca = Math.cos(an.ax), sz = Math.sin(an.az + t * an.v / 40000), cz = Math.cos(an.az + t * an.v / 40000), pas = 96;
+        let prec = null;
+        for (let j = 0; j <= pas; j++) {
+          const a = j / pas * TAU; if (Math.sin(a * an.trous + an.k) > .55) { prec = null; continue; }
+          const x = Math.cos(a) * an.rad, y = Math.sin(a) * an.rad * ca, z = Math.sin(a) * an.rad * sa;
+          const p = rot(x * cz - y * sz, x * sz + y * cz, z, yaw);
+          if (prec) { const prof = (p[2] + 1) / 2; ctx.lineWidth = an.ep * (.6 + prof) * u * ep; ctx.strokeStyle = `rgba(255,${185 + prof * 40},${70 + prof * 60},${(.2 + .6 * prof) * (.8 + n * .4)})`;
+            ctx.beginPath(); ctx.moveTo(prec[0] * S, prec[1] * S); ctx.lineTo(p[0] * S, p[1] * S); ctx.stroke(); }
+          prec = p;
+        }
+      }
+      // éclats, traits et pistes de circuit
+      for (const e of N.E) {
+        const sf = 1 + n * .07 * Math.sin(e.k + t / 200), [x1, y1, z] = sph(e.rad * sf, e.th, e.ph, yaw);
+        const p = (z + 1) / 2, a = e.a * (.15 + .85 * p) * (.75 + n * .5) * (.78 + .22 * Math.sin(e.k * 3 + t / 1100));
+        ctx.strokeStyle = ctx.fillStyle = `hsla(${e.h},100%,${e.lum + p * 14}%,${a})`;
+        if (e.type === "bloc") { const s = (1.1 + p * 1.6) * u * ep; ctx.fillRect(x1 * S - s / 2, y1 * S - s / 2, s * 1.6, s); continue; }
+        const [x2, y2] = sph(e.rad * sf, e.th + e.l, e.ph, yaw);
+        ctx.lineWidth = (.6 + p * 1.3) * u * ep; ctx.beginPath(); ctx.moveTo(x1 * S, y1 * S); ctx.lineTo(x2 * S, y2 * S);
+        if (e.type === "piste") { const [x3, y3] = sph(e.rad * sf, e.th + e.l, e.ph + e.m, yaw), [x4, y4] = sph(e.rad * sf, e.th + e.l * 1.5, e.ph + e.m, yaw); ctx.lineTo(x3 * S, y3 * S); ctx.lineTo(x4 * S, y4 * S); }
+        ctx.stroke();
+      }
+    }
+    // bokeh : petites taches douces, seulement dans la passe floue
+    ctx = cf; for (const b of N.P) { const [x, y, z] = sph(b.rad, b.th, b.ph, yaw * .7), p = (z + 1) / 2, s = b.s * R * (1 + p);
+      ctx.fillStyle = `rgba(255,${190 + p * 40},90,${(.25 + .4 * p) * (.6 + .4 * Math.sin(b.k + t / 1500))})`; ctx.beginPath(); ctx.arc(x * S, y * S, s, 0, TAU); ctx.fill(); }
+    ctx = ctx0; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = "lighter"; ctx.drawImage(flou, 0, 0, L, L); ctx.restore();
+    coeur(R, u, t, n, true);
+    ctx.restore();
+  }
+  requestAnimationFrame(f);
+}
+const parle = t => .35 + .4 * Math.abs(Math.sin(t / 140) * Math.sin(t / 330));
+orbe($("#orbe-accueil"), { vise: () => .08 });
+orbe($("#orbe-pilule"), { simple: true, vise: parle });
+orbe($("#orbe-live"), { vise: parle });
+
+/* ---- fil de démonstration ---- */
+function remplirFil() {
+  $("#accueil").hidden = true; $("#fil").hidden = false;
+  $("#fil").innerHTML = `
+    <div class="msg toi pan or"><span class="lbl">Flo · 00:34</span>Lance un minuteur de 25 minutes pour réviser</div>
+    <div class="msg happy"><canvas class="mini" id="mini1"></canvas><div class="corps"><span class="lbl"><i>HAPPY</i> · 00:34</span><p>C'est parti : 25 minutes de révision. Je passe en mode <b>Concentration</b> jusqu'à la fin, et je te préviens ici et sur le PC.</p>
+      <div class="carte-outil pan or"><canvas class="ico" id="mini3"></canvas><div><b>Révision</b><small>fin à 0 h 59</small></div><div class="chrono">24:58</div></div>
+      <div class="actions-msg"><span>⧉ Copier</span><span>◉ Écouter</span><span>↻ Refaire</span></div></div></div>
+    <div class="msg toi pan or"><span class="lbl">Flo · 00:36</span>et qu'est-ce que j'ai demain ?</div>
+    <div class="msg happy"><canvas class="mini" id="mini2"></canvas><div class="corps"><span class="lbl"><i>HAPPY</i> · 00:36</span><p>Demain, tu as le <b>dentiste à 9 h 30</b>, puis un <b>appel avec Karim à 14 h</b>. Il te reste aussi « Réviser les fonctions affines » dans tes tâches.</p>
+      <div class="actions-msg"><span>⧉ Copier</span><span>◉ Écouter</span><span>↻ Refaire</span></div></div></div>`;
+  orbe($("#mini1"), { simple: true }); orbe($("#mini2"), { simple: true }); orbe($("#mini3"), { simple: true, vise: () => .5 });
+}
+const PHRASE = "Demain, tu as le dentiste à 9 h 30, puis un appel avec Karim à 14 h. Tu veux que je te rappelle le dentiste une heure avant ?";
+let lu = 0, minuterieLive = null;
+function ouvrirLive() {
+  $("#live").hidden = false; lu = 0; clearInterval(minuterieLive);
+  minuterieLive = setInterval(() => { lu = Math.min(PHRASE.length, lu + 2); $("#live-texte").innerHTML = `<span class="lu">${PHRASE.slice(0, lu)}</span><span class="alire">${PHRASE.slice(lu)}</span>`; }, 60);
+}
+function fermerTout() { ["#voile", "#f-pc", "#f-mode", "#tiroir"].forEach(s => $(s).hidden = true); }
+const ouvrir = s => { fermerTout(); $("#voile").hidden = false; $(s).hidden = false; };
+const MODES = [["◉", "Perso", "HAPPY tel que tu l'as réglé."], ["▣", "Travail", "Réponses brèves, suggestions utiles."], ["◎", "Concentration", "Je me tais et je ne propose rien."], ["○", "Silence", "Réponses écrites, sans alertes vocales."], ["☾", "Nuit", "Tout est calme, écran assombri."]];
+$("#liste-modes").innerHTML = MODES.map(([i, n, d], k) => `<button class="mode pan ${k ? "" : "actif"}" data-nom="${n}"><i>${i}</i><div><b>${n}</b><small>${d}</small></div>${k ? "" : '<span class="coche">◆ ACTIF</span>'}</button>`).join("");
+$("#liste-modes").onclick = e => { const b = e.target.closest(".mode"); if (!b) return; $("#mode-nom").textContent = b.dataset.nom; fermerTout(); };
+$("#b-live").onclick = ouvrirLive; $("#b-fin").onclick = () => { $("#live").hidden = true; remplirFil(); };
+$("#b-pc").onclick = () => ouvrir("#f-pc"); $("#b-mode").onclick = () => ouvrir("#f-mode"); $("#b-tiroir").onclick = () => ouvrir("#tiroir");
+$("#voile").onclick = fermerTout;
+document.querySelectorAll(".puce").forEach(p => p.onclick = remplirFil);
+$("#demo").onclick = e => {
+  const v = e.target.dataset.v; if (!v) return; fermerTout(); $("#live").hidden = true;
+  if (v === "accueil") { $("#accueil").hidden = false; $("#fil").hidden = true; }
+  if (v === "fil") remplirFil(); if (v === "live") ouvrirLive();
+  if (v === "pc") ouvrir("#f-pc"); if (v === "mode") ouvrir("#f-mode"); if (v === "tiroir") ouvrir("#tiroir");
+};
+if (new URLSearchParams(location.search).has("capture")) $("#demo").hidden = true;
+</script>
+</body>
+</html>

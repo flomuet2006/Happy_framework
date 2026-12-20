@@ -1,0 +1,11 @@
+=== 1) démarrage
+   modules : 2 | plus long : happy_memoire | total modules : N_UNITE
+=== 2) profil : le fil qui calcule est trouvé, celui qui dort est ignoré
+   Mesure lancée pour N_UNITE : utilise HAPPY normalement.
+   deuxième demande refusée : True
+   point chaud : happy_calcul_test.boucle | plus de la moitié : True
+   dormeur négligeable : True
+   verdict cite la fonction : True
+=== 3) tâches de fond
+   « calcul » a consommé plus que « dormeur » : True
+FIN

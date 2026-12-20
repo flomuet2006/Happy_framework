@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HAPPY · maquette de la nouvelle interface</title>
+<style>
+/* Maquette de la nouvelle interface HAPPY : trois états (Repos, Conversation, Travail) autour d'un seul noyau. */
+:root {
+  --accent: #5ad8ff; --soft: #cdf3ff; --deep: #1b6a8c; --gold: #ffc247; --amber: #ff9c2e;
+  --red: #ff5a4d; --green: #3fe0b0;
+  --bg: #03060b; --card: rgba(9, 22, 36, .72); --line: rgba(90, 216, 255, .18); --line2: rgba(90, 216, 255, .38);
+  --text: #e8f3fb; --muted: #7d98ad;
+  --mono: "Cascadia Mono", "Cascadia Code", Consolas, "JetBrains Mono", Menlo, monospace;
+  --sans: "Segoe UI Variable Text", "Segoe UI", Inter, "Helvetica Neue", Arial, sans-serif;
+  --courbe: cubic-bezier(.65, 0, .25, 1);
+  --duree: .9s;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+html, body { height: 100%; overflow: hidden; }
+body { background: var(--bg); color: var(--text); font: 14px/1.45 var(--sans); -webkit-font-smoothing: antialiased; }
+/* Fond : grille fine + vignette + lignes de balayage très légères */
+body::before { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+  background:
+    radial-gradient(ellipse at 50% 45%, rgba(27, 106, 140, .22), transparent 62%),
+    linear-gradient(rgba(90,216,255,.035) 1px, transparent 1px) 0 0 / 44px 44px,
+    linear-gradient(90deg, rgba(90,216,255,.035) 1px, transparent 1px) 0 0 / 44px 44px; }
+body::after { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 50;
+  background: repeating-linear-gradient(0deg, rgba(255,255,255,.018) 0 1px, transparent 1px 3px); mix-blend-mode: overlay; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+kbd { font: 10px var(--mono); border: 1px solid var(--line2); border-radius: 3px; padding: 1px 4px; color: var(--soft); }
+h1, h2, h3, h4 { font-weight: 600; }
+.lien { color: var(--accent); font: 11px var(--mono); letter-spacing: .12em; text-transform: uppercase; }
+.lien:hover { color: var(--soft); }
+.discret { color: var(--muted); font: 11px var(--mono); letter-spacing: .08em; }
+
+/* ---------- Barre du haut ---------- */
+#barre { position: fixed; top: 0; left: 0; right: 0; height: 56px; z-index: 20; display: flex; align-items: center; gap: 24px; padding: 0 22px;
+  border-bottom: 1px solid var(--line); background: linear-gradient(rgba(3,6,11,.9), rgba(3,6,11,.55)); backdrop-filter: blur(8px); }
+.marque b { font: 700 15px var(--mono); letter-spacing: .42em; color: var(--soft); }
+.marque span { margin-left: 8px; font: 10px var(--mono); letter-spacing: .2em; color: var(--muted); text-transform: uppercase; }
+#etats { display: flex; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 999px; }
+#etats button { padding: 5px 14px; border-radius: 999px; font: 11px var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--muted); transition: .3s; }
+#etats button.actif { background: rgba(90,216,255,.14); color: var(--soft); box-shadow: inset 0 0 0 1px var(--line2); }
+.droite { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+.puce { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border: 1px solid var(--line); border-radius: 6px; font: 11px var(--mono); letter-spacing: .08em; color: var(--muted); }
+.puce:hover { border-color: var(--line2); color: var(--soft); }
+#retour { text-decoration: none; }
+#eco { color: var(--green); border-color: rgba(63,224,176,.4); }
+#nb-activite { font-style: normal; min-width: 18px; text-align: center; padding: 0 5px; border-radius: 9px; background: var(--gold); color: #1a1000; font-weight: 700; }
+#heure { font: 600 14px var(--mono); letter-spacing: .12em; color: var(--soft); min-width: 52px; text-align: right; }
+
+/* ---------- Noyau : position et taille selon l'état ---------- */
+#noyau { position: fixed; z-index: 5; left: 50%; top: 50%; width: 460px; height: 460px;
+  transform: translate(-50%, -54%); transition: width var(--duree) var(--courbe), height var(--duree) var(--courbe), left var(--duree) var(--courbe), top var(--duree) var(--courbe), transform var(--duree) var(--courbe); cursor: pointer; }
+#noyau canvas { width: 100%; height: 100%; display: block; }
+body[data-etat="conversation"] #noyau { width: 300px; height: 300px; top: 56px; transform: translate(-50%, 0); }
+body[data-etat="travail"] #noyau { width: 132px; height: 132px; left: 12px; top: 62px; transform: none; }
+
+.vue { position: fixed; inset: 56px 0 0 0; z-index: 6; opacity: 0; visibility: hidden; pointer-events: none;
+  transition: opacity .5s ease, visibility 0s linear .5s; }
+body[data-etat="repos"] #v-repos, body[data-etat="conversation"] #v-conversation, body[data-etat="travail"] #v-travail {
+  opacity: 1; visibility: visible; pointer-events: auto; transition: opacity .6s ease .25s, visibility 0s; }
+.vue > * { pointer-events: auto; }
+
+/* Cadre HUD : coins en équerre, utilisé par les widgets, panneaux et cartes */
+.w, .panneau, .carte { position: relative; background: var(--card); border: 1px solid var(--line); backdrop-filter: blur(6px);
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px)); }
+.w::before, .panneau::before, .carte::before { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background:
+    linear-gradient(var(--accent), var(--accent)) 0 0 / 14px 1px no-repeat,
+    linear-gradient(var(--accent), var(--accent)) 0 0 / 1px 14px no-repeat,
+    linear-gradient(var(--accent), var(--accent)) 100% 100% / 14px 1px no-repeat,
+    linear-gradient(var(--accent), var(--accent)) 100% 100% / 1px 14px no-repeat; opacity: .7; }
+
+/* ---------- REPOS ---------- */
+#v-repos { pointer-events: none; }
+.salut { position: absolute; left: 0; right: 0; top: 4vh; text-align: center; pointer-events: none; }
+.salut h1 { font: 300 30px var(--sans); letter-spacing: .06em; color: var(--soft); }
+.salut p { margin-top: 4px; color: var(--muted); }
+.widgets { position: absolute; left: 0; right: 0; bottom: 104px; display: flex; justify-content: center; gap: 14px; padding: 0 20px; flex-wrap: wrap; }
+.w { width: 176px; padding: 14px 16px 12px; transition: transform .25s, border-color .25s; cursor: pointer; }
+.w:hover { transform: translateY(-3px); border-color: var(--line2); }
+.w h3 { font: 10px var(--mono); letter-spacing: .22em; text-transform: uppercase; color: var(--accent); }
+.w b { display: block; margin: 4px 0 2px; font: 600 26px var(--mono); color: var(--soft); }
+.w p { font-size: 12.5px; } .w small { color: var(--muted); font-size: 11.5px; }
+.w[data-w="minuteur"].actif b { color: var(--gold); }
+.dock-repos { position: absolute; left: 0; right: 0; bottom: 34px; display: flex; justify-content: center; gap: 10px; }
+.dock-repos button { padding: 9px 18px; border: 1px solid var(--line2); border-radius: 999px; font: 11px var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--soft); background: rgba(9,22,36,.6); }
+.dock-repos button:hover { background: rgba(90,216,255,.12); }
+.dock-repos .gros { background: rgba(90,216,255,.16); display: inline-flex; align-items: center; gap: 8px; }
+.micro { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+
+/* ---------- CONVERSATION ---------- */
+.voix-etat { position: absolute; top: 300px; left: 0; right: 0; text-align: center; }
+.voix-etat span { font: 600 13px var(--mono); letter-spacing: .3em; text-transform: uppercase; color: var(--accent); }
+body[data-voix="reflexion"] .voix-etat span { color: var(--gold); }
+body[data-voix="reponse"] .voix-etat span { color: var(--amber); }
+.voix-etat em { display: block; font-style: normal; color: var(--muted); font-size: 12px; margin-top: 2px; }
+#fil { position: absolute; top: 352px; bottom: 86px; left: 50%; width: min(760px, 94vw); transform: translateX(-50%); overflow-y: auto; padding: 8px 6px 20px; display: flex; flex-direction: column; gap: 12px;
+  scrollbar-width: thin; scrollbar-color: var(--line) transparent; mask-image: linear-gradient(transparent, #000 28px); }
+.msg { max-width: 82%; animation: entree .45s var(--courbe) both; }
+.msg.moi { align-self: flex-end; padding: 9px 14px; border-radius: 14px 14px 3px 14px; background: rgba(90,216,255,.12); border: 1px solid var(--line); }
+.msg.happy { align-self: flex-start; }
+.msg.happy > p { padding: 2px 2px 6px; }
+.msg .outils { display: flex; gap: 10px; margin-top: 4px; opacity: 0; transition: .2s; }
+.msg:hover .outils { opacity: 1; }
+.msg .outils button { font: 10px var(--mono); letter-spacing: .1em; color: var(--muted); text-transform: uppercase; }
+.msg .outils button:hover { color: var(--accent); }
+.curseur::after { content: "▍"; color: var(--gold); animation: clign 1s steps(1) infinite; }
+@keyframes clign { 50% { opacity: 0; } }
+@keyframes entree { from { opacity: 0; transform: translateY(10px); } }
+
+/* Cartes vivantes */
+.carte { margin-top: 6px; padding: 14px 16px; min-width: 300px; }
+.carte h4 { font: 10px var(--mono); letter-spacing: .22em; text-transform: uppercase; color: var(--accent); margin-bottom: 6px; display: flex; justify-content: space-between; }
+.carte .grand { font: 600 34px var(--mono); color: var(--soft); }
+.carte .actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.carte .actions button { padding: 6px 12px; border: 1px solid var(--line2); border-radius: 6px; font-size: 12px; }
+.carte .actions button:hover { background: rgba(90,216,255,.1); }
+.carte .actions .primaire { background: rgba(90,216,255,.18); color: var(--soft); }
+.carte .actions .danger { border-color: rgba(255,90,77,.5); color: #ffb3ab; }
+.carte.minuteur .barre { height: 3px; background: var(--line); margin-top: 8px; }
+.carte.minuteur .barre i { display: block; height: 100%; background: var(--gold); box-shadow: 0 0 8px var(--gold); width: 100%; transition: width 1s linear; }
+.carte.meteo .jours { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 8px; }
+.carte.meteo .jours div { text-align: center; font: 11px var(--mono); color: var(--muted); padding: 6px 0; border: 1px solid var(--line); }
+.carte.meteo .jours b { display: block; color: var(--soft); font-size: 15px; }
+.carte.confirmer { border-color: rgba(255,194,71,.45); }
+.carte.confirmer::before { filter: hue-rotate(160deg) saturate(1.4); }
+.carte.confirmer h4 { color: var(--gold); }
+.carte.confirmer code { font: 12px var(--mono); color: var(--soft); background: rgba(255,255,255,.05); padding: 1px 5px; }
+.carte.confirmer .garde { margin-top: 8px; font-size: 12px; color: var(--muted); display: flex; gap: 6px; align-items: center; }
+.carte.confirmer .garde::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); }
+.carte.fichiers ul { list-style: none; } .carte.fichiers li { display: flex; justify-content: space-between; gap: 18px; padding: 5px 0; border-bottom: 1px dashed var(--line); font-size: 13px; }
+.carte.fichiers li small { color: var(--muted); font-family: var(--mono); }
+.carte.fait { opacity: .6; }
+#saisie { position: absolute; bottom: 22px; left: 50%; transform: translateX(-50%); width: min(760px, 94vw); display: flex; gap: 8px; align-items: center; padding: 6px; border: 1px solid var(--line2); border-radius: 999px; background: rgba(9,22,36,.8); }
+#saisie input { flex: 1; background: none; border: 0; outline: 0; color: var(--text); font: 15px var(--sans); padding: 6px 8px; }
+.rond { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line2); color: var(--accent); flex-shrink: 0; }
+#micro.actif { background: var(--accent); color: #04101a; box-shadow: 0 0 18px var(--accent); }
+
+/* ---------- TRAVAIL ---------- */
+#v-travail { display: grid; grid-template-columns: 216px 1fr 320px; gap: 14px; padding: 14px 14px 26px; }
+#sessions { padding-top: 140px; display: flex; flex-direction: column; min-height: 0; }
+#sessions h2, #dock-chat h2 { font: 10px var(--mono); letter-spacing: .24em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+#liste-sessions { list-style: none; overflow-y: auto; flex: 1; }
+#liste-sessions li { padding: 8px 10px; border-left: 2px solid transparent; cursor: pointer; font-size: 13px; }
+#liste-sessions li small { display: block; color: var(--muted); font-size: 11px; }
+#liste-sessions li.actif { border-left-color: var(--accent); background: rgba(90,216,255,.07); }
+#liste-sessions li.branche { margin-left: 14px; }
+#liste-sessions li.branche::before { content: "↳ "; color: var(--gold); }
+#panneaux { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: min-content; gap: 14px; overflow-y: auto; align-content: start; }
+.panneau { padding: 14px 16px; animation: entree .5s var(--courbe) both; }
+.panneau:nth-child(2) { animation-delay: .06s; } .panneau:nth-child(3) { animation-delay: .12s; } .panneau:nth-child(4) { animation-delay: .18s; }
+.panneau > header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.panneau h3 { font: 11px var(--mono); letter-spacing: .22em; text-transform: uppercase; color: var(--accent); }
+.jauges div { display: grid; grid-template-columns: 70px 1fr 44px; gap: 10px; align-items: center; margin: 7px 0; font: 11.5px var(--mono); color: var(--muted); }
+.jauges i { height: 6px; background: rgba(90,216,255,.08); position: relative; }
+.jauges b { position: absolute; inset: 0 auto 0 0; width: var(--v); background: linear-gradient(90deg, var(--deep), var(--accent)); transition: width 1s var(--courbe); }
+.jauges em { font-style: normal; color: var(--soft); text-align: right; }
+.note { margin-top: 10px; font-size: 12.5px; color: var(--muted); }
+.taches { list-style: none; }
+.taches li { padding: 8px 0; border-bottom: 1px dashed var(--line); font-size: 13px; }
+.taches li small { color: var(--muted); font: 11px var(--mono); float: right; }
+.taches .prog { height: 3px; background: var(--line); margin-top: 6px; }
+.taches .prog i { display: block; height: 100%; background: var(--accent); transition: width .8s linear; }
+.souvenirs { list-style: none; }
+.souvenirs li { display: flex; justify-content: space-between; gap: 10px; align-items: center; padding: 7px 0; border-bottom: 1px dashed var(--line); font-size: 13px; transition: opacity .4s, transform .4s; }
+.souvenirs li.parti { opacity: 0; transform: translateX(20px); }
+.souvenirs li > div { display: flex; gap: 4px; flex-shrink: 0; }
+.souvenirs button { font: 10px var(--mono); letter-spacing: .08em; padding: 3px 8px; border: 1px solid var(--line); border-radius: 4px; color: var(--muted); }
+.souvenirs button.ok { color: var(--green); border-color: rgba(63,224,176,.4); }
+.mcp { list-style: none; } .mcp li { padding: 6px 0; font-size: 13px; display: flex; gap: 8px; align-items: baseline; }
+.mcp small { margin-left: auto; color: var(--muted); font-size: 11px; }
+.mcp i { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; } .mcp i.ok { background: var(--green); } .mcp i.att { background: var(--gold); }
+#dock-chat { display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--line); padding-left: 14px; }
+#fil-mini { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; font-size: 12.5px; }
+#fil-mini p { padding: 6px 9px; border-radius: 8px; background: rgba(255,255,255,.03); }
+#fil-mini p.moi { background: rgba(90,216,255,.09); align-self: flex-end; }
+
+/* ---------- Palette Ctrl+K ---------- */
+.voile { position: fixed; inset: 0; z-index: 40; background: rgba(2,5,9,.6); backdrop-filter: blur(4px); display: flex; justify-content: center; align-items: flex-start; padding-top: 14vh; }
+.voile[hidden] { display: none; }
+.boite { width: min(600px, 92vw); background: #07121d; border: 1px solid var(--line2); box-shadow: 0 20px 60px rgba(0,0,0,.6), 0 0 0 1px rgba(90,216,255,.05); animation: entree .2s ease both; }
+#palette-champ { width: 100%; background: none; border: 0; border-bottom: 1px solid var(--line); outline: 0; padding: 16px 18px; color: var(--text); font: 16px var(--sans); }
+#palette-liste { list-style: none; max-height: 340px; overflow-y: auto; padding: 6px; }
+#palette-liste li { display: flex; align-items: center; gap: 12px; padding: 9px 12px; cursor: pointer; border-radius: 6px; }
+#palette-liste li.sel { background: rgba(90,216,255,.12); }
+#palette-liste li span { flex: 1; } #palette-liste li small { color: var(--muted); font: 10px var(--mono); letter-spacing: .14em; text-transform: uppercase; }
+#palette-liste li mark { background: none; color: var(--accent); font-weight: 600; }
+.boite footer { display: flex; gap: 16px; padding: 8px 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; }
+
+/* ---------- Centre d'activité ---------- */
+#activite { position: fixed; z-index: 30; top: 56px; right: 0; bottom: 0; width: 340px; padding: 16px 18px; background: rgba(5,12,20,.94); border-left: 1px solid var(--line2); backdrop-filter: blur(10px); transform: translateX(0); animation: glisse .35s var(--courbe) both; overflow-y: auto; }
+#activite[hidden] { display: none; }
+@keyframes glisse { from { transform: translateX(100%); } }
+#activite > header { display: flex; justify-content: space-between; margin-bottom: 12px; }
+#activite h2 { font: 12px var(--mono); letter-spacing: .24em; text-transform: uppercase; color: var(--soft); }
+#activite h4 { font: 10px var(--mono); letter-spacing: .2em; text-transform: uppercase; color: var(--muted); margin: 14px 0 4px; }
+#act-histo { list-style: none; font-size: 12.5px; } #act-histo li { padding: 6px 0; border-bottom: 1px dashed var(--line); }
+#act-histo b { font: 11px var(--mono); color: var(--accent); margin-right: 6px; font-weight: 400; }
+
+#toast { position: fixed; z-index: 45; bottom: 26px; left: 50%; transform: translateX(-50%); padding: 9px 16px; background: #0b1a28; border: 1px solid var(--line2); border-radius: 8px; font-size: 13px; animation: entree .3s ease both; }
+#toast[hidden] { display: none; }
+#mention { position: fixed; z-index: 7; bottom: 6px; right: 12px; font: 10px var(--mono); letter-spacing: .1em; color: rgba(125,152,173,.6); }
+
+/* ---------- Mobile ---------- */
+@media (max-width: 900px) {
+  #etats button { padding: 5px 9px; letter-spacing: .06em; }
+  .marque span, #ouvrir-palette, #heure, #retour { display: none; }
+  #noyau { width: min(260px, 70vw); height: min(260px, 70vw); top: 38%; }
+  .widgets { bottom: 92px; gap: 8px; } .w { width: calc(50% - 8px); padding: 10px 12px; } .w b { font-size: 20px; }
+  .w[data-w="missions"] { display: none; }
+  body[data-etat="conversation"] #noyau { width: 200px; height: 200px; }
+  .voix-etat { top: 200px; } #fil { top: 250px; }
+  .carte { min-width: 0; }
+  #v-travail { display: flex; flex-direction: column; overflow-y: auto; }
+  #v-travail > * { flex-shrink: 0; }
+  #sessions { padding-top: 112px; } #liste-sessions { max-height: 150px; }
+  #panneaux { grid-template-columns: 1fr; overflow: visible; } #dock-chat { border: 0; padding: 0; } #fil-mini { max-height: 300px; }
+  body[data-etat="travail"] #noyau { width: 100px; height: 100px; }
+  #activite { width: 100%; }
+  #barre { gap: 8px; padding: 0 10px; }
+  #mention { display: none; }
+}
+@media (max-width: 520px) {
+  .marque { display: none; }
+  #etats button { padding: 5px 8px; font-size: 10px; letter-spacing: .04em; }
+  #ouvrir-activite { font-size: 0; gap: 0; padding: 5px 7px; } #nb-activite { font-size: 11px; }
+}
+@media (prefers-reduced-motion: reduce) { * { animation-duration: .01s !important; transition-duration: .01s !important; } }
+
+/* Agenda en frise (panneau large) */
+.panneau.large { grid-column: 1 / -1; }
+.frise { position: relative; height: 74px; margin-top: 4px; border-top: 1px solid var(--line); }
+.frise .h { position: absolute; top: 0; bottom: 0; border-left: 1px dashed rgba(90,216,255,.12); font: 10px var(--mono); color: var(--muted); padding: 4px 0 0 4px; white-space: nowrap; }
+.frise .ev { position: absolute; top: 24px; height: 40px; padding: 5px 9px; font-size: 12px; background: rgba(90,216,255,.12); border-left: 2px solid var(--accent); overflow: hidden; white-space: nowrap; min-width: 128px; }
+.frise .ev small { display: block; color: var(--muted); font: 10px var(--mono); }
+.frise .ev.or { background: rgba(255,194,71,.1); border-left-color: var(--gold); }
+.frise .maint { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--red); box-shadow: 0 0 8px var(--red); }
+</style>
+</head>
+<body data-etat="repos">
+
+<!-- Le noyau : un seul canvas qui se déplace entre les trois états -->
+<div id="noyau" aria-hidden="true"><canvas id="noyau-canvas"></canvas></div>
+
+<header id="barre">
+  <div class="marque"><b>HAPPY</b><span>maquette</span></div>
+  <nav id="etats" aria-label="États de l'écran">
+    <button data-vers="repos">Repos</button>
+    <button data-vers="conversation">Conversation</button>
+    <button data-vers="travail">Travail</button>
+  </nav>
+  <div class="droite">
+    <button id="ouvrir-palette" class="puce" title="Palette de commandes"><kbd>Ctrl</kbd><kbd>K</kbd></button>
+    <span id="eco" class="puce" hidden title="Animations ralenties pour laisser le PC respirer">Économie</span>
+    <button id="ouvrir-activite" class="puce" title="Centre d'activité">Activité <i id="nb-activite">2</i></button>
+    <time id="heure">--:--</time>
+    <a id="retour" class="puce" href="../index.html" title="Revenir à l'interface actuelle">Interface actuelle</a>
+  </div>
+</header>
+
+<!-- ============ REPOS ============ -->
+<section id="v-repos" class="vue">
+  <div class="salut">
+    <h1 id="salut">Bonsoir Flo</h1>
+    <p id="phrase-repos">Tout est calme. Dis « HAPPY » ou touche le noyau pour me parler.</p>
+  </div>
+  <div class="widgets">
+    <article class="w" data-w="meteo"><h3>Météo</h3><b>4°</b><p>Couvert, pluie vers 23 h</p><small>Demain 7° · éclaircies</small></article>
+    <article class="w" data-w="agenda"><h3>Demain</h3><b>2</b><p>09:30 Dentiste</p><small>14:00 Appel avec Karim</small></article>
+    <article class="w" data-w="minuteur"><h3>Minuteur</h3><b class="compte" data-fin="0">--:--</b><p>Aucun en cours</p><small>« Mets un minuteur de 10 min »</small></article>
+    <article class="w" data-w="pc"><h3>PC</h3><b>Sain</b><p>CPU 12 % · RAM 41 %</p><small>Dernier contrôle il y a 2 h</small></article>
+    <article class="w" data-w="missions"><h3>En fond</h3><b>2</b><p>Veille des prix GPU</p><small>Résumé des mails</small></article>
+  </div>
+  <div class="dock-repos">
+    <button class="gros" data-action="parler"><span class="micro"></span>Parler</button>
+    <button data-action="ecrire">Écrire</button>
+    <button data-action="demo">Lancer la démo</button>
+  </div>
+</section>
+
+<!-- ============ CONVERSATION ============ -->
+<section id="v-conversation" class="vue">
+  <div class="voix-etat"><span id="libelle-voix">Je t'écoute</span><em id="sous-voix">Parle normalement, je coupe quand tu t'arrêtes.</em></div>
+  <div id="fil" aria-live="polite"></div>
+  <form id="saisie" autocomplete="off">
+    <button type="button" id="micro" class="rond" title="Micro">●</button>
+    <input id="champ" placeholder="Écris à HAPPY, ou parle…">
+    <button type="submit" class="rond" title="Envoyer">➤</button>
+  </form>
+</section>
+
+<!-- ============ TRAVAIL ============ -->
+<section id="v-travail" class="vue">
+  <aside id="sessions">
+    <h2>Sessions</h2>
+    <ul id="liste-sessions"></ul>
+    <button id="nouvelle-session" class="lien">+ Nouvelle session</button>
+  </aside>
+  <div id="panneaux">
+    <article class="panneau" id="pn-pc">
+      <header><h3>Docteur PC</h3><button class="lien" data-action="scan">Analyser</button></header>
+      <div class="jauges">
+        <div><span>CPU</span><i><b style="--v:12%"></b></i><em>12 %</em></div>
+        <div><span>RAM</span><i><b style="--v:41%"></b></i><em>41 %</em></div>
+        <div><span>Disque C:</span><i><b style="--v:68%"></b></i><em>68 %</em></div>
+        <div><span>GPU</span><i><b style="--v:7%"></b></i><em>7 %</em></div>
+      </div>
+      <p class="note" id="pc-note">Rien d'anormal. Démarrage plus lent que la semaine dernière (+4 s).</p>
+    </article>
+    <article class="panneau" id="pn-missions">
+      <header><h3>Missions</h3><button class="lien" data-action="activite">Tout voir</button></header>
+      <ul class="taches"></ul>
+    </article>
+    <article class="panneau" id="pn-memoire">
+      <header><h3>Mémoire</h3><span class="discret">3 à valider</span></header>
+      <ul class="souvenirs">
+        <li><p>Flo préfère les réponses courtes le matin.</p><div><button class="ok">Garder</button><button>Oublier</button></div></li>
+        <li><p>Le PC fixe s'appelle « Atelier ».</p><div><button class="ok">Garder</button><button>Oublier</button></div></li>
+        <li><p>Karim = collègue, projet site web.</p><div><button class="ok">Garder</button><button>Oublier</button></div></li>
+      </ul>
+    </article>
+    <article class="panneau" id="pn-mcp">
+      <header><h3>Outils MCP</h3><span class="discret">4 connectés</span></header>
+      <ul class="mcp">
+        <li><i class="ok"></i>Fichiers <small>lecture libre · écriture sur confirmation</small></li>
+        <li><i class="ok"></i>Consensus <small>source intégrée</small></li>
+        <li><i class="ok"></i>Pages web <small>lecture libre</small></li>
+        <li><i class="att"></i>Zapier <small>tout sur confirmation</small></li>
+      </ul>
+    </article>
+    <article class="panneau large" id="pn-agenda">
+      <header><h3>Demain · vendredi</h3><span class="discret">2 rendez-vous · 1 rappel</span></header>
+      <div class="frise" id="frise"></div>
+    </article>
+  </div>
+  <aside id="dock-chat">
+    <h2>Conversation</h2>
+    <div id="fil-mini"></div>
+    <button class="lien" data-vers="conversation">Agrandir ↗</button>
+  </aside>
+</section>
+
+<!-- ============ Palette Ctrl+K ============ -->
+<div id="palette" class="voile" hidden>
+  <div class="boite" role="dialog" aria-label="Palette de commandes">
+    <input id="palette-champ" placeholder="Que veux-tu faire ? (minuteur, météo, PC, mémoire…)">
+    <ul id="palette-liste" role="listbox"></ul>
+    <footer><span><kbd>↑</kbd><kbd>↓</kbd> choisir</span><span><kbd>Entrée</kbd> lancer</span><span><kbd>Échap</kbd> fermer</span></footer>
+  </div>
+</div>
+
+<!-- ============ Centre d'activité ============ -->
+<aside id="activite" hidden>
+  <header><h2>Activité</h2><button class="lien" id="fermer-activite">Fermer</button></header>
+  <h4>En cours</h4>
+  <ul class="taches" id="act-en-cours"></ul>
+  <h4>Récemment</h4>
+  <ul id="act-histo">
+    <li><b>21:02</b> Mémoire : 3 souvenirs proposés</li>
+    <li><b>20:47</b> Docteur PC : contrôle terminé, rien à signaler</li>
+    <li><b>20:15</b> Outil MCP « Fichiers » : lecture de Documents\Factures</li>
+  </ul>
+</aside>
+
+<div id="toast" role="status" hidden></div>
+<p id="mention">Maquette · données de démonstration · rien n'est envoyé ni exécuté</p>
+
+<script>
+// Maquette de la nouvelle interface HAPPY.
+// Trois états d'écran (Repos, Conversation, Travail) autour d'un seul noyau qui réagit à la voix.
+// Tout est simulé ici : aucune requête n'est envoyée, aucune commande n'est exécutée.
+"use strict";
+
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const TAU = Math.PI * 2;
+const calme = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const attendre = ms => new Promise(r => setTimeout(r, ms));
+const echapper = t => t.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+/* ================= États ================= */
+const app = { etat: "repos", voix: "repos", eco: false, ecoManuel: false, derniereAction: performance.now() };
+
+function allerA(etat) {
+  if (app.etat === etat) return;
+  app.etat = etat;
+  document.body.dataset.etat = etat;
+  $$("#etats button").forEach(b => b.classList.toggle("actif", b.dataset.vers === etat));
+  noyau.onde();
+  if (etat === "conversation") { setVoix(app.voix === "repos" ? "ecoute" : app.voix); setTimeout(() => $("#champ").focus(), 400); }
+  if (etat === "repos") setVoix("repos");
+  if (etat === "travail") rafraichirTaches();
+  activite();
+}
+function setVoix(v) {
+  app.voix = v;
+  document.body.dataset.voix = v;
+  const t = { repos: ["En veille", ""], ecoute: ["Je t'écoute", "Parle normalement, je coupe quand tu t'arrêtes."],
+    reflexion: ["Je réfléchis", "Je prépare la réponse…"], reponse: ["Je réponds", "Tu peux me couper en parlant."] }[v];
+  $("#libelle-voix").textContent = t[0]; $("#sous-voix").textContent = t[1];
+}
+const activite = () => { app.derniereAction = performance.now(); };
+
+/* ================= Audio : vrai micro ou voix simulée ================= */
+const audio = { analyseur: null, donnees: null, flux: null, spectre: new Float32Array(48), niveau: 0, simul: 0, parole: 0 };
+
+async function basculerMicro() {
+  if (audio.flux) { audio.flux.getTracks().forEach(t => t.stop()); audio.flux = null; audio.analyseur = null; $("#micro").classList.remove("actif"); toast("Micro coupé"); return; }
+  try {
+    audio.flux = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const src = ctx.createMediaStreamSource(audio.flux);
+    audio.analyseur = ctx.createAnalyser(); audio.analyseur.fftSize = 256; audio.analyseur.smoothingTimeConstant = .7;
+    audio.donnees = new Uint8Array(audio.analyseur.frequencyBinCount);
+    src.connect(audio.analyseur);
+    $("#micro").classList.add("actif");
+    toast("Micro actif : le noyau suit ta voix");
+    allerA("conversation"); setVoix("ecoute");
+  } catch (e) {
+    toast("Micro indisponible ici, je simule la voix");
+    simulerParole(2200, "ecoute");
+  }
+}
+// Simule une enveloppe de parole (syllabes) pendant une durée donnée.
+function simulerParole(ms, qui = "reponse") { audio.parole = Math.max(audio.parole, performance.now() + ms); audio.qui = qui; }
+
+function majAudio(t) {
+  const n = audio.spectre.length;
+  if (audio.analyseur && app.voix === "ecoute") {
+    audio.analyseur.getByteFrequencyData(audio.donnees);
+    let somme = 0;
+    for (let i = 0; i < n; i++) { const v = audio.donnees[Math.floor(i * audio.donnees.length * .7 / n)] / 255; audio.spectre[i] += (v - audio.spectre[i]) * .5; somme += v; }
+    audio.niveau += (somme / n * 1.6 - audio.niveau) * .3;
+    return;
+  }
+  let cible = 0;
+  if (t < audio.parole) {
+    // syllabes : deux sinusoïdes lentes + bruit, coupées entre les mots
+    const s = Math.max(0, Math.sin(t / 95) * .6 + Math.sin(t / 37) * .4);
+    cible = .25 + s * .65 * (Math.sin(t / 410) > -.6 ? 1 : .15);
+  } else if (app.voix === "ecoute") cible = .05 + Math.random() * .04;
+  else if (app.voix === "reflexion") cible = .18 + Math.sin(t / 160) * .08;
+  audio.niveau += (cible - audio.niveau) * .22;
+  for (let i = 0; i < n; i++) {
+    const forme = Math.exp(-Math.pow((i / n - .28) * 3.2, 2));
+    const v = audio.niveau * forme * (.55 + Math.random() * .6);
+    audio.spectre[i] += (v - audio.spectre[i]) * .35;
+  }
+}
+
+/* ================= Noyau (Canvas 2D) ================= */
+const noyau = (() => {
+  const cv = $("#noyau-canvas"), ctx = cv.getContext("2d");
+  let L = 0, ondes = [], rot = 0, rot2 = 0, dernier = performance.now(), prochain = 0;
+  const particules = Array.from({ length: 46 }, () => ({ a: Math.random() * TAU, r: .5 + Math.random() * .32, v: (.08 + Math.random() * .25) * (Math.random() < .5 ? -1 : 1), t: .6 + Math.random() * 1.6 }));
+  const couleurs = { repos: [90, 216, 255], ecoute: [120, 226, 255], reflexion: [255, 194, 71], reponse: [255, 170, 56] };
+  let c = [90, 216, 255];
+  const rgba = (k, a) => `rgba(${k[0] | 0},${k[1] | 0},${k[2] | 0},${a})`;
+  const OR = [255, 170, 56];
+
+  function taille() {
+    const d = Math.min(devicePixelRatio || 1, app.eco ? 1 : 2);
+    const w = Math.round(cv.clientWidth * d);
+    if (w && w !== L) { L = w; cv.width = cv.height = w; }
+  }
+  function dessiner(t) {
+    taille(); if (!L) return;
+    const dt = Math.min(.05, (t - dernier) / 1000); dernier = t;
+    const R = L / 2, n = audio.niveau, v = app.voix;
+    const cible = couleurs[v]; for (let i = 0; i < 3; i++) c[i] += (cible[i] - c[i]) * .06;
+    const vitesse = v === "reflexion" ? 2.6 : v === "reponse" ? 1.4 : v === "ecoute" ? 1 : .45;
+    rot += dt * .35 * vitesse; rot2 -= dt * .22 * vitesse;
+
+    ctx.clearRect(0, 0, L, L);
+    ctx.save(); ctx.translate(R, R);
+    ctx.globalCompositeOperation = "lighter";
+
+    // halo
+    const halo = ctx.createRadialGradient(0, 0, 0, 0, 0, R * .62);
+    halo.addColorStop(0, rgba(OR, .22 + n * .25)); halo.addColorStop(.35, rgba(c, .07 + n * .08)); halo.addColorStop(1, rgba(c, 0));
+    ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(0, 0, R * .62, 0, TAU); ctx.fill();
+
+    // cœur incandescent
+    const rc = R * (.11 + n * .035 + Math.sin(t / 700) * .004);
+    const coeur = ctx.createRadialGradient(0, 0, 0, 0, 0, rc * 1.6);
+    coeur.addColorStop(0, "rgba(255,246,220,.95)"); coeur.addColorStop(.35, rgba(OR, .85)); coeur.addColorStop(1, rgba(OR, 0));
+    ctx.fillStyle = coeur; ctx.beginPath(); ctx.arc(0, 0, rc * 1.6, 0, TAU); ctx.fill();
+
+    // filaments dorés autour du cœur (6 arcs qui tournent)
+    ctx.lineWidth = Math.max(1, L / 400);
+    for (let i = 0; i < 6; i++) {
+      const a = rot * 1.7 + i * TAU / 6, r = R * (.17 + (i % 2) * .025 + n * .02);
+      ctx.strokeStyle = rgba(OR, .55); ctx.beginPath(); ctx.arc(0, 0, r, a, a + .7); ctx.stroke();
+    }
+
+    // anneau-visualiseur : barres radiales = spectre de la voix (miroir)
+    const nb = 96, r1 = R * .3;
+    ctx.lineWidth = Math.max(1, L / 260); ctx.lineCap = "round";
+    for (let i = 0; i < nb; i++) {
+      const k = i % (nb / 2), idx = Math.floor((k < nb / 4 ? k : nb / 2 - k) / (nb / 4) * (audio.spectre.length - 1));
+      const s = audio.spectre[idx] || 0, a = i / nb * TAU - Math.PI / 2;
+      const h = R * (.012 + s * .2);
+      ctx.strokeStyle = rgba(c, .35 + s * .6);
+      ctx.beginPath(); ctx.moveTo(Math.cos(a) * r1, Math.sin(a) * r1); ctx.lineTo(Math.cos(a) * (r1 + h), Math.sin(a) * (r1 + h)); ctx.stroke();
+    }
+    ctx.lineCap = "butt";
+
+    // anneau gradué
+    const r2 = R * .5;
+    ctx.strokeStyle = rgba(c, .35); ctx.lineWidth = Math.max(1, L / 600);
+    ctx.beginPath(); ctx.arc(0, 0, r2, 0, TAU); ctx.stroke();
+    for (let i = 0; i < 120; i++) {
+      const a = i / 120 * TAU + rot2 * .3, g = i % 10 === 0 ? .035 : .014;
+      ctx.strokeStyle = rgba(c, i % 10 === 0 ? .7 : .3);
+      ctx.beginPath(); ctx.moveTo(Math.cos(a) * r2, Math.sin(a) * r2); ctx.lineTo(Math.cos(a) * (r2 - R * g), Math.sin(a) * (r2 - R * g)); ctx.stroke();
+    }
+
+    // arcs segmentés qui tournent (vitesse selon l'état)
+    ctx.lineWidth = Math.max(2, L / 150);
+    for (let i = 0; i < 3; i++) {
+      const a = rot + i * TAU / 3;
+      ctx.strokeStyle = rgba(c, .75); ctx.beginPath(); ctx.arc(0, 0, R * .42, a, a + .9 + n * .5); ctx.stroke();
+    }
+    ctx.lineWidth = Math.max(1, L / 320);
+    for (let i = 0; i < 4; i++) {
+      const a = rot2 * 1.3 + i * TAU / 4;
+      ctx.strokeStyle = rgba(OR, v === "reflexion" ? .8 : .4); ctx.beginPath(); ctx.arc(0, 0, R * .58, a, a + .35); ctx.stroke();
+    }
+
+    // anneau extérieur fin avec repères
+    ctx.strokeStyle = rgba(c, .16); ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(0, 0, R * .66, 0, TAU); ctx.stroke();
+    if (L > 220) {
+      ctx.fillStyle = rgba(c, .5); ctx.font = `${Math.round(L / 64)}px Consolas, monospace`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      for (let i = 0; i < 12; i++) { const a = i / 12 * TAU - Math.PI / 2 + rot2 * .1; ctx.fillText(String(i * 30).padStart(3, "0"), Math.cos(a) * R * .72, Math.sin(a) * R * .72); }
+    }
+
+    // particules en orbite (coupées en mode économie)
+    if (!app.eco) {
+      for (const p of particules) {
+        p.a += p.v * dt * vitesse;
+        const r = R * (p.r + n * .06);
+        ctx.fillStyle = rgba(p.r > .7 ? c : OR, .55);
+        ctx.fillRect(Math.cos(p.a) * r, Math.sin(p.a) * r, p.t * L / 500, p.t * L / 500);
+      }
+    }
+
+    // ondes de changement d'état
+    ondes = ondes.filter(o => t - o < 1200);
+    for (const o of ondes) {
+      const k = (t - o) / 1200;
+      ctx.strokeStyle = rgba(c, (1 - k) * .6); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(0, 0, R * (.2 + k * .5), 0, TAU); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  // boucle : 60 i/s normalement, 15 i/s en économie, arrêtée quand la fenêtre est cachée
+  const mesures = [];
+  function boucle(t) {
+    requestAnimationFrame(boucle);
+    if (document.hidden) { mesures.length = 0; return; }
+    if (app.eco && t < prochain) return;
+    prochain = t + 1000 / 15;
+    mesures.push(t); if (mesures.length > 90) mesures.shift();
+    majAudio(t); dessiner(t);
+    surveillerFluidite();
+    function surveillerFluidite() {
+      if (app.ecoManuel || app.eco || mesures.length < 90) return;
+      const moyen = (mesures[89] - mesures[0]) / 89;
+      if (moyen > 45) { setEco(true, "auto"); mesures.length = 0; }
+    }
+  }
+  if (calme) { majAudio(0); dessiner(performance.now()); setInterval(() => { majAudio(performance.now()); dessiner(performance.now()); }, 250); }
+  else requestAnimationFrame(boucle);
+  return { onde: () => ondes.push(performance.now()) };
+})();
+
+function setEco(on, pourquoi) {
+  app.eco = on; $("#eco").hidden = !on;
+  if (pourquoi === "manuel") app.ecoManuel = on;
+  toast(on ? (pourquoi === "auto" ? "Le PC rame : je passe en mode économie" : "Mode économie activé") : "Animations complètes");
+}
+
+/* ================= Conversation simulée ================= */
+const sessions = [
+  { id: 1, titre: "Ce soir", quand: "maintenant", actif: true },
+  { id: 2, titre: "Devis cuisine", quand: "hier" },
+  { id: 3, titre: "Lenteurs du PC", quand: "lundi" },
+];
+let prochainId = 4;
+function afficherSessions() {
+  $("#liste-sessions").innerHTML = sessions.map(s => `<li data-id="${s.id}" class="${s.actif ? "actif" : ""} ${s.parent ? "branche" : ""}">${echapper(s.titre)}<small>${s.quand}</small></li>`).join("");
+}
+$("#liste-sessions").addEventListener("click", e => {
+  const li = e.target.closest("li"); if (!li) return;
+  sessions.forEach(s => s.actif = s.id == li.dataset.id); afficherSessions();
+  toast(`Session « ${li.firstChild.textContent} » ouverte`);
+});
+$("#nouvelle-session").onclick = () => { sessions.forEach(s => s.actif = false); sessions.unshift({ id: prochainId++, titre: "Nouvelle session", quand: "maintenant", actif: true }); afficherSessions(); };
+function bifurquer(texte) {
+  const parent = sessions.find(s => s.actif);
+  sessions.forEach(s => s.actif = false);
+  const i = sessions.indexOf(parent);
+  sessions.splice(i + 1, 0, { id: prochainId++, titre: texte.slice(0, 28) + (texte.length > 28 ? "…" : ""), quand: "branche", actif: true, parent: parent.id });
+  afficherSessions();
+  toast("Nouvelle branche créée à partir de ce message");
+}
+
+function ajouterMessage(qui, html) {
+  const d = document.createElement("div");
+  d.className = "msg " + qui; d.innerHTML = html;
+  $("#fil").appendChild(d); $("#fil").scrollTop = 1e9;
+  const mini = document.createElement("p"); mini.className = qui === "moi" ? "moi" : "";
+  mini.textContent = d.textContent.slice(0, 140); $("#fil-mini").appendChild(mini); $("#fil-mini").scrollTop = 1e9;
+  d.mini = mini;
+  return d;
+}
+async function ecrireRéponse(texte) {
+  setVoix("reponse"); noyau.onde();
+  const d = ajouterMessage("happy", `<p class="curseur"></p>`), p = d.querySelector("p");
+  simulerParole(texte.length * 45 + 400);
+  const mots = texte.split(" ");
+  for (let i = 0; i < mots.length; i++) { p.textContent += (i ? " " : "") + mots[i]; $("#fil").scrollTop = 1e9; await attendre(calme ? 0 : 45 + Math.random() * 40); }
+  p.classList.remove("curseur"); d.mini.textContent = texte.length > 140 ? texte.slice(0, 140) + "…" : texte;
+  const o = document.createElement("div"); o.className = "outils";
+  o.innerHTML = `<button data-o="copier">Copier</button><button data-o="relire">Relire à voix haute</button><button data-o="bifurquer">Bifurquer ici</button>`;
+  o.onclick = e => { const b = e.target.dataset.o; if (b === "bifurquer") bifurquer(texte); if (b === "copier") { navigator.clipboard?.writeText(texte); toast("Copié"); } if (b === "relire") simulerParole(texte.length * 45); };
+  d.appendChild(o);
+  return d;
+}
+
+let enCours = false;
+async function traiter(texte) {
+  texte = texte.trim(); if (!texte || enCours) return;
+  enCours = true; activite();
+  if (app.etat === "repos") allerA("conversation");
+  ajouterMessage("moi", echapper(texte));
+  setVoix("reflexion"); noyau.onde();
+  await attendre(calme ? 100 : 900);
+  const t = texte.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  let m;
+  if ((m = t.match(/minuteur.*?(\d+)\s*(min|s)/) || t.match(/(\d+)\s*(min|s).*minuteur/))) {
+    const sec = +m[1] * (m[2] === "s" ? 1 : 60);
+    const d = await ecrireRéponse(`C'est parti, minuteur de ${m[1]} ${m[2] === "s" ? "secondes" : "minutes"}. Je te préviens à la fin, même si l'écran est en veille.`);
+    d.appendChild(carteMinuteur(sec, texte.match(/pour (.+)$/i)?.[1] || "Minuteur"));
+  } else if (/meteo|temps|pleuvoir|pluie/.test(t)) {
+    const d = await ecrireRéponse("Demain matin, 3° et couvert. Ça se dégage l'après-midi avec 7°. Prends une veste chaude.");
+    d.appendChild(carteMeteo());
+  } else if (/fichier|devis|facture|cherche/.test(t)) {
+    const d = await ecrireRéponse("Pour chercher, je dois lire ton dossier Documents. C'est l'outil « Fichiers », qui n'est pas encore dans ta liste de confiance, alors je te demande d'abord.");
+    d.appendChild(carteConfirmation());
+  } else if (/pc|ordi|lent|rame/.test(t)) {
+    await ecrireRéponse("Je lance un contrôle du PC. Je t'ouvre les panneaux pour que tu voies en direct.");
+    setTimeout(() => { allerA("travail"); lancerScan(); }, 900);
+  } else if (/bonjour|salut|bonsoir|coucou/.test(t)) {
+    await ecrireRéponse("Bonsoir Flo. Tout tourne bien de mon côté. Tu veux que je te résume ce qui s'est passé aujourd'hui ?");
+  } else {
+    await ecrireRéponse("Dans cette maquette, je sais montrer : un minuteur, la météo, une recherche de fichiers avec confirmation, et le contrôle du PC. Essaie l'un des quatre, ou ouvre Ctrl+K.");
+  }
+  setVoix(app.etat === "conversation" ? "ecoute" : "repos");
+  enCours = false;
+}
+
+/* ---- cartes vivantes ---- */
+function el(html) { const t = document.createElement("template"); t.innerHTML = html.trim(); return t.content.firstChild; }
+const minuteurs = [];
+function carteMinuteur(sec, nom) {
+  const fin = Date.now() + sec * 1000, total = sec;
+  const c = el(`<div class="carte minuteur"><h4><span>Minuteur · ${echapper(nom)}</span><span>en cours</span></h4><div class="grand">--:--</div><div class="barre"><i></i></div>
+    <div class="actions"><button data-a="plus">+1 min</button><button data-a="pause">Pause</button><button data-a="stop" class="danger">Arrêter</button></div></div>`);
+  const m = { fin, total, nom, c, pause: 0 };
+  minuteurs.push(m);
+  c.querySelector(".actions").onclick = e => {
+    const a = e.target.dataset.a;
+    if (a === "plus") { m.fin += 60000; m.total += 60; }
+    if (a === "pause") { if (m.pause) { m.fin += Date.now() - m.pause; m.pause = 0; e.target.textContent = "Pause"; } else { m.pause = Date.now(); e.target.textContent = "Reprendre"; } }
+    if (a === "stop") { m.fin = 0; }
+    majMinuteurs();
+  };
+  taches.unshift({ nom: "Minuteur · " + nom, prog: 0, minuteur: m }); rafraichirTaches();
+  majMinuteurs();
+  return c;
+}
+function fmt(s) { s = Math.max(0, Math.round(s)); return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0"); }
+function majMinuteurs() {
+  const w = $('.w[data-w="minuteur"]');
+  const actifs = minuteurs.filter(m => m.fin);
+  for (const m of minuteurs) {
+    const reste = m.fin ? ((m.pause || Date.now()) - m.fin) / -1000 : 0;
+    m.reste = reste;
+    m.c.querySelector(".grand").textContent = fmt(reste);
+    m.c.querySelector(".barre i").style.width = (m.fin ? reste / m.total * 100 : 0) + "%";
+    if (m.fin && reste <= 0) { m.fin = 0; toast(`⏰ ${m.nom} : c'est fini !`); simulerParole(1400); }
+    if (!m.fin) { m.c.classList.add("fait"); m.c.querySelector("h4 span:last-child").textContent = "terminé"; }
+  }
+  if (actifs.length) { const m = actifs[0]; w.classList.add("actif"); w.querySelector("b").textContent = fmt(m.reste); w.querySelector("p").textContent = m.nom; }
+  else { w.classList.remove("actif"); w.querySelector("b").textContent = "--:--"; w.querySelector("p").textContent = "Aucun en cours"; }
+}
+setInterval(majMinuteurs, 1000);
+
+function carteMeteo() {
+  return el(`<div class="carte meteo"><h4><span>Météo · Paris</span><span>mise à jour 21:00</span></h4>
+    <div class="grand">3° → 7°</div><div>Couvert le matin, éclaircies l'après-midi. Vent 15 km/h.</div>
+    <div class="jours"><div>Ven<b>7°</b>éclaircies</div><div>Sam<b>9°</b>pluie</div><div>Dim<b>6°</b>couvert</div><div>Lun<b>5°</b>soleil</div></div>
+    <div class="actions"><button>Prévenir s'il pleut demain</button><button>Ajouter à mon briefing</button></div></div>`);
+}
+function carteConfirmation() {
+  const c = el(`<div class="carte confirmer"><h4><span>Autorisation demandée</span><span>MCP · Fichiers</span></h4>
+    <div>Lire <code>Documents\\</code> et chercher « devis »</div>
+    <div class="garde">À l'oral, seul un « oui » dit avec ta voix est accepté.</div>
+    <div class="actions"><button class="primaire" data-a="oui">Oui, cette fois</button><button data-a="toujours">Oui, toujours pour la lecture</button><button class="danger" data-a="non">Non</button></div></div>`);
+  c.querySelector(".actions").onclick = async e => {
+    const a = e.target.dataset.a; if (!a) return;
+    c.classList.add("fait"); c.querySelector(".actions").remove();
+    if (a === "non") { c.querySelector("h4 span:last-child").textContent = "refusé"; await ecrireRéponse("D'accord, je ne touche à rien."); return; }
+    c.querySelector("h4 span:last-child").textContent = a === "toujours" ? "autorisé · toujours" : "autorisé";
+    taches.unshift({ nom: "Fichiers · recherche « devis »", prog: 0, vitesse: 18 }); rafraichirTaches();
+    setVoix("reflexion"); await attendre(1200);
+    const d = await ecrireRéponse("J'ai trouvé trois devis. Le plus récent est celui de la cuisine, reçu le 12 décembre.");
+    d.appendChild(el(`<div class="carte fichiers"><h4><span>Résultats</span><span>3 fichiers</span></h4><ul>
+      <li>Devis_cuisine_Leroy.pdf <small>12/12 · 248 Ko</small></li><li>Devis_peinture_salon.pdf <small>28/11 · 112 Ko</small></li><li>devis-velo.png <small>03/10 · 1,4 Mo</small></li></ul>
+      <div class="actions"><button class="primaire">Ouvrir</button><button>Résumer</button><button>Montrer dans l'Explorateur</button></div></div>`));
+    setVoix(app.etat === "conversation" ? "ecoute" : "repos");
+  };
+  return c;
+}
+
+/* ================= Missions et centre d'activité ================= */
+const taches = [
+  { nom: "Veille des prix GPU", prog: 62, vitesse: 1.5 },
+  { nom: "Résumé des mails du jour", prog: 30, vitesse: 3 },
+];
+function rafraichirTaches() {
+  const actives = taches.filter(t => t.minuteur ? t.minuteur.fin : t.prog < 100);
+  const html = actives.map(t => {
+    const p = t.minuteur ? 100 - (t.minuteur.reste / t.minuteur.total * 100) : t.prog;
+    const info = t.minuteur ? fmt(t.minuteur.reste) : Math.round(p) + " %";
+    return `<li>${echapper(t.nom)}<small>${info}</small><div class="prog"><i style="width:${p}%"></i></div></li>`;
+  }).join("") || `<li class="discret">Rien en cours</li>`;
+  $$(".taches").forEach(u => u.innerHTML = html);
+  $("#nb-activite").textContent = actives.length;
+  $("#nb-activite").style.visibility = actives.length ? "visible" : "hidden";
+  const w = $('.w[data-w="missions"]'); w.querySelector("b").textContent = actives.length;
+  w.querySelector("p").textContent = actives[0]?.nom || "Rien en cours"; w.querySelector("small").textContent = actives[1]?.nom || "";
+}
+setInterval(() => {
+  for (const t of taches) if (!t.minuteur && t.prog < 100) {
+    t.prog = Math.min(100, t.prog + (t.vitesse || 1) * Math.random());
+    if (t.prog >= 100) { toast(`Terminé : ${t.nom}`); $("#act-histo").insertAdjacentHTML("afterbegin", `<li><b>${heure()}</b> ${echapper(t.nom)} : terminé</li>`); }
+  }
+  rafraichirTaches();
+}, 1000);
+
+function lancerScan() {
+  const jauges = $$("#pn-pc .jauges b"), valeurs = $$("#pn-pc .jauges em");
+  $("#pc-note").textContent = "Analyse en cours…";
+  taches.unshift({ nom: "Docteur PC · analyse", prog: 0, vitesse: 22 }); rafraichirTaches();
+  let n = 0;
+  const id = setInterval(() => {
+    jauges.forEach((b, i) => { const v = Math.round(5 + Math.random() * (i === 2 ? 70 : 55)); b.style.setProperty("--v", v + "%"); valeurs[i].textContent = v + " %"; });
+    if (++n > 6) { clearInterval(id); $("#pc-note").textContent = "Contrôle terminé : 2 programmes au démarrage ralentissent le PC (Teams, OneDrive). Je peux les désactiver si tu veux."; }
+  }, 600);
+}
+
+/* ================= Palette Ctrl+K ================= */
+const COMMANDES = [
+  { t: "Parler à HAPPY", g: "voix", f: () => { allerA("conversation"); setVoix("ecoute"); simulerParole(1500, "ecoute"); } },
+  { t: "Activer le vrai micro", g: "voix", f: basculerMicro },
+  { t: "Mettre un minuteur de 10 minutes", g: "action", f: () => traiter("Mets un minuteur de 10 min pour les pâtes") },
+  { t: "Météo de demain", g: "action", f: () => traiter("Il fait quel temps demain ?") },
+  { t: "Chercher un fichier (devis)", g: "action", f: () => traiter("Cherche le devis dans mes fichiers") },
+  { t: "Lancer Docteur PC", g: "action", f: () => { allerA("travail"); lancerScan(); } },
+  { t: "Aller à : Repos", g: "écran", f: () => allerA("repos") },
+  { t: "Aller à : Conversation", g: "écran", f: () => allerA("conversation") },
+  { t: "Aller à : Travail", g: "écran", f: () => allerA("travail") },
+  { t: "Centre d'activité", g: "écran", f: () => basculerActivite(true) },
+  { t: "Souvenirs à valider", g: "mémoire", f: () => { allerA("travail"); $("#pn-memoire").scrollIntoView({ behavior: "smooth" }); } },
+  { t: "Outils MCP", g: "connexions", f: () => { allerA("travail"); $("#pn-mcp").scrollIntoView({ behavior: "smooth" }); } },
+  { t: "Nouvelle session", g: "session", f: () => { allerA("travail"); $("#nouvelle-session").click(); } },
+  { t: "Mode économie (activer / couper)", g: "réglage", f: () => setEco(!app.eco, "manuel") },
+  { t: "Lancer la démo", g: "maquette", f: () => demo() },
+];
+let selection = 0, filtrees = COMMANDES;
+function sansAccent(s) { return s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); }
+function ouvrirPalette() { $("#palette").hidden = false; $("#palette-champ").value = ""; filtrer(""); $("#palette-champ").focus(); }
+function fermerPalette() { $("#palette").hidden = true; }
+function filtrer(q) {
+  const mots = sansAccent(q).split(/\s+/).filter(Boolean);
+  filtrees = COMMANDES.filter(c => mots.every(m => sansAccent(c.t + " " + c.g).includes(m)));
+  selection = 0; dessinerPalette(mots);
+}
+function dessinerPalette(mots = []) {
+  $("#palette-liste").innerHTML = filtrees.map((c, i) => {
+    let t = echapper(c.t);
+    for (const m of mots) { const k = sansAccent(c.t).indexOf(m); if (k >= 0) { t = echapper(c.t.slice(0, k)) + "<mark>" + echapper(c.t.slice(k, k + m.length)) + "</mark>" + echapper(c.t.slice(k + m.length)); break; } }
+    return `<li class="${i === selection ? "sel" : ""}" data-i="${i}" role="option"><span>${t}</span><small>${c.g}</small></li>`;
+  }).join("") || `<li><span class="discret">Rien ne correspond. Entrée pour le demander à HAPPY.</span></li>`;
+}
+$("#palette-champ").addEventListener("input", e => filtrer(e.target.value));
+$("#palette-champ").addEventListener("keydown", e => {
+  if (e.key === "ArrowDown") { selection = Math.min(filtrees.length - 1, selection + 1); dessinerPalette(); e.preventDefault(); }
+  if (e.key === "ArrowUp") { selection = Math.max(0, selection - 1); dessinerPalette(); e.preventDefault(); }
+  if (e.key === "Enter") { const c = filtrees[selection]; const q = e.target.value; fermerPalette(); c ? c.f() : traiter(q); }
+});
+$("#palette-liste").addEventListener("click", e => { const li = e.target.closest("li[data-i]"); if (li) { fermerPalette(); filtrees[li.dataset.i].f(); } });
+$("#palette").addEventListener("click", e => { if (e.target.id === "palette") fermerPalette(); });
+
+/* ================= Divers ================= */
+function basculerActivite(ouvrir) { $("#activite").hidden = ouvrir === undefined ? !$("#activite").hidden : !ouvrir; rafraichirTaches(); }
+let idToast;
+function toast(t) { const d = $("#toast"); d.textContent = t; d.hidden = false; clearTimeout(idToast); idToast = setTimeout(() => d.hidden = true, 2600); }
+const heure = () => new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+function horloge() {
+  $("#heure").textContent = heure();
+  const h = new Date().getHours();
+  $("#salut").textContent = (h < 5 || h >= 18 ? "Bonsoir" : h < 12 ? "Bonjour" : "Bon après-midi") + " Flo";
+}
+setInterval(horloge, 10000); horloge();
+
+async function demo() {
+  allerA("conversation");
+  for (const phrase of ["Mets un minuteur de 10 min pour les pâtes", "Il fait quel temps demain ?", "Cherche le devis de la cuisine dans mes fichiers"]) {
+    while (enCours) await attendre(200);
+    setVoix("ecoute"); simulerParole(phrase.length * 55, "ecoute");
+    $("#champ").value = "";
+    for (const ch of phrase) { $("#champ").value += ch; await attendre(calme ? 0 : 38); }
+    await attendre(300); $("#champ").value = "";
+    await traiter(phrase);
+    await attendre(1400);
+  }
+}
+
+// Navigation
+$$("[data-vers]").forEach(b => b.addEventListener("click", () => allerA(b.dataset.vers)));
+$("#noyau").addEventListener("click", () => {
+  if (app.etat === "repos") { allerA("conversation"); setVoix("ecoute"); simulerParole(1200, "ecoute"); }
+  else if (app.etat === "travail") allerA("conversation");
+});
+$(".dock-repos").addEventListener("click", e => {
+  const a = e.target.closest("button")?.dataset.action;
+  if (a === "parler") { allerA("conversation"); basculerMicro(); }
+  if (a === "ecrire") allerA("conversation");
+  if (a === "demo") demo();
+});
+$(".widgets").addEventListener("click", e => {
+  const w = e.target.closest(".w")?.dataset.w;
+  if (w === "meteo") traiter("Il fait quel temps demain ?");
+  if (w === "agenda") traiter("Bonsoir");
+  if (w === "minuteur") traiter("Mets un minuteur de 10 min pour les pâtes");
+  if (w === "pc" || w === "missions") allerA("travail");
+});
+$("#v-travail").addEventListener("click", e => {
+  const a = e.target.dataset.action;
+  if (a === "scan") lancerScan();
+  if (a === "activite") basculerActivite(true);
+  const s = e.target.closest(".souvenirs button");
+  if (s) { const li = s.closest("li"); li.classList.add("parti"); setTimeout(() => li.remove(), 400); toast(s.classList.contains("ok") ? "Souvenir gardé" : "Souvenir oublié"); }
+});
+$("#saisie").addEventListener("submit", e => { e.preventDefault(); const v = $("#champ").value; $("#champ").value = ""; traiter(v); });
+$("#micro").onclick = basculerMicro;
+$("#ouvrir-palette").onclick = ouvrirPalette;
+$("#ouvrir-activite").onclick = () => basculerActivite();
+$("#fermer-activite").onclick = () => basculerActivite(false);
+
+document.addEventListener("keydown", e => {
+  activite();
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); $("#palette").hidden ? ouvrirPalette() : fermerPalette(); return; }
+  if (e.key === "Escape") {
+    if (!$("#palette").hidden) return fermerPalette();
+    if (!$("#activite").hidden) return basculerActivite(false);
+    if (app.etat !== "repos") return allerA("repos");
+  }
+  // Au repos, taper une lettre ouvre directement la conversation : pas besoin de chercher le champ.
+  if (app.etat === "repos" && e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey && $("#palette").hidden) {
+    allerA("conversation"); $("#champ").focus();
+  }
+});
+["pointermove", "pointerdown"].forEach(t => document.addEventListener(t, activite, { passive: true }));
+// Retour automatique au repos après 2 minutes sans rien en conversation
+setInterval(() => { if (app.etat === "conversation" && !enCours && !audio.flux && performance.now() - app.derniereAction > 120000) allerA("repos"); }, 5000);
+
+// Frise de l'agenda de demain (8 h → 20 h)
+(function frise() {
+  const pos = h => ((h - 8) / 12 * 100).toFixed(2) + "%";
+  let html = "";
+  for (let h = 8; h <= 20; h += 2) html += `<div class="h" style="left:${pos(h)}">${h} h</div>`;
+  html += `<div class="ev" style="left:${pos(9.5)};width:calc(${pos(10.5)} - ${pos(9.5)})">Dentiste<small>09:30 · 1 h</small></div>`;
+  html += `<div class="ev" style="left:${pos(14)};width:calc(${pos(15)} - ${pos(14)})">Appel Karim<small>14:00 · site web</small></div>`;
+  html += `<div class="ev or" style="left:${pos(18)};width:calc(${pos(19.5)} - ${pos(18)})">Rappel : courses<small>18:00 · HAPPY</small></div>`;
+  $("#frise").innerHTML = html;
+})();
+
+afficherSessions(); rafraichirTaches(); setVoix("repos");
+$$("#etats button").forEach(b => b.classList.toggle("actif", b.dataset.vers === app.etat));
+ajouterMessage("happy", "<p>Bonsoir Flo. Je suis là si tu as besoin.</p>");
+</script>
+</body>
+</html>

@@ -1,0 +1,138 @@
+=== 1) parler à HAPPY en message privé Discord (faux Discord)
+  appairé : flo | message de bienvenue : True
+  le code ne sert qu'une fois : True
+  demandes traitées : [('quel temps fait-il à Lyon ?', 0), ('et demain ?', 2)]
+  réponses envoyées en MP : ['Réponse à : quel temps fait-il à Lyon ?', 'Réponse à : et demain ?']
+  alerte en MP : 🔔 Minuteur pâtes terminé.
+  réglages : {'proprietaire': 'flo', 'mp': True, 'alertes': True}
+=== 2) hologramme (côté PC : voix, routes, tuiles, lieux, modèles)
+   Hologramme affiché. Pince avec les doigts pour saisir, écart | fenêtre : [True]
+  commandes ignorées tant que la page n'est pas ouverte : True
+  'Montre-moi Lyon'                -> 'Voici Lyon, France.'        [{'cmd': 'aller', 'nom': 'Lyon', 'pays': 'France', 'lat': 45.75, 'lon': 4.85, 'fuseau': 'Europe/Paris', 'population': 500000}]
+  'zoome'                          -> 'Je zoome.'                  [{'cmd': 'zoomer'}]
+  'dézoome'                        -> "Vue d'ensemble."            [{'cmd': 'dezoomer'}]
+  'affiche la météo'               -> 'Voilà.'                     [{'cmd': 'fenetre', 'nom': 'meteo'}]
+  'montre-moi le système'          -> 'Voilà.'                     [{'cmd': 'objet', 'nom': 'systeme'}]
+  'affiche le modèle fusée'        -> 'Voilà.'                     [{'cmd': 'objet', 'nom': 'fusee'}]
+  'mode réaliste'                  -> 'Rendu changé.'              [{'cmd': 'rendu', 'mode': 'realiste'}]
+  'ferme les fenêtres'             -> 'Fenêtres rangées.'          [{'cmd': 'fermer_fenetres'}]
+  'active le suivi des mains'      -> "C'est fait."                [{'cmd': 'mains', 'actif': True}]
+  'va à Atlantide'                 -> 'Je ne trouve pas « Atlantide ».' []
+  'quelle heure est-il'            -> None                         []
+  tuile mise en cache : True | un seul téléchargement : 1
+  tuile hors limites refusée : tuile hors limites
+  modèles : ['fusée.glb'] | noms piégés : ['', '', '']
+  GET /api/holo/tuile/JJ/MM/4                -> (200, 'image/jpeg', 14)
+  GET /api/holo/lieu                       -> (200, {'nom': 'Lyon', 'pays': 'France', 'lat': 45.75, 'lon': 4.85, 'fuseau': 'Europe/Paris', 'population': 500000})
+  GET /api/holo/lieu                       -> (404, {'erreur': 'Je ne trouve pas « Atlantide ».'})
+  GET /api/holo/modele/fus%C3%A9e.glb      -> (200, 'application/octet-stream', 4)
+  GET /api/holo/modele/fusée.glb           -> (200, 'application/octet-stream', 4)
+  GET /api/holo/modele/..%2Fconfig.json    -> (404, {'erreur': 'introuvable'})
+  GET /api/holo/rien                       -> (404, {'erreur': 'introuvable'})
+  état : {'ouvert': True, 'mains': False, 'camera': False, 'modeles': ['fusée.glb']}
+  fermée (bouton ✕) : [True, False] | commandes de nouveau ignorées : True
+=== 3) reconnaître qui parle (empreintes simulées : la logique, pas le modèle)
+  profils : ['Principal', 'Léa'] | actif : principal
+   D'accord. Dis-moi maintenant trois phrases, normalement, l'une après l
+   phrase 1 -> 'Phrase 1 sur 3 retenue. Encore 2.'
+   phrase 2 -> 'Phrase 2 sur 3 retenue. Encore 1.'
+   phrase 3 -> "C'est bon, je reconnaîtrai ta voix."
+   D'accord. Dis-moi maintenant trois phrases, normalement, l'u
+  empreintes : [('Principal', 3), ('Léa', 3)]
+  Léa parle : True -> profil actif : Léa
+  « qui suis-je ? » -> Tu es Léa (ressemblance 1.00).
+  Flo reparle -> profil actif : Principal
+  voix inconnue : Je ne reconnais pas cette voix (ressemblance 0.58). | profil gardé : Principal
+  mode invité désactivé -> action permise : notepad ouvert
+  mode invité activé, voix inconnue ->  Action refusée par le Guardian : une voix invitée ne peut ef
+  … mais l'heure reste permise : True
+  propriétaire reconnu -> action permise : notepad ouvert
+  « oublie la voix de Léa » -> Empreinte vocale effacée. ['Principal']
+=== 4) conversation en temps réel (micro simulé)
+  pendant qu'il parle, le micro entend 'douze degrés avec un ciel couvert'  -> écho : True  | décision : ''
+  pendant qu'il parle, le micro entend 'attends, et pour samedi ?'          -> écho : False | décision : 'naturelle'
+  pendant qu'il parle, le micro entend 'stop'                               -> écho : False | décision : 'stop'
+  pendant qu'il parle, le micro entend 'tais-toi'                           -> écho : False | décision : 'stop'
+  pendant qu'il parle, le micro entend 'euh'                                -> écho : False | décision : ''
+  pendant qu'il parle, le micro entend 'un peu de vent à Lyon demain'       -> écho : True  | décision : ''
+  la phrase qui a coupé HAPPY devient la suite : Toi > attends, et pour samedi ?
+'attends, et pour samedi ? et dimanche aussi' | puis plus rien en attente : True
+  latence mesurée : True
+  réglages : {'fin_de_phrase_s': 1.5, 'interruption_naturelle': True, 'mesures': 1}
+  option coupée -> plus d'interruption naturelle : True | « stop » marche encore : True
+Toi > bonjour
+Toi > bonjour
+Toi > bonjour
+  3 tours de conversation -> calibrages du micro : 1 | fin de phrase, silence minimal, seuil : (0.6, 0.4, 420.0)
+Toi > bonjour
+  après une minute -> recalibré : 2
+=== 5) claquements contre toux (5.7 ; réglé sur 1 200 vrais sons ESC-50, ici des sons fabriqués)
+  deux claquements                   -> déclenché 1 | niveaux entendus [2, 2]
+  deux claquements doux (tapotés)    -> déclenché 1 | niveaux entendus [2, 2]
+  deux quintes de toux               -> déclenché 0 | niveaux entendus [0, 0]
+  toux puis claquement               -> déclenché 0 | niveaux entendus [0, 2]
+  tapotement continu (clavier)       -> déclenché 0 | niveaux entendus [2, 2, 2, 2, 2]
+=== 6) rapport de diagnostic : aucun secret ni donnée personnelle (5.7)
+  config : {'discord_jeton': '***', 'discord_proprietaire': '***', 'fin_de_phrase_s': 0.6, 'google_client_secret': '***', 'holo_cameras': '***', 'instagram_jeton': '***', 'prenom_utilisateur': '***', 'telegram_jeton': '***', 'theme_couleur': 'stark', 'ville_par_defaut': '***'}
+  journal : Telegram <jeton-telegram> | <jeton-discord> | rtsp://<identifiants>@192.168.1.20/s | MP de <identifiant> | minuteur HORODATAGE
+  rapport complet, fuites trouvées : [] | état des modules inclus : True
+=== 7) calibrage du réveil « Hey Jarvis » (scores simulés ; vérifié aussi avec le vrai modèle : 5 sur 5, 0 faux réveil)
+  voix claire            -> {'entendus': 5, 'scores': [0.95, 0.9, 0.97, 0.92, 0.94], 'faux_max': 0.08, 'seuil_conseille': 0.5}
+  voix faible + bruit    -> {'entendus': 5, 'scores': [0.42, 0.35, 0.6, 0.38, 0.12], 'faux_max': 0.22, 'seuil_conseille': 0.28}
+  jamais entendu         -> {'entendus': 0, 'scores': [], 'faux_max': 0.05, 'seuil_conseille': None}
+=== 8) dire juste « Jarvis », à la française (5.7.2)
+  'Jarvis'                         -> (True, '')
+  'Jarvis, quelle heure est-il ?'  -> (True, 'quelle heure est-il')
+  'Jarvisse allume la lumière'     -> (True, 'allume la lumière')
+  'Djarvis, mets de la musique'    -> (True, 'mets de la musique')
+  "J'arvis tu es là"               -> (True, 'tu es là')
+  'jar vis lance spotify'          -> (True, 'lance spotify')
+  "J'arrive dans cinq minutes"     -> (False, '')
+  'Travis Scott en concert'        -> (False, '')
+  'Charles est arrivé'             -> (False, '')
+  'service compris'                -> (False, '')
+   6.1 : « Kairo » (mot de réveil de la 6.1 à la 6.3)
+  'Kairo'                          -> (True, '')
+  'Kairo, quelle heure est-il ?'   -> (True, 'quelle heure est-il')
+  'Cairo, ouvre Spotify'           -> (True, 'ouvre Spotify')
+  'Kaïro tu es là'                 -> (True, 'tu es là')
+  'Kayro lance la musique'         -> (True, 'lance la musique')
+  'kai ro mets un minuteur'        -> (True, 'mets un minuteur')
+  'Le Caire est une grande ville'  -> (False, '')
+  "J'ai un caramel"                -> (False, '')
+  'Carole est arrivée'             -> (False, '')
+  'Jarvis, ça va ?'                -> (False, '')
+   6.4 : le nom par défaut devient « Happy » (mot de réveil : happy)
+  'Happy'                          -> (True, '')
+  'Happy, quelle heure est-il ?'   -> (True, 'quelle heure est-il')
+  'Happi, ouvre Spotify'           -> (True, 'ouvre Spotify')
+  'Appy tu es là'                  -> (True, 'tu es là')
+  'Hapy lance la musique'          -> (True, 'lance la musique')
+  'ha ppy mets un minuteur'        -> (True, 'mets un minuteur')
+  'Je teste mon API ce soir'       -> (False, '')
+  'Joyeux anniversaire'            -> (False, '')
+  'Happy birthday to you'          -> (True, 'birthday to you')
+  'Il est happé par le travail'    -> (False, '')
+  'Kairo, ça va ?'                 -> (False, '')
+  'Papy arrive demain'             -> (False, '')
+  veille : réveillé avec la commande -> 'lance le mode travail'
+=== 9) hologramme : mode cinéma (5.9)
+  'mode cinéma'                    -> Mode cinéma. | état : True
+  'Happy, quitte le mode cinéma'   -> Mode cinéma désactivé. | état : False
+  'passe en mode cinéma'           -> Mode cinéma. | état : True
+  réglage : état True | commande envoyée à la page : [{'cmd': 'cinema', 'actif': True}]
+  pendant une démo : True
+  après la démo (remis comme avant) : False
+  déjà en cinéma avant la démo, après : True
+=== 10) hologramme : tuile grise d'Esri (« pas encore d'image ») reconnue (5.9.1)
+  niveau 15 (image réelle) : b'\xff\xd8 image'
+  niveau 17 : refusée -> pas d'image à ce niveau de zoom ici
+  niveau 18 : refusée -> pas d'image à ce niveau de zoom ici
+  niveau 19 : refusée -> pas d'image à ce niveau de zoom ici
+  grise gardée en mémoire : False
+=== 11) caméra : lecture continue, dernière image seulement, faible latence (5.9.2)
+  toujours la plus récente (des images sautées pendant une analyse lente) : True
+  image toute fraîche quand on la prend (moins de N_UNITE) : True
+  lecteur arrêté : True
+  webcam réglée : MJPG, 1280×720 (HD par défaut), 30 images/s, file d'attente 1 : True
+  sans HD : 640×480 : True

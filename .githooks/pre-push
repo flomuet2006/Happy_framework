@@ -1,0 +1,9 @@
+#!/bin/sh
+# Lance les tests de HAPPY avant chaque « git push ».
+# Activation (une seule fois) : git config core.hooksPath .githooks
+# Pour passer outre exceptionnellement : git push --no-verify
+echo "Tests de HAPPY avant l'envoi..."
+JARVIS_SANS_RESEAU=1 python tests/lancer.py || {
+  echo "Des tests échouent : envoi annulé. Corrige-les, ou utilise git push --no-verify en connaissance de cause."
+  exit 1
+}

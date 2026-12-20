@@ -1,0 +1,130 @@
+=== 1) lecture des événements
+   codes : ['0x116 VIDEO_TDR_FAILURE', '0x116 VIDEO_TDR_FAILURE', '0x9F DRIVER_POWER_STATE_FAILURE']
+   pilote installé : {'inf': 'nvhmi.inf', 'fabricant': 'NVIDIA', 'ok': True}
+   pilote en échec : {'inf': 'oem12.inf', 'fabricant': 'Intel', 'ok': False}
+   titre maj : Intel - Bluetooth - 23.10.0.2
+   VALORANT.exe / DiscordHook64.dll : ("le plantage vient de l'overlay de Discord, qui s'injecte dans l'appli : désactive-le pour cette appli", 'overlay')
+   game.exe / nvwgf2umx.dll : ('le plantage vient du pilote graphique NVIDIA (nvwgf2umx.dll)', 'graphique')
+   Code.exe / ntdll.dll : ("le plantage est interne à l'appli (ntdll.dll, bibliothèque de Windows qui ne fait que constater l'erreur) : mets-la à jour ou réinstalle-la", 'appli')
+   Code.exe / Code.exe : ("le plantage vient de l'appli elle-même : mets-la à jour (ou réinstalle-la)", 'appli')
+   x.exe / foo.dll : ('le module fautif est foo.dll', 'module')
+=== 2) diagnostic complet
+   [ko] 2 écrans bleus en 30 jours (graphique) + bouton pilotes
+        cause : Le pilote de la carte graphique n'a pas pu redémarrer.
+        preuve : 2 écrans bleus avec le code 0x116 VIDEO_TDR_FAILURE (du JJ/MM au JJ/MM)
+        preuve : Le premier incident date du JJ/MM, 1 jour après l'installation du pilote nvhmi.inf (NVIDIA) : c'est la piste à vérifier en premier (coïncidence possible).
+        conseil : Mets à jour le pilote graphique (« Chercher des pilotes ») ; si tu overclockes la carte, remets-la d'origine.
+   [ko] 1 écran bleu en 30 jours (veille) + bouton pilotes
+        cause : Un pilote ne s'est pas réveillé de la veille (souvent Wi-Fi, carte graphique ou USB).
+        preuve : 1 écran bleu avec le code 0x9F DRIVER_POWER_STATE_FAILURE (du JJ/MM au JJ/MM)
+        preuve : Le premier incident date du JJ/MM, 6 jours après l'installation du pilote nvhmi.inf (NVIDIA) : c'est la piste à vérifier en premier (coïncidence possible).
+        conseil : Mets à jour les pilotes Wi-Fi, graphique et USB ; en attendant, préfère « Arrêter » à « Mettre en veille ».
+   [alerte] Carte graphique qui décroche (2 fois) (graphique) + bouton pilotes
+        cause : Pilote graphique instable, carte trop chaude ou overclockée, ou alimentation juste en pleine charge.
+        preuve : 2 fois l'écran noir ou figé quelques secondes : le pilote graphique NVIDIA (nvlddmkm) a cessé de répondre puis a été relancé par Windows
+        preuve : Le premier incident date du JJ/MM, 1 jour après l'installation du pilote nvhmi.inf (NVIDIA) : c'est la piste à vérifier en premier (coïncidence possible).
+        conseil : Mets à jour le pilote graphique (« Chercher des pilotes » ou le site du fabricant) ; surveille la chaleur en jeu ; retire tout overclocking.
+   [alerte] 1 arrêt brutal (materiel)
+        cause : Surchauffe ou alimentation qui lâche en charge.
+        preuve : 1 redémarrage sans arrêt propre ni écran bleu (dernier le JJ/MM)
+        preuve : Le processeur a été bridé 6 fois sur la même période : la chaleur ou l'alimentation est en cause
+        conseil : Si ce n'était ni une coupure ni toi : vérifie les ventilateurs et la poussière, branche le chargeur d'origine, et note ce que tu faisais (jeu, veille…) la prochaine fois.
+   [alerte] « Code.exe » a planté 4 fois (appli)
+        cause : Le plantage est interne à l'appli (ntdll.dll, bibliothèque de Windows qui ne fait que constater l'erreur) : mets-la à jour ou réinstalle-la.
+        preuve : Module fautif : ntdll.dll (4 fois sur 4)
+        preuve : Dernier plantage le JJ/MM
+        conseil : Mets l'appli à jour ; si ça continue, désinstalle-la et réinstalle-la.
+   [alerte] « VALORANT-Win64-Shipping.exe » a planté 2 fois (overlay)
+        cause : Le plantage vient de l'overlay de Discord, qui s'injecte dans l'appli : désactive-le pour cette appli.
+        preuve : Module fautif : DiscordHook64.dll (2 fois sur 2)
+        preuve : Dernier plantage le JJ/MM
+        conseil : Désactive cet overlay pour cette appli (réglages de Discord, Steam ou de l'outil), puis relance.
+   [alerte] « Cyberpunk2077.exe » a planté 1 fois (graphique) + bouton pilotes
+        cause : Le plantage vient du pilote graphique NVIDIA (nvwgf2umx.dll).
+        preuve : Module fautif : nvwgf2umx.dll (1 fois sur 1)
+        preuve : Dernier plantage le JJ/MM
+        conseil : Mets à jour le pilote graphique (« Chercher des pilotes »).
+   [alerte] Batterie usée à 37 % (batterie)
+        cause : Une batterie perd de la capacité avec les cycles et la chaleur ; ce n'est pas réparable par logiciel.
+        preuve : Capacité actuelle 33,1 Wh contre 52,5 Wh neuve, 412 cycles
+        conseil : Évite de la laisser à 100 % branchée en permanence (active la limite de charge du fabricant si ton PC la propose) ; au-delà de 50 %, un remplacement redonne l'autonomie d'origine.
+   constats :
+     ko      Indice de stabilité mesuré par Windows : 3,JJ/MM
+     ko      3 écrans bleus en 30 jours
+     alerte  Pilote graphique planté puis relancé 2 fois
+     alerte  1 arrêt brutal sans écran bleu
+     alerte  Processeur bridé par la chaleur ou l'alimentation 6 fois en 30 jours
+     alerte  Disque secondaire ou clé USB : 1 × secteurs illisibles (si c'est une clé, change-la)
+     ok      SSD « SK hynix BC711 » : 12 % de sa durée de vie utilisée, 6120 h allumé
+     ok      Température du disque « SK hynix BC711 » : 41 °C (maxi vu 70 °C)
+     info    7 plantages d'applis en 30 jours : Code.exe (4), VALORANT-Win64-Shipping.exe (2), Cyberpunk2077.exe (1)
+     info    1 appli figée (« ne répond pas ») : explorer.exe (1)
+     alerte  Le service « Service de profil utilisateur RGB » s'est arrêté brutalement 3 fois
+     alerte  Batterie : 37 % d'usure (33,1 Wh sur 52,5 Wh d'origine), 412 cycles
+     alerte  1 mise à jour échouée : Intel - Bluetooth - 23.10.0.2
+     ok      Dernière mise à jour de Windows installée il y a 16 jours (KB5048685)
+     alerte  Une mise à jour attend un redémarrage pour se terminer
+     ok      Microsoft Defender actif (définitions de virus d'il y a 1 jour)
+   réparations : [('verifier_fichiers_windows', True, True), ('verifier_disque', True, True), ('ouvrir_windows_update', False, False)]
+   chronologie :
+     JJ/MM HH:MM ko      Arrêt brutal (sans écran bleu)
+     JJ/MM HH:MM ko      Écran bleu 0x9F DRIVER_POWER_STATE_FAILURE
+     JJ/MM HH:MM alerte  Mise à jour échouée : Intel - Bluetooth - 23.10.0.2
+     JJ/MM HH:MM ko      Écran bleu 0x116 VIDEO_TDR_FAILURE
+     JJ/MM HH:MM alerte  « Cyberpunk2077.exe » a planté
+     JJ/MM HH:MM alerte  Pilote graphique planté puis relancé
+     JJ/MM HH:MM alerte  « Code.exe » a planté
+     JJ/MM HH:MM alerte  « VALORANT-Win64-Shipping.exe » a planté
+     JJ/MM HH:MM alerte  « VALORANT-Win64-Shipping.exe » a planté
+     JJ/MM HH:MM alerte  « Code.exe » a planté
+     JJ/MM HH:MM ko      Écran bleu 0x116 VIDEO_TDR_FAILURE
+     JJ/MM HH:MM alerte  Pilote graphique planté puis relancé
+     JJ/MM HH:MM alerte  « Code.exe » a planté
+     JJ/MM HH:MM info    Installation du pilote nvhmi.inf (NVIDIA)
+=== 3) PC sain : il le dit, sans inventer
+   diagnostics : [] | recos : []
+     ok      Aucun écran bleu, arrêt brutal, erreur matérielle ou erreur disque en 30 jours
+     ok      Disques jugés en bonne santé par Windows, aucune erreur de lecture en 30 jours
+     ok      Microsoft Defender actif (définitions de virus du jour)
+   rien lu (journaux inaccessibles) : {'constats': [], 'recos': [], 'diagnostics': [], 'chronologie': []}
+=== 4) cas graves : disque qui lâche, antivirus coupé, RAM
+   diagnostics : [('bsod:1a', 'ko'), ('disque', 'ko')]
+   preuves disque : ['Windows juge le disque « WDC WD10 » : Warning (Predictive Failure)', '1 × secteurs illisibles (dernier le JJ/MM)', '1 × système de fichiers abîmé (dernier le JJ/MM)']
+   réparations : [('verifier_disque', True), ('test_memoire', True), ('ouvrir_securite', True)]
+   antivirus : ['Protection en temps réel de Microsoft Defender COUPÉE, et aucun autre antivirus actif', "2 menaces détectées par Defender en 30 jours : regarde l'historique de protection"]
+   antivirus tiers actif : ['Antivirus actif : Bitdefender']
+=== 5) dans le Docteur PC : catégorie, score, réparations, contexte pour l'IA
+   catégories : ['sante', 'disque', 'memoire', 'reseau', 'systeme', 'pilotes']
+   score : 4 | diagnostics : 8 | chronologie : 14
+   sans santé lue, pas de catégorie : False
+   admin vérifier disque : ['$x = Repair-Volume -DriveLetter $env:SystemDrive.Substring(0, 1) -Scan; if ("$x" -ne \'NoErrorsFound\') { throw "erreurs trouvées ($x) : une réparation au prochain redémarrage est nécessaire (Explorateur › clic droit sur C: › Propriétés › Outils › Vérifier)" }']
+   admin fichiers Windows : ['Dism.exe /Online /Cleanup-Image /RestoreHealth | Out-Null', 'sfc.exe /scannow | Out-Null; if ($LASTEXITCODE -ne 0) { throw "SFC a trouvé des fichiers qu\'il n\'a pas pu tous réparer (code $LASTEXITCODE)" }']
+   contexte IA : ["DIAGNOSTIC (ko) « 2 écrans bleus en 30 jours » : cause probable : Le pilote de la carte graphique n'a pas pu r", "DIAGNOSTIC (ko) « 1 écran bleu en 30 jours » : cause probable : Un pilote ne s'est pas réveillé de la veille (", 'DIAGNOSTIC (alerte) « Carte graphique qui décroche (2 fois) » : cause probable : Pilote graphique instable, ca']
+   outil docteur_pc trouvé pour « mon pc plante » : True
+=== 6) veille : nouveautés et prévision du disque
+   ecran_bleu : Le PC a fait un écran bleu (0x133 DPC_WATCHDOG_VIOLATION) : un pilote a bloqué le système trop longtemps (souvent le pilote ou le firmware du SSD). J'ai ajouté le diagnostic dans le Docteur PC.
+   disque_sante:SK hynix : Windows juge maintenant le disque « SK hynix » : Warning. Sauvegarde tes fichiers maintenant.
+   appli:code.exe : « Code.exe » a planté 2 fois : le plantage vient de l'appli elle-même : mets-la à jour (ou réinstalle-la).
+   antivirus : La protection antivirus en temps réel vient d'être coupée et aucun autre antivirus n'est actif.
+   rien de neuf : []
+   antivirus déjà coupé au tour d'avant : pas répété : []
+   prévision : 3.0 Go/jour, plein dans 4.2 jours
+   pas assez de recul : {}
+   disque qui se vide : -3.0
+   un tour de veille hors Windows (aucune commande) : [] []
+   la même alerte n'est dite qu'une fois : True False
+   réglage veille : {'ok': True} False False
+=== 7) écrans bleus juste après un pilote installé par HAPPY ; bruit du Store et de Defender écarté
+   titre : 5 écrans bleus en 30 jours | action : aucune
+   preuve : 5 écrans bleus avec le code 0x139 KERNEL_SECURITY_CHECK_FAILURE (du JJ/MM au JJ/MM)
+   preuve : Le premier incident date du JJ/MM, 3 jours après l'installation par HAPPY du pilote 20.2.4.1019 pour « Intel RST VMD Controller 9A0B » (le JJ/MM) : c'est la piste à vérifier en premier (coïncidence possible).
+   conseil : Reviens d'abord au pilote d'avant pour « Intel RST VMD Controller 9A0B » (réparation proposée : « Restaurer le pilote précédent »). Si les écrans bleus s'arrêtent, c'était lui. Sinon, lance « Opérer » (fichiers de Windows, disque, mémoire).
+   réparations : [('restaurer_pilote:Intel_RST_VMD_Controller_9A0B', True), ('restauration_systeme', False), ('test_memoire', True), ('verifier_fichiers_windows', True), ('verifier_disque', True)]
+   chronologie : ['Écran bleu 0x13A KERNEL_MODE_HEAP_CORRUPTION', 'Écran bleu 0x139 KERNEL_SECURITY_CHECK_FAILURE', 'Écran bleu 0x139 KERNEL_SECURITY_CHECK_FAILURE', 'Écran bleu 0x139 KERNEL_SECURITY_CHECK_FAILURE', 'Écran bleu 0x139 KERNEL_SECURITY_CHECK_FAILURE', 'Écran bleu 0x139 KERNEL_SECURITY_CHECK_FAILURE', 'Installation de la mise à jour « 2026-11 Correctif de sécurité (KB5043579) »', 'Installation de la mise à jour « 2026-11 Mise à jour cumulative (KB5099999) »', 'Installation par HAPPY du pilote 20.2.4.1019 pour « Intel RST VMD Controller 9A0B »']
+   titres de maj : ['9P1J8S7CCWWT-Clipchamp.Clipchamp', 'Mise à jour de la sélection disjointe pour Microsoft Defender Antivirus – KB2267602 (version 1.467.58.0)', '9N9PHDT62W94-AD2F1837.myHP', '2026-11 Correctif de sécurité (KB5043579)', '2026-11 Mise à jour cumulative (KB5099999)'] | bruit : [True, True, True, False, False]
+=== 8) journal du Docteur PC -> pilotes installés par HAPPY ; « Opérer »
+   [('JJ/MM HH:MM', 'Intel RST VMD Controller 9A0B', 'du pilote 20.2.4.1019 pour « Intel RST VMD Controller 9A0B »')]
+   rien à opérer : {'ok': False, 'message': "Le diagnostic ne propose aucun soin automatique pour l'instant. Relance une analyse."}
+   la piste HAPPY arrive jusqu'au Docteur : True
+   restaurer le pilote (hors Windows, rien lancé) : ['restaurer_pilote:Intel_RST_VMD_Controller_9A0B']
+fin

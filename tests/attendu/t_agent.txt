@@ -1,0 +1,39 @@
+=== 1) l'IA propose : rien n'est exécuté
+   PLAN PROPOSÉ, NON EXÉCUTÉ (4 étapes) :
+   étapes : [('rechercher_web', 'lecture'), ('rediger', 'ecriture'), ('enregistrer_document', 'ecriture'), ('envoyer_au_telephone', 'ecriture')]
+   rien d'exécuté : True | notification « à valider » : True
+   l'IA n'a aucun outil pour valider : True
+=== 2) « oui » dans le MÊME message ne compte pas ; au message suivant, oui
+   même tour : None | état : propose
+   tour suivant : C'est parti : Fiche OSI sur le téléphone (4 étapes). Je te préviens à la fin.
+   état : termine | étapes : ['ok', 'ok', 'ok', 'ok']
+   {{1}} remplacé par le résultat de la recherche : True
+   document créé : ['fiche_osi.md'] | contenu = la fiche : True
+   déposé sur le téléphone : Fiche OSI | # Fiche OSI
+- 7 couches : phys
+   fin signalée : Plan terminé : Fiche OSI sur le téléphone. Les outils ont accepté 3 action(s), mais leur effet final n'a pas été relu. | ✅ Plan terminé : Fiche OSI sur le téléph
+=== 3) plans refusés en entier (liste blanche, appliquée par le code)
+   envoi de mail    -> Je n'ai pas réussi à construire un plan sûr (l'outil « envoyer_mail_brouillon » n'est pas permi
+   extinction       -> Je n'ai pas réussi à construire un plan sûr (l'outil « demander_alimentation » n'est pas permis
+   suppression      -> Je n'ai pas réussi à construire un plan sûr (l'outil « supprimer_note » n'est pas permis dans u
+   outil inventé    -> Je n'ai pas réussi à construire un plan sûr (l'outil « pirater » n'est pas permis dans un plan)
+   référence future -> Je n'ai pas réussi à construire un plan sûr (étape 1 : {{2}} ne désigne pas une étape précédent
+   9 étapes         -> Je n'ai pas réussi à construire un plan sûr (il faut 1 à 8 étapes). Fais-le plutôt étape par ét
+=== 4) plan modifié après sa proposition -> refusé à la validation
+   refuse | Plan modifié après sa proposition : refusé.
+=== 5) « non » annule ; expiration après 15 minutes
+   Plan annulé : rien n'a été fait. | annule
+   expiré : Ce plan a expiré (plus de 15 minutes sans réponse) : redemande-le-moi et je t'en propose un nouveau. | expire
+=== 6) une étape échoue -> le plan s'arrête, la suite n'est pas exécutée
+   echec | ['echec', 'saute', 'saute', 'saute'] | rédaction lancée quand même : False
+=== 7) « stop » pendant l'exécution
+   J'arrête après l'étape en cours.
+   echec | ['ok', 'saute', 'saute', 'saute']
+=== 8) depuis le téléphone : seulement les outils permis à distance
+   ouvrir une appli sur le PC : Je n'ai pas réussi à construire un plan sûr (l'outil « lancer_application » n'est pas perm
+   météo + envoi : PLAN PROPOSÉ, NON EXÉCUTÉ (2 étapes) :
+   le plan garde son origine (contrôle à l'exécution) : True
+=== 9) voix inconnue (mode invité) : pas de plan
+   Plan refusé : je ne reconnais pas cette voix (mode invité).
+=== 10) l'outil proposer_plan est donné à l'IA pour les demandes en plusieurs étapes
+   dans TOOLS : True | autorisé depuis le téléphone : True

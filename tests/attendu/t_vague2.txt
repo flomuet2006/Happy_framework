@@ -1,0 +1,59 @@
+=== 1) dossier « À retenir »
+  pas de dossier créé au démarrage : True
+  fichiers lus : 2 ['emploi_du_temps.txt', 'wifi.txt'] | LISEZ-MOI ignoré : True
+  "c'est quand mon partiel de réseaux ?"   -> ['emploi_du_temps.txt']
+  'quel est le code wifi de Lucas'         -> ['wifi.txt']
+  'on a quoi le mardi'                     -> ['emploi_du_temps.txt']
+  "j'ai cours de cybersécurité quand ?"    -> ['emploi_du_temps.txt']
+  'raconte une blague'                     -> []
+  'quelle heure est-il'                    -> []
+  ajouté aux réponses du Chat IA : True
+  ajouté aux réponses vocales : True
+  fichier retiré -> oublié : True
+=== 2) écran proactif (fenêtre d'erreur)
+  setup     "Erreur d'installation"              -> True
+  werfault  "Rapport d'erreurs Windows"          -> True
+  chrome    'Error 404 - Google Chrome'          -> False
+  code      'erreur.py - Visual Studio Code'     -> False
+  monappli  'Mon appli ne répond pas'            -> True
+  notepad   'Sans titre - Bloc-notes'            -> False
+  proposition : ["Je vois une fenêtre d'erreur : « Erreur d'installation ». Tu veux que je regarde ?"]
+  pas deux fois : True
+  « oui » -> Il manque MSVCP140.dll : installe Visual C++.
+  « oui » sans proposition -> None
+  « non » -> Très bien, je n'y touche pas.
+=== 3) HUD holographique
+  sans application : Le HUD s'affiche seulement dans l'application HAPPY (pas dans un navigateur).
+  'affiche le HUD'                   -> HUD affiché.
+  'cache le panneau holographique'   -> HUD masqué.
+  'montre-moi le hud'                -> HUD affiché.
+  fenêtre ouverte/fermée : [True, False, True] | réglage gardé : True
+  données : ['concentration', 'ia', 'meteo', 'prochain', 'transparence'] | météo : Rennes · 12 °C
+=== 4) voix Kokoro (bibliothèque et modèle simulés)
+  sans bibliothèque -> pas active : True | repli Piper prévu
+  la synthèse locale passe par Kokoro : True
+  lecture en flux autorisée si le son est disponible : True
+  moteur Piper choisi -> Kokoro inactif : True
+=== 5) génération d'images (service simulé)
+  enregistrée : True un-logo-rond-bleu-avec-un-eclair | fichier : True
+  chat : /api/images/dessine-moi-un-logo-pour-mon-projet
+  pas une demande d'image : None
+  service en panne : Le service d'images a refusé la demande (code 500). Reformule ou réessaie.
+  noms refusés : ['', '', '']
+=== 6) contrôle par gestes (images simulées)
+  paume tenue N_UNITE       : ['pause']
+  paume trop brève      : []
+  baisser puis reprendre: ['pause', 'pause']
+  pouce levé puis V     : ['volume+', 'ecouter']
+  geste peu sûr         : []
+  balayages             : ['suivant'] ['precedent']
+  main qui tremble      : []
+  actions : [('média', 'lecture'), ('média', 'suivant'), ('volume', 'monter'), ('écoute',)]
+  à la voix : Contrôle par gestes activé : paume ouver
+=== 7) outils proposés à l'IA
+  "qu'est-ce que dit ma fiche sur le partiel"  -> ['chercher_connaissances']
+  'dessine-moi un chat astronaute'             -> ['generer_image']
+=== 8) ouvrir le dossier « À retenir » à la voix
+   Voilà le dossier « À retenir » | True
+=== 9) mots fantômes de transcription
+  mots fantômes     : ['Yeah.', 'Parfait.', "y'a", 'Thank you.']

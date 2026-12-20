@@ -1,0 +1,21 @@
+__pycache__/
+*.pyc
+.venv/
+build/
+dist/
+installateur/
+*.evo_tmp
+home_*/
+jarvis_test_*/
+
+google_acces.json
+.publications/
+
+*.bak
+.mcp-runtime/
+
+# Rapport des tests
+resultat-tests.json
+
+# cle privee du createur : jamais dans les sources
+*.pem

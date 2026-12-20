@@ -1,0 +1,55 @@
+=== 1. Les cinq modes
+['Perso', 'Travail', 'Concentration', 'Silence', 'Nuit'] | actuel : Perso
+=== 2. Tes réglages Perso (proposer des choses : non)
+perso : voix=oui discret=non proactif_actif=non conversation_continue=oui
+=== 3. Mode Concentration
+Mode Concentration. Je me tais, je réponds par écrit et je ne propose rien.
+concentration : voix=non discret=oui proactif_actif=non conversation_continue=non
+mémorisé : [('conversation_continue', True), ('discret', False), ('proactif_actif', False), ('voix', True)]
+=== 4. Concentration -> Travail (part de tes réglages Perso)
+travail : voix=oui discret=non proactif_actif=oui conversation_continue=oui
+consigne au modèle : True
+=== 5. Retour en Perso : tout est remis comme avant
+perso : voix=oui discret=non proactif_actif=non conversation_continue=oui | mémoire effacée : True
+consigne au modèle : ''
+=== 6. Durée : retour automatique au mode précédent
+pendant : silence | fin prévue : True
+après : travail
+=== 7. À la voix
+'passe en mode nuit' -> 'Mode Nuit. Tout est calme : réponses écrites, aucune alerte, écran assombri.' | actuel : nuit | fin : non
+'quel mode ?' -> 'Tu es en mode Nuit. Tout est calme : réponses écrites, aucune alerte, écran assombri.' | actuel : nuit | fin : non
+'mode concentration pendant 50 minutes' -> 'Mode Concentration pendant 50 minutes. Je me tais, je réponds par écrit et je ne propose rien.' | actuel : concentration | fin : oui
+'mets-toi en mode travail pour 2 h' -> 'Mode Travail pendant 2 heures. Réponses brèves et concrètes, suggestions utiles, pas de bavardage.' | actuel : travail | fin : oui
+'reviens en mode normal' -> 'Mode Perso : je reprends tes réglages habituels.' | actuel : perso | fin : non
+'le mode nuit de mon téléphone ne marche plus' -> None | actuel : perso | fin : non
+'mode inconnu' -> None | actuel : perso | fin : non
+'active le mode focus' -> 'Mode Concentration. Je me tais, je réponds par écrit et je ne propose rien.' | actuel : concentration | fin : non
+=== 8. Mode inconnu refusé, interface prévenue
+False
+publié : [('mode', 'perso'), ('mode', 'concentration'), ('mode', 'perso')]
+=== 9. Reprise au démarrage
+nuit reprise : voix=non discret=oui proactif_actif=non conversation_continue=non
+perso : voix=oui discret=non proactif_actif=non conversation_continue=oui
+=== 10. Nuit automatique (heures calmes : HH:MM -> HH:MM par défaut)
+désactivée, HH:MM : None | actuel : perso
+HH:MM : None | actuel : travail
+HH:MM : nuit | actuel : nuit | retour prévu : travail
+HH:MM : None | actuel : nuit
+HH:MM : travail | actuel : travail | retour effacé : True
+=== 11. Ton choix pendant la nuit est respecté
+HH:MM : nuit | actuel : nuit
+tu choisis Silence, retour annulé : True
+HH:MM : None | HH:MM : None | actuel : silence
+HH:MM : None | actuel : silence
+=== 12. À la voix et dans l'interface
+'désactive la nuit automatique' -> 'Nuit automatique désactivée.'
+'active la nuit automatique' -> 'Nuit automatique activée : mode Nuit de HH:MM à HH:MM.'
+état : True HH:MM → HH:MM
+Nuit automatique désactivée. | réglage : False
+=== 13. Geste 🤟 : mode suivant
+geste ILoveYou : ('mode', '🤟 Mode suivant')
+🤟 Mode Travail | actuel : travail
+🤟 Mode Concentration | actuel : concentration
+🤟 Mode Silence | actuel : silence
+🤟 Mode Nuit | actuel : nuit
+🤟 Mode Perso | actuel : perso

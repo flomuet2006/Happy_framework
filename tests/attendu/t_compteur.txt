@@ -1,0 +1,22 @@
+=== 1) réponse avec compte de jetons
+   groq : 1000 envoyés, 500 reçus, en payant 0.00045 $
+=== 2) sans compte : estimation
+   mistral estimé : True | sortie ≈ 100 | nom : mistral
+=== 3) flux Groq : jetons lus à la fin (x_groq.usage)
+   texte : Bonjour
+   ligne : groq 200 20 premier mot mesuré : True
+=== 4) échecs et raisons
+   groq : 4 appels, 2 échecs, taux 50.0 %, raisons {'quota': 2}
+   global : 5 appels, taux d'échec 40.0 %
+=== 5) en-têtes Groq via le vrai client (transport simulé)
+   requêtes : 987 / 1000 | minute : 7400 / 8000
+   jetons 24 h : 1720 / 200000 | apprise : False
+   client par défaut fourni : True
+=== 6) tarif perso prioritaire, modèle inconnu sans coût
+   perso : (1.0, 2.0, 'perso') | public : (0.3, 2.5, 'public') | inconnu : None
+=== 7) passerelle : completion_vers est comptée par service
+   ligne : gemini gemini-flash-latest 40 5 True
+   échec : mistral False quota
+=== 8) 7 jours, du plus récent au plus ancien
+   jours : 7 | premier = aujourd'hui : True | derniers appels : 7
+FIN

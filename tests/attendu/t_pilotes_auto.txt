@@ -1,0 +1,47 @@
+=== 1) versions, identifiants, recherches
+   2024.10.231.0 > 2024.0.10.137 : True | 6.0.9500.1 > 6.0.9800.1 : False | « n/a » : False
+   recherches pour la carte Wi-Fi : ['VEN_10EC&DEV_C822&SUBSYS_85F7103C', 'VEN_10EC&DEV_C822']
+   appareils cherchés (réseau d'abord, pas le clavier) : ['Realtek Bluetooth Adap', 'Realtek RTL8822CE 802.', 'Realtek Audio']
+=== 2) catalogue Microsoft : lecture du tableau, bon Windows, bonne architecture, plus récent seulement
+   lignes lues : [(' 2024.10.231.0', 'DATE', '2024.10.231.0', 8123456), (' 2023.0.10.100', 'DATE', '2023.0.10.100', 7000000), ('4 - 2025.1.1.1', 'DATE', '2025.1.1.1', 1), ('t - 2025.2.2.2', 'DATE', 'n/a', 1)]
+   retenu : True 2024.10.231.0 | actuel : 2024.0.10.137 | matériel : VEN_10EC&DEV_C822
+   lien de téléchargement passé en HTTPS : ['https://catalog.s.download.windowsupdate.com/d/msdownload/update/driver/drvs/2025/06/abc_def.cab']
+   http://catalog.s.download.windowsupdate.com/x.cab              -> refusé
+   https://pirate.example/x.cab                                   -> refusé
+   https://download.windowsupdate.com.pirate.example/x.cab        -> refusé
+   https://catalog.s.download.windowsupdate.com/d/msdownload/x.ca -> autorisé
+=== 3) catalogue HP : appareils présents, plus récents, pilotes seulement (pas de BIOS)
+   références essayées : ['8a16_64_11.0.24h2.cab', '8a16_64_11.0.cab', '8a16_64_10.0.2009.cab', '8a16_64_10.0.2004.cab', '8a16_64_10.0.1909.cab']
+   retenus : [('sp157440', 'Realtek Audio', '6.0.9500.1', '->', '6.0.9800.1')]
+   modèle non HP -> pas de recherche HP : {'pilotes': []}
+=== 4) le Docteur cherche partout (Windows Update n'a rien)
+   Windows Update : rien de plus récent. Catalogues Microsoft et du fabricant : 2 pilotes plus récents (Realtek RTL8822CE 802.11ac PCIe Adapter 2024.10.231.0, Realtek Audio 6.0.9800.1).
+   recherches au catalogue : ['Search.aspx?VEN_10EC%26DEV_C822%26SUBSYS_85F7103C', 'Search.aspx?VID_0BDA%26PID_B00C', 'Search.aspx?VEN_10EC%26DEV_C822%26SUBSYS_85F7103C', 'Search.aspx?VEN_10EC%26DEV_0236%26SUBSYS_103C85F7', 'Search.aspx?VEN_10EC%26DEV_0236']
+   - pilote_cat:3f2504e0-4f89 | Installer le pilote 2024.10.231.0 pour « Realtek RTL8822CE 802.11a | coché : True
+   - pilote_hp:sp157440       | Installer le pilote 6.0.9800.1 pour « Realtek Audio » | coché : True
+=== 5) surveillance : télécharge + VÉRIFIE avant de demander, ne touche à rien sans « oui »
+   annonce : J'ai trouvé tout seul un pilote plus récent : 2024.10.231.0 pour « Realtek RTL8822CE 802.11ac PCIe Adapter » ; 6.0.9800.1 pour « Realtek Audio ». Téléchargé et vérifié (signature officielle). Je les installe ? Point de restauratio
+   prêts : [('catalogue', True, '3f2504e0-4f89-11d3-9a0c-0305e82c3301.cab'), ('hp', True, 'sp157440.exe')]
+   rien d'installé tant que tu n'as rien dit : True | aucune commande admin lancée : True
+   2e passage, rien de neuf -> silencieux : True
+   « oui » -> Je m'en occupe. Si Windows demande une autorisation, accepte-la ; je te dis le résultat à la fin.
+   installés : [['pilote_cat:3f2504e0-4f89-11d3-9a0c-0305e82c3301', 'pilote_hp:sp157440']]
+=== 6) vérifications : un fichier douteux est supprimé, jamais proposé
+   signature d'un autre éditeur     -> prêt : False | signature refusée (Valid, CN=Pirate Corp) : fichier supprimé | fichier gardé : False
+   signature invalide               -> prêt : False | signature refusée (HashMismatch, CN=HP Inc.) : fichier supprimé | fichier gardé : False
+   empreinte HP différente          -> prêt : False | empreinte différente de celle publiée par HP : fichier supprimé | fichier gardé : False
+   le .inf ne nomme pas la carte    -> prêt : False | ce pilote ne nomme pas ta carte dans son .inf : fichier supprimé | fichier gardé : False
+=== 7) commande admin : écrite à l'avance, revérifie sur une copie protégée
+   copie dans Windows\Temp puis empreinte puis signature puis pnputil : True
+   empreinte revérifiée : True | signataire Microsoft exigé : True
+   SoftPaq HP : signataire HP exigé : True | aucune commande venant du catalogue HP : True
+   fichier hors du dossier de HAPPY -> refusé (fichier de pilote hors du dossier de HAPPY)
+   guillemet dans le chemin         -> refusé (fichier de pilote hors du dossier de HAPPY)
+   empreinte piégée                 -> refusé (empreinte invalide)
+   identifiant piégé                -> refusé (identifiant invalide)
+   par le Docteur : $d = Join-Path $env:SystemRoot 'Temp\HAP | sauvegarde : {'pilote': {'source': 'catalogue', 'id': '3f2504e0-4f89-11d3-9a0c-0305e82c3301', 'version_avant': '2024.0.10.137'}}
+=== 8) après l'installation : Internet marche-t-il encore ?
+   Internet répond (N_UNITE) : le nouveau pilote marche.
+   ATTENTION : Internet ne répond plus depuis le pilote. Redémarre le PC ; si ça ne
+=== 9) réglage : surveillance activable / désactivable
+   par défaut : True | {'ok': True} -> False

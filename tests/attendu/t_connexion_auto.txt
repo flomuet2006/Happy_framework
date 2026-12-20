@@ -1,0 +1,28 @@
+=== 1) page de clés déjà connectée : HAPPY fait tout seul, sans jamais montrer la fenêtre
+  démarrage : {'ok': True, 'total': 1, 'auto': True}
+  clé créée, testée et rangée : True
+  clé relue depuis le coffre : True
+  fenêtre fermée à la fin : True
+  fenêtre jamais montrée : True
+  assistant terminé : True
+  boutons dangereux (Delete / Upgrade / Revoke) jamais cliqués : True
+  la clé « ****** » déjà affichée n'a pas été prise pour la nôtre : True
+=== 2) page de connexion : la fenêtre est montrée, puis HAPPY reprend quand l'utilisateur est connecté
+  fenêtre montrée à l'utilisateur : True
+  état : phase = humain | raison = connexion | auto = True
+  rien n'est connecté en attendant : True
+  HAPPY reprend et connecte : True
+  Delete / Upgrade / Revoke jamais cliqués : True
+=== 3) captcha : même chose, raison « vérification »
+  fenêtre montrée : True | raison = verification
+=== 4) clé affichée mais refusée par le service : pas connecté, on ne boucle pas
+  message d'erreur affiché : True
+  toujours pas connecté : True | l'assistant attend encore : True
+=== 5) page d'un autre site (hôte non autorisé) : le pilote ne touche à rien
+  phase = humain | raison = page | aucun clic : True
+=== 6) « Passer » et « Arrêter » ferment la fenêtre
+  passer -> terminé : True | fenêtre fermée : True
+  arrêt -> fenêtre fermée : True
+=== 7) sans fenêtre possible (pas dans l'application) : retour au presse-papiers, sans erreur
+  mode auto = False | page ouverte dans le navigateur : True
+  aucun processus restant : True

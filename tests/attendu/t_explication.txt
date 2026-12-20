@@ -1,0 +1,28 @@
+=== 1) le scénario fourni (présentation de HAPPY) est valide
+   scènes : 8 | visuels : ['accroche', 'avant_apres', 'voix', 'plan', 'jauge', 'chat', 'bouclier', 'liste']
+   tous les visuels savent se dessiner : True
+   version longue : 23 scènes, 6 chapitres, ≈ N_UNITE sans voix
+   carte de chapitre bornée : {'numero': 9, 'total': 12, 'titre': 'Partie'}
+=== 2) un scénario douteux est nettoyé ou refusé
+   visuel inconnu   -> refusé (visuel inconnu : script_js)
+   trop de scènes   -> accepté ?!
+   pas une liste    -> refusé (il faut entre 1 et 40 scènes)
+   sans titre       -> refusé (titre manquant)
+   bornes : 60 car. | couleur : bleu | clés gardées : ['titre'] | jauge : 100 [0, 100]
+=== 3) scénario écrit par l'IA, vérifié ; inutilisable -> présentation de HAPPY
+   IA : ['Le Docteur PC mesure tout', 'En résumé']
+   prénom dans le scénario -> refusé : le scénario contient ton prénom
+   réponse sans JSON -> refusée : scénario illisible
+=== 4) commandes
+   'Happy, fais une vidéo explicative sur le Docteur PC' -> Je prépare la vidéo explicative.
+   'crée-moi une vidéo animée'                          -> Je prépare la vidéo explicative.
+   'fais une vidéo de présentation de toi'              -> Je prépare la vidéo explicative.
+   'fais une vidéo longue de présentation'              -> Je prépare la vidéo explicative.
+   'fais une vidéo explicative sur la révision, en version longue' -> Je prépare la vidéo explicative.
+   'fais une vidéo de mon chat'                         -> (pas pour moi)
+   sujets transmis : [('le Docteur PC', 'courte'), ('', 'courte'), ('', 'courte'), ('', 'longue'), ('la révision', 'longue')]
+=== 5) vrai rendu court (N_UNITE) : 1080×1920, 30 i/s, avec son
+   ok : True | durée : 3.0 | couverture : False
+   vidéo : True | son : True
+   sous-titres dans l'ordre : True | 3 mots par bloc au plus : True | chaque scène ≥ N_UNITE : True
+   ça bouge d'une image à l'autre (fluidité) : 1 | sans à-coup (écart moyen faible) : True

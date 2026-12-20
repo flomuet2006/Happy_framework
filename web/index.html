@@ -1,0 +1,1045 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title id="titre-page">H.A.P.P.Y.</title>
+<meta name="jarvis-jeton" content="__JETON__">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="code.css">
+<link rel="stylesheet" href="interface.css">
+<link rel="stylesheet" href="coque.css">
+</head>
+<body data-page="chat">
+<!-- Écran de démarrage (noyau) : piloté par web/demarrage.js et app.js -->
+<div id="demarrage" role="status" aria-live="polite">
+  <div class="demarrage-centre">
+    <canvas id="demarrage-noyau" class="demarrage-noyau" aria-hidden="true"></canvas>
+    <div class="demarrage-marque">H.A.P.P.Y.</div>
+    <div class="demarrage-sous-titre">HYPER ASSISTANT FOR PERSONAL PLANNING &amp; YIELD</div>
+    <div class="demarrage-etape" id="demarrage-message">Initialisation…</div>
+    <div class="demarrage-barre"><i id="demarrage-barre"></i></div>
+    <div class="demarrage-etat"><span class="etat-pulse"></span><span id="demarrage-etat">EN ATTENTE DU CŒUR</span><span class="demarrage-pct" id="demarrage-pct">0%</span></div>
+    <pre class="demarrage-erreur" id="demarrage-erreur" hidden></pre>
+    <button class="demarrage-journal" id="demarrage-journal" type="button" hidden>CRÉER UN RAPPORT DU PROBLÈME</button>
+  </div>
+  <div class="demarrage-version">SYSTÈME PERSONNEL · SESSION SÉCURISÉE</div>
+</div>
+<canvas id="fond"></canvas>
+
+<!-- Commandes de fenêtre : visibles seulement en plein écran (la barre de titre Windows a disparu) -->
+<div id="fen-ctrl" aria-label="Commandes de la fenêtre">
+  <div class="fen-corps">
+    <span class="fen-lib">Fenêtre</span>
+    <button id="fen-reduire" title="Réduire" aria-label="Réduire">
+      <svg viewBox="0 0 12 12"><path d="M2 8.5h8"/></svg>
+    </button>
+    <button id="fen-plein" title="Quitter le plein écran (F11)" aria-label="Quitter le plein écran">
+      <svg viewBox="0 0 12 12"><path d="M4 1.5h6.5V8M1.5 4H8v6.5H1.5z"/></svg>
+    </button>
+    <button id="fen-fermer" class="danger" title="Fermer" aria-label="Fermer">
+      <svg viewBox="0 0 12 12"><path d="M2 2l8 8M10 2l-8 8"/></svg>
+    </button>
+  </div>
+</div>
+
+<div id="app">
+  <aside id="rail">
+    <div class="marque"><b id="marque-nom">H.A.P.P.Y.</b><span id="sous-marque">Assistant personnel</span></div>
+    <nav class="nav">
+      <div class="nav-groupe">Au quotidien</div>
+      <button data-page="chat" class="actif"><i>✦</i>Communication</button>
+      <button data-page="agenda"><i>◷</i>Agenda</button>
+      <button data-page="memoire"><i>◉</i>Mémoire</button>
+      <button data-page="revision"><i>❖</i>Révision<span class="badge-maj cache" id="nav-rev">0</span></button>
+      <div class="nav-groupe">Créer et chercher</div>
+      <button data-page="agent"><i>◎</i>Agent IA</button>
+      <button data-page="atelier"><i>⌘</i>Atelier</button>
+      <button data-page="projets"><i>▤</i>Projets</button>
+      <button data-page="applis"><i>▦</i>Applis</button>
+      <div class="nav-groupe">Connexions</div>
+      <button data-page="mesia"><i>☁</i>Mes IA</button>
+      <button data-page="mcp"><i>⬡</i>Outils MCP<span class="badge-maj cache" id="nav-mcp" title="Une action attend ton accord">1</span></button>
+      <div class="nav-groupe">Entretien</div>
+      <button data-page="docteur"><i>⚕</i>Docteur PC</button>
+      <button data-page="diagnostic"><i>✚</i>Diagnostic<span class="badge-maj cache" id="nav-maj">1</span></button>
+      <button data-page="console"><i>◈</i>Console</button>
+      <button data-page="reglages"><i>⚙</i>Réglages</button>
+    </nav>
+    <div class="pied-rail"><div class="ia" id="rail-ia">Moteur IA</div><div id="rail-modele" style="margin-top:5px;opacity:.8"></div><a class="essai-maquette" id="essai-coque" href="#" hidden></a></div>
+  </aside>
+
+  <main id="principal">
+    <header id="entete">
+      <div class="titre"><small id="bandeau">Centre de commande · Interface active</small><h1 id="titre-nom">H.A.P.P.Y.</h1><p><span id="titre-sous">Hyper Assistant for Personal Planning & Yield</span> · <span id="version"></span></p></div>
+      <div class="pastille">
+        <div class="g" id="p-ia" style="color:var(--red)">IA hors ligne</div>
+        <div class="t"><small>Temps de session</small><b id="session">00:00:00</b></div>
+        <div class="g" id="p-etat" style="color:var(--deep)">En veille</div>
+      </div>
+      <div class="horloge"><b id="heure">--:--:--</b><span id="date"></span></div>
+    </header>
+
+    <!-- ===== CONSOLE ===== -->
+    <section class="page" id="p-console">
+      <div class="carte col console-journal">
+        <div class="halo"></div>
+        <div class="tete">Journal technique <span class="extra" id="console-log-statut">Chargement…</span></div>
+        <div class="console-log-bar"><span>Dernières 500 lignes de happy.log · actualisation automatique</span><button class="btn pt" id="console-log-actualiser">Actualiser</button></div>
+        <pre id="console-log-output" aria-live="polite">Chargement du journal…</pre>
+      </div>
+      <div class="cache" aria-hidden="true">
+        <div id="colg"></div>
+        <div id="colc"><div class="carte" id="flux-carte"><div class="halo"></div><div class="tete">Flux de conversation</div>
+          <div id="flux"></div><div id="activite"></div></div></div>
+      </div>
+    </section>
+
+    <section class="page" id="p-agent">
+      <div class="carte col agent-carte agent-pilote"><div class="halo"></div>
+        <div class="tete">Agent IA <span class="extra" id="agent-etat">Prêt</span></div>
+        <p class="sous agent-intro">Décris ce que tu veux trouver. HAPPY ouvrira Edge, visitera des sites et suivra les liens utiles, puis rédigera un rapport avec les informations relevées.</p>
+        <div class="agent-cerveau-wrap" aria-live="polite">
+          <strong class="agent-cerveau" id="agent-cerveau">Vérification du cerveau de navigation…</strong>
+          <span class="agent-modele" id="agent-modele">Le moteur affiché en haut concerne Communication.</span>
+        </div>
+        <label class="agent-label" for="agent-mission">Ta mission</label>
+        <textarea class="champ agent-saisie" id="agent-mission" maxlength="6000" placeholder="Ex. : compare trois PC gamer vendus en France, relève les prix sur les fiches produits et donne-moi les liens directs." spellcheck="true"></textarea>
+        <p class="sous" style="margin:4px 0 8px">Pour une liste de sujets, écris « Sujets : » puis sépare-les par des points-virgules ou des retours à la ligne. HAPPY les traitera un par un, dans l’ordre.</p>
+        <div class="rangee agent-commandes">
+          <button class="btn primaire" id="agent-demarrer">▶ Lancer la mission</button>
+          <button class="btn" id="agent-serie">▶ Lancer les sujets en série</button>
+          <button class="btn danger" id="agent-stop" hidden>■ Arrêter</button>
+          <span class="sous" id="agent-message" aria-live="polite"></span>
+        </div>
+        <div class="agent-validation" id="agent-validation" hidden>
+          <span id="agent-demande"></span>
+          <div class="rangee">
+            <button class="btn primaire" id="agent-autoriser">Autoriser</button>
+            <button class="btn danger" id="agent-refuser">Refuser</button>
+          </div>
+        </div>
+        <div class="tete agent-titre-activite">Activité de navigation <span class="extra" id="agent-etape"></span></div>
+        <ol class="agent-journal" id="agent-journal" aria-live="polite"><li class="agent-vide">Aucune mission en cours.</li></ol>
+        <p class="sous agent-securite">Le navigateur s’ouvre dans une fenêtre Edge séparée. HAPPY ne se connecte pas à tes comptes et n’entre pas de mots de passe ou de coordonnées bancaires. Il te demande avant une action qui engage quelque chose.</p>
+      </div>
+      <div class="carte col agent-carte agent-rapport"><div class="halo"></div>
+        <div class="tete">Rapport final <button class="btn pt" id="agent-copier" disabled>Copier</button></div>
+        <div class="md agent-resultat" id="agent-resultat">Le rapport apparaîtra ici lorsque HAPPY aura terminé sa mission.</div>
+      </div>
+    </section>
+
+    <!-- ===== ATELIER ===== -->
+    <section class="page" id="p-atelier">
+      <div class="carte col" id="at-colg"><div class="halo"></div>
+        <div class="tete">Éditeur<span class="extra" id="at-fichier"></span></div>
+        <div class="barre-outils">
+          <select class="champ court" id="at-langage"></select>
+          <button class="btn pt" id="at-coller">Coller</button>
+          <button class="btn pt" id="at-charger">Charger…</button>
+          <button class="btn pt" id="at-vider">Vider</button>
+          <button class="btn pt primaire" id="at-enreg" disabled>Enregistrer</button>
+          <span class="compteur" id="at-compteur"></span>
+          <input type="file" id="at-fichier-entree" class="cache">
+        </div>
+        <div id="at-ed"></div>
+        <div id="at-jauge"></div>
+      </div>
+      <div class="carte col" id="at-cold"><div class="halo"></div>
+        <div class="tete">Analyse<span class="extra" id="at-etat"></span></div>
+        <div class="actions" id="at-actions"></div>
+        <div class="vue md" id="at-vue"></div>
+        <div class="rangee"><input class="champ" id="at-consigne" placeholder="Consigne libre (ex : ajoute des commentaires, ou : fais-moi un portfolio pour mon BTS SIO SLAM)…" autocomplete="off">
+          <button class="btn primaire" id="at-go">▶ <span class="lib">Exécuter</span></button>
+          <button class="btn danger cache" id="at-stop">■ <span class="lib">Stop</span></button></div>
+        <div class="rangee"><button class="btn" id="at-appliquer" disabled>⤓ <span class="lib">Appliquer le code</span></button>
+          <button class="btn" id="at-copier" disabled>⧉ <span class="lib">Copier la réponse</span></button></div>
+      </div>
+    </section>
+
+    <!-- ===== PROJETS ===== -->
+    <section class="page" id="p-projets">
+      <div class="carte col" id="pr-colg"><div class="halo"></div>
+        <div class="tete">Projet</div>
+        <div class="pr-dossier"><div id="pr-chemin" class="chemin">Aucun dossier choisi</div><button class="btn pt" id="pr-choisir">Choisir…</button></div>
+        <div class="rangee cache" id="pr-saisie-bloc"><input class="champ" id="pr-saisie" placeholder="C:\chemin\vers\le\projet" autocomplete="off"><button class="btn pt primaire" id="pr-ok">OK</button></div>
+        <div class="rangee-h"><input class="champ" id="pr-recherche" placeholder="Rechercher dans le code (Entrée)…" autocomplete="off"></div>
+        <div id="pr-liste" class="arbre"></div>
+      </div>
+      <div class="carte col" id="pr-colc"><div class="halo"></div>
+        <div class="tete">Aperçu<span class="extra" id="pr-fichier"></span></div>
+        <div class="barre-outils"><button class="btn pt" id="pr-atelier" disabled>⌘ Envoyer à l'Atelier</button><button class="btn pt" id="pr-ajouter" disabled>＋ Ajouter au contexte</button></div>
+        <div id="pr-ed"></div>
+      </div>
+      <div class="carte col" id="pr-cold"><div class="halo"></div>
+        <div class="tete">Contexte &amp; questions</div>
+        <div class="pr-ctx-tete"><span>Fichiers donnés à l'IA</span><button class="btn pt" id="pr-vider">Vider</button></div>
+        <div id="pr-contexte"></div>
+        <div id="pr-jauge"></div>
+        <div class="vue md" id="pr-vue"></div>
+        <div class="rangee"><input class="champ" id="pr-question" placeholder="Une question sur le projet…" autocomplete="off">
+          <button class="btn primaire" id="pr-go">▶ <span class="lib">Demander</span></button>
+          <button class="btn danger cache" id="pr-stop">■ <span class="lib">Stop</span></button></div>
+        <div class="rangee"><button class="btn pt" id="pr-nouvelle">Nouvelle discussion</button></div>
+      </div>
+    </section>
+
+    <!-- ===== COMMUNICATION ===== -->
+    <section class="page actif" id="p-chat">
+      <div class="carte col cache" id="ch-liste-carte"><div class="halo"></div>
+        <div class="tete">Discussions</div>
+        <div id="ch-liste"></div>
+        <div class="ch-actions"><button class="btn pt" id="ch-ouvrir" disabled>Ouvrir</button><button class="btn pt" id="ch-renommer" disabled>Renommer</button>
+          <button class="btn pt" id="ch-exporter" disabled>Exporter</button><button class="btn pt danger" id="ch-supprimer" disabled>Supprimer</button></div>
+      </div>
+      <div id="chat-noyau">
+        <div class="carte" id="noyau"><div class="halo"></div><div class="tete">Noyau</div>
+          <canvas id="sphere-mini"></canvas><div class="vu" id="vu-noyau"></div><div class="legende" id="legende">Veille</div></div>
+        <div class="carte col" id="communication-modes"><div class="halo"></div><div class="tete">Modes de HAPPY</div>
+          <div class="puces" id="puces"></div></div>
+        <div class="carte creuse"><div class="halo"></div><div class="tete">Télémétrie</div>
+          <div class="jauges"><div class="jauge"><div class="cercle" id="j-ram"><b>—</b></div><small>RAM</small></div>
+            <div class="jauge"><div class="cercle" id="j-cpu"><b>—</b></div><small>PROCESSEUR</small></div></div></div>
+        <div class="carte etatcarte"><div class="halo"></div><div class="tete">État du système</div><div class="etat">
+          <div>Mode<b id="e-mode">Texte</b></div><div>Alertes<b id="e-alertes">—</b></div><div>Synthèse vocale<b id="e-voix">—</b></div>
+          <div>Micro<b id="e-micro">—</b></div><div>Mode sans échec<b id="e-safe">—</b></div><div>Mémoire<b id="e-mem">—</b></div>
+          <div>Activité<b id="e-act">—</b></div><div>Discrétion<b id="e-disc">—</b></div><div>Batterie<b id="e-bat">—</b></div>
+        </div></div>
+      </div>
+      <div class="carte col" id="ch-carte"><div class="halo"></div>
+        <div class="tete">Communication<span class="extra" id="ch-etat"></span></div>
+        <div class="barre-outils"><button class="btn pt" id="ch-discussions">☰ Discussions</button><button class="btn pt" id="ch-nouvelle">＋ Nouvelle discussion</button></div>
+        <div id="ch-fil"></div>
+        <div id="ch-docs" class="pieces docs cache"></div>
+        <div id="ch-pieces" class="pieces cache"></div>
+        <div class="composeur">
+          <button class="btn" id="ch-joindre" title="Joindre un ou plusieurs fichiers (ou glisse-les ici)">📎</button>
+          <textarea id="ch-champ" rows="1" placeholder="Écris à HAPPY…  (Entrée = envoyer, Maj+Entrée = nouvelle ligne)" spellcheck="false"></textarea>
+          <button class="btn primaire" id="ch-envoyer">➤ <span class="lib">Envoyer</span></button>
+          <button class="btn danger cache" id="ch-stop">■ <span class="lib">Stop</span></button>
+          <input type="file" id="ch-fichiers" class="cache" multiple>
+        </div>
+        <div id="ch-jauge"></div>
+      </div>
+    </section>
+
+    <!-- ===== AGENDA ===== -->
+    <section class="page" id="p-agenda">
+      <div class="carte ag-col"><div class="halo"></div>
+        <div class="tete">Rappels &amp; agenda<span class="extra" id="ag-compteur"></span></div>
+        <div id="ag-liste" class="ag-liste"></div>
+        <div class="msg" id="ag-msg"></div>
+        <div class="ag-form">
+          <input class="champ" id="ag-titre" placeholder="Quoi ? (ex : Appeler le dentiste)" autocomplete="off" maxlength="200">
+          <input class="champ" id="ag-quand" placeholder="Quand ? (ex : demain 8h30, vendredi 18h, dans 2 heures)" autocomplete="off">
+          <div class="rangee" style="padding:0">
+            <select class="champ" id="ag-repete" title="Répétition"><option value="aucune">Une fois</option><option value="quotidien">Chaque jour</option><option value="hebdomadaire">Chaque semaine</option><option value="mensuel">Chaque mois</option></select>
+            <select class="champ" id="ag-avant" title="Préavis"><option value="0">À l'heure</option><option value="5">5 min avant</option><option value="15">15 min avant</option><option value="60">1 h avant</option><option value="1440">La veille</option></select>
+            <button class="btn primaire" id="ag-ajout">＋ <span class="lib">Ajouter</span></button>
+          </div>
+        </div>
+      </div>
+      <div class="carte ag-col"><div class="halo"></div>
+        <div class="tete">Tâches<span class="extra" id="ta-compteur"></span><button class="btn pt" id="ta-vider" hidden title="Retirer toutes les tâches terminées" style="margin-left:auto">Vider les terminées</button></div>
+        <div id="ta-liste" class="ag-liste"></div>
+        <div class="rangee"><input class="champ" id="ta-saisie" placeholder="Nouvelle tâche…" autocomplete="off" maxlength="300"><button class="btn primaire" id="ta-ajout">＋</button></div>
+        <div class="rangee ta-options"><input type="date" class="champ" id="ta-echeance" title="Échéance (facultative)" aria-label="Échéance"><select class="champ" id="ta-priorite" title="Priorité" aria-label="Priorité"><option value="normale">Priorité normale</option><option value="haute">Priorité haute</option><option value="basse">Priorité basse</option></select></div>
+      </div>
+      <div class="carte ag-col"><div class="halo"></div>
+        <div class="tete">Notes<span class="extra" id="no-compteur"></span></div>
+        <div id="no-liste" class="ag-liste"></div>
+        <div class="rangee"><input class="champ" id="no-saisie" placeholder="Nouvelle note…" autocomplete="off" maxlength="500"><button class="btn primaire" id="no-ajout">＋</button></div>
+      </div>
+    </section>
+
+    <!-- ===== MINI-APPLIS (6.0) ===== -->
+    <section class="page" id="p-applis">
+      <div class="carte ap-gauche"><div class="halo"></div>
+        <div class="tete">Mes applis<span class="extra" id="ap-compteur"></span></div>
+        <div class="m-corps">
+          <textarea class="champ" id="ap-description" rows="3" placeholder="Décris ton appli : « un minuteur de révision avec mes matières et des pauses », « un suivi de mes notes avec la moyenne »…"></textarea>
+          <button class="btn primaire" id="ap-creer">Créer l'appli</button>
+          <p class="m-intro" id="ap-msg"></p>
+          <div id="ap-liste" class="ap-liste"></div>
+          <p class="m-intro">Chaque appli est isolée : ni réseau, ni accès à HAPPY. Elle peut garder ses données (jarvis.sauver), rangées à part.</p>
+          <details class="ap-moteurs"><summary>Moteurs de code <span id="ap-moteurs-etat" class="sous"></span></summary>
+            <p class="m-intro">Groq gratuit limite une demande à ~8 000 jetons : les grosses applis n'y tiennent pas. Avec une de ces clés (gratuites), HAPPY écrit les applis chez elles d'abord, et revient à Groq sinon.</p>
+            <div id="ap-moteurs"></div>
+          </details>
+        </div>
+      </div>
+      <div class="carte ap-vue"><div class="halo"></div>
+        <div class="tete"><span id="ap-titre">Aucune appli ouverte</span><span class="extra"></span></div>
+        <div class="ap-outils" id="ap-outils" hidden><input class="champ" id="ap-modif" placeholder="Modifier : « ajoute un bouton pause », « mets-la en vert »…"><button class="btn" id="ap-modifier">Modifier</button><button class="btn" id="ap-revenir">Revenir</button><button class="btn danger" id="ap-supprimer">Supprimer</button></div>
+        <div class="ap-erreur" id="ap-erreur" hidden><span>⚠ L'appli a planté : <b id="ap-erreur-texte"></b></span><button class="btn pt primaire" id="ap-reparer">Réparer</button></div>
+        <iframe id="ap-cadre" class="ap-cadre" sandbox="allow-scripts allow-forms allow-modals" referrerpolicy="no-referrer" title="Mini-appli"></iframe>
+      </div>
+    </section>
+
+    <!-- ===== RÉVISION (6.0) ===== -->
+    <section class="page" id="p-revision">
+      <div class="carte rv-gauche"><div class="halo"></div>
+        <div class="tete">Mes paquets<span class="extra" id="rv-dues"></span></div>
+        <div class="m-corps">
+          <button class="btn primaire" id="rv-tout">▶ Réviser ce qui est dû</button>
+          <div id="rv-paquets" class="rv-paquets"></div>
+          <div class="bs-titre">Nouveau paquet</div>
+          <div class="rv-creer">
+            <select class="champ" id="rv-source"><option value="sujet">À partir d'un sujet</option><option value="cours">À partir d'un de mes cours (« À retenir »)</option><option value="texte">À partir d'un texte collé</option></select>
+            <input class="champ" id="rv-sujet" placeholder="Ex : le modèle OSI, les VLAN, la normalisation en SQL">
+            <select class="champ" id="rv-cours" hidden></select>
+            <textarea class="champ" id="rv-texte" rows="5" placeholder="Colle ton cours ici" hidden></textarea>
+            <div class="rangee" style="padding:0"><select class="champ court" id="rv-n"><option value="8">8 cartes</option><option value="12" selected>12 cartes</option><option value="20">20 cartes</option></select>
+              <button class="btn primaire" id="rv-creer">Créer</button></div>
+            <p class="sous" id="rv-msg"></p>
+          </div>
+        </div>
+      </div>
+      <div class="carte rv-jeu"><div class="halo"></div>
+        <div class="tete">Révision<span class="extra" id="rv-progres"></span></div>
+        <div class="rv-scene" id="rv-scene"><p class="m-intro">Choisis un paquet, ou « Réviser ce qui est dû ». Les cartes ratées reviennent vite, les cartes sues de plus en plus tard (1, 3, 7, 16 jours).</p></div>
+      </div>
+    </section>
+
+    <!-- ===== DOCTEUR PC (6.0) ===== -->
+    <section class="page" id="p-docteur">
+      <div class="dr-col">
+        <div class="carte dr-tete"><div class="halo"></div>
+          <div class="dr-score"><canvas id="dr-jauge" width="120" height="120"></canvas><div><b id="dr-note">—</b><span>santé</span></div></div>
+          <div class="dr-intro">
+            <h2>Docteur PC</h2>
+            <p id="dr-etat">HAPPY mesure ton PC (plantages et écrans bleus, santé du disque et de la batterie, mémoire, démarrage, réseau, sécurité) sans rien modifier, puis te propose des réparations vérifiées. Tu choisis, il répare, il re-mesure et te montre le gain.</p>
+            <div id="dr-progression" hidden></div>
+            <div class="rangee" style="padding:8px 0 0"><button class="btn primaire" id="dr-analyser">Analyser mon PC</button><button class="btn primaire" id="dr-scanner" title="Le PC vu de l'intérieur, à la seconde : processeur, carte graphique, mémoire, disque, programmes, démarrage, banc d'essai">Scanner en direct</button><button class="btn" id="dr-pilotes" title="Cherche des pilotes plus récents chez Windows Update, dans le catalogue Microsoft et chez le fabricant du PC (sources officielles)">Chercher des pilotes</button><button class="btn" id="dr-fabricant" hidden>Page des pilotes</button>
+              <label class="dr-option"><input type="checkbox" id="dr-restauration" checked> Point de restauration avant les réparations admin</label>
+              <label class="dr-option" title="Toutes les 10 minutes : nouvel écran bleu, arrêt brutal, erreur de disque, appli qui plante en boucle, antivirus coupé ; toutes les heures : prévision de remplissage du disque"><input type="checkbox" id="dr-veille" checked> Veiller sur le PC en continu</label>
+              <label class="dr-option" title="Peu après le démarrage puis tous les 3 jours : cherche, télécharge et vérifie ; t'en parle ; n'installe qu'après ton « oui »"><input type="checkbox" id="dr-pilotes-auto" checked> Surveiller les pilotes tout seul</label>
+              <label class="dr-option" title="Détecte les composants et ajuste automatiquement les effets visuels et la charge de HAPPY"><input type="checkbox" id="dr-adapt-auto" checked> Adapter HAPPY automatiquement</label>
+              <label class="dr-option" title="Quand tu n'utilises pas le PC (5 min sans clavier ni souris, pas de plein écran, sur secteur), au plus une fois par jour : HAPPY fait seul les entretiens sans risque et annulables, vérifie la note avant et après, annule si elle baisse, et te demande pour le reste"><input type="checkbox" id="dr-autopilote" checked> Pilote automatique</label>
+              <label class="dr-option" title="Quand un jeu passe au premier plan : priorité au jeu, programmes de fond ralentis (jamais Discord, OBS, Spotify…), mode performances sur secteur ; tout est remis comme avant à la fin"><input type="checkbox" id="dr-boost-auto" checked> Boost automatique en jeu</label>
+              <button class="btn" id="dr-auto-maintenant" title="Lance le pilote automatique tout de suite">Entretien automatique maintenant</button>
+              <span class="dr-option" id="dr-auto-dernier"></span>
+            </div>
+          </div>
+        </div>
+        <div class="carte dr-questions"><div class="halo"></div>
+          <div class="tete">Demande au docteur<span class="extra" id="dr-q-effacer" hidden><button class="btn" id="dr-q-oublier" style="padding:2px 8px;font-size:10px">effacer</button></span></div>
+          <div class="dr-q-fil" id="dr-q-fil"></div>
+          <div class="dr-q-sugg suggestions" id="dr-q-sugg"></div>
+          <div class="rangee dr-q-saisie"><input class="champ" id="dr-q" maxlength="500" autocomplete="off" placeholder="« Pourquoi mon PC est lent ? », « C'est quoi ce programme au démarrage ? »…"><button class="btn primaire" id="dr-q-envoyer">Demander</button></div>
+          <p class="sous dr-q-note">Il répond à partir des mesures de ton PC. Il explique seulement : les réparations se lancent toujours depuis la liste.</p>
+        </div>
+        <div class="dr-grille" id="dr-grille"></div>
+      </div>
+      <div class="carte dr-cote"><div class="halo"></div>
+        <div class="tete">Réparations<span class="extra" id="dr-selection"></span></div>
+        <div class="m-corps">
+          <div id="dr-resultat" class="dr-resultat" hidden></div>
+          <p class="m-intro">Les réparations marquées <b class="dr-badge admin">admin</b> passent par la fenêtre d'autorisation de Windows. Celles marquées <b class="dr-badge ann">annulable</b> se défont en un clic ci-dessous. Tes documents ne sont jamais supprimés.</p>
+          <button class="btn primaire" id="dr-appliquer" disabled>Réparer la sélection</button>
+          <div class="bs-titre">Historique</div>
+          <div id="dr-journal" class="dr-journal"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== DIAGNOSTIC & MISES À JOUR ===== -->
+    <!-- ===== OUTILS MCP (9.6) ===== -->
+    <section class="page" id="p-mcp">
+      <div class="mcp-col">
+        <div class="carte mcp-tete"><div class="halo"></div>
+          <div class="mcp-intro">
+            <h2>Outils MCP</h2>
+            <p>Branche HAPPY sur d'autres services (recherche scientifique, fichiers, Zapier, Notion…). Chaque action d'un outil t'est demandée, sauf pour ceux auxquels tu fais confiance.</p>
+          </div>
+          <div class="mcp-chiffres">
+            <div><b id="mcp-n-prets">0</b><span>serveurs prêts</span></div>
+            <div><b id="mcp-n-outils">0</b><span>outils</span></div>
+            <div><b id="mcp-n-libres">0</b><span>sans confirmation</span></div>
+          </div>
+        </div>
+        <div class="carte mcp-attente" id="mcp-attente" hidden><div class="halo"></div>
+          <div class="mcp-attente-corps"><span class="mcp-attente-icone">!</span><div><b>Une action attend ton accord</b><p id="mcp-attente-texte"></p></div></div>
+          <div class="mcp-attente-boutons"><button class="btn primaire" id="mcp-oui">Lancer</button><button class="btn" id="mcp-toujours" title="Lance l'action et ne demande plus pour cet outil">Toujours autoriser</button><button class="btn danger" id="mcp-non">Annuler</button></div>
+        </div>
+        <div class="mcp-legende"><span class="mcp-outil integre">◆ lecture intégrée</span><span class="mcp-outil confiance">✓ en confiance</span><span class="mcp-outil">demandé à chaque fois</span><span class="sous">Clique sur un outil pour lui accorder ou retirer ta confiance.</span></div>
+        <div class="mcp-grille" id="mcp-serveurs"></div>
+        <p class="sous" id="mcp-etat"></p>
+      </div>
+      <div class="carte mcp-cote"><div class="halo"></div>
+        <div class="tete">Ajouter un outil</div>
+        <div class="m-corps">
+          <div class="mcp-catalogue" id="mcp-catalogue"></div>
+          <div class="mcp-formulaire" id="mcp-formulaire" hidden>
+            <b id="mcp-form-titre"></b>
+            <p class="sous" id="mcp-aide-modele"></p>
+            <input class="champ" id="mcp-valeur" autocomplete="off" spellcheck="false">
+            <div class="mcp-form-boutons"><button class="btn primaire" id="mcp-form-ok">Ajouter</button><button class="btn" id="mcp-form-annuler">Annuler</button></div>
+          </div>
+          <div class="bs-titre">Autre serveur</div>
+          <p class="sous">Colle ce que donne la page du serveur : une adresse <code>https://…</code>, une commande <code>npx …</code> / <code>uvx …</code> ou son extrait JSON.</p>
+          <textarea class="champ" id="mcp-source" rows="2" spellcheck="false" placeholder="https://… , npx -y … ou { &quot;mcpServers&quot;: … }"></textarea>
+          <div class="mcp-form-boutons"><input class="champ" id="mcp-nom" placeholder="Nom (facultatif)" autocomplete="off"><button class="btn primaire" id="mcp-ajouter">Ajouter</button></div>
+          <p class="sous mcp-msg" id="mcp-msg"></p>
+          <div class="bs-titre">Sécurité</div>
+          <ul class="mcp-regles">
+            <li>Une action n'est lancée qu'après ton « oui ». Dis « oui, toujours » pour ne plus être sollicité pour cet outil.</li>
+            <li>HAPPY ne croit pas un serveur qui se dit « lecture seule » : c'est toi qui décides.</li>
+            <li>Les missions automatiques n'utilisent que les lectures intégrées (TechPowerUp, Consensus).</li>
+            <li>Un « oui » dit au micro doit venir de ta voix dès qu'elle est enregistrée (« apprends ma voix »).</li>
+          </ul>
+          <div class="bs-titre">HAPPY comme serveur</div>
+          <p class="sous">Laisse Claude, ChatGPT, Cursor… <b>lire</b> ton agenda, tes devoirs, tes tâches et l'état du PC. Lecture seule, sur ce PC seulement, avec un jeton secret.</p>
+          <div class="bascule"><span>Serveur MCP de HAPPY <b id="smcp-val"></b></span><button class="btn" id="smcp-actif">—</button></div>
+          <div id="smcp-corps" hidden>
+            <div class="mcp-outils" id="smcp-outils"></div>
+            <p class="sous">Copier la configuration :</p>
+            <div class="mcp-form-boutons" style="flex-wrap:wrap"><button class="btn" id="smcp-desktop">Claude Desktop</button><button class="btn" id="smcp-code">Claude Code</button><button class="btn" id="smcp-http" title="Cursor, VS Code, autres clients HTTP">Autres</button><button class="btn danger" id="smcp-jeton" title="L'ancien jeton ne marchera plus">Nouveau jeton</button></div>
+            <p class="sous" id="smcp-journal"></p>
+          </div>
+          <p class="sous mcp-msg" id="smcp-msg"></p>
+          <div class="bs-titre">GitHub Manager</div>
+          <p class="sous">« Prépare-moi mon GitHub » : HAPPY analyse tes dépôts, rédige les README (anglais + français) et la documentation, puis publie sur une <b>branche à part</b> avec une demande de fusion, seulement après ton « oui ». Ta branche principale ne change jamais.</p>
+          <div class="bascule"><span>Compte GitHub <b id="gh-val"></b></span><button class="btn" id="gh-deco" hidden>Déconnecter</button></div>
+          <div id="gh-connexion">
+            <div class="rangee" style="padding:0 0 4px"><button class="btn primaire" id="gh-auto">Connecter GitHub</button></div>
+            <p class="sous" id="gh-auto-msg">HAPPY ouvre GitHub dans sa fenêtre. Tu te connectes toi-même ; il crée ensuite le jeton (droits <i>Contents</i>, <i>Pull requests</i> et <i>Administration</i>, valable 6 mois), le teste et le chiffre par Windows. Le jeton n'est jamais montré à l'IA.</p>
+            <details id="gh-manuel"><summary class="sous">Avancé : coller un jeton moi-même</summary>
+              <p class="sous">Sur github.com › Settings › Developer settings › <b>Fine-grained tokens</b>, crée un jeton avec ces droits et colle-le ici. Ou bien connecte GitHub CLI : <code>gh auth login</code>.</p>
+              <div class="mcp-form-boutons"><input class="champ" id="gh-jeton" type="password" placeholder="github_pat_…" autocomplete="off" spellcheck="false"><button class="btn primaire" id="gh-ok">Connecter</button></div>
+            </details>
+          </div>
+          <div class="bascule"><span>Lire aussi mes dépôts privés</span><button class="btn" id="gh-prives" title="Le contenu lu part vers l'IA pour être analysé">—</button></div>
+          <div id="gh-prep"></div>
+          <pre class="sous" id="gh-diff" hidden style="white-space:pre-wrap;max-height:260px;overflow:auto"></pre>
+          <p class="sous" id="gh-journal"></p>
+          <p class="sous mcp-msg" id="gh-msg"></p>
+          <details class="ap-moteurs"><summary>Mode avancé : fichier de configuration</summary>
+            <textarea class="champ" id="mcp-config" rows="10" spellcheck="false" style="resize:vertical;min-height:140px;margin-top:8px;width:100%"></textarea>
+            <div class="mcp-form-boutons"><button class="btn primaire" id="mcp-enr">Enregistrer et redémarrer</button><button class="btn" id="mcp-exemple">Insérer un exemple</button></div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== MES IA (7.1) ===== -->
+    <section class="page" id="p-mesia">
+      <div class="carte" style="flex:1.4"><div class="halo"></div>
+        <div class="tete">Mes IA<span class="extra" id="mia-resume"></span></div>
+        <p class="sous">Quand une IA est fatiguée, je passe à la suivante sans m'arrêter. Une seule connectée suffit.</p>
+        <div id="mia-liste" class="mia-liste"></div>
+        <div class="rangee"><button class="btn primaire" id="mia-tester" type="button">Tester</button></div>
+        <p class="sous" id="mia-msg"></p>
+      </div>
+      <div class="carte" style="flex:1"><div class="halo"></div>
+        <details class="mia-avance"><summary class="tete">Avancé</summary><div id="mia-avance-corps"></div></details>
+      </div>
+    </section>
+
+    <section class="page" id="p-diagnostic">
+      <div class="carte dg-col" style="flex:1.5"><div class="halo"></div>
+        <div class="tete">État de santé<span class="extra" id="dg-resume"></span></div>
+        <div id="dg-liste" class="dg-liste"></div>
+        <div class="rangee"><button class="btn" id="dg-relancer">↻ <span class="lib">Relancer</span></button>
+          <button class="btn primaire" id="dg-rapport">✉ <span class="lib">Créer le rapport</span></button>
+          <button class="btn" id="dg-journal">▤ <span class="lib">Journal</span></button></div>
+        <div class="msg" id="dg-msg"></div>
+      </div>
+      <div class="carte dg-col" style="flex:1.2"><div class="halo"></div>
+        <div class="tete">Santé du cerveau<span class="extra" id="si-resume"></span></div>
+        <div id="si-moteurs" class="si-moteurs"></div>
+        <h3 class="si-titre">Dernières bascules</h3>
+        <div id="si-bascules" class="si-bascules"></div>
+        <h3 class="si-titre">Performances observées (30 jours)</h3>
+        <p class="si-note">Appels réels, sans enregistrer le contenu des conversations. Les petits échantillons sont indicatifs.</p>
+        <div id="si-comparaison" class="si-bascules"></div>
+        <div id="si-cout" class="si-note"></div>
+        <p class="si-note">Ordre de secours : Groq (ton modèle, puis d'autres modèles Groq) → tes autres IA (onglet Mes IA). Réglages › Général › Moteur IA.</p>
+      </div>
+      <div class="carte dg-col" style="flex:1"><div class="halo"></div>
+        <div class="tete">Mises à jour</div>
+        <div class="dg-maj">
+          <div class="dg-version">Version installée <b id="mj-version">—</b></div>
+          <div class="dg-etat" id="mj-etat">Pas encore vérifié.</div>
+          <div class="dg-notes" id="mj-notes"></div>
+          <div class="dg-barre cache" id="mj-barre"><i></i></div>
+          <div class="rangee" style="padding:12px 0 0"><button class="btn primaire" id="mj-bouton">Vérifier maintenant</button></div>
+          <div class="bascule" style="margin-top:14px"><span>Vérifier au démarrage</span><button class="btn" data-cle="maj_verifier_au_demarrage" id="mj-auto">—</button></div>
+          <p class="sous" style="margin-top:10px">« Installer » télécharge la nouvelle version, vérifie son empreinte SHA-256, puis HAPPY se ferme et se relance tout seul.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== MÉMOIRE ===== -->
+    <section class="page" id="p-memoire">
+      <div class="carte" style="flex:1"><div class="halo"></div>
+        <div class="tete">Ce que HAPPY sait de toi<span class="extra" id="m-compteur"></span></div>
+        <div class="m-onglets"><button class="actif" data-mo="souvenirs">Souvenirs</button><button data-mo="conversations">Conversations</button></div>
+        <div class="m-vue" data-mo="souvenirs">
+        <div style="padding:10px 14px 0"><input class="champ" id="m-recherche" placeholder="Rechercher dans les souvenirs…"></div>
+        <div class="m-filtres" id="m-filtres"></div>
+        <div class="prop-intro" id="m-propositions-titre" hidden>À VALIDER · Les souvenirs déduits des échanges n'entrent en mémoire qu'après ton accord.</div>
+        <div id="liste-propositions" class="liste-propositions" hidden></div>
+        <div id="liste-souv"></div>
+        <p class="sous" id="m-contexte-stats" style="padding:4px 14px"></p>
+        <div class="msg" id="m-msg"></div>
+        <div class="rangee"><input class="champ" id="m-ajout" placeholder="Ajouter un souvenir… (ex : je préfère les réponses courtes)">
+          <button class="btn primaire" id="m-btn-ajout">＋ <span class="lib">Retenir</span></button>
+          <button class="btn danger" id="m-btn-effacer">Tout effacer</button></div>
+        </div>
+        <div class="m-vue" data-mo="conversations" hidden>
+          <div style="padding:10px 14px 0"><input class="champ" id="ar-recherche" placeholder="« VLAN », « hier », « mardi », « le 12 »…"></div>
+          <div id="ar-liste" class="ar-liste"></div>
+          <div class="rangee ar-pied"><span class="sous" id="ar-info"></span>
+            <select class="champ court" id="ar-jours"><option value="30">30 jours</option><option value="90">90 jours</option><option value="180">180 jours</option><option value="365">1 an</option></select>
+            <button class="btn" id="ar-actif">—</button><button class="btn danger" id="ar-effacer">Tout effacer</button></div>
+        </div>
+      </div>
+      <div class="m-droite">
+        <div class="carte"><div class="halo"></div>
+          <div class="tete">Mes consignes<span class="extra" id="cs-compteur"></span></div>
+          <div class="m-corps">
+            <p class="m-intro">Tes règles de fond, appliquées à chaque réponse (voix, Chat, téléphone). Elles ne touchent jamais aux protections de HAPPY.</p>
+            <div id="cs-liste" class="cs-liste"></div>
+            <div class="rangee" style="padding:6px 0 0"><input class="champ" id="cs-ajout" maxlength="200" placeholder="Ex : Réponds court, sauf si je demande des détails"><button class="btn primaire" id="cs-ok">＋</button></div>
+            <div class="cs-exemples" id="cs-exemples"></div>
+            <div class="bascule" style="margin-top:8px"><span>Heures calmes : HAPPY ne parle plus de lui-même de <input class="champ heure" id="cs-debut" type="time"> à <input class="champ heure" id="cs-fin" type="time"></span><button class="btn" id="cs-calme">—</button></div>
+            <p class="msg" id="cs-msg"></p>
+            <div class="bs-titre">Surveille pour moi <span class="badge-neuf">6.0</span></div>
+            <p class="m-intro">Vérifié toutes les <select class="champ court" id="vg-minutes"><option value="15">15 min</option><option value="30">30 min</option><option value="60">1 h</option><option value="120">2 h</option></select> ; HAPPY ne dit rien si tout va bien. <span id="vg-dernier"></span></p>
+            <div id="vg-liste" class="cs-liste"></div>
+            <div class="rangee" style="padding:6px 0 0"><input class="champ" id="vg-ajout" maxlength="200" placeholder="Ex : si mon disque C passe sous 20 Go"><button class="btn primaire" id="vg-ok">＋</button><button class="btn" id="vg-verifier" title="Vérifier maintenant">↻</button></div>
+            <div class="cs-exemples" id="vg-exemples"></div>
+          </div>
+        </div>
+        <div class="carte"><div class="halo"></div>
+          <div class="tete">Bilan de la semaine<span class="extra" id="bs-periode"></span></div>
+          <div class="m-corps" id="bs-corps"><p class="m-intro">Pas encore de bilan.</p></div>
+          <div class="bs-pied"><button class="btn primaire" id="bs-maintenant">Faire le point maintenant</button><select class="champ court" id="bs-historique"></select>
+            <span class="sous bs-reglage">Automatique chaque <select class="champ court" id="bs-jour"><option value="6">dimanche</option><option value="5">samedi</option><option value="0">lundi</option><option value="4">vendredi</option></select> à <input class="champ heure" id="bs-heure" type="time"></span><button class="btn" id="bs-actif">—</button></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="page" id="p-reglages">
+      <div class="carte" style="flex:1"><div class="halo"></div>
+        <div class="tete">Réglages<span class="extra">Thème, IA, modes, audio, téléphone, connexions, évolution</span></div>
+        <div class="rg-onglets"><button data-rg="general" class="actif">Général</button><button data-rg="modes">Modes</button><button data-rg="audio">Audio</button><button data-rg="telephone">Téléphone</button><button data-rg="connexions">Connexions</button><button data-rg="happyia">Happy IA</button><button data-rg="couts">Coûts et qualité</button><button data-rg="evolution">Évolution</button><button data-rg="systeme">Système</button></div>
+        <div class="rg-corps">
+<div class="rg-vol actif" data-rg="general">
+  <h3>Thème de couleur</h3><div class="themes" id="themes"></div>
+  <div class="rangee" style="padding:10px 0 0"><button class="btn" id="at-ouvrir">Créer mon thème</button><button class="btn" id="at-hasard">🎲 Surprends-moi</button></div>
+  <div id="atelier" class="atelier" hidden>
+    <p class="sous">Choisis 3 couleurs : HAPPY calcule le reste (cartes, lignes, texte, version claire). L'aperçu s'applique tout suite à l'interface.</p>
+    <div class="at-couleurs">
+      <label><input type="color" id="at-accent"><span>Couleur principale<small>lumière, boutons, sphère</small></span></label>
+      <label><input type="color" id="at-second"><span>Couleur secondaire<small>alertes, surbrillance</small></span></label>
+      <label><input type="color" id="at-fond"><span>Fond<small>assombri tout seul si trop clair</small></span></label>
+    </div>
+    <div class="at-idees" id="at-idees"><span class="sous">Idées :</span>
+      <button data-c="#00e5ff,#ff2bd6,#03040a" style="--c:#00e5ff;--c2:#ff2bd6">Cyberpunk</button>
+      <button data-c="#ff6a3d,#ffd23f,#0d0503" style="--c:#ff6a3d;--c2:#ffd23f">Coucher de soleil</button>
+      <button data-c="#7cffcb,#a78bfa,#020a08" style="--c:#7cffcb;--c2:#a78bfa">Aurore boréale</button>
+      <button data-c="#ffd700,#c0c0c0,#080705" style="--c:#ffd700;--c2:#c0c0c0">Or et argent</button>
+      <button data-c="#ff2e63,#08d9d6,#0a0410" style="--c:#ff2e63;--c2:#08d9d6">Rétro arcade</button>
+      <button data-c="#9be15d,#00e3ae,#030a04" style="--c:#9be15d;--c2:#00e3ae">Matrice</button>
+    </div>
+    <p class="sous" id="at-lisible"></p>
+    <div class="rangee" style="padding:6px 0 0"><input class="champ" id="at-nom" placeholder="Nom du thème (ex : Mon Mark 85)" maxlength="30"><button class="btn primaire" id="at-ok">Enregistrer</button><button class="btn" id="at-annuler">Annuler</button></div>
+  </div>
+  <h3>Mail</h3>
+  <p class="sous" id="ml-etat"></p>
+  <div id="ml-form">
+    <div class="sous">Pour que HAPPY lise tes mails non lus et rédige des brouillons (il n'envoie jamais sans ton accord). Il faut un <b>mot de passe d'application</b>, pas ton mot de passe habituel : Gmail → compte Google › Sécurité › Validation en deux étapes › Mots de passe des applications ; Outlook / iCloud / Yahoo ont la même option dans leur sécurité.</div>
+    <div class="rangee" style="padding:8px 0 4px"><input class="champ" id="ml-adr" placeholder="Adresse mail" autocomplete="off" spellcheck="false"></div>
+    <div class="rangee" style="padding:0 0 4px"><input class="champ" id="ml-mdp" type="password" placeholder="Mot de passe d'application" autocomplete="off"></div>
+    <div id="ml-serveurs" hidden><div class="rangee" style="padding:0 0 4px"><input class="champ" id="ml-imap" placeholder="Serveur IMAP (ex : imap.exemple.fr)" autocomplete="off"><input class="champ" id="ml-smtp" placeholder="Serveur SMTP" autocomplete="off"></div></div>
+    <div class="rangee" style="padding:0 0 4px"><button class="btn primaire" id="ml-ok">Connecter</button></div>
+  </div>
+  <div class="rangee" style="padding:4px 0"><button class="btn danger" id="ml-off" hidden>Déconnecter</button></div>
+  <h3>Profils</h3>
+  <p class="sous">Chaque personne a sa propre mémoire et sa propre conversation. Le profil actif est celui qui parle au PC ; chaque téléphone peut être lié à un profil (onglet Téléphone). L'agenda, les modes et les réglages restent communs. À la voix : « passe sur le profil Léa ».</p>
+  <div id="pf-liste" style="margin-bottom:8px"></div>
+  <div class="rangee" style="padding:0 0 6px"><input class="champ" id="pf-nom" placeholder="Nom du nouveau profil (ex : Léa)" maxlength="30" autocomplete="off"><button class="btn primaire" id="pf-add">Créer</button></div>
+  <p class="sous" id="pf-msg"></p>
+  <div class="bascule"><span>Reconnaître qui parle (profil choisi à la voix) <b id="lo-val"></b></span><button class="btn" id="lo-actif">—</button></div>
+  <div class="bascule"><span>· Mode invité : une voix inconnue n'a droit qu'aux actions sans risque</span><button class="btn" id="lo-invite">—</button></div>
+  <div class="bascule"><span>· En veille et en conversation, ignorer les voix inconnues (un cours, la télé…)</span><button class="btn" id="lo-connues">—</button></div>
+  <div id="lo-liste"></div>
+  <div class="bascule"><span>Reconnaître qui est devant le PC à l'ouverture de HAPPY (visage) <b id="vi-val"></b></span><button class="btn" id="vi-ouverture">—</button></div>
+  <div id="vi-liste"></div>
+  <p class="sous">Comme sur un téléphone : « Configurer », puis regarde la webcam et tourne lentement la tête. Empreinte de 128 nombres, pas de photo, gardée sur ce PC. Une webcam ordinaire n'a pas de capteur infrarouge : une bonne vidéo de toi pourrait la tromper.</p>
+  <p class="sous" id="lo-msg">« Apprends ma voix » (ou le bouton ci-dessus), puis dis 3 phrases au micro du PC. L'empreinte reste sur ce PC ; ce n'est pas une serrure (une voix imitée ou enregistrée peut tromper).</p>
+  <h3>Personnalité</h3>
+  <div class="bascule"><span>Humour de HAPPY</span><select class="champ court" id="pe-humour"><option value="sobre">Sobre (sérieux)</option><option value="pince-sans-rire">Pince-sans-rire (flegme britannique)</option><option value="sarcastique">Sarcastique</option><option value="tres-sarcastique">Très sarcastique (génie un peu arrogant)</option></select></div>
+  <div class="bascule"><span>Mode coach : il te relance sur tes tâches en attente</span><button class="btn" id="pe-coach">—</button></div>
+  <div class="bascule"><span>Une relance au plus toutes les</span><select class="champ court" id="pe-intervalle"><option value="30">30 min</option><option value="60">1 h</option><option value="90">1 h 30</option><option value="120">2 h</option><option value="240">4 h</option></select></div>
+  <p class="sous">Le coach parle de 9 h à 22 h, jamais en réunion ni en mode silencieux, et deux fois plus tôt si tu es sur un jeu, une vidéo ou en train de surfer depuis 30 minutes. À la voix : « sois plus sarcastique », « arrête le sarcasme », « active le mode coach ».</p>
+  <h3>Moteur IA (Groq)</h3>
+  <p class="sous" id="v-cle-etat"></p>
+  <div class="rangee" style="padding:0 0 8px"><input class="champ" id="v-cle" type="password" placeholder="Colle ta clé API Groq (gsk_…)" autocomplete="off"><button class="btn primaire" id="v-cle-ok">OK</button></div>
+  <p class="sous" style="margin:0 0 4px">IA principale (celle qui répond en premier ; Groq prend le relais si elle sature)</p>
+  <select class="champ" id="v-ia-principale"></select>
+  <p class="sous" id="v-ia-principale-msg" style="margin:4px 0 10px">Choisis un service : s'il n'est pas encore connecté, HAPPY te demande sa clé (gratuite) et le teste.</p>
+  <p class="sous" style="margin:0 0 4px">Modèle Groq</p>
+  <select class="champ" id="v-modele"></select>
+  <p class="sous" id="v-modele-msg" style="margin-top:6px"></p>
+  <div class="bascule"><span>Passer tout seul aux nouvelles versions de ce modèle</span><button class="btn" id="v-maj-auto">—</button></div>
+  <div class="bascule"><span>Conseil de modèles automatique pour les questions de raisonnement difficiles</span><button class="btn" id="v-conseil">—</button></div>
+  <p class="sous" id="v-conseil-msg">Un modèle rédige, un AUTRE le relit et le premier corrige : réponses plus sûres, mais 2 à 3 fois plus de quota et de temps. Toujours possible à la demande : « réfléchis bien », « mode expert ».</p>
+  <p class="sous" id="v-maj-msg">Dès que Groq sort une version plus récente du même modèle (ex : Qwen 3.8 → 3.9), HAPPY la teste, outils compris, et passe dessus avant que l'ancienne soit retirée. Il te prévient sur le PC et le téléphone.</p>
+  <p class="sous">Pour ajouter une IA ou en changer (Gemini, Mistral…), va dans l'onglet <b>Mes IA</b>.</p>
+  <div class="bascule"><span>Dossier « À retenir » <b id="kn-val"></b></span><span><button class="btn" id="kn-ouvrir">Ouvrir le dossier</button> <button class="btn" id="kn-maj">Actualiser</button></span></div>
+  <p class="sous" id="kn-etat"></p>
+  <div class="bascule"><span>Notes de cours <b id="no-val"></b></span><span style="display:flex;gap:8px"><button class="btn" id="no-go">Démarrer</button><button class="btn" id="no-ouvrir">Ouvrir le dossier</button></span></div>
+  <p class="sous">« Prends des notes du cours de réseaux » puis « arrête les notes » : transcription, puis fiche de révision (copiée dans « À retenir »). Enregistre seulement avec l'accord du professeur.</p>
+  <div class="bascule"><span>Protocole sécurité <b id="se-p-val"></b></span><button class="btn" id="se-p-arme">—</button></div>
+  <div class="bascule"><span>· Verrouiller le PC en cas d'intrusion</span><button class="btn" id="se-p-verrou">—</button></div>
+  <div class="bascule"><span>· Photo avec la webcam (envoyée sur Telegram)</span><button class="btn" id="se-p-photo">—</button></div>
+  <div class="bascule"><span>· Détecter aussi le mouvement devant la webcam</span><button class="btn" id="se-p-webcam">—</button></div>
+  <p class="sous" id="se-p-etat">Ne se désactive jamais à la voix : depuis le téléphone, Telegram, ce bouton, ou en déverrouillant Windows.</p>
+  <div class="bascule"><span>Veilles <b id="ve-val"></b></span><span class="sous">« préviens-moi quand… »</span></div>
+  <div id="ve-liste"></div>
+  <div class="bascule"><span>Agent navigateur <b id="na-val"></b></span><span style="display:flex;gap:8px"><button class="btn primaire" id="na-oui" hidden>Autoriser</button><button class="btn danger" id="na-non" hidden>Refuser</button><button class="btn" id="na-stop" hidden>Arrêter</button></span></div>
+  <div class="bascule"><span>· Navigateur invisible (sans fenêtre)</span><button class="btn" id="na-invisible">—</button></div>
+  <p class="sous" id="na-etat"></p>
+  <h3>Recherche web</h3>
+  <p class="sous" id="v-rech-etat"></p>
+  <p class="sous">Veux-tu que je connecte la recherche web ? J'ouvre Tavily, je crée la clé et je la range. Je t'appelle seulement pour te connecter.</p>
+  <div class="rangee" style="padding:0 0 8px"><button class="btn primaire" id="v-rech-auto" type="button">Oui, connecte pour moi</button></div>
+  <details><summary class="sous">Avancé : coller une clé à la main</summary>
+  <div class="rangee" style="padding:0 0 8px"><input class="champ" id="v-rech" type="password" placeholder="Clé Tavily (tvly-…)" autocomplete="off"><button class="btn primaire" id="v-rech-ok">OK</button></div>
+  <p class="sous">Clé gratuite sur tavily.com (1 000 recherches par mois, sans carte bancaire). Sans clé, « cherche… » ouvre simplement Google.</p>
+  </details>
+  <h3>Maison (Home Assistant)</h3>
+  <p class="sous" id="ha-etat"></p>
+  <div class="rangee" style="padding:0 0 4px"><input class="champ" id="ha-url" placeholder="Adresse (ex : http://homeassistant.local:8123)" autocomplete="off" spellcheck="false"></div>
+  <div class="rangee" style="padding:0 0 4px"><input class="champ" id="ha-jeton" type="password" placeholder="Jeton d'accès longue durée" autocomplete="off"><button class="btn primaire" id="ha-ok">Connecter</button><button class="btn" id="ha-test">Tester</button></div>
+  <p class="sous">Jeton : Home Assistant › ton profil › Sécurité › Jetons d'accès longue durée. Ensuite : « allume la lumière du salon », « mets le chauffage à 20 », « ferme les volets », aussi depuis le téléphone et dans les Modes. HAPPY ne déverrouille jamais une porte et ne désarme jamais l'alarme.</p>
+  <h3>Mes fichiers</h3>
+  <p class="sous" id="fi-etat"></p>
+  <div class="bascule"><span>Indexer mes documents (recherche dans le contenu, 100 % local)</span><button class="btn" id="fi-actif">—</button></div>
+  <div class="rangee" style="padding:0 0 4px"><button class="btn" id="fi-maj">Mettre à jour l'index</button></div>
+  <p class="sous">Bureau, Documents et Téléchargements : PDF, Word, Excel, PowerPoint, textes. Ensuite : « retrouve le devis de la cuisine », « résume le PDF du contrat ». Les fichiers sensibles (.env, clés, mots de passe) ne sont jamais lus.</p>
+</div>
+<div class="rg-vol" data-rg="modes">
+  <h3>Compétences apprises <span class="badge-neuf">6.0</span></h3>
+  <p class="sous">Un plan qui a bien marché devient une recette : « Enregistrer comme compétence » à la fin du plan, ou « enregistre ce plan comme compétence ». Ensuite, HAPPY la reprend tout seul (« fais-moi une fiche sur le TCP »), et tu valides toujours le plan. Il ne les modifie jamais sans toi.</p>
+  <div id="cp-liste" class="cp-liste"></div>
+  <p class="sous" id="cp-msg"></p>
+  <h3>Modes (routines)</h3>
+  <div id="v-routines"></div>
+  <div class="rangee" style="padding:0 0 4px"><button class="btn danger" id="rt-annuler">Annuler une extinction programmée</button></div>
+  <p class="sous">Un mode enchaîne plusieurs actions d'un coup : « lance le mode travail » ouvre VS Code et Spotify, règle le volume… Il se lance à la voix, ici, ou depuis le téléphone (onglet État). Un mode qui éteint le PC laisse un compte à rebours : dis « annule l'extinction » pour l'arrêter.</p>
+  <div class="sous" style="margin:10px 0 4px"><b>Créer ou modifier un mode</b> — pars d'un modèle :</div>
+  <div id="rt-modeles" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px"></div>
+  <div class="rangee" style="padding:0 0 8px"><input class="champ" id="rt-nom" placeholder="Nom du mode (ex : travail)" maxlength="40" autocomplete="off"></div>
+  <div id="rt-etapes" style="margin-bottom:8px"></div>
+  <div class="rangee" style="padding:0 0 8px"><select class="champ court" id="rt-type" style="max-width:48%"></select><input class="champ" id="rt-val" placeholder="" autocomplete="off"><button class="btn" id="rt-add">+</button></div>
+  <div class="rangee" style="padding:0 0 4px"><button class="btn primaire" id="rt-save">Enregistrer le mode</button><button class="btn" id="rt-clear">Vider</button></div>
+  <p class="sous" id="rt-msg"></p>
+  <h3>Spotify</h3>
+  <p class="sous" id="sp-etat"></p>
+  <div id="sp-aide" class="sous">Pour que « Lancer une playlist » démarre la lecture toute seule (Spotify Premium) : 1) va sur <b>developer.spotify.com/dashboard</b> et crée une app ; 2) « Redirect URI » : <b>http://127.0.0.1:8888/callback</b> et coche « Web API » ; 3) copie son <b>Client ID</b> ici, puis Connecter.</div>
+  <div class="rangee" style="padding:8px 0"><input class="champ" id="sp-id" placeholder="Client ID Spotify" autocomplete="off" spellcheck="false"><button class="btn primaire" id="sp-ok">Connecter</button><button class="btn danger" id="sp-off" hidden>Déconnecter</button></div>
+  <h3>Automatisations</h3>
+  <p class="sous">Lance un mode tout seul : à une heure précise, ou quand ton téléphone arrive à la maison / la quitte (détecté via Tailscale, sur ton Wi-Fi). Ou programme une <b>demande à l'IA</b> (« résume l'actualité tech ») : la réponse arrive en notification, sur le téléphone et sur Telegram. À la voix : « chaque matin à 7 h, résume-moi l'actualité tech ».</p>
+  <div id="au-liste" style="margin-bottom:8px"></div>
+  <div class="rangee" style="padding:0 0 6px"><select class="champ court" id="au-mode" style="max-width:46%"></select><select class="champ court" id="au-type"><option value="heure">À une heure</option><option value="arrivee">J'arrive à la maison</option><option value="depart">Je pars de la maison</option><option value="demande">Demande à l'IA (à une heure)</option></select></div>
+  <div class="rangee" id="au-demande-zone" style="padding:0 0 6px" hidden><input class="champ" id="au-demande" placeholder="Ex : résume-moi l'actualité tech en 5 points" autocomplete="off"></div>
+  <div class="rangee" id="au-heure-zone" style="padding:0 0 6px"><input class="champ court" id="au-heure" type="time" value="08:30" style="max-width:110px"><select class="champ court" id="au-jours"><option value="0,1,2,3,4,5,6">Tous les jours</option><option value="0,1,2,3,4" selected>En semaine</option><option value="5,6">Le week-end</option></select></div>
+  <div class="rangee" style="padding:0 0 6px"><button class="btn primaire" id="au-add">Ajouter</button></div>
+  <div class="bascule" style="flex-wrap:wrap"><span>Téléphone suivi</span><select class="champ court" id="au-tel" style="max-width:62%"></select></div>
+  <p class="sous" id="au-msg"></p>
+</div>
+<div class="rg-vol" data-rg="audio">
+  <h3>Audio</h3>
+  <div class="bascule"><span>Micro</span><select class="champ court" id="a-micro" style="max-width:62%"></select></div>
+  <div class="bascule" style="flex-wrap:wrap"><span>Sensibilité du micro <b id="a-sens-val"></b></span><input type="range" id="a-sens" min="0" max="100" step="5" style="width:100%;margin-top:6px"></div>
+  <div class="bascule"><span>Nom de l'assistant<small class="sous" style="display:block">Comment tu l'appelles (vide = HAPPY)</small></span><span><input class="champ" id="a-nom" style="width:120px" maxlength="20" autocomplete="off" placeholder="HAPPY"> <label class="sous" title="Utiliser aussi ce nom pour le réveiller"><input type="checkbox" id="a-nom-reveil" checked> réveil</label> <button class="btn" id="a-nom-ok">OK</button></span></div>
+  <div class="bascule"><span>Mot de réveil</span><span><input class="champ" id="a-mot" style="width:120px" maxlength="20" autocomplete="off"> <button class="btn" id="a-mot-ok">OK</button></span></div>
+  <div class="bascule"><span>Moteur de voix</span><select class="champ court" id="a-moteur"><option value="auto">Automatique (Piper)</option><option value="kokoro">Kokoro (plus naturelle)</option><option value="windows">Voix Windows</option></select></div>
+  <div class="rangee" id="a-kokoro-zone" style="padding:0 0 4px" hidden><span class="sous" id="a-kokoro-etat" style="flex:1"></span><button class="btn" id="a-kokoro-dl">Télécharger Kokoro (≈ 120 Mo)</button></div>
+  <p class="sous" id="a-piper-etat"></p>
+  <div class="rangee" style="padding:0 0 4px" id="a-piper-zone" hidden><button class="btn primaire" id="a-piper-dl">Télécharger la voix Piper (≈ 60 Mo)</button></div>
+  <div class="bascule" style="flex-wrap:wrap"><span>Vitesse de la voix <b id="a-vit-val"></b></span><input type="range" id="a-vit" min="0.7" max="1.5" step="0.05" style="width:100%;margin-top:6px"></div>
+  <div class="rangee" style="padding:8px 0 0"><button class="btn" id="a-test">▶ Écouter un exemple</button></div>
+  <h3>Transcription sur le PC (Whisper)</h3>
+  <p class="sous" id="a-ec-etat" style="white-space:pre-line"></p>
+  <div class="bascule"><span>Transcrire ma voix sur le PC</span><button class="btn" id="a-ec">—</button></div>
+  <div class="bascule"><span>Moteur de transcription</span><select class="champ court" id="a-ec-moteur"><option value="auto">Automatique (Parakeet s'il est installé, sinon Whisper)</option><option value="parakeet">Parakeet v3 (le plus précis en français sur processeur)</option><option value="whisper">Whisper</option></select></div>
+  <div class="bascule"><span>Modèle Whisper</span><select class="champ court" id="a-ec-modele"><option value="auto">Automatique (small sur la carte graphique, base sinon)</option><option value="base">base (léger, rapide)</option><option value="small">small (bon en français)</option><option value="medium">medium (précis, lourd)</option><option value="large-v3-turbo">large-v3-turbo (le meilleur, carte graphique 6 Go +)</option></select></div>
+  <div class="rangee" style="padding:4px 0"><button class="btn" id="a-ec-charger">Charger maintenant</button></div>
+  <p class="sous">Quand cette option est activée, ce que tu dis est transcrit sur le PC au lieu de partir chez Google ou Groq. Si Whisper échoue, la transcription s'arrête et l'audio n'est pas envoyé en ligne. Désactive l'option pour autoriser la transcription en ligne. Installation : <code>pip install faster-whisper</code> ; pour la carte graphique : <code>pip install nvidia-cublas-cu12 "nvidia-cudnn-cu12==9.*"</code>.</p>
+  <h3>Comment appeler HAPPY (mode VEILLE)</h3>
+  <div class="bascule"><span>Mot de réveil</span><span style="display:flex;gap:8px"><button class="btn" id="a-reveil-fr">« Happy » (français)</button><button class="btn" id="a-reveil-pv">« Happy » (Porcupine, précis)</button><button class="btn" id="a-reveil">« Hey Jarvis » (anglais)</button></span></div>
+  <div id="a-reveil-pv-zone" hidden>
+  <div class="rangee" style="padding:4px 0"><input class="champ" id="a-pv-cle" type="password" placeholder="AccessKey Picovoice" autocomplete="off" spellcheck="false"></div>
+  <div class="rangee" style="padding:4px 0"><input class="champ" id="a-pv-ppn" placeholder="Chemin du fichier Happy .ppn (ex : C:\Users\moi\Happy_fr_windows.ppn)" autocomplete="off" spellcheck="false"></div>
+  <div class="rangee" style="padding:4px 0"><input class="champ" id="a-pv-pv" placeholder="Fichier de langue .pv (facultatif, ex : porcupine_params_fr.pv)" autocomplete="off" spellcheck="false"></div>
+  <div class="rangee" style="padding:4px 0"><button class="btn primaire" id="a-pv-ok">Enregistrer</button><button class="btn" id="a-pv-test">🎙 Tester « Happy » (6 s)</button></div>
+  <p class="sous" id="a-pv-etat"></p>
+  </div>
+  <p class="sous" id="a-reveil-explication"></p>
+  <div id="a-reveil-hey">
+  <div class="bascule" style="flex-wrap:wrap"><span>Seuil de détection <b id="a-seuil-val"></b></span><input type="range" id="a-seuil" min="0.1" max="0.95" step="0.05" style="width:100%;margin-top:6px"></div>
+  <div class="rangee" style="padding:4px 0"><button class="btn" id="a-reveil-test">🎙 Tester ma prononciation (6 s)</button><button class="btn" id="a-reveil-calib">🎯 Calibrer le réveil (35 s)</button><button class="btn primaire" id="a-reveil-appliquer" hidden>Appliquer le seuil conseillé</button></div>
+  <p class="sous" id="a-reveil-calib-msg"></p>
+  </div>
+  <p class="sous" id="a-msg" style="margin-top:6px"></p>
+  <h3>Accueil « Welcome home »</h3>
+  <p class="sous">Quand tu dis « Happy, je suis rentré » (ou deux claquements de mains, ou l'arrivée de ton téléphone à la maison) : l'animation d'Iron Man, ton mode d'accueil (applis, musique d'entrée, volume…), puis l'heure, la météo, l'agenda et les mails. Le mode s'appelle « accueil » par défaut : crée-le dans Réglages › Modes (modèle « Je suis rentré »).</p>
+  <div class="bascule"><span>Deux claquements de mains déclenchent l'accueil <b id="ac-val"></b></span><button class="btn" id="ac-claps">—</button></div>
+  <div class="bascule" style="flex-wrap:wrap"><span>Sensibilité aux claquements <b id="ac-sens-val"></b></span><input type="range" id="ac-sens" min="0" max="100" step="5" style="width:100%;margin-top:6px"></div>
+  <div class="rangee" style="padding:0 0 4px"><input class="champ" id="ac-mode" placeholder="Nom du mode d'accueil (ex : accueil)" autocomplete="off"><button class="btn" id="ac-mode-ok">OK</button><button class="btn primaire" id="ac-test">▶ Tester l'accueil</button></div>
+  <p class="sous" id="ac-msg"></p>
+  <p class="sous" id="ac-sons"></p>
+</div>
+<div class="rg-vol" data-rg="telephone">
+  <h3>Téléphone</h3>
+  <p class="sous" id="t-etat">…</p>
+  <div class="bascule"><span>Accès depuis le téléphone</span><button class="btn" id="t-actif">—</button></div>
+  <div id="t-detail" hidden>
+    <ol id="t-etapes">
+      <li data-e="1">Tailscale est installé sur ce PC</li>
+      <li data-e="2">Tu es connecté à ton compte Tailscale</li>
+      <li data-e="3">L'accès sécurisé à HAPPY est activé</li>
+      <li data-e="4">Un téléphone est connecté</li>
+    </ol>
+    <div class="rangee" style="padding:0 0 6px"><button class="btn primaire" id="t-suite">…</button><button class="btn" id="t-ts-off" hidden>Couper l'accès</button></div>
+    <p class="sous" id="t-job"></p>
+    <div id="t-appairage" hidden>
+      <canvas id="t-qr" width="220" height="220"></canvas>
+      <div id="t-code-val"></div>
+      <p class="sous" id="t-url"></p>
+    </div>
+    <details id="t-tel"><summary>Sur le téléphone : installer Tailscale</summary>
+      <p class="sous">Installe l'application gratuite <b>Tailscale</b> sur le téléphone et connecte-toi avec le MÊME compte que sur le PC. Scanne ce code pour ouvrir la page de téléchargement :</p>
+      <canvas id="t-qr2" width="170" height="170"></canvas>
+    </details>
+    <div id="t-appareils"></div>
+    <p class="sous" id="t-msg"></p>
+    <div id="t-reveil">
+      <h3>Réveil à distance</h3>
+      <p class="sous"><b>Mode repos</b> : l'écran s'éteint et la session se verrouille, mais le PC ne dort pas. HAPPY reste en ligne et le téléphone le réveille instantanément, de n'importe où. Dis « mode repos », ou utilise le bouton de l'appli.<br>
+        Un PC <b>en veille ou éteint</b> ne peut pas être réveillé depuis le téléphone : choisis le mode repos quand tu t'éloignes.</p>
+      <div class="rangee" style="padding:0 0 6px"><button class="btn primaire" id="al-repos">🌙 Mode repos maintenant</button></div>
+      <div class="bascule"><span>Verrouiller la session en mode repos (recommandé : personne n'utilise ton PC pendant ce temps)</span><button class="btn" id="al-verrouiller">—</button></div>
+      <div class="bascule"><span>Prévenir le téléphone quand le PC se réveille</span><button class="btn" id="al-notifier">—</button></div>
+      <p class="sous" id="al-msg"></p>
+    </div>
+    <div id="t-groupe">
+      <h3>Plusieurs PC</h3>
+      <p class="sous">Relie tes PC : le téléphone utilisera celui qui est allumé, sans nouveau code. Sont partagés : téléphones appairés, notifications, discussions du téléphone, et aussi tes souvenirs, profils, tâches, agenda, notes et liste de courses (toutes les minutes quand les deux PC sont allumés ; sinon par le relais OneDrive, chiffré, au rallumage de l'autre PC : les deux PC doivent utiliser le même compte OneDrive). Réglages, clés, visages et routines restent propres à chaque PC.</p>
+      <div id="g-membres"></div>
+      <div class="rangee" style="padding:4px 0"><button class="btn" id="g-cle">Générer une clé de liaison</button><button class="btn" id="g-sync" hidden>Synchroniser</button><button class="btn danger" id="g-quitter" hidden>Quitter le groupe</button></div>
+      <div id="g-cle-zone" hidden><code id="g-cle-val"></code><button class="btn" id="g-copier">⧉ Copier</button><p class="sous" id="g-cle-aide"></p></div>
+      <div class="rangee" style="padding:4px 0"><input class="champ" id="g-saisie" placeholder="Colle ici la clé de liaison de l'autre PC" autocomplete="off" spellcheck="false"><button class="btn primaire" id="g-relier">Relier</button></div>
+      <p class="sous" id="g-msg"></p>
+    </div>
+  </div>
+</div>
+<div class="rg-vol" data-rg="connexions">
+  <h3>Emploi du temps du lycée</h3>
+  <p class="sous">Colle le lien iCal de ton emploi du temps (Pronote : icône « Exporter » › iCal ; Hyperplanning, ENT ou Google Agenda : « adresse secrète au format iCal »). HAPPY le relit toutes les 20 minutes, te prévient avant chaque cours et quand un cours est annulé ou déplacé. Le lien reste sur ce PC.</p>
+  <p class="sous" id="em-etat"></p>
+  <div class="rangee" style="padding:0 0 4px"><span class="sous" id="em-ed" style="flex:1">EcoleDirecte : non connecté.</span><button class="btn" id="em-ed-ok">Connecter EcoleDirecte</button><button class="btn danger" id="em-ed-oublier" hidden>Déconnecter</button></div>
+  <p class="sous" id="em-perso-etat">Agenda perso (Apple, Google, Outlook) : non relié. iPhone : Calendrier › Calendriers › ⓘ › Calendrier public › Envoyer le lien.</p>
+  <div class="rangee" style="padding:0 0 4px"><input class="champ" id="em-perso-lien" placeholder="Lien de ton agenda perso : webcal://…icloud.com/…" autocomplete="off" spellcheck="false"><button class="btn primaire" id="em-perso-ok">Relier</button><button class="btn danger" id="em-perso-retirer" hidden>Retirer</button></div>
+  <div class="rangee" style="padding:0 0 4px"><input class="champ" id="em-lien" placeholder="https://… ou webcal://…" autocomplete="off" spellcheck="false"><button class="btn primaire" id="em-ok">Enregistrer</button><button class="btn" id="em-maj">Actualiser</button><button class="btn danger" id="em-retirer" hidden>Retirer</button></div>
+  <div class="bascule"><span>Me prévenir avant chaque cours</span><select class="champ" id="em-preavis" style="max-width:140px"><option value="0">Jamais</option><option value="5">5 min avant</option><option value="10">10 min avant</option><option value="15">15 min avant</option><option value="30">30 min avant</option></select></div>
+  <div class="bascule"><span>Me proposer d'ajouter les rendez-vous dont je parle (« j'ai un oral jeudi à 10h »)</span><button class="btn" id="em-detect">—</button></div>
+  <p class="sous" id="em-msg"></p>
+  <h3>Google (Gmail + Agenda)</h3>
+  <p class="sous" id="go-etat"></p>
+  <div class="rangee" style="padding:0 0 4px"><button class="btn primaire" id="go-connecter">Se connecter à Google</button><button class="btn" id="go-test">Tester</button><button class="btn danger" id="go-deco" hidden>Déconnecter</button></div>
+  <p class="sous">Clique, choisis ton compte Google, puis accepte.</p>
+  <div class="bascule"><span>Copier dans Google Agenda les rappels que je dicte</span><button class="btn" id="go-copie">—</button></div>
+  <div class="bascule"><span>Me prévenir avant un événement Google (minutes, 0 = jamais)</span><input class="champ court" id="go-rappel" type="number" min="0" max="120" style="max-width:80px"></div>
+  <div class="bascule"><span>Lecture des mails depuis le téléphone et Telegram</span><button class="btn" id="go-distant">—</button></div>
+  <details><summary>Avancé : préparer l'accès Google (une seule fois)</summary>
+  <div id="go-config">
+    <div class="rangee" style="padding:0 0 4px"><input class="champ" id="go-id" placeholder="Identifiant client (….apps.googleusercontent.com) ou contenu du fichier JSON" autocomplete="off" spellcheck="false"></div>
+    <div class="rangee" style="padding:0 0 4px"><input class="champ" id="go-secret" type="password" placeholder="Code secret du client (GOCSPX-…)" autocomplete="off"><button class="btn" id="go-enr">Enregistrer</button></div>
+  </div>
+    <ol class="sous">
+      <li>Ouvre console.cloud.google.com, crée un projet (ex : « HAPPY »).</li>
+      <li>« API et services » › « Bibliothèque » : active <b>Gmail API</b> et <b>Google Calendar API</b>.</li>
+      <li>« Écran de consentement OAuth » (ou « Google Auth Platform » › « Audience ») : type <b>Externe</b>, <b>ajoute ton adresse</b> dans « Utilisateurs tests » (sinon Google refuse : erreur 403). Puis <b>Publier l'application</b> (sinon Google te déconnecte tous les 7 jours ; l'avertissement « appli non validée » est normal pour un usage perso).</li>
+      <li>« Identifiants » (ou « Clients ») › « Créer » › « ID client OAuth » › type <b>Application de bureau</b>. Télécharge tout de suite le JSON (Google ne réaffiche plus le code secret), puis colle son contenu dans le premier champ.</li>
+      <li>Clique sur « Se connecter à Google » et coche toutes les cases.</li>
+    </ol>
+    <p class="sous">Ensuite : « des mails de Paul cette semaine ? », « lis-moi le dernier mail de la banque », « qu'est-ce que j'ai demain ? ». HAPPY n'envoie jamais un mail sans ta confirmation. Les jetons restent sur ce PC, chiffrés avec ton compte Windows.</p>
+  </details>
+  <h3>Discord et Instagram</h3>
+  <p class="sous">HAPPY écrit tes messages, mais <b>ne publie jamais sans ton accord</b> : il te montre le texte et attend ton « oui » (à la voix ou avec le bouton « Publier »). Rien ne se publie depuis le téléphone.</p>
+  <p class="sous" id="so-msg"></p>
+
+  <h4>Discord</h4>
+  <details><summary>Comment connecter Discord ? (environ 5 minutes)</summary>
+    <ol class="sous">
+      <li>Ouvre la page <b>discord.com/developers/applications</b> et clique sur <b>New Application</b>. Donne-lui le nom « HAPPY ».</li>
+      <li>Dans le menu de gauche, clique sur <b>Bot</b>, puis sur <b>Reset Token</b>. Copie la clé qui s'affiche et colle-la dans la case ci-dessous.</li>
+      <li>Sur cette même page, active l'option <b>Message Content Intent</b> (elle permet à HAPPY de lire les messages).</li>
+      <li>Reviens ici, clique sur <b>Connecter</b>, puis sur le lien « Inviter le bot sur mon serveur » qui apparaît.</li>
+    </ol>
+  </details>
+  <div class="rangee" style="padding:0 0 4px"><input class="champ" id="so-discord" type="password" placeholder="Colle ici la clé secrète de ton bot Discord" autocomplete="off"><button class="btn primaire" id="so-discord-ok">Connecter</button></div>
+  <p class="sous" id="so-discord-etat"></p>
+  <div class="bascule" id="so-salon-zone" hidden><span>Salon où HAPPY écrit</span><select class="champ court" id="so-salon" style="max-width:220px"></select></div>
+  <div class="bascule" id="so-mentions-zone" hidden><span>Me prévenir quand quelqu'un parle à HAPPY</span><button class="btn" id="so-mentions">—</button></div>
+  <div class="bascule" id="so-mp-zone" hidden><span>Discuter avec HAPPY en message privé <b id="so-mp-qui"></b></span><span style="display:flex;gap:8px"><button class="btn" id="so-code">Lier mon compte</button><button class="btn" id="so-mp">—</button></span></div>
+  <p class="sous" id="so-code-msg"></p>
+  <div class="bascule" id="so-alertes-zone" hidden><span>Recevoir aussi mes alertes (minuteurs, rappels…) en message privé</span><button class="btn" id="so-alertes">—</button></div>
+
+  <h4>Instagram</h4>
+  <details><summary>Comment connecter Instagram ? (environ 15 minutes)</summary>
+    <ol class="sous">
+      <li>Dans l'application Instagram : Paramètres › Type de compte › <b>Passer à un compte professionnel</b>, puis choisis <b>Créateur</b> (gratuit, tu peux revenir en arrière).</li>
+      <li>Va sur <b>developers.facebook.com</b> et clique sur <b>Créer une app</b>. Choisis « Gérer les messages et le contenu sur Instagram ».</li>
+      <li>Dans « Configuration de l'API avec connexion Instagram », ajoute ton compte (accepte l'invitation dans l'application Instagram), puis clique sur <b>Générer un jeton</b>. Copie-le et colle-le dans la case ci-dessous.</li>
+      <li>Pour publier une image, HAPPY la met en ligne quelques secondes. La première fois, un lien s'affiche : clique dessus pour l'autoriser.</li>
+    </ol>
+  </details>
+  <div class="rangee" style="padding:0 0 4px"><input class="champ" id="so-insta" type="password" placeholder="Colle ici la clé d'accès Instagram" autocomplete="off"><button class="btn primaire" id="so-insta-ok">Connecter</button></div>
+  <p class="sous" id="so-insta-etat"></p>
+  <div id="so-historique"></div>
+
+  <h3>Telegram</h3>
+  <p class="sous">Telegram te permet de parler à HAPPY depuis ton téléphone, par message ou par vocal, même loin de chez toi.</p>
+  <p class="sous" id="tg-etat"></p>
+  <div class="rangee" style="padding:0 0 4px" id="tg-auto-zone"><button class="btn primaire" id="tg-auto">Connecter Telegram</button><a class="btn" id="tg-lien" target="_blank" rel="noopener" hidden>Ouvrir la discussion avec HAPPY</a></div>
+  <p class="sous" id="tg-auto-msg"></p>
+  <details id="tg-manuel"><summary>Connexion manuelle (si le bouton ne marche pas)</summary>
+    <ol class="sous">
+      <li>Dans Telegram, cherche le contact <b>@BotFather</b> et écris-lui <b>/newbot</b>.</li>
+      <li>Choisis un nom pour ton assistant. BotFather te répond avec une longue clé : copie-la et colle-la dans la case ci-dessous, puis clique sur <b>Connecter</b>.</li>
+      <li>Clique sur <b>Lier mon compte Telegram</b>. Un code s'affiche : envoie-le à ton assistant dans Telegram.</li>
+    </ol>
+    <div class="rangee" style="padding:0 0 4px"><input class="champ" id="tg-jeton" type="password" placeholder="Colle ici la clé donnée par BotFather" autocomplete="off"><button class="btn" id="tg-ok">Connecter</button></div>
+    <div class="rangee" style="padding:0 0 4px"><button class="btn" id="tg-code">Lier mon compte Telegram</button></div>
+  </details>
+  <p class="sous" id="tg-code-msg"></p>
+  <div id="tg-comptes"></div>
+  <div class="bascule"><span>Telegram activé</span><button class="btn" id="tg-actif">—</button></div>
+  <div class="bascule"><span>Recevoir aussi mes alertes (minuteurs, rappels…) sur Telegram</span><button class="btn" id="tg-alertes">—</button></div>
+  <p class="sous">À savoir : depuis Telegram, HAPPY ne peut pas ouvrir d'applications, envoyer de fichiers, éteindre l'ordinateur ni envoyer de mails.</p>
+  <h3>Outils et permissions</h3>
+  <p class="sous">Catalogue des outils réellement actifs. Pour chaque profil, tu peux ajouter un refus ciblé ou rétablir la politique par défaut. Cela ne contourne jamais les confirmations obligatoires ni les limites de sécurité.</p>
+  <div class="rangee outils-filtres">
+    <select class="champ court" id="outils-role"><option value="owner">Propriétaire</option><option value="guest">Invité</option><option value="remote">Téléphone</option><option value="agent">Agent</option></select>
+    <input class="champ" id="outils-recherche" placeholder="Rechercher un outil ou un risque…">
+  </div>
+  <p class="sous" id="outils-compteur"></p>
+  <div id="outils-catalogue"></div>
+  <p class="msg" id="outils-msg" aria-live="polite"></p>
+  <h3>Outils MCP</h3>
+  <div class="bascule"><span>Serveurs, catalogue d'outils et confiance ont maintenant leur propre page.</span><button class="btn" id="mcp-aller">Ouvrir Outils MCP</button></div>
+</div>
+<div class="rg-vol" data-rg="happyia">
+  <p class="sous">Tout ce que HAPPY apprend lui-même, au même endroit : l'IA maison (commandes), le modèle de l'agent IA (navigateur) et les exemples fabriqués par l'IA professeur.</p>
+  <h3>IA maison (créée de zéro, 100 % à toi)</h3>
+  <p class="sous" id="mo-etat" style="white-space:pre-line"></p>
+  <div class="bascule"><span>Rôle</span><select class="champ court" id="mo-mode"><option value="off">Désactivé</option><option value="observation">Observation (elle apprend et devine en silence)</option><option value="actif">Active (elle exécute les commandes qu'elle maîtrise)</option></select></div>
+  <div class="bascule"><span>Entraînement chaque nuit à partir de</span><select class="champ court" id="mo-heure"></select></div>
+  <div class="rangee" style="padding:0 0 4px"><button class="btn primaire" id="mo-installer">Installer l'entraînement</button><button class="btn" id="mo-entrainer">Entraîner maintenant</button><button class="btn" id="mo-arreter">Arrêter</button><button class="btn" id="mo-revenir">Version précédente</button></div>
+  <p class="sous" id="mo-msg"></p>
+  <div id="mo-hist"></div>
+  <p class="sous">L'IA maison est l'intelligence artificielle propre à HAPPY, créée de zéro sur ton PC. HAPPY garde chaque échange répondu par Groq dans un carnet, sur ton PC et sans tes données sensibles. Chaque nuit, FRIDAY s'entraîne sur ce carnet : elle apprend à comprendre tes commandes. Une nouvelle version de FRIDAY ne remplace l'ancienne que si elle réussit au moins aussi bien l'examen, des questions qu'elle n'a jamais vues. En mode actif, elle n'agit que lorsqu'elle est sûre d'elle, après au moins 90 % de bonnes réponses observées, et jamais pour les mails, l'extinction ou les suppressions. Le carnet servira à faire grandir FRIDAY sur un PC plus puissant.</p>
+  <h3>Exemples synthétiques (fabriqués par l'IA professeur)</h3>
+  <p class="sous" id="mo-synth" style="white-space:pre-line"></p>
+  <div class="rangee" style="padding:0 0 4px"><button class="btn" id="mo-synthetiser">Fabriquer des exemples maintenant</button></div>
+  <h3>Modèle de l'agent IA (navigateur)</h3>
+  <p class="sous" id="mo-agent" style="white-space:pre-line"></p>
+  <p class="sous">HAPPY peut créer des variantes d'objectifs à partir de ses navigations réellement réussies. Les actions et pages observées restent celles de l'expérience réelle ; les variantes servent uniquement à l'entraînement. L'examen qui décide si un modèle est activé reste composé de transitions réelles. La génération utilise le quota de l'IA professeur en ligne.</p>
+  <div class="rangee" style="padding:0 0 4px"><button class="btn" id="mo-agent-synthetiser">Créer des variantes d'entraînement</button><button class="btn" id="mo-agent-entrainer">Entraîner le modèle de l'agent</button></div>
+  <p class="sous" id="mo-agent-simulation"></p>
+  <h3>Diagnostic de navigation</h3>
+  <p class="sous">Le rapport sépare les transitions apprises, les échecs de moteurs, les clics refusés et les pages acceptées ou écartées. Il distingue aussi l'ancien historique des missions récentes détaillées. Il est calculé localement à partir des journaux HAPPY.</p>
+  <div class="rangee" style="padding:0 0 6px"><button class="btn" id="mo-agent-diagnostic">Générer le rapport de diagnostic</button><button class="btn" id="mo-agent-diagnostic-copier" disabled>Copier le rapport</button></div>
+  <p class="sous" id="mo-agent-diagnostic-etat" aria-live="polite"></p>
+  <pre class="sous" id="mo-agent-diagnostic-rapport" hidden style="white-space:pre-wrap;overflow:auto;max-height:420px;padding:10px;border:1px solid var(--line);border-radius:8px"></pre>
+</div>
+<div class="rg-vol" data-rg="couts">
+  <div class="cq-resume" id="cq-resume"></div>
+  <div class="cq-tuiles" id="cq-tuiles"></div>
+  <p class="sous cq-discret">Seulement des nombres sont enregistrés, jamais tes conversations. <a href="#" id="cq-actualiser">Actualiser</a></p>
+  <details class="cq-pli"><summary>Jetons et coûts</summary>
+    <div id="cq-aujourdhui" class="cq-table"></div>
+    <div id="cq-jours" class="cq-jours"></div>
+    <p class="sous" id="cq-tarifs-note"></p>
+  </details>
+  <details class="cq-pli"><summary>Quota Groq</summary>
+    <div id="cq-groq" class="si-moteurs"></div>
+  </details>
+  <details class="cq-pli"><summary>Qualité par service</summary>
+    <div id="cq-qualite" class="cq-table"></div>
+    <h4 class="cq-sous-titre">Derniers appels</h4>
+    <div id="cq-derniers" class="cq-table"></div>
+  </details>
+  <details class="cq-pli" id="pl-pli"><summary>Vitesse de HAPPY</summary>
+    <p class="sous">Pour repérer une partie lente qui mériterait un langage plus rapide. L'attente de l'IA ou d'internet n'est pas comptée.</p>
+    <div class="cq-tuiles" id="pl-tuiles"></div>
+    <div class="bascule"><span id="pl-profil-etat">Mesure où part le calcul pendant 60 s.</span><button class="btn primaire" id="pl-profiler">Mesurer 60 s</button></div>
+    <p class="cq-verdict" id="pl-verdict"></p>
+    <div id="pl-fonctions" class="cq-table"></div>
+    <div class="cq-colonnes"><div><h4 class="cq-sous-titre">Démarrage, modules les plus longs</h4><div id="pl-modules" class="cq-table"></div></div>
+      <div><h4 class="cq-sous-titre">Tâches de fond</h4><div id="pl-taches" class="cq-table"></div></div></div>
+  </details>
+  <details class="cq-pli"><summary>Corriger un tarif</summary>
+  <p class="sous">HAPPY connaît les tarifs publics des modèles courants. Si ton fournisseur affiche un autre prix, recopie-le ici (dollars US par million de jetons) : il remplace celui de HAPPY pour ce modèle. Le budget est un avertissement indicatif : il ne bloque pas les appels.</p>
+  <div class="rangee" style="padding:4px 0"><input class="champ" id="ce-cout-modele" placeholder="Nom exact du modèle" autocomplete="off" spellcheck="false"><input class="champ court" id="ce-cout-entree" type="number" min="0" step="any" placeholder="Entrée $/1M"><input class="champ court" id="ce-cout-sortie" type="number" min="0" step="any" placeholder="Sortie $/1M"></div>
+  <div class="rangee" style="padding:4px 0"><input class="champ court" id="ce-budget" type="number" min="0" step="any" placeholder="Budget quotidien $ (0 = désactivé)"><button class="btn primaire" id="ce-cout-enregistrer">Enregistrer les tarifs</button></div>
+  <p class="sous" id="ce-cout-msg" aria-live="polite"></p>
+  </details>
+</div>
+<div class="rg-vol" data-rg="evolution">
+  <h3>HAPPY se perfectionne</h3>
+  <p class="sous" id="ev-etat"></p>
+  <div class="bascule"><span>Niveau d'autonomie</span><select class="champ court" id="ev-niveau" style="max-width:52%"><option value="off">Désactivée (aucun journal)</option><option value="proposer">Proposer (je valide tout)</option><option value="autonome">Autonome (leçons sûres appliquées seules)</option></select></div>
+  <div class="bascule"><span>Réfléchir chaque jour à partir de (heure)</span><input class="champ court" id="ev-heure" type="number" min="0" max="23" style="max-width:80px"></div>
+  <div class="rangee" style="padding:0 0 6px"><button class="btn primaire" id="ev-go">Réfléchir maintenant</button></div>
+  <p class="sous" id="ev-progres"></p>
+  <h3>Propositions</h3>
+  <div id="ev-props"></div>
+  <h3>Leçons appliquées</h3>
+  <div id="ev-lecons"></div>
+  <h3>Historique</h3>
+  <div id="ev-hist"></div>
+  <details><summary>Écartées automatiquement</summary><div id="ev-ecartees"></div></details>
+  <p class="sous">Chaque nuit (ou au premier moment calme après l'heure choisie), HAPPY relit sa journée. Il repère tes habitudes (pour te proposer des modes) et ses erreurs : quand tu l'as corrigé, quand tu as répété, quand un outil a échoué. Il en tire des leçons, et vérifie ensuite qu'elles aident vraiment : une leçon qui fait augmenter les corrections est retirée toute seule. <b>Gardes-fous :</b> il ne touche jamais à son code, à ses réglages, à ses permissions ni à la sécurité ; une leçon qui parle de confirmation, de mot de passe, d'envoi de mail, de suppression ou d'extinction est refusée d'office ; 12 leçons au plus ; les modes demandent toujours ton accord ; tout s'annule ici. Le journal reste sur ce PC (30 jours, sans le contenu des mails ni des pages lues). Sur Telegram : /propositions, /valider N, /refuser N.</p>
+  <div class="rangee" style="padding:4px 0"><button class="btn danger" id="ev-effacer">Effacer le journal</button></div>
+</div>
+<div class="rg-vol" data-rg="systeme">
+  <h3>Affichage</h3>
+  <div class="bascule"><span>Apparence</span><button class="btn" id="v-mode">—</button></div>
+  <div class="bascule"><span>Sons discrets (écoute, fin de réponse, alertes)</span><button class="btn" id="v-sons">—</button></div>
+  <div class="bascule" style="flex-wrap:wrap"><span>Volume des sons <b id="v-sons-val"></b></span><input type="range" id="v-sons-vol" min="0" max="100" step="5" style="width:100%;margin-top:6px"></div>
+  <div class="bascule"><span>Effets réduits (fond fixe, sans animations)</span><button class="btn" id="v-reduit">—</button></div>
+  <div class="bascule"><span>HUD holographique (petit panneau toujours au premier plan) <b id="hu-info"></b></span><button class="btn" id="hu-actif">—</button></div>
+  <div class="bascule"><span>HUD translucide (expérimental)</span><button class="btn" id="hu-transp">—</button></div>
+  <div class="bascule"><span>Hologramme 3D <b id="ho-val"></b></span><span style="display:flex;gap:8px"><button class="btn primaire" id="ho-ouvrir">Ouvrir</button><button class="btn" id="ho-dossier">Mes modèles 3D</button></span></div>
+  <p class="sous">« Affiche l'hologramme » : globe satellite (« montre-moi Lyon »), objets 3D (tes fichiers .glb, .stl, .obj), fenêtres et caméras, à la main devant la webcam, à la voix ou à la souris. Échap pour fermer.</p>
+  <div class="rangee" style="padding:0 0 4px"><textarea class="champ" id="ho-cameras" rows="2" placeholder="Autres caméras (une par ligne) : Nom | rtsp://… ou http://…" spellcheck="false" style="resize:vertical"></textarea><button class="btn" id="ho-cameras-ok">OK</button></div>
+  <div class="bascule"><span>🎬 Mode démo vidéo <b id="de-info"></b></span><span style="display:flex;gap:8px"><button class="btn primaire" id="de-rec">Enregistrer</button><button class="btn" id="de-dossier">Mes démos</button></span></div>
+  <p class="sous">« Happy, enregistre une démo » … « arrête la démo » : vidéo verticale 1080×1920 (Reels, TikTok, Shorts) avec ton écran, vos deux voix bien propres et de gros sous-titres. L'écran entier est filmé : ferme ce qui ne doit pas apparaître. Rien n'est publié, le fichier reste dans Documents › HAPPY › Démos.</p>
+  <div class="bascule"><span>Durée maximale <b id="de-max-val"></b></span><input type="range" id="de-max" min="15" max="300" step="15" style="width:160px"></div>
+  <div class="bascule"><span>Couper les blancs au montage (rythme de vraie conversation : la vidéo va droit au but)</span><button class="btn" id="de-blancs">—</button></div>
+  <div class="bascule"><span>Montage <b>pro</b> (cadrage intelligent, sous-titres façon TikTok, musique, accroche et fin)</span><button class="btn" id="de-pro">—</button></div>
+  <div id="de-options-pro">
+    <div class="rangee" style="padding:0 0 6px"><input class="champ" id="de-accroche" maxlength="120" placeholder="Accroche (en gros au début) — vide : pas d'accroche" spellcheck="false"></div>
+    <div class="rangee" style="padding:0 0 6px"><input class="champ" id="de-fin" maxlength="120" placeholder="Texte de fin (une question fait réagir en commentaire : « Tu lui demanderais quoi ? »)" spellcheck="false"><button class="btn" id="de-pro-ok">OK</button></div>
+    <div class="bascule"><span>Cadrage intelligent (zoome et suit ce qui bouge)</span><button class="btn" id="de-cadrage">—</button></div>
+    <div class="bascule"><span>Musique générée (libre de droits, baisse quand on parle) <b id="de-vol-val"></b></span><span style="display:flex;gap:8px;align-items:center"><input type="range" id="de-vol" min="0" max="100" step="5" style="width:110px"><button class="btn" id="de-musique">—</button></span></div>
+    <div class="bascule"><span>Style de musique</span><button class="btn" id="de-style-musique">—</button></div>
+    <div class="bascule"><span>Ouverture choc (le moment le plus spectaculaire en premier, 2,5 s)</span><button class="btn" id="de-ouverture">—</button></div>
+    <div class="bascule"><span>Effets sonores (whoosh, impacts)</span><button class="btn" id="de-effets">—</button></div>
+    <div class="bascule"><span>Miniature (image de couverture à côté de la vidéo)</span><button class="btn" id="de-miniature">—</button></div>
+  </div>
+  <div class="bascule"><span>✨ Vidéo explicative animée <b id="ex-info"></b></span><button class="btn primaire" id="ex-lancer">Créer</button></div>
+  <div class="rangee" style="padding:0 0 4px;gap:8px"><input class="champ" id="ex-sujet" maxlength="200" placeholder="Sujet (vide = présentation de HAPPY) : « le Docteur PC », « réviser avec HAPPY »…" spellcheck="false" style="flex:1">
+    <select class="champ court" id="ex-format" title="Format de la vidéo"><option value="auto">Format auto</option><option value="accroche">Accroche choc</option><option value="raisons">3 raisons</option><option value="avant_apres">Avant / après</option><option value="tuto">Tuto express</option><option value="saviez_vous">Le saviez-vous</option></select>
+    <select class="champ court" id="ex-duree" title="Durée de la vidéo"><option value="courte">Courte (≈ 40 s)</option><option value="moyenne">Moyenne (≈ 1 min 30, 4 chapitres)</option><option value="longue">Longue (≈ 3 min, 6 chapitres)</option></select></div>
+  <p class="sous" id="ex-etat">Une vidéo façon vulgarisation : illustrations animées, titres, sous-titres mot à mot, la voix de HAPPY et une musique générée. Avec un sujet, le studio de HAPPY écrit le scénario, le fait critiquer par un autre modèle, le corrige et le vérifie. Tout est dessiné sur ton PC (2 à 4 minutes), rien n'est publié. Ou dis : « Happy, fais une vidéo explicative sur le Docteur PC », ou « fais une vidéo longue de présentation ».</p>
+  <div class="bascule"><span>🤖 Démo automatique <b id="de-auto-info"></b></span><button class="btn primaire" id="de-auto">Lancer</button></div>
+  <p class="sous">HAPPY joue tout seul les scènes cochées : tes questions avec la voix Piper (seulement dans la vidéo), ses réponses avec sa voix, les vraies commandes à l'écran, une intro, une conclusion et un titre par scène. Ne touche à rien pendant la démo.</p>
+  <div id="de-scenes" style="display:flex;flex-wrap:wrap;gap:6px;padding:0 0 8px"></div>
+  <div class="rangee" style="padding:0 0 6px"><input class="champ" id="de-intro" placeholder="Intro dite par HAPPY" spellcheck="false"></div>
+  <div class="rangee" style="padding:0 0 6px"><input class="champ" id="de-conclusion" placeholder="Conclusion dite par HAPPY" spellcheck="false"></div>
+  <div class="rangee" style="padding:0 0 4px"><textarea class="champ" id="de-perso" rows="2" placeholder="Tes propres questions (une par ligne, 6 au plus) : scène « À vous »" spellcheck="false" style="resize:vertical"></textarea><button class="btn" id="de-textes-ok">OK</button></div>
+  <div class="bascule"><span>Contrôle par gestes (webcam) <b id="ge-info"></b></span><button class="btn" id="ge-actif">—</button></div>
+  <p class="sous" id="ge-etat">✋ paume tenue = pause/lecture · 👊 poing = silence · ✌ V = il t'écoute · 👍/👎 = volume · ☝ index = affiche HAPPY · main qui balaie = morceau suivant/précédent. Les images restent sur le PC.</p>
+  <div id="sec-windows">
+  <h3>Utilisation quotidienne</h3>
+  <div class="bascule" data-win="1"><span>Raccourci global : <b id="v-raccourci">—</b></span><span><button class="btn" id="v-rac-changer">Changer</button> <button class="btn" id="v-rac-off">Désactiver</button></span></div>
+  <div class="bascule" data-win="1"><span>Lancer HAPPY au démarrage de Windows</span><button class="btn" data-cle="demarrage_windows">—</button></div>
+  <div class="bascule" data-win="1"><span>Démarrer en plein écran (commandes de fenêtre en haut à droite)</span><button class="btn" data-cle="demarrer_plein_ecran">—</button></div>
+  <div class="bascule" data-win="1"><span>La croix réduit dans la barre des tâches</span><button class="btn" data-cle="reduire_dans_la_barre">—</button></div>
+  <div class="bascule"><span>Interruption vocale (« stop », « tais-toi »)</span><button class="btn" data-cle="interruption_vocale">—</button></div>
+  <div class="bascule"><span>Couper la parole naturellement (n'importe quelle phrase l'arrête et devient ta demande)</span><button class="btn" id="tr-naturelle">—</button></div>
+  <div class="bascule" style="flex-wrap:wrap"><span>Fin de phrase : HAPPY répond après <b id="tr-fin-val"></b> de silence</span><input type="range" id="tr-fin" min="0.3" max="1.5" step="0.1" style="width:180px"></div>
+  <p class="sous" id="tr-latence">Avec des enceintes fortes, le micro peut entendre HAPPY : un filtre ignore sa propre voix, mais un casque reste l'idéal.</p>
+  <div class="bascule"><span>Réponses vocales en flux (parle dès les premiers mots)</span><button class="btn" data-cle="voix_streaming">—</button></div>
+  </div>
+  <h3>Sauvegarde</h3>
+  <p class="sous">Mémoire, profils, modes, agenda, réglages : une copie automatique par semaine (les 8 dernières sont gardées). Attention, elle contient tes clés API et mots de passe d'application : ne la partage pas. Pour restaurer sur un autre PC, copie le .zip dans le dossier de sauvegardes.</p>
+  <div id="sv-liste" style="margin-bottom:8px"></div>
+  <div class="rangee" style="padding:0 0 6px"><button class="btn primaire" id="sv-creer">Sauvegarder maintenant</button><button class="btn" id="sv-dossier">Ouvrir le dossier</button></div>
+  <div class="bascule"><span>Sauvegarde automatique hebdomadaire</span><button class="btn" id="sv-auto">—</button></div>
+  <p class="sous" id="sv-msg"></p>
+  <h3>Application</h3>
+  <div class="rangee" style="padding:0"><button class="btn" id="v-bienvenue">Relancer l'assistant de démarrage</button><button class="btn danger" id="v-quitter-app">Quitter HAPPY</button></div>
+</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== MODE VOCAL ===== -->
+    <section class="page" id="p-vocal">
+      <canvas id="sphere-vocal"></canvas>
+      <div class="holo" id="h-horloge" data-titre="HORLOGE"><div class="gros" id="hh-heure">--:--</div><div class="t" id="hh-date"></div><div class="m" id="hh-detail"></div></div>
+      <div class="holo" id="h-systeme" data-titre="SYSTÈME">
+        <div class="lg"><span>CPU</span><span id="hs-cpu">—</span></div><div class="barre"><i id="hb-cpu" style="width:0"></i></div>
+        <div class="lg"><span>RAM</span><span id="hs-ram">—</span></div><div class="barre"><i id="hb-ram" style="width:0"></i></div>
+        <div class="lg"><span title="Mémoire physique utilisée par le processus HAPPY">HAPPY · RAM</span><span id="hs-ram-happy">—</span></div>
+        <div class="lg"><span>DISQUE</span><span id="hs-dsk">—</span></div><div class="barre" style="margin-bottom:0"><i id="hb-dsk" style="width:0"></i></div></div>
+      <div class="holo" id="h-meteo" data-titre="MÉTÉO"><div class="m" id="hm-ville"></div><div class="gros" id="hm-temp">—</div><div class="t" id="hm-cond">Pas de donnée</div><div class="m" id="hm-detail"></div></div>
+      <div class="holo" id="h-agenda" data-titre="AGENDA"><div class="m" id="hag-entete">Rien de prévu</div><div id="hag-liste"></div></div>
+      <div class="holo" id="h-notifs" data-titre="NOTIFICATIONS"><div class="m" id="hn-entete">Aucune notification</div><div id="hn-liste"></div></div>
+      <div class="holo" id="h-media" data-titre="MÉDIA"><div class="m" id="hmd-source">Aucune lecture</div><div class="t" id="hmd-titre"></div></div>
+      <div class="holo" id="h-taches" data-titre="TÂCHES"><div class="m" id="ht-entete">Aucune tâche</div><div id="ht-liste"></div></div>
+      <div id="vocal-etat"><span id="vocal-etat-txt">Veille</span><small id="vocal-aide">Esc pour revenir</small></div>
+      <div id="sous-titres"><div class="st-histo" id="st-histo"></div><div class="q" id="st-q"></div><div class="r" id="st-r"></div></div>
+      <div class="barre-vocale">
+        <button class="btn" id="v-parler">🎙 <span class="lib">Parler</span></button>
+        <button class="btn danger" id="v-stop" title="Stop : coupe la voix et arrête ce que HAPPY est en train de faire (Échap)">■ <span class="lib">Stop</span></button>
+        <button class="btn" id="v-muet" title="Mute : coupe la voix de HAPPY (il répond par écrit)">🔇 <span class="lib">Mute</span></button>
+        <button class="btn" id="v-micro" title="Micro : coupe le micro (plus d'écoute, même en veille)">🎙 <span class="lib">Micro</span></button>
+        <button class="btn" id="v-veille">🛰 <span class="lib">Veille</span></button>
+        <button class="btn" id="v-quitter">✕ <span class="lib">Quitter</span></button>
+      </div>
+    </section>
+
+    <!-- ===== BARRE DE COMMANDE ===== -->
+    <footer id="barre">
+      <div id="saisie"><input id="entree" autocomplete="off" placeholder="Écris à Happy…" spellcheck="false"><div id="vu-saisie"></div></div>
+      <button class="btn primaire" id="b-envoyer">➤ <span class="lib">Envoyer</span></button>
+      <button class="btn" id="b-vocal" title="Mode vocal : HAPPY devient une sphère">◉ <span class="lib">Vocal</span></button>
+      <button class="btn danger" id="b-stop" title="Stop : coupe la voix et arrête ce que HAPPY est en train de faire (Échap)">■ <span class="lib">Stop</span></button>
+      <button class="btn" id="b-muet" title="Mute : coupe la voix de HAPPY (il répond par écrit)">🔇 <span class="lib">Mute</span></button>
+      <button class="btn" id="b-micro" title="Micro : coupe le micro (plus d'écoute, même en veille)">🎙 <span class="lib">Micro</span></button>
+      <button class="btn" id="b-veille">🛰 <span class="lib">Veille</span></button>
+      <button class="btn" id="b-alertes">🔔 <span class="lib">Alertes</span></button>
+      <button class="btn" id="b-reglages">⚙ <span class="lib">Réglages</span></button>
+      <button class="btn" id="b-plein" title="Plein écran (F11)">⛶ <span class="lib">Plein écran</span></button>
+    </footer>
+  </main>
+</div>
+
+<div id="toasts"></div>
+<div id="minuteurs" class="cache" aria-live="polite"></div>
+<script src="palette.js"></script>
+<script src="vendor/qrcode.js"></script>
+<script type="module" src="app.js"></script>
+<!-- HAPPY CORE : le noyau du téléphone, réutilisé au centre de Conversation (web/m) -->
+<script src="m/happy-core-etats.js"></script>
+<script src="m/happy-core-geometrie.js"></script>
+<script src="m/happy-core-gl.js"></script>
+<script src="m/happy-core-2d.js"></script>
+<script src="m/happy-core.js"></script>
+<script type="module" src="coque.js"></script>
+<div id="plan" class="plan cache" role="dialog" aria-label="Plan de HAPPY">
+  <div class="plan-tete"><b id="plan-etat">Plan à valider</b><span id="plan-titre"></span><button class="plan-replier" id="plan-replier" title="Réduire">—</button></div>
+  <ol id="plan-etapes" class="plan-etapes"></ol>
+  <p class="plan-msg" id="plan-msg"></p>
+  <div class="rangee" id="plan-boutons"><button class="btn primaire" id="plan-oui">Valider et lancer</button><button class="btn danger" id="plan-non">Annuler</button></div>
+  <div class="rangee" id="plan-competence" hidden><button class="btn primaire" id="plan-enreg">★ Enregistrer comme compétence</button></div>
+  <p class="plan-note" id="plan-note">Rien ne s'exécute sans ton accord. Lecture · écriture réversible · action visible : les envois de mails, suppressions et extinctions sont impossibles dans un plan.</p>
+</div>
+<div id="pub-attente" class="pub-attente cache" role="dialog" aria-label="Publication à valider">
+  <b>Publication à valider · <span id="pub-reseau"></span></b>
+  <p id="pub-texte"></p><p class="sous" id="pub-image"></p>
+  <div class="rangee"><button class="btn primaire" id="pub-oui">Publier</button><button class="btn danger" id="pub-non">Annuler</button></div>
+</div>
+</body>
+</html>

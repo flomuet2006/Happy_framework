@@ -1,0 +1,25 @@
+ok  ne verrouille pas le pc -> IA
+ok  Ne verrouille surtout pas mon ordinateur -> IA
+ok  verrouille pas le pc -> IA
+ok  je ne veux pas de capture d'écran -> IA
+ok  ne prends pas de capture d'écran -> IA
+ok  ne fais pas de screenshot -> IA
+ok  n'active les alertes que demain -> IA
+ok  n'active pas les alertes -> IA
+ok  ne désactive pas les alertes -> IA
+ok  ne désactive les alertes que demain -> IA
+ok  verrouille le pc -> verrouiller_session
+ok  verrouille le pc, je ne reviens pas -> verrouiller_session
+ok  prends une capture d'écran -> capture_ecran
+ok  je ne trouve pas le bouton, fais une capture -> capture_ecran
+ok  active les alertes -> sauvegarder_config
+ok  désactive les alertes -> sauvegarder_config
+ok  à quelle heure ouvre la pharmacie -> IA
+ok  à quelle heure ferme la boulangerie -> IA
+ok  quand ouvre la piscine -> IA
+ok  le magasin ouvre à 9h, note-le -> IA
+ok  n'ouvre pas chrome -> IA
+ok  ne ferme pas chrome -> IA
+ok  ouvre chrome -> ouvrir_application
+ok  Happy, tu peux ouvre chrome -> ouvrir_application
+ok  ferme chrome -> fermer_application

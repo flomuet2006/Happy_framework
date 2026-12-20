@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>HAPPY</title>
+<meta name="theme-color" content="#04070d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="HAPPY">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="stylesheet" href="/m.css">
+<link rel="stylesheet" href="/m-futur.css">
+<link rel="stylesheet" href="/m-jarvis.css">
+<link rel="stylesheet" href="/m-hud.css">
+<script src="/m-hud-avant.js"></script>
+</head>
+<body>
+<div id="demarrage-happy" data-style="reacteur" aria-hidden="true">
+<div class="eclair"></div><div class="grille"></div><div class="coins"></div>
+<div class="tete">H.U.D. // SÉQUENCE DE DÉMARRAGE</div>
+<svg class="reacteur-svg" viewBox="0 0 200 200"><circle class="arc un" cx="100" cy="100" r="104" pathLength="100"/><circle class="arc deux" cx="100" cy="100" r="114" pathLength="100"/><path class="viseur" d="M100 -26V-8M100 208V226M-26 100H-8M208 100H226"/><circle class="graduations" cx="100" cy="100" r="92"/><circle class="coque" cx="100" cy="100" r="80" pathLength="100"/><path class="bobine" style="--i:0" transform="rotate(0 100 100)" d="M89 31.8 A69 69 0 0 1 111 31.8 L107.6 53 A48 48 0 0 0 92.4 53 Z"/><path class="bobine" style="--i:1" transform="rotate(36 100 100)" d="M89 31.8 A69 69 0 0 1 111 31.8 L107.6 53 A48 48 0 0 0 92.4 53 Z"/><path class="bobine" style="--i:2" transform="rotate(72 100 100)" d="M89 31.8 A69 69 0 0 1 111 31.8 L107.6 53 A48 48 0 0 0 92.4 53 Z"/><path class="bobine" style="--i:3" transform="rotate(108 100 100)" d="M89 31.8 A69 69 0 0 1 111 31.8 L107.6 53 A48 48 0 0 0 92.4 53 Z"/><path class="bobine" style="--i:4" transform="rotate(144 100 100)" d="M89 31.8 A69 69 0 0 1 111 31.8 L107.6 53 A48 48 0 0 0 92.4 53 Z"/><path class="bobine" style="--i:5" transform="rotate(180 100 100)" d="M89 31.8 A69 69 0 0 1 111 31.8 L107.6 53 A48 48 0 0 0 92.4 53 Z"/><path class="bobine" style="--i:6" transform="rotate(216 100 100)" d="M89 31.8 A69 69 0 0 1 111 31.8 L107.6 53 A48 48 0 0 0 92.4 53 Z"/><path class="bobine" style="--i:7" transform="rotate(252 100 100)" d="M89 31.8 A69 69 0 0 1 111 31.8 L107.6 53 A48 48 0 0 0 92.4 53 Z"/><path class="bobine" style="--i:8" transform="rotate(288 100 100)" d="M89 31.8 A69 69 0 0 1 111 31.8 L107.6 53 A48 48 0 0 0 92.4 53 Z"/><path class="bobine" style="--i:9" transform="rotate(324 100 100)" d="M89 31.8 A69 69 0 0 1 111 31.8 L107.6 53 A48 48 0 0 0 92.4 53 Z"/><circle class="interne" cx="100" cy="100" r="40" pathLength="100"/><circle class="halo" cx="100" cy="100" r="31"/><circle class="coeur" cx="100" cy="100" r="22"/></svg>
+<svg class="visiere" viewBox="0 0 200 200"><path class="bouclier" pathLength="100" d="M100 12 176 56V144L100 188 24 144V56Z"/><path class="bouclier fin" pathLength="100" d="M100 30 160 65V135L100 170 40 135V65Z"/><rect class="fente" x="48" y="89" width="104" height="22" rx="11"/><rect class="balai" x="56" y="94" width="18" height="12" rx="6"/></svg>
+<svg class="classique" viewBox="0 0 200 200"><circle class="a" cx="100" cy="100" r="90"/><circle class="b" cx="100" cy="100" r="72"/><circle class="c" cx="100" cy="100" r="54" pathLength="100"/><circle class="d" cx="100" cy="100" r="30"/></svg>
+<b>H.A.P.P.Y.</b><small>Tous systèmes en ligne</small><ul><li style="--i:0">Liaison avec le PC<em>OK</em></li><li style="--i:1">Noyau H.A.P.P.Y.<em>OK</em></li><li style="--i:2">Interface vocale<em>OK</em></li><li style="--i:3">Armurerie Mark VII<em>OK</em></li></ul><span><i></i></span>
+</div>
+<script src="/demarrage.js"></script>
+<canvas id="fond" aria-hidden="true"></canvas>
+
+<!-- ===== APPAIRAGE ===== -->
+<main id="vue-appairage" hidden>
+  <canvas id="sphere-app" class="sphere" aria-hidden="true"></canvas>
+  <h1>H.A.P.P.Y.</h1>
+  <p class="surtitre">Interface mobile</p>
+  <div class="carte formulaire">
+    <h2>Appairage</h2>
+    <p class="sous">Connecte ce téléphone à ton PC.<br>Sur le PC : <b>Réglages › Téléphone › Générer un code</b>.</p>
+    <label for="code">Code d'appairage</label>
+    <input id="code" class="champ code" inputmode="text" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="9" placeholder="XXXX-XXXX">
+    <label for="nom">Nom de ce téléphone</label>
+    <input id="nom" class="champ" autocomplete="off" maxlength="40" placeholder="Mon téléphone">
+    <button id="btn-appairer" class="bouton primaire">Connecter</button>
+    <p id="msg-appairage" class="msg" role="status"></p>
+  </div>
+</main>
+
+<!-- ===== APPLICATION ===== -->
+<div id="vue-app" hidden>
+  <div id="ile" aria-live="polite"><i class="ile-orbe"></i><span class="ile-onde" aria-hidden="true"><u></u><u></u><u></u><u></u><u></u><u></u></span><span id="ile-texte">connexion…</span></div>
+  <header id="entete">
+    <button id="btn-liste" class="icone" type="button" aria-label="Mes discussions">☰</button>
+    <div class="titre"><small class="marque">H.A.P.P.Y.</small><b id="titre-chat">HAPPY</b><small class="statut"><span class="point" id="point"></span><span id="sous-titre">…</span></small></div>
+    <div class="actions"><div class="puce" id="puce-pc">PC</div><button id="btn-nouveau" class="icone" type="button" aria-label="Nouvelle discussion">＋</button></div>
+  </header>
+
+  <div id="bandeau-reveil" hidden role="status">
+    <span id="reveil-texte">💤 Ton PC dort (ou il est éteint).</span>
+    <button id="btn-reveiller" class="bouton primaire" type="button">⚡ Réveiller le PC</button>
+  </div>
+  <div id="carte-plan" hidden role="dialog" aria-label="Plan de HAPPY">
+    <div class="plan-haut"><b id="plan-statut">🧭 Plan à valider</b><span id="plan-titre"></span></div>
+    <ol id="plan-etapes"></ol>
+    <p class="sous" id="plan-message"></p>
+    <div class="plan-boutons" id="plan-boutons"><button id="plan-valider" class="bouton primaire" type="button">Valider et lancer</button><button id="plan-annuler" class="bouton" type="button">Annuler</button></div>
+  </div>
+  <div id="voile" hidden></div>
+  <aside id="panneau-chats" aria-label="Discussions" hidden>
+    <div class="entete-panneau"><h2>Discussions</h2><button id="btn-fermer-liste" class="icone" type="button" aria-label="Fermer">✕</button></div>
+    <button id="btn-nouveau2" class="bouton primaire" type="button">＋ Nouvelle discussion</button>
+    <div id="liste-chats"></div>
+  </aside>
+
+  <!-- 7.0 : accueil « futur » : la sphère, l'essentiel en tuiles, des raccourcis -->
+  <section id="page-accueil" class="page">
+    <div class="acc-haut">
+      <div><div class="mono" id="acc-date">—</div><div class="acc-salut"><span id="acc-salut">Bonjour</span><i>.</i></div></div>
+      <div class="acc-heure"><b id="acc-heure">--:--</b><span class="mono" id="acc-pc">PC</span></div>
+    </div>
+    <div class="acc-hero">
+      <div class="acc-sphere"><canvas id="sphere-accueil" class="sphere" aria-hidden="true"></canvas></div>
+      <svg class="reticule" viewBox="-200 -200 400 400" preserveAspectRatio="xMidYMid meet" aria-hidden="true" fill="none">
+        <g stroke="currentColor">
+          <g><circle r="193" stroke-width="5" stroke-dasharray="1 11.63" opacity=".45"/><circle r="190" stroke-width="11" stroke-dasharray="1.6 48.14" opacity=".6"/>
+            <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="140s" repeatCount="indefinite"/></g>
+          <path d="M0 -170v-14M0 170v14M-170 0h-14M170 0h14" stroke-width="1" opacity=".55"/>
+          <circle r="2" fill="currentColor" stroke="none" opacity=".5"/>
+        </g>
+      </svg>
+      <div class="lect lect-hg"><span class="mono">CPU</span><b id="lect-cpu">–</b><i class="barre"><u id="lect-cpu-b"></u></i></div>
+      <div class="lect lect-hd"><span class="mono">Énergie</span><b id="lect-pwr">–</b><i class="barre"><u id="lect-pwr-b"></u></i></div>
+      <div class="lect lect-bg"><span class="mono">Mémoire</span><b id="lect-ram">–</b><i class="barre"><u id="lect-ram-b"></u></i></div>
+      <div class="lect lect-bd"><span class="mono">Disque</span><b id="lect-dsk">–</b><i class="barre"><u id="lect-dsk-b"></u></i></div>
+    </div>
+    <p class="mono acc-statut" id="acc-statut">H.A.P.P.Y. · connexion…</p>
+    <button type="button" class="armure-lancement" id="btn-armure" aria-label="Ouvrir l’armurerie HAPPY">
+      <span class="armure-icone" aria-hidden="true">◈</span><span class="armure-texte"><b>ARMURERIE HAPPY</b><small>Déverrouiller l’interface de contrôle</small></span><span class="armure-fleche" aria-hidden="true">↗</span>
+    </button>
+    <button type="button" class="armure-lancement" id="btn-armure-3d" aria-label="Voir le modèle 3D en entier">
+      <span class="armure-icone" aria-hidden="true">⟳</span><span class="armure-texte"><b>MODÈLE 3D</b><small>Voir l’armure en entier et la faire tourner</small></span><span class="armure-fleche" aria-hidden="true">↗</span>
+    </button>
+    <button type="button" class="verre acc-plan" id="acc-plan" hidden>🧭 Un plan attend ta validation ›</button>
+    <div class="acc-raccourcis">
+      <button type="button" class="verre" data-dire="Résume-moi ma journée : agenda, tâches et rappels."><span class="ico">◷</span><span>Ma journée</span></button>
+      <button type="button" class="verre" data-aller="reviser"><span class="ico">✦</span><span>Réviser</span></button>
+      <button type="button" class="verre" data-dire="Lance un minuteur de 25 minutes."><span class="ico">⏱</span><span>Minuteur</span></button>
+      <button type="button" class="verre" data-aller="etat"><span class="ico">⌘</span><span>Mon PC</span></button>
+    </div>
+    <div class="bento">
+      <div class="tuile grande verre" id="t-prochain"><div class="mono ambre">Prochain</div><b id="t-prochain-titre">Rien de prévu</b><small id="t-prochain-quand">Ton agenda est libre.</small><div class="gros mono-chiffres" id="t-prochain-dans"></div><div class="mono" id="t-prochain-legende"></div></div>
+      <button type="button" class="tuile verre" id="t-revision"><i class="arc" id="t-rv-arc"></i><span><b class="gros" id="t-rv-n">–</b><span class="mono">à réviser</span></span></button>
+      <button type="button" class="tuile verre" id="t-pc"><i class="arc vert" id="t-pc-arc"></i><span><b class="gros" id="t-pc-cpu">–</b><span class="mono">PC · cpu</span></span></button>
+    </div>
+  </section>
+
+  <section id="vue-armure" role="dialog" aria-modal="true" aria-labelledby="armure-titre" hidden>
+    <header class="armure-entete"><div><small class="mono">H.A.P.P.Y. / ARMURERIE</small><h2 id="armure-titre">Déverrouillage</h2></div><button type="button" id="btn-armure-fermer" class="icone" aria-label="Fermer l’armurerie">✕</button></header>
+    <div class="armure-selecteur" role="group" aria-label="Choisir le modèle d’armure">
+      <button type="button" data-version="mark2" aria-pressed="false" disabled>MARK II</button>
+      <button type="button" data-version="mark7" aria-pressed="true" class="actif" disabled>MARK VII</button>
+    </div>
+    <div class="armure-scene" id="armure-scene" data-etat="analyse">
+      <div class="armure-grille" aria-hidden="true"></div><div class="armure-cible" aria-hidden="true"><i></i><i></i><i></i><span>H.A.P.P.Y.</span></div>
+      <canvas class="armure-modele" id="armure-canvas" role="img" aria-label="Modèle 3D de l’armure Mark VII" hidden></canvas>
+      <p class="armure-modele-etat" id="armure-modele-etat">Chargement du modèle Mark VII…</p>
+      <div class="armure-balayage" aria-hidden="true"></div>
+      <div class="armure-appel" aria-hidden="true"><i></i><i></i><i></i><b>APPEL DE L’ARMURE</b></div><div class="armure-vitesse" aria-hidden="true"><u></u><u></u><u></u><u></u><u></u><u></u><u></u></div><div class="armure-flash" aria-hidden="true"></div>
+    </div>
+    <div class="armure-etat"><span class="armure-point"></span><div><b id="armure-statut">LIAISON SÉCURISÉE</b><small id="armure-detail">Synchronisation avec HAPPY…</small></div><span class="mono" id="armure-pct">00%</span></div>
+    <div class="armure-progression" aria-hidden="true"><i id="armure-barre"></i></div>
+    <div id="armure-cockpit" class="armure-cockpit" hidden>
+      <p class="mono">SYSTÈMES HAPPY DISPONIBLES</p>
+      <button type="button" id="armure-musique"><span>♫</span><span><b>Audio du PC</b><small>Lancer ou mettre en pause</small></span><i>›</i></button>
+      <button type="button" id="armure-securite"><span>⌑</span><span><b>Protocole sécurité</b><small id="armure-securite-info">Protection du PC</small></span><i>›</i></button>
+      <button type="button" id="armure-verrouiller"><span>▣</span><span><b>Verrouiller le PC</b><small>Demande de confirmation</small></span><i>›</i></button>
+      <p class="armure-note">Interface cinématique HAPPY · commandes exécutées sur le PC connecté</p>
+    </div>
+    <button type="button" id="btn-armure-activer" class="bouton primaire armure-action" disabled>Synchronisation…</button>
+  </section>
+
+  <section id="page-chat" class="page" hidden>
+    <div id="fil" aria-live="polite"></div>
+    <div id="pieces" hidden></div>
+<input type="file" id="fichier" multiple hidden accept="image/*,.pdf,.docx,.pptx,.xlsx,.odt,.ods,.odp,.txt,.md,.csv,.json,.py,.js,.ts,.html,.css,.java,.c,.cpp,.cs,.php,.sql,.sh">
+<form id="form-saisie" autocomplete="off">
+      <button type="button" id="btn-conv" class="rond conv" title="Conversation vocale" aria-label="Conversation vocale" hidden>
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></svg>
+      </button>
+      <div class="saisie"><button type="button" id="btn-piece" class="dans" title="Photo ou document" aria-label="Joindre une photo ou un document">📎</button><textarea id="saisie" rows="1" placeholder="Écris à HAPPY…" autocomplete="off" autocapitalize="sentences" maxlength="1000"></textarea></div>
+      <button type="submit" id="btn-envoyer" class="rond primaire" title="Envoyer" aria-label="Envoyer">➤</button>
+      <button type="button" id="btn-micro" class="rond" title="Parler" aria-label="Dicter" hidden>🎙</button>
+    </form>
+  </section>
+
+  <section id="page-etat" class="page" hidden>
+    <nav id="vues-pc"><button type="button" data-vue="controle" class="actif">Contrôle</button><button type="button" data-vue="modes">Modes</button><button type="button" data-vue="infos">Infos</button></nav>
+    <div class="grille" data-actif="controle">
+      <div data-vue="infos" class="carte noyau"><h2>Noyau</h2><canvas id="sphere-etat" class="sphere" aria-hidden="true"></canvas><p id="legende-etat" class="legende">—</p></div>
+      <div data-vue="infos" class="carte" id="carte-revision" hidden><h2>Révision</h2><p class="sous" id="rv-info"></p>
+        <button type="button" class="bouton primaire" id="btn-reviser">▶ Réviser</button></div>
+      <div data-vue="modes" class="carte" id="carte-minuteurs" hidden><h2>Minuteurs</h2><ul id="liste-minuteurs" class="liste"></ul></div>
+<div id="carte-telecommande" data-vue="controle" data-secteur-actif="applis" hidden>
+<div class="reacteur">
+<svg viewBox="0 0 200 200" aria-hidden="true">
+<circle class="grad" cx="100" cy="100" r="92"/><circle class="tourne" cx="100" cy="100" r="82"/>
+<circle class="fond" cx="100" cy="100" r="68"/><circle class="arc" id="arc-cpu" cx="100" cy="100" r="68" pathLength="100"/>
+<circle class="fond" cx="100" cy="100" r="56"/><circle class="arc bleu" id="arc-ram" cx="100" cy="100" r="56" pathLength="100"/>
+<circle class="coeur" cx="100" cy="100" r="40"/>
+</svg>
+<div class="lecture-reacteur"><b id="r-cpu">—</b><small>CPU</small><small id="r-ram">RAM —</small></div>
+<button type="button" class="s0" data-secteur="applis"><span aria-hidden="true">💻</span>Applis</button>
+<button type="button" class="s1" data-secteur="son"><span aria-hidden="true">🎵</span>Son</button>
+<button type="button" class="s2" data-secteur="energie"><span aria-hidden="true">⏻</span>Énergie</button>
+<button type="button" class="s3" data-secteur="ecran"><span aria-hidden="true">🖥️</span>Écran</button>
+</div>
+<form id="demande-pc"><input id="demande-texte" maxlength="300" placeholder="Que puis-je faire ?" autocomplete="off" aria-label="Demander à Happy"><button type="submit" aria-label="Envoyer">➤</button></form>
+<div class="carte" data-bloc="applis"><h2>Applications</h2><div class="tuiles">
+<button type="button" data-pc="vscode"><span aria-hidden="true">💻</span>VS Code</button>
+<button type="button" data-pc="chrome"><span aria-hidden="true">🌐</span>Chrome</button>
+<button type="button" data-pc="spotify"><span aria-hidden="true">🎵</span>Spotify</button>
+<button type="button" data-pc="explorateur"><span aria-hidden="true">📁</span>Fichiers</button>
+</div></div>
+<div class="carte" data-bloc="son"><h2>Musique et son</h2>
+<div class="telecommande">
+<button type="button" data-tc="precedent" aria-label="Morceau précédent">⏮</button><button type="button" data-tc="lecture" aria-label="Pause ou lecture">⏯</button><button type="button" data-tc="suivant" aria-label="Morceau suivant">⏭</button>
+<button type="button" data-tc="volume-" aria-label="Moins fort">🔉</button><button type="button" data-tc="muet" aria-label="Couper le son">🔇</button><button type="button" data-tc="volume+" aria-label="Plus fort">🔊</button>
+</div>
+</div>
+<div class="carte" data-bloc="energie"><h2>Alimentation</h2><div class="tuiles">
+<button type="button" data-tc="verrouiller"><span aria-hidden="true">🔒</span>Verrouiller</button>
+<button type="button" id="btn-repos-pc" hidden><span aria-hidden="true">🌙</span>Repos</button>
+<button type="button" id="btn-veille-pc" hidden><span aria-hidden="true">💤</span>Veille</button>
+<button type="button" data-pc="redemarrer"><span aria-hidden="true">🔄</span>Redémarrer</button>
+<button type="button" data-pc="eteindre"><span aria-hidden="true">⏻</span>Éteindre</button>
+<button type="button" data-pc="annuler"><span aria-hidden="true">✖</span>Annuler l'arrêt</button>
+</div></div>
+<div class="carte" data-bloc="ecran"><h2>Écran du PC</h2>
+<button type="button" class="bouton primaire" id="btn-ecran">🖥️ Voir l'écran</button>
+<button type="button" class="bouton" id="btn-direct">🔴 En direct</button>
+<p class="sous" id="direct-info" hidden></p>
+<div class="holo"><img id="img-ecran" alt="Capture de l'écran du PC" hidden><canvas id="vue-direct" title="Touche pour le plein écran" hidden></canvas></div>
+</div>
+</div>
+<div data-vue="modes" class="carte" id="carte-securite" hidden><h2>Protocole sécurité</h2>
+<p class="sous" id="securite-etat"></p>
+<button type="button" class="bouton" id="btn-securite">Activer</button>
+</div>
+<div data-vue="modes" class="carte"><h2>Modes</h2><div id="liste-modes" class="modes"></div></div>
+      <div data-vue="infos" class="carte"><h2>Ordinateur</h2><div id="jauges" class="jauges"></div><p id="batterie" class="sous"></p></div>
+      <div data-vue="infos" class="carte"><h2>Prochains rendez-vous</h2><ul id="liste-agenda" class="liste"></ul></div>
+      <div data-vue="infos" class="carte"><h2>Tâches à faire</h2>
+        <form id="form-tache" class="form-tache" autocomplete="off">
+          <input class="champ" id="tache-texte" maxlength="300" placeholder="Nouvelle tâche…" aria-label="Nouvelle tâche" enterkeyhint="done">
+          <div class="options">
+            <input class="champ" type="date" id="tache-echeance" aria-label="Échéance (facultative)">
+            <select class="champ" id="tache-priorite" aria-label="Priorité de la tâche" title="Priorité"><option value="normale">Normale</option><option value="haute">Haute ▲</option><option value="basse">Basse ▽</option></select>
+          </div>
+          <button type="submit" class="bouton primaire" id="btn-tache">Ajouter</button>
+        </form>
+        <ul id="liste-taches" class="liste"></ul></div>
+      <div data-vue="infos" class="carte"><h2>Notifications</h2><ul id="liste-notifs" class="liste"></ul></div>
+    </div>
+  </section>
+
+  <section id="page-reglages" class="page" hidden>
+    <div class="grille">
+      <div class="carte">
+        <h2>Voix</h2>
+        <label class="ligne"><span>Lire les réponses à voix haute</span><input type="checkbox" id="opt-lecture"></label>
+        <label class="ligne"><span>Voix de HAPPY du PC (Piper) en conversation</span><input type="checkbox" id="opt-voix-pc"></label>
+        <label class="ligne" id="ligne-media"><span>Son sur le haut-parleur principal (volume vidéo)</span><input type="checkbox" id="opt-media"></label>
+        <label class="ligne"><span>Pouvoir interrompre HAPPY en parlant (inactif avec le volume vidéo)</span><input type="checkbox" id="opt-interrompre"></label>
+        <p class="sous" id="aide-micro"></p>
+      </div>
+      <div class="carte">
+        <h2>Notifications</h2>
+        <label class="ligne"><span>Recevoir les alertes de HAPPY (minuteur, rappels, « quand j'arrive »)</span><input type="checkbox" id="opt-notifs"></label>
+        <p class="sous" id="info-notifs"></p>
+        <button class="btn" id="btn-notif-test" hidden>Envoyer une notification de test</button>
+      </div>
+      <div class="carte">
+        <h2>« Dis Siri, demande à HAPPY »</h2>
+        <p class="sous">Parle à HAPPY par Siri, même téléphone verrouillé : un raccourci de l'app Raccourcis envoie ta phrase au PC et lit la réponse. Il a son propre jeton, qui ne sert qu'à discuter (mêmes outils sûrs que l'appli) ; tu peux le révoquer sur le PC comme un appareil.</p>
+        <button class="bouton" id="btn-siri" type="button">Préparer le raccourci Siri</button>
+        <div id="siri-guide" hidden>
+          <ol class="siri-etapes">
+            <li>Ouvre l'app <b>Raccourcis</b> › <b>＋</b>, nomme-le <b>Demande à HAPPY</b> (c'est la phrase à dire à Siri).</li>
+            <li>Ajoute l'action <b>Dicter le texte</b> (langue : Français).</li>
+            <li>Ajoute <b>Obtenir le contenu de l'URL</b> :
+              <div class="siri-copie"><code id="siri-url"></code><button class="bouton petit" data-copie="siri-url" type="button">Copier</button></div>
+              Méthode <b>POST</b> · En-tête <b>Authorization</b> =
+              <div class="siri-copie"><code id="siri-jeton"></code><button class="bouton petit" data-copie="siri-jeton" type="button">Copier</button></div>
+              Corps de la requête <b>JSON</b> : champ <b>texte</b> = <i>Texte dicté</i>.</li>
+            <li>Ajoute <b>Obtenir la valeur du dictionnaire</b> pour la clé <b>reponse</b>.</li>
+            <li>Ajoute <b>Énoncer le texte</b> (voix : Français). Terminé : « Dis Siri, demande à HAPPY ».</li>
+          </ol>
+          <p class="sous">Le jeton n'est affiché qu'une fois. Si tu le perds, refais « Préparer » : l'ancien est révoqué. Il faut que ce téléphone joigne le PC (même Wi-Fi ou Tailscale), comme l'appli.</p>
+        </div>
+      </div>
+      <div class="carte">
+        <h2>Écran d'ouverture</h2>
+        <label class="ligne"><span>Style</span><select id="opt-ouverture"><option value="reacteur">Réacteur</option><option value="hud">HUD façon film</option><option value="visiere">Visière</option><option value="classique">Anneaux (en plus beau)</option></select></label>
+        <button type="button" class="bouton" id="btn-ouverture">▶ Voir l'animation</button>
+      </div>
+      <div class="carte">
+        <h2>Apparence</h2>
+        <p class="sous">Les couleurs et le mode clair / sombre suivent le thème choisi sur ton PC.</p>
+        <p class="sous" id="info-theme"></p>
+      </div>
+      <div class="carte">
+        <h2>Cet appareil</h2>
+        <p class="sous" id="info-appareil"></p>
+        <button id="btn-oublier" class="bouton danger">Déconnecter ce téléphone</button>
+      </div>
+    </div>
+  </section>
+
+  <nav id="onglets" class="dock verre">
+    <button data-page="accueil" class="actif"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg>Accueil</button>
+    <button data-page="chat"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z"/></svg>Discuter</button>
+    <button type="button" id="btn-voix" class="voix" aria-label="Parler à HAPPY"><span class="ile-onde"><u></u><u></u><u></u><u></u><u></u><u></u></span></button>
+    <button data-page="etat"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>Mon PC</button>
+    <button data-page="reglages"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Réglages</button>
+  </nav>
+</div>
+
+<!-- ===== RÉVISION (6.0) ===== -->
+<div id="rv" hidden role="dialog" aria-label="Révision">
+  <div class="rv-haut"><span id="rv-titre">Révision</span><span id="rv-prog"></span><button id="rv-fermer" class="bouton" type="button">Fermer</button></div>
+  <div id="rv-scene" class="rv-scene"></div>
+</div>
+
+<!-- ===== MODE CONVERSATION ===== -->
+<div id="conv" hidden role="dialog" aria-label="Conversation vocale">
+  <div class="conv-haut"><span id="conv-titre">Conversation</span><button id="conv-fin" class="bouton" type="button">Terminer</button></div>
+  <button id="conv-orbe" class="orbe" type="button" aria-label="Toucher pour interrompre ou envoyer"><canvas id="sphere-conv" class="sphere" aria-hidden="true"></canvas></button>
+  <p id="conv-etat" class="conv-etat" aria-live="polite">…</p>
+  <p id="conv-toi" class="conv-toi"></p>
+  <p id="conv-jarvis" class="conv-jarvis"></p>
+  <p class="conv-aide">Parle normalement : HAPPY répond puis t'écoute de nouveau.<br>Touche la sphère pour l'interrompre ou envoyer ta phrase. Garde l'écran allumé.</p>
+</div>
+
+<div id="alerte" role="alert" hidden></div>
+<script src="/palette.js"></script>
+<script src="/m.js"></script>
+<script src="/happy-core-etats.js"></script>
+<script src="/happy-core-geometrie.js"></script>
+<script src="/happy-core-gl.js"></script>
+<script src="/happy-core-2d.js"></script>
+<script src="/happy-core.js"></script>
+<script src="/m-hud.js"></script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+=== 1) une question avec boutons : clé à usage unique
+   notification : Question de test | boutons : ['Valider', 'Annuler'] | lien : /?x=1 | clé fournie : True
+   mauvaise clé : {'ok': False, 'message': "Cette notification a expiré : ouvre l'appli HAPPY."}
+   action hors liste : {'ok': False, 'message': 'Action inconnue.'}
+   bouton « Valider » : {'ok': True, 'message': 'reçu oui pour R2'}
+   la même clé une 2e fois : False
+   clé expirée : False
+=== 2) « Plus tard » : la question revient
+   {'ok': True, 'message': 'Je te le redemande dans 10 minutes.'} | délai : [600]
+   reposée avec une NOUVELLE clé : Rappel : réviser True
+=== 3) rappel d'agenda : boutons sur le téléphone, Telegram/Discord prévenus sans doublon
+   autres canaux : ['Rappel : réviser le SQL'] | push simple en plus : 0
+   alerte normale : push 1 | autres canaux : Batterie critique
+=== 4) plan de l'agent : notification à boutons + validation depuis le téléphone
+   notification : Plan à valider : Météo sur le téléphone (2 étapes) | boutons : ['Valider', 'Annuler', 'Plus tard'] | lien : True
+   dans l'appli : propose Météo sur le téléphone ['lecture', 'ecriture']
+   sans jeton : 401
+   validé depuis le téléphone : C'est parti : Météo sur le téléphone (2 étapes). Je te préviens à la fin.
+   résultat : termine | discussion déposée dans l'appli : ['📋 Météo sur le téléphone']
+   bouton « Annuler » de la notification : Plan annulé : rien n'a été fait.
+=== 5) raccourci Siri : jeton limité à la discussion
+   créé : True Siri · iPhone | visible dans les appareils : True
+   « Dis Siri, demande à HAPPY » : Il est 14 h 02.
+   /api/etat        avec le jeton Siri -> 401
+   /api/agent       avec le jeton Siri -> 401
+   /api/allumage    avec le jeton Siri -> 401
+   /api/siri/jeton  avec le jeton Siri -> 401
+   /api/securite    avec le jeton Siri -> 401
+   nouveau jeton : l'ancien est révoqué -> 401 | un seul jeton Siri : 1

@@ -1,0 +1,46 @@
+=== 1. MCP risqué par défaut : les annotations du serveur ne suffisent plus
+se dit lecture seule : True
+se dit non destructeur : True
+sans annotation : True
+dans ta liste de confiance : False
+TechPowerUp officiel : False | même nom, autre adresse : True
+Consensus officiel, recherche : False | création : True | autre adresse : True
+missions : Consensus recherche True | outil de confiance False | se dit lecture seule False
+=== 2. Ajouter un serveur sans écrire de JSON
+modèles : ['consensus', 'memoire', 'fichiers', 'pages-web', 'heure', 'zapier']
+True | ['consensus'] True
+Colle l'adresse de connexion (elle commence par https://).
+True https://mcp.zapier.com/a
+Indique un dossier existant : seul ce dossier sera accessible.
+True True
+adresse : True True
+commande : {'command': 'npx', 'args': ['-y', '@modelcontextprotocol/server-memory'], 'mots_cles': 'souvenirs'}
+extrait collé : True | confiance importée : False
+même nom -> renommé : True
+rien : Choisis un modèle ou colle une adresse, une commande ou un extrait JSON.
+JSON cassé : Extrait JSON invalid
+désactivé + téléphone : {'command': 'npx', 'args': ['-y', 'serveur-github'], 'mots_cles': 'github', 'disabled': True, 'distant': True}
+retiré : True | intégré seulement désactivé : True
+état : False True [] True
+=== 3. « oui, toujours » : lance ET met l'outil en confiance ; la confiance se retire
+lire (non vérifié par HAPPY) : précise-le et rappelle qu'il peut répondre « oui, toujours » pour ne plus être sollicité.
+« oui, toujours » -> « creer_page » (notes) : fait (Je ne te le demanderai plus pour cet outil : retire-le dans Réglages › Outils MCP si besoin.)
+confiance enregistrée : ['creer_page']
+2e appel, sans attente : fait | appels : 2
+supprimer reste demandé : ACTION NON EXÉCUTÉE, MISE EN ATTENTE : «
+« creer_page » (notes) te sera de nouveau demandé à chaque fois.
+de nouveau demandé : ACTION NON EXÉCUTÉE, MISE EN ATTENTE : «
+=== 4. Un « oui » dit au micro doit venir de TA voix
+sans voix enregistrée, rien à vérifier : False
+oui (aucune voix enregistrée) -> « supprimer_page » (notes) : fait | en attente : False
+voix enregistrées -> protection : True
+voix inconnue -> Je ne reconnais pas cette voix : je ne prends ni « oui », ni « lance », ni « envoie » d'une voix inconnue. Rien n'a été lancé. | toujours en attente : True
+voix inconnue, « lance-la » -> Je ne reconnais pas cette voix : je ne p | en attente : True
+phrase trop courte -> Ta réponse était trop courte pour que je reconnaisse ta voix | en attente : True
+voix de Léa -> Seule la voix du propriétaire peut confirmer une action. Rien n'a été lancé. | en attente : True
+reconnaissance en panne -> Je n'ai pas pu vérifier ta voix sur cette phrase. Confi
+aucune analyse récente -> Je n'ai pas pu vérifier ta voix sur cette phrase (recon
+ta voix -> « supprimer_page » (notes) : fait | en attente : False
+au clavier -> « supprimer_page » (notes) : fait | en attente : False
+le garde-fou ne vise que les confirmations : [True, True, True, True, False, False, False]
+protection signalée dans l'état : True

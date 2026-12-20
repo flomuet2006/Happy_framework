@@ -1,0 +1,66 @@
+=== 1) compteurs de Windows -> carte graphique, fréquence réelle, chaleur, bridage
+   {'gpu': 62.5, 'gpu_moteurs': {'3d': 62.5, 'videodecode': 12.0, 'copy': 1.0, 'compute_0': 0.0}, 'gpu_memoire': 2462056448, 'gpu_pid': {4321: 58.0, 999: 4.5}, 'chaleur': 78.1, 'chaleur_zone': '\\_TZ.CPUZ', 'bridage': 18, 'freq_mhz': 4016, 'freq_base': 2900}
+   rien (PC sans ces compteurs) : {'gpu_pid': {}}
+   zone thermique absurde ignorée : {'gpu_pid': {}}
+   plusieurs GPU au-delà de 100 % : plafonné : 100.0
+   compteurs lus par PDH : {'gpu_moteurs': {'3D': 61.0, 'VideoDecode': 9.0, 'Copy': 0.0}, 'gpu_pid': {'4321': 64.0, '77': 6.0}, 'gpu_memoire': 1077936128, 'thermique': [{'nom': '\\_TZ.THM0', 'kelvin': 341.0, 'limite': 100.0}], 'perf_cpu': 121.0, 'freq_base': 2400.0}
+   par processus : {5120: {'cpu': 612.0, 'io': 32505856, 'ram': 220200960}, 1400: {'cpu': 8.0, 'io': 0.0, 'ram': 41943040}}
+   -> scanner : {'gpu': 61.0, 'gpu_moteurs': {'3d': 61.0, 'videodecode': 9.0, 'copy': 0.0}, 'gpu_memoire': 1077936128, 'gpu_pid': {4321: 64.0, 77: 6.0}, 'chaleur': 67.9, 'chaleur_zone': '\\_TZ.THM0', 'freq_mhz': 2904, 'freq_base': 2400}
+   PDH vide : ({}, {})
+=== 2) coupable d'un ralentissement qui DURE
+   processeur : {'genre': 'cpu', 'nom': 'Code.exe', 'valeur': 71.0, 'protege': False, 'texte': 'Processeur saturé depuis plusieurs secondes : « Code.exe » en prend 71 %.'}
+   avec bridage : Processeur saturé depuis plusieurs secondes : « Code.exe » en prend 71 %. Il est en plus bridé par la chaleur.
+   pic d'une seconde (pas un ralentissement) : {}
+   mémoire : {'genre': 'ram', 'nom': 'svchost.exe', 'valeur': 7516192768, 'protege': True, 'texte': 'Mémoire presque pleine : « svchost.exe » occupe 7,0 Go.'}
+   disque : Disque saturé : « Code.exe » lit ou écrit N_UNITE/s.
+   trop peu de mesures : {}
+   composant de Windows expliqué : Processeur saturé depuis plusieurs secondes : « TiWorker.exe » en prend 78 %. Windows installe des mises à jour : c'est normal, ça s'arrête seul. Ne l'interromps pas.
+=== 3) protections
+   TiWorker.exe protégé : True
+   explorer.exe protégé : True
+   SVCHOST.EXE protégé : True
+   MsMpEng.exe protégé : True
+   python.exe protégé : True
+   HappyWeb.exe protégé : True
+   chrome.exe protégé : False
+   Discord.exe protégé : False
+   vgc.exe protégé : True
+   calmer un composant du système : {'ok': False, 'message': "« csrss.exe » fait partie du système (ou de HAPPY) : je n'y touche pas."}
+   fermer HAPPY : {'ok': False, 'message': '« python.exe » fait partie du système (ou de HAPPY) : je ne le ferme pas.'}
+   calmer une appli fermée : {'ok': False, 'message': "« appli-qui-n-existe-pas.exe » n'est plus ouvert."}
+=== 4) mesures en direct (forme seulement : les valeurs sont celles de cette machine)
+   clés : ['boost', 'calmes', 'coeurs', 'coeurs_physiques', 'compteurs', 'coupable', 'cpu', 'cpu_coeurs', 'disque', 'disque_place', 'freq_max', 'ok', 'programmes', 'ram', 'reseau', 'swap']
+   cpu entre 0 et 100 : True | un chiffre par cœur : True
+   débits disque/réseau calculés au 2e passage : True
+   radar : programmes regroupés par nom : True
+   HAPPY repéré et protégé : True
+   par le Docteur PC : ['cpu', 'ok', 'programmes', 'ram']
+=== 5) démarrage (journal Diagnostics-Performance simulé)
+   derniers : [{'t': 'DATE', 's': 41.2, 'noyau_s': 15.1, 'apres_s': 26.1, 'applis': 14}, {'t': 'DATE', 's': 38.9, 'noyau_s': 14.8, 'apres_s': 24.1, 'applis': 14}]
+   moyenne, dernier, verdict : 40.0 41.2 correct
+   ralentisseurs : [{'nom': 'Discord', 'fichier': 'Discord.exe', 'genre': 'appli', 'fois': 2, 'perte_ms': 11000, 'perte_moy_s': 5.5}, {'nom': 'Service de mise à jour ASUS', 'fichier': 'AsusUpdate', 'genre': 'service', 'fois': 1, 'perte_ms': 3100, 'perte_moy_s': 3.1}]
+   tendance : 5 derniers N_UNITE contre N_UNITE avant
+   journal vide : {'ok': True, 'demarrages': [], 'freins': []}
+   hors Windows : {'ok': False, 'message': "Le journal de démarrage n'existe que sous Windows."}
+=== 6) banc d'essai
+   types de disque : ['nvme', 'ssd', 'hdd', 'ssd', 'ssd', '']
+   courbe stable : {'un_coeur': 400, 'tous': 3072, 'coeurs': 8, 'echelle': 7.7, 'perte_chaleur': 1, 'courbe': [3000, 3100, 3100, 3080, 3090, 3070, 3060, 3075]}
+   courbe qui s'effondre : {'un_coeur': 410, 'tous': 2847, 'coeurs': 12, 'echelle': 6.9, 'perte_chaleur': 28, 'courbe': [3200, 3300, 3290, 3310, 3000, 2700, 2500, 2400, 2380, 2390]}
+   test trop court : {'un_coeur': 400, 'tous': 3050, 'coeurs': 8}
+   [alerte] Ton SSD NVMe lit à N_UNITE/s : moins de la moitié de ce qu'il devrait faire (≈ N_UNITE/s ou plus). Causes fréquentes : disque presque plein, mode d'économie d'énergie, pilote de stockage générique, ou SSD qui chauffe.
+   [ok] Réactivité du disque : 9200 petites lectures par seconde (N_UNITE chacune).
+   [alerte] Ton processeur perd 28 % de sa vitesse après quelques secondes à fond : il chauffe ou manque de courant (ventilateurs, poussière, chargeur, mode d'alimentation).
+   [info] Avec tous ses cœurs, il va 6,9 fois plus vite qu'avec un seul (12 fils).
+   [ok] Ton SSD NVMe lit à N_UNITE/s et écrit à ? Mo/s : normal pour ce type de disque.
+   [ok] Ton processeur tient sa vitesse à fond (perte 4 %) : le refroidissement suit.
+   [info] Avec tous ses cœurs, il va 7,4 fois plus vite qu'avec un seul (12 fils).
+   [alerte] Lecture du disque : −28 % depuis le test du JJ/MM HH:MM.
+   disque dur normal : [('ok', 'Ton disque dur lit à N_UNITE/s et écrit à N_UNITE/s : normal pour ce type de disque.')]
+   vrai petit test disque (hors Windows) : ['approximatif', 'ecriture', 'lecture'] | fichier supprimé : True
+   vrai test processeur court : ['coeurs', 'tous', 'un_coeur'] True
+   vrai test mémoire : ['copie_go_s']
+   historique : []
+   écrit puis relu : [{'quand': 'a'}, {'quand': 'b'}]
+   état du banc : {'ok': True, 'en_cours': '', 'progres': 0.0, 'resultat': None}
+   action inconnue : {'ok': False, 'message': 'Action inconnue.'}
+fin

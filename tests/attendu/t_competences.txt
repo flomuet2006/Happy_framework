@@ -1,0 +1,33 @@
+=== 1) rien à enregistrer tant qu'aucun plan n'a réussi
+   Aucun plan réussi récent à enregistrer.
+=== 2) un plan réussi -> compétence avec un paramètre
+   plan : termine
+   Compétence enregistrée : « Fiche de révision sur le téléphone » (à remplir : {sujet}).
+   étapes : [('rechercher_web', {'requete': '{sujet}'}), ('rediger', {'consigne': 'fiche de révision courte sur {sujet}', 'donnees': '{{1}}'}), ('envoyer_au_telephone', {'texte': '{{2}}', 'titre': 'Fiche {sujet}'})]
+   même plan une 2e fois : Ce plan est déjà enregistré comme compétence. | compétences : 1
+=== 3) généralisations refusées (structure du plan réussi intouchable)
+   étape ajoutée      -> refusée (nombre d'étapes différent du plan réussi)
+   outil changé       -> refusée (étape 1 : outil changé)
+   argument ajouté    -> refusée (étape 1 : arguments changés)
+   paramètre inconnu  -> refusée (étape 1 : paramètre inconnu {commande})
+   modèle qui ne répond pas : compétence gardée telle quelle (sans paramètre) : True []
+=== 4) réutiliser : PAS de nouvelle planification, mais toujours le « oui »
+   PLAN PROPOSÉ, NON EXÉCUTÉ (3 étapes) : | planification par l'IA : False
+   titre : Fiche de révision sur le téléphone : le protocole TCP | étape 1 : {'requete': 'le protocole TCP'} | état : propose
+   rien d'exécuté avant le oui : True
+   après le oui : termine | recherche faite : [('recherche', 'le protocole TCP')]
+   compteur d'utilisation : 1
+   un plan venu d'une compétence ne se ré-enregistre pas : Ce plan vient déjà de la compétence « Fiche de révision sur le téléphone ».
+=== 5) paramètre manquant, valeur piégée, compétence inconnue
+   Il manque : sujet. Demande-les à l'utilisateur puis rappelle utiliser_competence.
+   valeur nettoyée (pas d'accolades, 200 caractères max) : True True
+   Compétence inconnue. Compétences : Fiche de révision sur le
+=== 6) depuis le téléphone : la liste blanche du téléphone s'applique aussi
+   Compétence refusée après revalidation : l'outil « lancer_application » n'est pas permis depuis le téléphone
+=== 7) l'IA les connaît, mais ne peut que les UTILISER
+   listée dans l'outil : True
+   aucun outil pour créer / modifier / supprimer : True
+=== 8) à la voix
+   Tes compétences : Fiche de révision sur le téléphone.
+   Compétence enregistrée : « Fiche express » (à remplir : {sujet}).
+   envoyé à l'IA quand la demande y ressemble : True

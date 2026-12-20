@@ -1,0 +1,23 @@
+Ce n'est pas un jeton de bot (format 123456789:AA…), copie-le depuis @BotFather.
+Bot @JarvisFloBot relié : génère un code pour appairer ton compte.
+état : En ligne : @JarvisFloBot répond depuis ce PC.
+inconnu : ('999', 'Ce bot est privé.')
+inconnu 2e fois -> rien de plus : True
+Dans Telegram, ouvre @JarvisFloBot et envoie : /start CODE (valable 10 minutes).
+mauvais code : Code invalide ou expiré. Génèr
+bon code : C'est fait : je suis à ton service. Écri | comptes : [{'id': '42', 'nom': 'Flo'}]
+code réutilisé (déjà appairé -> aide) : Écris-moi ce que tu veux, ou e
+réponse : ('42', 'Réponse à « quoi de prévu demain ? » (contexte 0 msg)') | 'écrit…' envoyé : False
+contexte : Réponse à « et après-demain ? » (contexte 2 msg)
+vocal : 🎙 « quelle heure est-il » -> Réponse à « quelle heure est-il » (contexte 4 msg)
+photo : Je ne sais pas encore regarder les photos et les f
+Fil de la discussion effacé.
+alerte (minuteur) -> ('42', '🔔 Minuteur terminé : pâtes')
+long message découpé : True [4000, 4000, 1000]
+--- groupe : export / fusion
+export : JarvisFloBot ['42']
+après fusion : jeton gardé ? True | comptes : ['42', '77']
+retiré : ['42']
+compte retiré refusé : ('77', 'Ce bot est privé.')
+--- deux PC : conflit 409
+état : En réserve : un autre PC répond déjà au bot (il prendra le relais s'il s'éteint). | conflit : True

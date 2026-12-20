@@ -1,0 +1,84 @@
+=== 1. « je m'arrête » : ce que HAPPY retient
+documents sûrs seulement : ['rapport stage.docx']
+C'est noté : 3 applis (Word, Google Chrome, Visual Studio Code), avec la place de leurs fenêtres. Dis « on reprend » quand tu reviens, ici ou sur ton autre PC.
+applis : [('Word', 1, ['rapport stage.docx']), ('Google Chrome', 2, []), ('Visual Studio Code', 1, [])] | titres gardés : False
+où j'en étais : Ton dernier poste (sur ce PC, le JJ/MM à HH:MM) : Word (1 document), G
+=== 2. « on reprend » sur ce PC : rouvre ce qui manque, remet les fenêtres
+Je reprends ton poste de HH:MM. Je rouvre Word, Visual Studio Code. Les fenêtres reprennent leur place dans quelques secondes.
+lancés : [('WINWORD.EXE', ['rapport stage.docx']), ('Code.exe', [])] | par le nom : []
+remise en place demandée : [3] | fenêtres remises (de l'arrière vers l'avant) : [(32, (0, 0, 1920, 1040), 'max'), (23, (100, 100, 900, 700), 'min'), (22, (960, 0, 1920, 1040), 'normal'), (31, (0, 0, 960, 1040), 'normal')]
+tout déjà ouvert : Je reprends ton poste de HH:MM. Tout était déjà ouvert : je remets les fenêtres à leur place.
+=== 3. D'un PC à l'autre (Plusieurs PC)
+envoyé à l'autre PC : ['applis', 'pc', 't'] | chemin .exe envoyé : False
+postes des autres PC : ['PAVILION']
+Je reprends ton poste de PAVILION (HH:MM). Je rouvre Word, Google Chrome, Visual Studio Code. Pas trouvé ici : Inconnue.
+par le nom : ['Word', 'Google Chrome', 'Visual Studio Code', 'Inconnue'] | par chemin .exe : [] | documents : ['rapport stage.docx']
+exe d'un autre programme refusé : [('Evil', '', ['TEMP stage.docx'])]
+=== 4. Phrases qui ne sont PAS pour le mode PC
+  'dis-moi quand est le prochain match du PSG' : None
+  'reprends la musique' : None
+  'arrête la musique' : None
+  'je reprends le cours demain' : None
+  'on arrête là' : None
+  'préviens-moi si mon disque passe sous 20 Go' : None
+=== 5. « préviens-moi quand… »
+Je ne vois aucun téléchargement en cours dans Téléchargements.
+D'accord, je te préviens quand le téléchargement sera fini.
+encore en cours : []
+fini : ['Téléchargement terminé : ubuntu.iso.'] | restantes : 0
+C'est Premiere Pro qui travaille (80 % du processeur) : je te préviens quand il a fini.
+D'accord, je te préviens quand Premiere Pro se ferme.
+Je ne vois pas « photoshop » ouvert en ce moment.
+liste : J'attends : la fin du travail de Premiere Pro ; la fermeture de Premiere Pro.
+calme depuis N_UNITE : []
+calme depuis N_UNITE : ['Premiere Pro a fini de travailler : le processeur est redevenu calme.']
+Premiere fermé : ['Premiere Pro est fermé.']
+Le PC ne calcule rien de lourd en ce moment : je n'ai rien à attendre.
+D'accord : je te préviens dès que Téléphone Claire se connecte au Wi-Fi.
+D'accord : je te préviens dès que PS5-35AA16 se déconnecte du Wi-Fi.
+PS5-35AA16 est déjà là.
+Claire arrive : ['Téléphone Claire vient de se connecter au Wi-Fi.']
+--- « un appareil », « un téléphone » (phrases de Flo)
+  'préviens moi quand un téléphone se connecte au réseau de la maison' : D'accord : je te préviens dès qu'un téléphone se connecte au Wi-Fi (je le v
+  'justement previens moi quand un appareil arrive sur le wifi' : D'accord : je te préviens dès qu'un appareil se connecte au Wi-Fi (je le vo
+  'préviens moi quand une nouvelle connexion est détécté' : C'est déjà noté : je te préviens à la prochaine connexion.
+  "dis-moi dès que quelqu'un se connecte" : C'est déjà noté : je te préviens à la prochaine connexion.
+la PS5 s'allume : ['PS5-35AA16 vient de se connecter au Wi-Fi.'] | restantes : ['appareil', 'nouveau']
+flo revient : ['flo vient de se connecter au Wi-Fi.'] | restantes : 1
+inconnu : D'accord : je te préviens dès qu'un appa []
+sans accréditation : L'analyse du réseau est fermée : elle s'ouvre quand HAPPY reconnaît ton visage. | L'analyse du réseau est fermée : elle s'ouvre quan
+annuler : 2 surveillances annulées. | restantes : 0
+surveillance de plus de 12 h oubliée : [] 0
+=== 6. Il remarque tout seul
+dialogue d'erreur : Une fenêtre d'erreur vient de s'ouvrir (Setup : « Erreur »). Dis « explique l'erreur » et je la lis pour toi.
+même fenêtre, 2 min après : None
+appli figée : Word ne répond plus. Laisse-lui quelques secondes, ou dis «
+onglet Chrome sur les exceptions : None
+fichier erreurs.txt dans VS Code : None
+appli qui plante : True
+[vision fenetre] Une fenêtre d'erreur est affichée (Jeu : « Fatal error »). L
+PC qui rame : Ton PC rame : Google Chrome utilise 65 % du processeur. Dis « ferme Google Chrome » si tu n'en as plus besoin.
+pas deux fois en 30 min : None
+mémoire pleine : Ton PC rame : Google Chrome utilise 35 % de la mémoire. Dis « ferme Google Chrome » si tu n'en as plus besoin.
+pic de N_UNITE : rien : None
+1er regard : None
+VS Code s'ouvre : Tu viens d'ouvrir Visual Studio Code : je lance ta routine « mode travail » ? Dis « lance mode travail ».
+rouvert le même jour : None
+le lendemain : True
+=== 7. Un tour de la boucle : alertes adaptées, téléphone prévenu pour les surveillances
+[('Absent est fermé.', True), ("Une fenêtre d'erreur vient de s'ouvrir (Explorer : « Erreur de copie »). Dis « explique l'erreur » et je la lis pour toi.", False)]
+remarques coupées : []
+ancienne alerte de charge (sans nom d'appli) remplacée : True
+=== 8. N'importe quelle formulation : l'IA a les outils
+  "tu pourrais me faire signe si quelqu'un d'autre rejoint ma box ?" -> réflexe : None | outils proposés à l'IA : ['annuler_attentes', 'decrire_dernier_poste', 'expliquer_erreur_ecran', 'lister_attentes', 'memoriser_poste', 'prevenir_quand', 'reprendre_poste']
+  "j'aimerais savoir le moment où mon jeu aura fini de s'installer" -> réflexe : None | outils proposés à l'IA : ['annuler_attentes', 'decrire_dernier_poste', 'expliquer_erreur_ecran', 'lister_attentes', 'memoriser_poste', 'prevenir_quand', 'reprendre_poste']
+  'bon je file, à demain' -> réflexe : None | outils proposés à l'IA : ['annuler_attentes', 'decrire_dernier_poste', 'expliquer_erreur_ecran', 'lister_attentes', 'memoriser_poste', 'prevenir_quand', 'reprendre_poste']
+  'remets tout comme hier' -> réflexe : None | outils proposés à l'IA : ['annuler_attentes', 'decrire_dernier_poste', 'expliquer_erreur_ecran', 'lister_attentes', 'memoriser_poste', 'prevenir_quand', 'reprendre_poste']
+  "mon appli vient de planter, c'est quoi ce message ?" -> réflexe : None | outils proposés à l'IA : ['annuler_attentes', 'decrire_dernier_poste', 'expliquer_erreur_ecran', 'lister_attentes', 'memoriser_poste', 'prevenir_quand', 'reprendre_poste']
+appel de l'IA : D'accord : je te préviens dès qu'un appareil se connecte au Wi-Fi (je le vois en quelques secondes). Les appareils inconnus, je te les signale de toute façon.
+appel de l'IA : D'accord : je te préviens dès que Téléphone Claire se connecte au Wi-Fi.
+appel de l'IA : Précise quelle appli ou quel appareil. | Genre inconnu. Genres possibles : telechargement, calcul, appli_fermee, appareil_arrive, appareil_part, nouvel_appareil, nouveau_telephone.
+liste : J'attends : la prochaine connexion d'un appareil au Wi-Fi ; l’arrivée de Téléphone Claire.
+annuler : Surveillances annulées. | Aucune surveillance en cours.
+depuis le téléphone : ['annuler_attentes', 'decrire_dernier_poste', 'lister_attentes', 'prevenir_quand']
+phrase non reconnue : le réflexe laisse la main : None

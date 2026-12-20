@@ -1,0 +1,43 @@
+# Modules FACULTATIFS : installés un par un par build_exe.bat ; si l'un échoue,
+# seule la fonction correspondante est désactivée.
+SpeechRecognition
+pyaudio
+pyttsx3
+playsound==1.2.2
+piper-tts==1.9.0
+onnxruntime
+pillow
+pystray
+pypdf
+pycaw
+comtypes
+screen-brightness-control
+tzlocal
+cryptography
+faster-whisper
+# Transcription Parakeet v3 (plus précise que Whisper base/small en français sur processeur ; Python 3.11+)
+onnx-asr[cpu,hub]
+pyflakes
+# Voix Kokoro (Réglages › Audio › Moteur de voix : Kokoro)
+kokoro-onnx
+# Contrôle par gestes (webcam)
+mediapipe
+opencv-python
+# Écran en direct sur le téléphone (capture rapide ; mss sert de secours)
+dxcam
+mss
+# Résumés de vidéos YouTube (sous-titres)
+youtube-transcript-api
+# Windows Hello : double vérification après la reconnaissance du visage
+winrt-runtime
+winrt-Windows.Foundation
+winrt-Windows.Security.Credentials.UI
+# Agent navigateur (pilote le Microsoft Edge de Windows : rien d'autre à télécharger)
+playwright
+# Reconnaître qui parle (empreinte vocale calculée sur le PC)
+sherpa-onnx
+# Mode démo vidéo (encodage MP4 : ffmpeg fourni par le paquet)
+imageio-ffmpeg
+pvporcupine
+# Statut « Joue à H.A.P.P.Y. » sur Discord
+pypresence

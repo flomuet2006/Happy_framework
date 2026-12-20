@@ -1,0 +1,252 @@
+/* H.A.P.P.Y. 6.12 — LE style de l'interface : un seul, qui fusionne les trois essais précédents.
+     - HUD / eDEX-UI : densité d'origine (aucun espacement agrandi), en-têtes en police machine, équerres d'angle, rail ;
+     - Moderne       : cartes en verre dépoli, petites pièces arrondies, pastilles, champs lisibles ;
+     - Hologramme    : lueurs cyan sur les cadres, fines lignes de balayage ;
+     - ChatGPT       : HAPPY répond en texte libre avec un avatar lumineux, tes messages dans une bulle, grande saisie arrondie.
+   S'ajoute par-dessus style.css et code.css : thèmes de couleur et mode clair/sombre continuent de marcher. */
+:root {
+  --r-c: 6px; --r-p: 8px;
+  --verre: color-mix(in srgb, var(--card) 78%, transparent);
+  --verre2: color-mix(in srgb, var(--card2) 70%, transparent);
+  --cadre: color-mix(in srgb, var(--accent) 22%, var(--line));
+  --lueur: 0 0 0 1px color-mix(in srgb, var(--accent) 14%, transparent), 0 0 18px -6px color-mix(in srgb, var(--accent) 55%, transparent);
+  --lueur-forte: 0 0 0 1px color-mix(in srgb, var(--accent) 42%, transparent), 0 0 24px -4px color-mix(in srgb, var(--accent) 70%, transparent);
+}
+html[data-mode="clair"] {
+  --verre: color-mix(in srgb, var(--card) 88%, transparent);
+  --lueur: 0 6px 20px rgba(30, 60, 90, .10), 0 0 0 1px color-mix(in srgb, var(--accent) 12%, transparent);
+  --lueur-forte: 0 6px 22px rgba(30, 60, 90, .14), 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent);
+}
+::-webkit-scrollbar-thumb { border-radius: 8px; }
+
+/* ---- Hologramme : lignes de balayage très légères sur tout l'écran (désactivées en mode clair) */
+body::after {
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 9999; mix-blend-mode: screen;
+  background: repeating-linear-gradient(0deg, transparent 0 2px, color-mix(in srgb, var(--accent) 3.5%, transparent) 2px 3px);
+}
+html[data-mode="clair"] body::after { display: none; }
+
+/* ---- rail : verre dépoli (Moderne), libellés machine et lueur sur l'onglet actif (HUD + JARVIS) */
+#rail { background: color-mix(in srgb, var(--card2) 72%, transparent); backdrop-filter: blur(14px); }
+.nav button.actif { box-shadow: inset 3px 0 12px -6px var(--accent); text-shadow: 0 0 8px color-mix(in srgb, var(--accent) 60%, transparent); }
+.pied-rail .ia::before { border-radius: 50%; }
+
+/* ---- cartes : verre + coins légèrement arrondis (Moderne), équerres + trait lumineux (HUD), lueur (JARVIS) */
+.carte {
+  border-radius: var(--r-c); border-color: var(--cadre); backdrop-filter: blur(14px);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 5%, transparent), transparent 90px), var(--verre);
+  box-shadow: var(--lueur), inset 0 0 40px -22px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+.carte.creuse { background: var(--verre2); }
+.carte:hover { box-shadow: var(--lueur-forte), inset 0 0 40px -22px color-mix(in srgb, var(--accent) 45%, transparent); }
+.carte::before, .carte::after { width: 10px; height: 10px; filter: drop-shadow(0 0 3px var(--accent)); }
+.carte::before { border-top-left-radius: var(--r-c); } .carte::after { border-bottom-right-radius: var(--r-c); }
+.carte > .halo { left: 12px; right: 12px; opacity: .9; box-shadow: 0 0 8px var(--accent); }
+.carte > .tete { text-shadow: 0 0 8px color-mix(in srgb, var(--accent) 45%, transparent); }
+html[data-mode="clair"] .carte > .tete, html[data-mode="clair"] .nav button.actif { text-shadow: none; }
+
+/* ---- boutons, champs, pastilles : arrondis (Moderne), libellés machine conservés (HUD) */
+.btn { border-radius: var(--r-p); }
+.btn.primaire { box-shadow: 0 0 14px -4px var(--accent); }
+.champ { border-radius: var(--r-p); }
+.champ:focus { box-shadow: 0 0 0 3px var(--a20); }
+.puce, .m-filtres button, .m-onglets button, .rg-onglets button, .suggestions button, .chip, .cs-exemples button,
+.dr-badge, .m-cat, .badge, .souv .cat, .pastille { border-radius: 999px; }
+.souv, .cs-item, .bs-chiffre, .plan, .modale-boite, .mission, .minut, .ag-ligne, .ar-ech, .rv-paquet, .cp, .t-appareil, .bv-cadre,
+.dr-cat, .dr-reco, .ap-item, .themes button, .bs-case, .dg-ligne, .dr-entree, .dr-q-moi, .rv-carte, .rv-choix button, .consigne,
+.plan-etape, #plan-panneau, .toast, .ap-cadre, .dr-resultat, .plan-etapes li { border-radius: var(--r-p); }
+.plan, .modale-boite, #plan-panneau, .pastille { backdrop-filter: blur(16px); }
+.plan { box-shadow: 0 18px 50px rgba(0, 0, 0, .45), var(--lueur); }
+
+/* ---- conversation (ChatGPT) : HAPPY en texte libre avec un avatar lumineux, toi dans une bulle à droite */
+#flux, #ch-fil { gap: 14px; }
+.bulle.jarvis, .cm.assistant {
+  background: none; border: 0; padding: 2px 4px 2px 40px; max-width: min(94%, 820px); position: relative;
+}
+.bulle.jarvis::before, .cm.assistant::before {
+  content: ""; position: absolute; left: 4px; top: 1px; width: 24px; height: 24px; border-radius: 50%;
+  background: radial-gradient(circle, var(--soft) 0 2px, var(--accent) 3px, color-mix(in srgb, var(--accent) 25%, transparent) 6px, transparent 7px),
+              conic-gradient(var(--accent), transparent 30%, var(--accent) 50%, transparent 80%, var(--accent));
+  -webkit-mask: radial-gradient(circle, #000 7px, transparent 7.5px 9px, #000 9.5px 11.5px, transparent 12px);
+          mask: radial-gradient(circle, #000 7px, transparent 7.5px 9px, #000 9.5px 11.5px, transparent 12px);
+  filter: drop-shadow(0 0 5px var(--accent)); animation: avatar-tourne 9s linear infinite;
+}
+@keyframes avatar-tourne { to { transform: rotate(360deg); } }
+.bulle.jarvis .nom, .cm.assistant .cm-nom { margin-bottom: 2px; text-shadow: 0 0 6px color-mix(in srgb, var(--accent) 50%, transparent); }
+.bulle.jarvis .corps, .cm.assistant .cm-corps { font-size: 15px; line-height: 1.6; }
+.bulle.toi, .cm.user {
+  border-radius: 18px 18px 4px 18px; padding: 8px 15px 10px; max-width: min(76%, 640px);
+  background: color-mix(in srgb, var(--card2) 70%, color-mix(in srgb, var(--accent) 12%, transparent));
+  border: 1px solid color-mix(in srgb, var(--accent) 24%, transparent);
+}
+.bulle.toi .nom, .cm.user .cm-nom { color: var(--muted); }
+
+/* ---- saisie (ChatGPT) : grande, arrondie, en verre, qui s'illumine au focus */
+#saisie { border-radius: 22px; height: 44px; padding: 0 18px; border-color: var(--cadre); background: var(--verre); backdrop-filter: blur(14px); box-shadow: var(--lueur); }
+#saisie:focus-within { box-shadow: var(--lueur-forte); }
+#barre .btn { height: 44px; border-radius: 22px; padding: 0 16px; }
+.composeur textarea { border-radius: 20px; padding: 11px 16px; border-color: var(--cadre); background: var(--verre); box-shadow: var(--lueur); }
+.composeur textarea:focus { box-shadow: var(--lueur-forte); }
+.composeur .btn { border-radius: 20px; }
+
+@media (prefers-reduced-motion: reduce) { .bulle.jarvis::before, .cm.assistant::before { animation: none; } }
+
+
+/* ---- Plein écran : commandes de fenêtre (réduire / quitter le plein écran / fermer), en onglet HUD suspendu en haut à droite */
+#fen-ctrl { display: none; position: fixed; top: 0; right: 22px; z-index: 10001; height: 30px;
+  filter: drop-shadow(0 0 7px color-mix(in srgb, var(--accent) 45%, transparent));
+  opacity: .55; transition: opacity .25s ease, transform .25s ease; }
+body.plein-ecran #fen-ctrl { display: block; animation: fen-entree .45s cubic-bezier(.2, .8, .2, 1); }
+body.plein-ecran #fen-ctrl:hover, body.plein-ecran #fen-ctrl:focus-within { opacity: 1; }
+@keyframes fen-entree { from { transform: translateY(-100%); opacity: 0; } to { transform: none; opacity: .55; } }
+.fen-corps, .fen-corps::before {
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 9px 100%, 0 calc(100% - 9px)); }
+.fen-corps { position: relative; height: 100%; display: flex; align-items: center; gap: 2px; padding: 0 14px 2px 16px;
+  background: linear-gradient(180deg, var(--a40), var(--accent)); }                       /* ce dégradé = le trait lumineux du contour */
+.fen-corps::before { content: ""; position: absolute; inset: 0 1px 1px 1px; z-index: 0;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 10%, var(--card2)), color-mix(in srgb, var(--card2) 94%, #000)); }
+.fen-corps > * { position: relative; z-index: 1; }
+.fen-lib { font-family: var(--mono); font-size: 8.5px; font-weight: 700; letter-spacing: .26em; text-transform: uppercase;
+  color: var(--deep); margin-right: 8px; padding-right: 10px; border-right: 1px solid var(--line); line-height: 14px;
+  transition: color .2s; }
+#fen-ctrl:hover .fen-lib { color: var(--accent); }
+#fen-ctrl button { appearance: none; border: 0; background: transparent; color: var(--soft); cursor: pointer;
+  width: 34px; height: 22px; display: grid; place-items: center; border-radius: 4px; transition: background .15s, color .15s, box-shadow .15s; }
+#fen-ctrl button svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: square; stroke-linejoin: miter; }
+#fen-ctrl button:hover, #fen-ctrl button:focus-visible { background: var(--a20); color: #fff; outline: none;
+  box-shadow: 0 0 0 1px var(--a40), 0 0 12px -2px var(--accent); }
+#fen-ctrl button:active { transform: scale(.93); }
+#fen-ctrl button.danger:hover, #fen-ctrl button.danger:focus-visible { background: color-mix(in srgb, var(--red) 30%, transparent); color: #fff;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--red) 70%, transparent), 0 0 12px -2px var(--red); }
+/* la barre de titre n'existe plus : on rend un peu d'air en haut pour que l'onglet ne touche pas l'horloge */
+body.plein-ecran #principal { padding-top: 36px; }
+body.vocal #fen-ctrl { top: 0; }
+html[data-mode="clair"] .fen-lib { color: var(--muted); }
+html[data-mode="clair"] #fen-ctrl button { color: var(--text); }
+@media (max-width: 760px) { .fen-lib { display: none; } }
+
+
+/* ============================================================
+   MODE CLAIR — refonte : surfaces opaques, contrastes nets, plus d'effets « néon »
+   (le verre dépoli et les lueurs sont faits pour le fond sombre ; sur fond clair ils délavent tout)
+   ============================================================ */
+html[data-mode="clair"] {
+  --verre: var(--card);
+  --verre2: var(--card2);
+  --cadre: var(--line);
+  --ombre-douce: 0 1px 2px rgba(16, 36, 56, .06), 0 4px 14px rgba(16, 36, 56, .06);
+  --ombre-haute: 0 2px 4px rgba(16, 36, 56, .08), 0 10px 26px rgba(16, 36, 56, .10);
+  --lueur: var(--ombre-douce);
+  --lueur-forte: 0 2px 4px rgba(16, 36, 56, .08), 0 8px 22px rgba(16, 36, 56, .10), 0 0 0 1px var(--a40);
+  --ombre: var(--ombre-douce);
+}
+
+/* rail latéral : blanc franc, onglet actif en bandeau coloré lisible */
+html[data-mode="clair"] #rail { background: var(--card); backdrop-filter: none; border-right: 1px solid var(--line); box-shadow: 1px 0 0 rgba(16, 36, 56, .02); }
+html[data-mode="clair"] .marque b { color: var(--text); }
+html[data-mode="clair"] .nav button { color: var(--muted); }
+html[data-mode="clair"] .nav button i { color: var(--muted); opacity: .8; }
+html[data-mode="clair"] .nav button:hover { color: var(--text); background: color-mix(in srgb, var(--accent) 7%, transparent); }
+html[data-mode="clair"] .nav button.actif { color: var(--accent); font-weight: 700; box-shadow: none;
+  background: color-mix(in srgb, var(--accent) 11%, var(--card)); border-left-color: var(--accent); }
+html[data-mode="clair"] .nav button.actif i { color: var(--accent); opacity: 1; }
+html[data-mode="clair"] .pied-rail { color: var(--muted); }
+html[data-mode="clair"] .pied-rail .ia.ok::before { box-shadow: none; }
+
+/* en-tête : titre sombre, pastille et horloge nettes */
+html[data-mode="clair"] .titre h1, html[data-mode="clair"] .horloge b, html[data-mode="clair"] .pastille .t b { color: var(--text); }
+html[data-mode="clair"] .titre small { color: var(--gold); font-weight: 700; }
+html[data-mode="clair"] .pastille { background: var(--card); border-color: var(--line); box-shadow: var(--ombre-douce); backdrop-filter: none; }
+html[data-mode="clair"] .pastille .g::after { box-shadow: none; }
+
+/* cartes : blanches, ombre douce, plus de verre ni de lueur interne ; équerres discrètes */
+html[data-mode="clair"] .carte {
+  background: var(--card); backdrop-filter: none; border-color: var(--line); border-radius: 10px;
+  box-shadow: var(--ombre-douce);
+}
+html[data-mode="clair"] .carte.creuse { background: var(--card2); }
+html[data-mode="clair"] .carte:hover { box-shadow: var(--ombre-haute); }
+html[data-mode="clair"] .carte::before, html[data-mode="clair"] .carte::after { filter: none; opacity: .45; border-top-left-radius: 10px; }
+html[data-mode="clair"] .carte::after { border-top-left-radius: 0; border-bottom-right-radius: 10px; }
+html[data-mode="clair"] .carte > .halo { box-shadow: none; opacity: .35; }
+html[data-mode="clair"] .tete { color: var(--muted); }
+
+/* boutons : blancs bordés, texte foncé ; le principal est plein */
+html[data-mode="clair"] .btn { background: var(--card); border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line)); color: var(--text); box-shadow: 0 1px 1px rgba(16, 36, 56, .05); }
+html[data-mode="clair"] .btn:hover { background: color-mix(in srgb, var(--accent) 10%, var(--card)); color: var(--accent); border-color: var(--accent); }
+html[data-mode="clair"] .btn.primaire { background: var(--accent); color: #fff; border-color: var(--accent); box-shadow: 0 1px 2px rgba(16, 36, 56, .18); }
+html[data-mode="clair"] .btn.primaire:hover { background: color-mix(in srgb, var(--accent) 86%, #000); color: #fff; }
+html[data-mode="clair"] .btn.on { background: var(--amber); color: #fff; border-color: var(--amber); }
+html[data-mode="clair"] .btn.danger:hover { background: var(--red); border-color: var(--red); color: #fff; }
+
+/* champs et saisie */
+html[data-mode="clair"] .champ, html[data-mode="clair"] textarea, html[data-mode="clair"] select,
+html[data-mode="clair"] input[type="text"], html[data-mode="clair"] input[type="search"], html[data-mode="clair"] input[type="password"],
+html[data-mode="clair"] input[type="number"], html[data-mode="clair"] input[type="url"] {
+  background: var(--card); color: var(--text); border-color: color-mix(in srgb, var(--muted) 38%, var(--line));
+}
+html[data-mode="clair"] textarea::placeholder, html[data-mode="clair"] input::placeholder { color: color-mix(in srgb, var(--muted) 80%, var(--card)); }
+html[data-mode="clair"] .champ:focus, html[data-mode="clair"] textarea:focus, html[data-mode="clair"] select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--a20); outline: none; }
+html[data-mode="clair"] #saisie, html[data-mode="clair"] .composeur textarea { background: var(--card); backdrop-filter: none; border-color: color-mix(in srgb, var(--muted) 38%, var(--line)); box-shadow: var(--ombre-douce); }
+html[data-mode="clair"] #saisie:focus-within, html[data-mode="clair"] .composeur textarea:focus { border-color: var(--accent); background: var(--card); box-shadow: 0 0 0 3px var(--a20); }
+
+/* Réglages : onglets et lignes */
+html[data-mode="clair"] .rg-onglets { border-bottom-color: var(--line); }
+html[data-mode="clair"] .rg-onglets button { color: var(--muted); }
+html[data-mode="clair"] .rg-onglets button:hover { color: var(--text); background: color-mix(in srgb, var(--accent) 7%, transparent); }
+html[data-mode="clair"] .rg-onglets button.actif { color: #fff; background: var(--accent); border-color: var(--accent); font-weight: 700; }
+html[data-mode="clair"] #p-reglages h3 { color: var(--accent); font-weight: 700; }
+html[data-mode="clair"] #p-reglages .sous { color: var(--muted); }
+
+/* conversation : bulle utilisateur lisible, avatar sans lueur, noms sans halo */
+html[data-mode="clair"] .bulle.toi, html[data-mode="clair"] .cm.user { background: color-mix(in srgb, var(--accent) 9%, var(--card)); border-color: color-mix(in srgb, var(--accent) 28%, var(--line)); color: var(--text); }
+html[data-mode="clair"] .bulle.jarvis::before, html[data-mode="clair"] .cm.assistant::before { filter: none; }
+html[data-mode="clair"] .bulle.jarvis .nom, html[data-mode="clair"] .cm.assistant .cm-nom { text-shadow: none; color: var(--accent); }
+
+/* fenêtres, modales, toasts, panneaux flottants : opaques avec une vraie ombre */
+html[data-mode="clair"] .plan, html[data-mode="clair"] .modale-boite, html[data-mode="clair"] #plan-panneau, html[data-mode="clair"] .toast {
+  background: var(--card); backdrop-filter: none; border-color: var(--line); box-shadow: 0 12px 40px rgba(16, 36, 56, .18);
+}
+html[data-mode="clair"] .themes button, html[data-mode="clair"] .souv, html[data-mode="clair"] .cs-item, html[data-mode="clair"] .mission, html[data-mode="clair"] .ap-item { background: var(--card); border-color: var(--line); }
+html[data-mode="clair"] .themes button.actif { border-color: var(--accent); box-shadow: 0 0 0 2px var(--a20); }
+
+/* commandes de fenêtre en plein écran */
+html[data-mode="clair"] #fen-ctrl { filter: drop-shadow(0 2px 6px rgba(16, 36, 56, .18)); opacity: .85; }
+html[data-mode="clair"] .fen-corps::before { background: var(--card); }
+html[data-mode="clair"] #fen-ctrl button:hover, html[data-mode="clair"] #fen-ctrl button:focus-visible { color: var(--accent); box-shadow: 0 0 0 1px var(--a40); }
+html[data-mode="clair"] #fen-ctrl button.danger:hover, html[data-mode="clair"] #fen-ctrl button.danger:focus-visible { color: var(--red); box-shadow: 0 0 0 1px var(--red); }
+
+/* barres de défilement */
+html[data-mode="clair"] ::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--muted) 45%, transparent); }
+html[data-mode="clair"] #p-mesia > .carte::-webkit-scrollbar-track { background: var(--card2); }
+html[data-mode="clair"] #p-mesia > .carte::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--muted) 55%, transparent); }
+
+/* ---- Page Agent IA : navigateur visible, suivi de la mission et rapport final ---- */
+#p-agent { gap: 14px; min-width: 0; min-height: 0; overflow: auto; }
+.agent-carte { min-width: 0; min-height: 0; overflow: auto; }
+.agent-pilote { flex: 1.15; }
+.agent-rapport { flex: .85; }
+.agent-intro { padding: 12px 16px 8px; line-height: 1.55; }
+.agent-cerveau-wrap { display: flex; flex-direction: column; gap: 4px; margin: 0 14px 12px; padding: 9px 11px; border: 1px solid color-mix(in srgb, var(--green) 48%, var(--line)); border-radius: 6px; background: color-mix(in srgb, var(--green) 7%, var(--card2)); }
+.agent-cerveau { color: var(--green); font: 700 10px/1.45 var(--mono); letter-spacing: .035em; overflow-wrap: anywhere; }
+.agent-cerveau[data-etat="inconnu"] { color: var(--gold); }
+.agent-modele { color: var(--muted); font: 11px/1.4 var(--sans); }
+.agent-label { padding: 4px 16px 7px; color: var(--soft); font: 700 10px var(--mono); letter-spacing: .12em; text-transform: uppercase; }
+.agent-saisie { display: block; width: calc(100% - 32px); min-height: 96px; max-height: 220px; resize: vertical; margin: 0 16px 10px; line-height: 1.5; font: 12px/1.5 var(--sans); }
+.agent-commandes { flex-wrap: wrap; }
+.agent-commandes .sous { flex: 1 1 220px; padding: 0; line-height: 1.4; }
+.agent-validation { margin: 0 14px 12px; padding: 12px; border: 1px solid color-mix(in srgb, var(--gold) 55%, var(--line)); background: color-mix(in srgb, var(--gold) 8%, var(--card2)); color: var(--soft); line-height: 1.45; }
+.agent-validation .rangee { padding: 10px 0 0; }
+.agent-titre-activite { margin-top: 6px; }
+.agent-journal { flex: 1; min-height: 130px; max-height: 38vh; overflow: auto; margin: 10px 14px; padding: 10px 12px 10px 34px; border: 1px solid var(--line); background: color-mix(in srgb, var(--card2) 85%, transparent); color: var(--muted); font: 11px/1.65 var(--mono); }
+.agent-journal li { padding: 2px 0; overflow-wrap: anywhere; list-style: none; margin-left: -22px; white-space: pre-wrap; }
+.agent-journal li::marker { color: var(--accent); }
+.agent-journal .agent-vide { list-style: none; margin-left: -22px; color: var(--muted); }
+.agent-securite { margin: 0; padding: 0 16px 14px; line-height: 1.45; }
+.agent-rapport .tete #agent-copier { order: 3; }
+.agent-resultat { flex: 1; min-height: 0; overflow: auto; padding: 16px; line-height: 1.6; overflow-wrap: anywhere; }
+.agent-resultat a { color: var(--accent); text-decoration: underline; }
+.agent-resultat table { display: block; max-width: 100%; overflow: auto; border-collapse: collapse; }
+.agent-resultat th, .agent-resultat td { border: 1px solid var(--line); padding: 6px 9px; text-align: left; }
+html[data-mode="clair"] .agent-validation { color: var(--text); }
+@media (max-width: 1000px) { #p-agent { flex-direction: column; } .agent-carte { flex: none; } .agent-rapport { min-height: 300px; } }
