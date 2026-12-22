@@ -26,7 +26,7 @@ def faux_reveil(arret=None):
     return None
 j.attendre_mot_reveil = faux_reveil
 
-def attendre(cond, t=2.0):
+def attendre(cond, t=30.0):
     fin = time.time() + t
     while time.time() < fin and not cond():
         time.sleep(0.01)
@@ -101,17 +101,18 @@ print("   après rétablissement -> prononcé :", PRON)
 
 print("\n=== 7) l'écoute en cours est jetée si on appuie sur Stop")
 RECUS = []
+ECOUTE, FIN = threading.Event(), threading.Event()
 C._traiter = lambda texte, vocal=False: RECUS.append(texte) or True
 C._suite_conversation = lambda arret: None
 C.definir_etat = lambda e: None
 def ecoute_longue(*a, **k):
-    time.sleep(0.2)
+    ECOUTE.set(); FIN.wait(30)
     return "ouvre la musique"
 j.ecouter_micro = ecoute_longue
 C._ecoute_en_cours = False
 C.ecouter()
-time.sleep(0.05)
-C.stop()
+ECOUTE.wait(30)
+C.stop(); FIN.set()
 attendre(lambda: not C._ecoute_en_cours)
 print("   phrase captée puis Stop -> traitée :", RECUS)
 C._ecoute_en_cours = False

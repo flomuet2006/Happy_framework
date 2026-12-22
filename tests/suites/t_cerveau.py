@@ -98,4 +98,10 @@ print("8) modèle de fond:", j.modele_arriere_plan())
 # 9) statistiques
 st = L.statistiques(); print(f"9) stats: part locale {st['part_locale']} % | local {st['local']['appels']} appels | groq {st['groq']['appels']} appels ({st['groq']['erreurs']} erreurs) | jetons groq auj. {st['groq_jetons_aujourdhui']}")
 # 10) téléchargement d'un modèle
-print("10)", L.telecharger_modele("llama3.2:3b")["message"]); time.sleep(1); print("    ", L.etat_telechargement(), "| présent:", "llama3.2:3b" in L.etat(frais=True)["modeles"])
+def jusqua(f, s=30):                       # attend un résultat au lieu d'un temps fixe (serveur de tests parfois très lent)
+    fin = time.time() + s
+    while time.time() < fin and not f():
+        time.sleep(0.03)
+
+
+print("10)", L.telecharger_modele("llama3.2:3b")["message"]); jusqua(lambda: L.etat_telechargement()["message"] == "Modèle prêt."); print("    ", L.etat_telechargement(), "| présent:", "llama3.2:3b" in L.etat(frais=True)["modeles"])

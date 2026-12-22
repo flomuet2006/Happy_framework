@@ -135,18 +135,24 @@ class FauxFlux:
 j._ouvrir_micro = lambda **k: contextlib.nullcontext(NS(stream=FauxFlux()))
 j.VOIX_DISPONIBLE = True
 PHRASES = iter(["Aujourd'hui on voit le modèle OSI, qui a sept couches.", "La couche trois est la couche réseau, avec le protocole IP."] + ["et on continue sur le routage statique et dynamique"] * 50)
-j._ecoute = NS(active=lambda: True, transcrire=lambda chemin: next(PHRASES))
-FICHE = []
+j._ecoute = NS(active=lambda: True, transcrire=lambda chemin: ENTENDU.append(next(PHRASES)) or ENTENDU[-1])
+ENTENDU, FICHE = [], []
+def jusqua(f, s=30):                       # attend un résultat au lieu d'un temps fixe (serveur de tests parfois très lent)
+    fin = time.time() + s
+    while time.time() < fin and not f():
+        time.sleep(0.03)
+
+
 def faux_appel(messages, **k):
     FICHE.append(messages[-1]["content"]); return "# Le modèle OSI\n- 7 couches\n- couche 3 : réseau (IP)"
 JC._appel_ia = faux_appel
 j.client_ia = object()
 print("  ", message("Happy, prends des notes du cours de réseaux"))
 print("  déjà en cours :", NO.demarrer("x")[:30])
-time.sleep(3.2)
+time.sleep(3.2); jusqua(lambda: len(ENTENDU) >= 2)
 print("  ", message("arrête les notes")[:60])
 retenir = os.path.join(os.environ["HOME"], "Documents", "HAPPY", "À retenir", "Cours")
-for _ in range(150):                    # la fiche est finie quand elle est copiée dans « À retenir » (dernière étape)
+for _ in range(600):                    # la fiche est finie quand elle est copiée dans « À retenir » (dernière étape)
     if os.path.isdir(retenir) and os.listdir(retenir) and not os.path.exists(os.path.join(NO._session["dossier"], "audio")):
         break
     time.sleep(0.1)
@@ -189,14 +195,14 @@ j._telegram = NS(envoyer_photo=lambda chemin, legende: ENVOIS.append(legende[:40
 j.CONFIG["telegram_jeton"] = "1:x"
 j.pousser_alerte = lambda t: ALERTES.append(t)
 print("  ", message("Happy, active le protocole sécurité")[:80])
-time.sleep(1.2)
+jusqua(lambda: "je surveille" in SE.etat()["message"]); time.sleep(0.3)
 print("  rien ne se passe sans activité :", ENVOIS == [] and VERROU == [])
-ENTREE[0] = 2000; time.sleep(1.2)
+ENTREE[0] = 2000; jusqua(lambda: VERROU and len(ENVOIS) >= 2)
 print("  quelqu'un touche la souris -> verrou :", VERROU, "| Telegram :", ENVOIS)
 print("  « désactive le protocole » à la voix ->", message("désactive le protocole sécurité")[:60])
 print("  l'IA du PC ne peut pas désactiver :", j.OUTILS_DISPONIBLES["proteger_pc"](action="desactiver")[:40])
 print("  toujours actif :", SE.etat()["arme"])
-VERROU.append("déverrouillé"); time.sleep(1.2)
+VERROU.append("déverrouillé"); jusqua(lambda: not SE.etat()["arme"] and ALERTES and "déverrouillée" in ALERTES[-1])
 print("  session déverrouillée avec ton mot de passe ->", SE.etat()["arme"], "|", ALERTES[-1])
 print("  ", message("surveille mon pc")[:40]); time.sleep(0.2)
 j._local_lecteur.distant = True
@@ -222,7 +228,7 @@ JC._appel_ia = juge
 DITES = []
 j._alerter = lambda t, **k: DITES.append(t)
 print("  ", VE.surveiller("prix RTX 5060 chez LDLC", "https://www.ldlc.com/rtx5060", "prix sous 300 €", 5))
-time.sleep(0.3)
+jusqua(lambda: VE._veilles[-1]["etat"] != "pas encore vérifiée")
 v = VE._veilles[-1]
 print("  fréquence ramenée au minimum :", v["frequence"], "min | 1re vérification :", v["etat"], "| appels IA :", len(JUGES))
 PAGE[0] = PAGE[0].replace("1203", "1250").replace("14:02", "14:07")
@@ -233,7 +239,7 @@ print("  veille terminée :", v["actif"] is False)
 print("  sans adresse ni clé Tavily :", VE.surveiller("épisode 5 de Arcane", "", "quand il est sorti")[:60])
 print("  sans adresse ni condition :", VE.surveiller("truc"))
 PAGE[0] = "Résultats BTS SIO session 2026 : publication le 4 juillet.\nListe par académie à venir."
-print("  ", VE.surveiller("résultats BTS", "https://exemple.fr/resultats")[:70]); time.sleep(0.3)
+print("  ", VE.surveiller("résultats BTS", "https://exemple.fr/resultats")[:70]); jusqua(lambda: VE._veilles[-1]["etat"] != "pas encore vérifiée")
 v2 = VE._veilles[-1]
 PAGE[0] = "Résultats BTS SIO session 2026 : les résultats sont en ligne.\nAcadémie de Rennes : consulter.\nAcadémie de Nantes : consulter."
 print("  la page change vraiment ->", VE.verifier(v2), "|", DITES[-1][:90])

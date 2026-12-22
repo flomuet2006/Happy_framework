@@ -81,12 +81,15 @@ DR.appliquer = lambda ids: APPLIQUES.append(ids) or {"ok": True, "message": "fai
 for phrase in ("mon pilote réseau n'est plus à jour", "cherche un pilote plus récent pour ma carte wifi", "quel temps fait-il ?"):
     print(f"   compris : {phrase!r:52} ->", bool(DR._RE_PILOTES.search(phrase)))
 print("   « Happy, mets à jour mes pilotes » ->", DR.traiter_reflexe("happy, mets à jour mes pilotes", "Happy, mets à jour mes pilotes")[:70])
-for _ in range(100):
+for _ in range(600):
     if ANNONCES and DR._etat.get("attente"):
         break
     time.sleep(0.05)
 print("   annonce :", ANNONCES[-1][:150] if ANNONCES else "?")
 DR.nouveau_tour()
 print("   « oui » ->", DR.traiter_reflexe("oui", "oui"))
-time.sleep(0.3)
+for _ in range(600):
+    if APPLIQUES:
+        break
+    time.sleep(0.05)
 print("   installé :", APPLIQUES)

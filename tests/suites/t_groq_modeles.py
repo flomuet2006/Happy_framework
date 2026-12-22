@@ -50,7 +50,7 @@ j.definir_modele_ia("qwen/qwen3.6-27b")
 APPELS.clear()
 reponse, utilise = j.creer_completion("qwen/qwen3.6-27b", [{"role": "user", "content": "salut"}])
 print("  la question a quand même sa réponse, via :", utilise)
-for _ in range(50):
+for _ in range(600):
     if j.MODELE_IA != "qwen/qwen3.6-27b":
         break
     time.sleep(0.05)
@@ -67,7 +67,7 @@ NOTIFS.clear(); POUSSES.clear(); j._REMPLACEMENT["faits"].clear()
 LISTE.remove("openai/gpt-oss-120b")                       # Groq le retire pendant que le PC était éteint
 RETIRES.add("openai/gpt-oss-120b")
 j.controler_modele(force=True)
-for _ in range(50):
+for _ in range(600):
     if j.MODELE_IA != "openai/gpt-oss-120b":
         break
     time.sleep(0.05)
@@ -104,7 +104,7 @@ j.definir_modele_ia("qwen/qwen3.8-27b")
 LISTE.insert(0, "qwen/qwen3.9-27b")                       # Groq publie la 3.9 ; la 3.8 existe toujours
 APPELS.clear()
 j.controler_modele(force=True)
-for _ in range(50):
+for _ in range(600):
     if j.MODELE_IA != "qwen/qwen3.8-27b":
         break
     time.sleep(0.05)
@@ -121,7 +121,11 @@ print("\n=== 9) désactivé, ou version ancienne choisie à la main")
 SANS_OUTILS.clear(); j._REMPLACEMENT["refuses"].clear()
 j.regler_maj_auto(False); time.sleep(0.3)
 print("  désactivé :", repr(j.monter_de_version()), "| modèle :", j.MODELE_IA)
-j.regler_maj_auto(True); time.sleep(0.5)
+avant = j.MODELE_IA; j.regler_maj_auto(True)
+for _ in range(600):
+    if j.MODELE_IA != avant:
+        break
+    time.sleep(0.05)
 print("  réactivé : passe sur", j.MODELE_IA)
 j.lister_modeles_groq()
 j.choisir_modele_manuel("qwen/qwen3.8-27b")

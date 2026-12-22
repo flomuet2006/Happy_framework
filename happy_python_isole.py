@@ -124,7 +124,8 @@ def _interieur(code: str, dossier: str) -> dict:
     os.chdir(dossier)
     avant = set(os.listdir(dossier))
     sortie = _SortieBornee(SORTIE_MAX)
-    sys.stdout = sys.stderr = sortie
+    # ce que les bibliothèques écrivent en se chargeant (« Matplotlib is building the font cache… ») n'est pas ton résultat
+    sys.stdout = sys.stderr = _SortieBornee(SORTIE_MAX)
     # bibliothèques courantes pré-chargées AVANT les crochets (elles lisent des fichiers à l'import)
     for m in ("json", "csv", "math", "statistics", "datetime", "re", "collections", "itertools", "fractions", "decimal", "random"):
         __import__(m)
@@ -144,6 +145,7 @@ def _interieur(code: str, dossier: str) -> dict:
                     setattr(m, attr, None)
                 except Exception:
                     pass
+    sys.stdout = sys.stderr = sortie
     sys.addaudithook(controle)
     erreur = ""
     debut = time.time()

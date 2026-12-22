@@ -115,7 +115,13 @@ print("  ", texte.splitlines()[0], "|", "Tu ne peux pas les lancer toi-même" in
 DR._tour[0] = DR._etat["attente"]["tour"]
 print("   « oui » dans le même message :", DR.traiter_reflexe("oui", "oui"))
 DR.nouveau_tour()
-print("   « oui » ensuite :", DR.traiter_reflexe("oui vas-y", "oui vas-y")); time.sleep(0.2)
+def jusqua(f, s=30):                       # attend un résultat au lieu d'un temps fixe (serveur de tests parfois très lent)
+    fin = time.time() + s
+    while time.time() < fin and not f():
+        time.sleep(0.03)
+
+
+print("   « oui » ensuite :", DR.traiter_reflexe("oui vas-y", "oui vas-y")); jusqua(lambda: FAITS)
 print("   réparations lancées (seulement les cochées par défaut) :", FAITS[0])
 print("   outil en lecture seule pour les plans :", "docteur_pc" in j._agent.LECTURE, "| depuis le téléphone :", "docteur_pc" in j.OUTILS_DISTANT)
 
