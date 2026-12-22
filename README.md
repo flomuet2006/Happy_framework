@@ -11,7 +11,7 @@ HAPPY answers by voice or text, remembers what matters to you, keeps your calend
 ![HAPPY asking for permission before it reads a folder](docs/images/conversation.jpg)
 <sub>Desktop screenshots use sample data.</sub>
 
-**[Download for Windows](https://github.com/flomuet2006/H.A.P.P.Y/releases/latest)** · [Run from source](#run-from-source) · [Limits](#known-limits) · [User guide (French)](GUIDE_HAPPY.html)
+**[Download for Windows](https://github.com/flomuet2006/happy_release/releases/latest)** · [Run from source](#run-from-source) · [Limits](#known-limits) · [User guide (French)](GUIDE_HAPPY.html)
 
 ## What it does
 
@@ -43,7 +43,7 @@ These rules are enforced in the code, not just written in a prompt:
 
 ## Install on Windows 10 or 11
 
-1. Download `Happy-Setup.exe` from the [latest release](https://github.com/flomuet2006/H.A.P.P.Y/releases/latest) and run it.
+1. Download `Happy-Setup.exe` from the [latest release](https://github.com/flomuet2006/happy_release/releases/latest) and run it.
 2. Create a free API key at [console.groq.com/keys](https://console.groq.com/keys).
 3. The setup assistant asks for your name, the key, your microphone and a voice.
 
@@ -73,7 +73,7 @@ Modules in `requirements-options.txt` are optional. If one is missing, only the 
 
 ## Installer and source: what differs
 
-This repository contains the core of HAPPY. The installer is the full version.
+This repository contains the core of HAPPY. The installer, published in [happy_release](https://github.com/flomuet2006/happy_release), is the full version.
 
 | | This repository | Windows installer |
 |---|:-:|:-:|
@@ -83,6 +83,8 @@ This repository contains the core of HAPPY. The installer is the full version.
 | Autonomous research missions | ❌ | ✅ |
 
 Those three modules are private (`happy_mobile.py`, `happy_cerveau_agent.py`, `happy_missions.py`). A few large third-party files are also left out, so diagrams and in-browser hand tracking need the installer. For the same reasons, `build_web.bat` cannot build the installer from this repository alone.
+
+The source can be ahead of the installer. For example, the GitHub features arrived with version 10.1, so an older installer does not have them. The [releases page](https://github.com/flomuet2006/happy_release/releases) shows the current installer.
 
 <p align="center"><img src="docs/images/telephone.jpg" width="240" alt="The phone app, full version only"></p>
 

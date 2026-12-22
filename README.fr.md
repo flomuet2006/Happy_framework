@@ -11,7 +11,7 @@ HAPPY répond à la voix ou à l'écrit, retient ce qui compte pour toi, tient t
 ![HAPPY demande l'autorisation avant de lire un dossier](docs/images/conversation.jpg)
 <sub>Les captures du PC utilisent des données d'exemple.</sub>
 
-**[Télécharger pour Windows](https://github.com/flomuet2006/H.A.P.P.Y/releases/latest)** · [Lancer depuis le code](#lancer-depuis-le-code) · [Limites](#limites-connues) · [Guide d'utilisation](GUIDE_HAPPY.html)
+**[Télécharger pour Windows](https://github.com/flomuet2006/happy_release/releases/latest)** · [Lancer depuis le code](#lancer-depuis-le-code) · [Limites](#limites-connues) · [Guide d'utilisation](GUIDE_HAPPY.html)
 
 ## Ce qu'il sait faire
 
@@ -43,7 +43,7 @@ Ces règles sont appliquées par le code, pas seulement écrites dans un prompt 
 
 ## Installer sous Windows 10 ou 11
 
-1. Télécharge `Happy-Setup.exe` dans la [dernière version](https://github.com/flomuet2006/H.A.P.P.Y/releases/latest) et lance-le.
+1. Télécharge `Happy-Setup.exe` dans la [dernière version](https://github.com/flomuet2006/happy_release/releases/latest) et lance-le.
 2. Crée une clé gratuite sur [console.groq.com/keys](https://console.groq.com/keys).
 3. L'assistant de démarrage demande ton prénom, la clé, ton micro et une voix.
 
@@ -73,7 +73,7 @@ Les modules de `requirements-options.txt` sont facultatifs. S'il en manque un, s
 
 ## Installeur et code source : les différences
 
-Ce dépôt contient le cœur de HAPPY. L'installeur est la version complète.
+Ce dépôt contient le cœur de HAPPY. L'installeur, publié dans [happy_release](https://github.com/flomuet2006/happy_release/blob/main/README.fr.md), est la version complète.
 
 | | Ce dépôt | Installeur Windows |
 |---|:-:|:-:|
@@ -83,6 +83,8 @@ Ce dépôt contient le cœur de HAPPY. L'installeur est la version complète.
 | Missions de recherche autonomes | ❌ | ✅ |
 
 Ces trois modules sont privés (`happy_mobile.py`, `happy_cerveau_agent.py`, `happy_missions.py`). Quelques gros fichiers tiers ne sont pas non plus dans le dépôt : les diagrammes et le suivi des mains dans le navigateur demandent donc l'installeur. Pour les mêmes raisons, `build_web.bat` ne peut pas fabriquer l'installeur à partir de ce seul dépôt.
+
+Le code peut être en avance sur l'installeur. Par exemple, les fonctions GitHub sont arrivées avec la version 10.1 : un installeur plus ancien ne les a pas. La [page des versions](https://github.com/flomuet2006/happy_release/releases) montre l'installeur actuel.
 
 <p align="center"><img src="docs/images/telephone.jpg" width="240" alt="L'appli téléphone, version complète seulement"></p>
 
