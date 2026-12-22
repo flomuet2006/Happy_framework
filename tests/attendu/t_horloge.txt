@@ -1,0 +1,2 @@
+modules chargés : True
+boucles de fond pendant les tests : aucune

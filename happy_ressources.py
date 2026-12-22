@@ -212,7 +212,8 @@ class GestionnaireRessources:
         self._executor.shutdown(wait=attendre, cancel_futures=not attendre)
 
 
-_GESTIONNAIRE = GestionnaireRessources()
+# Pendant les tests, un pic de CPU ou de RAM de la machine ne refuse aucun travail : le résultat n'en dépend pas.
+_GESTIONNAIRE = GestionnaireRessources(Limites(cpu_max_pct=101.0, ram_max_pct=101.0) if os.environ.get("JARVIS_TEST") else None)
 
 def gestionnaire():
     return _GESTIONNAIRE

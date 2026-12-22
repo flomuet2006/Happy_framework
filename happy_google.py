@@ -824,4 +824,5 @@ def enregistrer(core):
         extras.FOURNISSEUR_MAILS.update(actif=connecte, lire=mails_non_lus, envoyer=envoyer_mail)
         extras.SOURCES_AGENDA.append(source_agenda)
         extras.HOOKS_EVENEMENT.append(synchroniser_evenement)
-    threading.Thread(target=_boucle, daemon=True, name="jarvis-google-rappels").start()
+    if not os.environ.get("JARVIS_TEST"):
+        threading.Thread(target=_boucle, daemon=True, name="jarvis-google-rappels").start()

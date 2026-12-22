@@ -825,7 +825,8 @@ def enregistrer(core):
         core.GROUPES_OUTILS_MODULES.append((r"sarcas|humour|ironi|personnalit|coach|dr[ôo]le|blague", {"regler_personnalite"}))
     _charger()
     atexit.register(lambda: _sauver(force=True))
-    if _thread is None or not _thread.is_alive():
+    # Pendant les tests, rien ne part tout seul selon l'heure (bilan du soir, suggestions) : ils appellent les fonctions.
+    if not os.environ.get("JARVIS_TEST") and (_thread is None or not _thread.is_alive()):
         _arret.clear()
         _thread = threading.Thread(target=_boucle, daemon=True, name="jarvis-proactif")
         _thread.start()

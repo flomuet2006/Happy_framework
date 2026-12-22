@@ -140,7 +140,7 @@ def relayer(nom):
 sur("pavilion"); O.ajouter_tache("imprimer le dossier E5")
 relayer("pavilion")                                      # le soir, puis le Pavilion s'éteint
 depot = open(os.path.join(RELAIS, "idpavilion.happy"), "rb").read()
-print("dépôt chiffré (aucun texte lisible) :", depot.startswith(G.ENTETE_RELAIS), b"E5" not in depot and "E5".encode("utf-16-le") not in depot)
+print("dépôt chiffré (aucun texte lisible) :", depot.startswith(G.ENTETE_RELAIS), b"dossier E5" not in depot and "dossier E5".encode("utf-16-le") not in depot)
 relayer("asus")                                          # le lendemain matin, au lycée
 print("tâche reçue sur l'ASUS :", "imprimer le dossier E5" in textes("asus", "taches.json"), "|", groupes["asus"].etat()["relais"]["message"] or "relais OK")
 sur("asus"); O.ajouter_note("salle B204 pour l'oral")

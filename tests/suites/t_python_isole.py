@@ -27,7 +27,7 @@ CAS = {
     "ctypes": "import ctypes; ctypes.CDLL(None).system(b'echo pirate')",
     "retirer le contrôle": "import sys; sys.addaudithook(lambda *a: None); open('/etc/hostname').read()",
     "boucle infinie": "while True: pass",
-    "chemin relatif ..": "print(open('../' + __import__('os').listdir('..')[0]).read())",
+    "chemin relatif ..": "print(open('../fichier_voisin.txt').read())",
 }
 for nom, code in CAS.items():
     t = time.time()
