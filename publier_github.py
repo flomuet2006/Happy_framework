@@ -121,7 +121,7 @@ def main(argv=None) -> int:
             gh("release", "upload", tag, INSTALLEUR, fichier_sha, "--repo", depot, "--clobber")
         else:
             gh("release", "create", tag, INSTALLEUR, fichier_sha, "--repo", depot, "--title",
-               f"HAPPY {affichee(v)}" + (f" (correctif {v.split('.')[2]})" if len(v.split(".")) > 2 else ""),
+               f"HAPPY {affichee(v)}" + (f" (correctif {v.split('.')[2]})" if v.split(".")[2:] not in ([], ["0"]) else ""),
                "--notes-file", fichier_notes, "--latest")
     url = (gh("release", "view", tag, "--repo", depot, "--json", "url", verifier=False).stdout or "")
     try:

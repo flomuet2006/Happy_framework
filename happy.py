@@ -18,7 +18,7 @@ import importlib.util
 # IMPORTANT : garder cette valeur synchronisée avec la version de l'installeur dans
 # installer.iss à chaque nouvelle release, sinon le vérificateur de mise
 # à jour comparera une version obsolète.
-VERSION_JARVIS = "9.9.0"
+VERSION_JARVIS = "10.1.0"
 # Le numéro affiché suit la version majeure ; le troisième chiffre suit les correctifs distribués.
 VERSION_AFFICHEE = ".".join(VERSION_JARVIS.split(".")[:2])
 
@@ -268,7 +268,7 @@ CONFIG_PAR_DEFAUT = {
     # URL optionnelle (ex: lien "raw" GitHub vers un fichier JSON
     # {"version": "1.1.0", "url": "...", "notes": "..."}) utilisée par le
     # vérificateur de mise à jour. Vide = fonctionnalité désactivée.
-    "url_verification_maj": "https://github.com/flomuet2006/jarvis_updates",
+    "url_verification_maj": "https://github.com/flomuet2006/H.A.P.P.Y",
     "raccourci_global_actif": True,
     # "piper" = voix locale .onnx (hors-ligne) ; repli automatique sur la voix Windows.
     # "windows" = voix SAPI5 via pyttsx3.
@@ -407,7 +407,7 @@ if CONFIG.get("voix_moteur") == "edge":
 # lit alors la dernière Release, avec repli automatique sur version.json.
 _ANCIENNE_URL_MAJ = ("https://raw.githubusercontent.com/flomuet2006/"
                      "jarvis_updates/main/version.json")
-if CONFIG.get("url_verification_maj") in ("", _ANCIENNE_URL_MAJ):
+if CONFIG.get("url_verification_maj") in ("", _ANCIENNE_URL_MAJ, "https://github.com/flomuet2006/jarvis_updates"):
     CONFIG["url_verification_maj"] = CONFIG_PAR_DEFAUT["url_verification_maj"]
 MOT_REVEIL = CONFIG["mot_reveil"]
 
