@@ -2,7 +2,7 @@ import os as _os
 RACINE = _os.environ.get("JARVIS_RACINE") or _os.path.abspath(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..", ".."))
 # Tâches de fond : l'utilisateur confie un travail, HAPPY le fait seul (plan, avancement), demande le « oui » avant
 # toute action visible ou irréversible, prévient à la fin. Faux modèle : aucun appel réseau.
-import sys, os, time, json
+import sys, os, time, json, threading
 os.environ["HOME"] = os.path.abspath("home_tf_%d" % int(time.time())); os.makedirs(os.environ["HOME"], exist_ok=True)
 for v in ("JARVIS_SANS_MCP", "JARVIS_SANS_TELEGRAM", "JARVIS_SANS_VECTEURS", "JARVIS_SANS_EVOLUTION", "JARVIS_SANS_MODELE", "JARVIS_SANS_BILAN"):
     os.environ[v] = "1"
@@ -101,6 +101,8 @@ d = T.detail(1)
 print("   pendant : état", d["etat"], "| titre :", d["titre"], "| plan :", [e["titre"] for e in d["plan"]])
 pcts = []
 attendre(lambda: pcts.append(T.detail(1)["pct"]) or etat(1) == "terminee")
+# La tâche passe à « terminée » AVANT de prévenir puis d'écrire dans la conversation : on attend la dernière de ces étapes.
+attendre(lambda: any("[Résultat de la tâche de fond n°1" in m["content"] for m in list(j.historique_conversation)))
 d = T.detail(1)
 print("   fin : état", d["etat"], "|", d["pct"], "% | plan :", [e["etat"] for e in d["plan"]], "|", d["verification"])
 print("   l'avancement a monté pas à pas :", pcts == sorted(pcts) and len(set(pcts)) >= 3)
@@ -195,6 +197,8 @@ print("   permis à distance :", "lancer_application" in T._outils_permis(True),
 j._local_lecteur.distant = False
 
 print("\n=== 8) HAPPY fermé pendant une tâche : jamais rejouée toute seule")
+# Les tâches d'avant ont fini d'écrire leur fichier : sinon l'une d'elles pourrait effacer la tâche ajoutée ici.
+attendre(lambda: not any(f.name.startswith("happy-tache-fond-") for f in threading.enumerate()))
 liste = json.load(open(T._chemin(), encoding="utf-8"))
 liste.append({"id": 50, "objectif": "envoie le mail au prof", "etat": "attend_oui", "plan": [], "journal": [], "debut": time.time()})
 open(T._chemin(), "w", encoding="utf-8").write(json.dumps(liste))
