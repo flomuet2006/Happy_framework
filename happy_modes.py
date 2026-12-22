@@ -22,6 +22,7 @@ touché : tu peux toujours parler à HAPPY. En quittant le mode Perso, HAPPY not
 en y revenant, il les remet exactement comme avant. Un mode n'assouplit jamais une confirmation.
 """
 import datetime
+import os
 import re
 import threading
 import time
@@ -331,6 +332,7 @@ def enregistrer(core):
     _core = core
     core.CONFIG.setdefault("mode_vie", "perso")
     core.CONFIG.setdefault("mode_nuit_auto", False)
-    threading.Thread(target=_boucle_nuit, daemon=True, name="happy-nuit-auto").start()
+    if not os.environ.get("JARVIS_TEST"):
+        threading.Thread(target=_boucle_nuit, daemon=True, name="happy-nuit-auto").start()
     if isinstance(getattr(core, "MODULES", None), list):
         core.MODULES.append(sys.modules[__name__])

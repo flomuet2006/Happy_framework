@@ -78,6 +78,14 @@ def normaliser(texte: str, regles: dict) -> list:
     return lignes
 
 
+def attendre_minuit(marge_s: int = 90):
+    """Une suite à cheval sur minuit change de jour en route (« aujourd'hui » devient « hier ») : on la lance juste après."""
+    t = time.localtime()
+    reste = 86400 - (t.tm_hour * 3600 + t.tm_min * 60 + t.tm_sec)
+    if reste <= marge_s:
+        time.sleep(reste + 1)
+
+
 def lancer_suite(nom: str, regles: dict, racine: str = RACINE, python: str = sys.executable) -> dict:
     chemin = os.path.join(SUITES, nom + ".py")
     if regles.get("reseau") and os.environ.get("JARVIS_SANS_RESEAU"):
@@ -88,6 +96,7 @@ def lancer_suite(nom: str, regles: dict, racine: str = RACINE, python: str = sys
     if manquants:
         return {"suite": nom, "statut": "ignorée", "raison": f"bibliothèque facultative absente : {', '.join(manquants)}",
                 "duree_s": 0.0}
+    attendre_minuit()
     dossier = tempfile.mkdtemp(prefix="jarvis_test_")
     env = {**os.environ, "JARVIS_RACINE": racine, "PYTHONHASHSEED": "0", "PYTHONIOENCODING": "utf-8",
            # Sous Windows, expanduser() lit USERPROFILE plutôt que HOME. Rediriger
@@ -99,6 +108,8 @@ def lancer_suite(nom: str, regles: dict, racine: str = RACINE, python: str = sys
            "PYTHONDONTWRITEBYTECODE": "1", "PYTHONUNBUFFERED": "1",   # une suite qui finit par os._exit garde sa sortie
            "JARVIS_SANS_MCP": "1", "JARVIS_SANS_TELEGRAM": "1",
            "JARVIS_SANS_VECTEURS": "1", "JARVIS_SANS_EVOLUTION": "1", "JARVIS_TEST": "1",
+           # rien ne part tout seul selon l'heure ou le jour : le résultat est le même le matin, le soir ou le dimanche
+           "JARVIS_SANS_BILAN": "1", "JARVIS_SANS_MODELE": "1", "JARVIS_SANS_BRIEF": "1",
            # hasard reproductible (tests/outils/sitecustomize.py fixe la graine)
            "PYTHONPATH": os.path.join(ICI, "outils") + os.pathsep + os.environ.get("PYTHONPATH", "")}
     debut = time.time()

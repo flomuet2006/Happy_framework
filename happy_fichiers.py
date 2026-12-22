@@ -459,4 +459,5 @@ def enregistrer(core):
             c.close()
     except Exception:
         pass
-    threading.Thread(target=_boucle, daemon=True, name="jarvis-index-fichiers").start()
+    if not os.environ.get("JARVIS_TEST"):
+        threading.Thread(target=_boucle, daemon=True, name="jarvis-index-fichiers").start()

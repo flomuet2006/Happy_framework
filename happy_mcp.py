@@ -154,6 +154,7 @@ class _Stdio:
         self.lignes = queue.Queue(maxsize=1024)
         self.erreurs = []
         self.verrou = threading.Lock()
+        self.fini = False                                # sortie fermée : le programme s'arrête, même s'il est encore listé
         threading.Thread(target=self._lire, daemon=True, name="jarvis-mcp-stdout").start()
         threading.Thread(target=self._vider_stderr, daemon=True, name="jarvis-mcp-stderr").start()
 
@@ -162,6 +163,7 @@ class _Stdio:
             for ligne in self.proc.stdout:
                 self.lignes.put(ligne)
         finally:
+            self.fini = True                             # avant : 2 min d'attente si l'appel suivant tombait à cet instant
             self.lignes.put(self.FIN)
 
     def _vider_stderr(self):
@@ -172,7 +174,7 @@ class _Stdio:
                 self.erreurs = (self.erreurs + [ligne])[-20:]
 
     def vivant(self) -> bool:
-        return self.proc.poll() is None
+        return not self.fini and self.proc.poll() is None
 
     def envoyer(self, message: dict, delai: float):
         with self.verrou:

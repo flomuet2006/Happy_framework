@@ -36,7 +36,7 @@ DATES = [(re.compile(r"\b\d{1,2}[:h]\d{2}\b"), "HH:MM"),
 def masquer(t: str) -> str:
     for motif, rempl in DATES:
         t = motif.sub(rempl, t)
-    return t
+    return t.replace("QUAND DATE", "QUAND")          # le jour même ou la semaine suivante : « jeudi 7 janvier »
 
 
 def dire(phrase: str):

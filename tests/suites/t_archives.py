@@ -29,7 +29,7 @@ AR.archiver("Explique-moi les VLAN sur un switch Cisco", "Un VLAN sépare un swi
 AR.archiver("Comment je prépare mon oral de stage ?", "Structure : contexte, missions, compétences, bilan.", quand=T(2, 15))
 FAUSSE_CLE = "gs" + "k_" + "ABCDEFGHIJKLMNOPQRSTUV"          # (fausse clé, écrite en morceaux pour le contrôle de publication)
 AR.archiver(f"Ma clé c'est {FAUSSE_CLE} et mon mot de passe est Azerty123!", "D'accord.", quand=T(1))
-AR.archiver("Quel temps demain ?", "Pluie légère, 9 °C.", quand=T(0))
+AR.archiver("Quel temps demain ?", "Pluie légère, 9 °C.", quand=T(0, 0))      # minuit : toujours déjà passé, même la nuit
 brut = AR._connexion().execute("SELECT question FROM echanges WHERE question LIKE 'Ma clé%'").fetchone()[0]
 print("   enregistré :", brut)
 print("   total :", AR.etat()["total"], "| FTS5 :", AR.FTS)

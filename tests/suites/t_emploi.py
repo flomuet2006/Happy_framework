@@ -70,15 +70,18 @@ for phrase in ("au fait j'ai un oral de PHP jeudi à 10h, je stresse un peu", "j
                "il fait beau demain", "j'ai cours de Réseaux demain à 10h15"):
     p = E.detecter(phrase)
     print(f"{phrase[:52]:54} ->", p and (p["genre"], p["titre"], datetime.datetime.fromisoformat(p["quand"]).strftime("%a %H:%M")))
-E.apres_echange("au fait j'ai un oral de PHP jeudi à 10h", "Bon courage !")
-print("proposé (téléphone) :", QUESTIONS[-1][0][:60], "| écran du PC :", EVTS[-1]["titre"], "/", EVTS[-1]["quand"])
-E.apres_echange("au fait j'ai un oral de PHP jeudi à 10h", "…")
+# un jour nommé, trois jours plus loin : ni « demain » ni « la semaine prochaine », quel que soit le jour du test (affiché « jeudi »)
+JOUR_ORAL = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"][(now + datetime.timedelta(days=3)).weekday()]
+ORAL = f"au fait j'ai un oral de PHP {JOUR_ORAL} à 10h"
+E.apres_echange(ORAL, "Bon courage !")
+print("proposé (téléphone) :", QUESTIONS[-1][0].replace(JOUR_ORAL, "jeudi")[:60], "| écran du PC :", EVTS[-1]["titre"], "/", EVTS[-1]["quand"].replace(JOUR_ORAL, "jeudi"))
+E.apres_echange(ORAL, "…")
 print("pas reproposé :", len(QUESTIONS) == 1)
 ident = QUESTIONS[-1][2]
-print("« Ajouter » :", j.ACTIONS_NOTIF["emploi"](ident, "oui")[:40])
+print("« Ajouter » :", j.ACTIONS_NOTIF["emploi"](ident, "oui").replace(JOUR_ORAL, "jeudi")[:40])
 print("dans l'agenda :", any("oral de php" in e["titre"].lower() for e in O._lire("agenda.json", [])), "| préavis 1 h (examen) :", [e["avant"] for e in O._lire("agenda.json", []) if "oral" in e["titre"].lower()])
 print("2e clic :", j.ACTIONS_NOTIF["emploi"](ident, "oui"))
-E.apres_echange("au fait j'ai un oral de PHP jeudi à 10h", "…")
+E.apres_echange(ORAL, "…")
 print("déjà dans l'agenda -> rien :", len(QUESTIONS) == 1)
 E.apres_echange("je dois rendre le TP de SQL pour vendredi", "ok")
 r = E.regler("non", QUESTIONS[-1][2])
