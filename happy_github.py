@@ -1396,8 +1396,8 @@ def _resume_projet(pr: dict) -> list:
     return lignes
 
 
-DESCRIPTION_HAPPY = ("HAPPY: a Jarvis-style personal AI assistant for Windows. Voice, memory, PC control, background "
-                     "tasks and a native GitHub Manager. Local-first: nothing irreversible without your yes. AGPL-3.0.")
+DESCRIPTION_HAPPY = ("HAPPY: a personal AI assistant for Windows, in French. Voice, memory, PC control and multi-step plans. "
+                     "Nothing irreversible without your yes. In active development. AGPL-3.0.")
 
 
 def github_preparer_projet(dossier: str = "", nom_depot: str = "", description: str = "") -> str:

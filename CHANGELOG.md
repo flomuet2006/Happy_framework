@@ -1,7 +1,22 @@
-# HAPPY 9.9 : liste des changements
+# HAPPY 10.1 : liste des changements
 
-## Prochaine version · HAPPY sur macOS et Linux
+## 10.1 · GitHub, tâches de fond et premiers pas sur macOS et Linux
 
+**Nouveau**
+- HAPPY peut analyser, documenter et publier tes dépôts GitHub, toujours après ton « oui ».
+- Tu peux lui confier un travail en fond et suivre son avancement.
+- HAPPY se lance depuis le code source sous macOS et Linux (expérimental).
+
+**Corrigé**
+- Les accents du bac à sable Python sous Windows.
+- Deux séances Pomodoro lancées coup sur coup ne s'annulent plus.
+
+**À savoir**
+- Le code de HAPPY est maintenant public, sous licence AGPL v3. Trois modules restent réservés à l'installeur.
+
+## Détail technique de la 10.1
+
+- **Vitrine GitHub** : README anglais et français réécrits (état du projet, limites, différences entre le dépôt et l'installeur, données envoyées aux services d'IA), images de `docs/images` avec des données d'exemple, titre des Releases sans « (correctif 0) », nom HAPPY dans le guide, mises à jour cherchées à la nouvelle adresse du dépôt (H.A.P.P.Y, ancien jarvis_updates).
 - **README en anglais pour GitHub** : `README.md` est maintenant en anglais (pour les recruteurs) et `README.fr.md` en français, chacun avec un lien vers l'autre. **« Mets à jour le dépôt » n'emporte plus que les fichiers du PC** : ce qu'une autre demande avait préparé (un README écrit par l'IA avec des repères [À COMPLÉTER], par exemple) est retiré de l'envoi et signalé, au lieu de partir sans que tu l'aies vu.
 - **Tests GitHub verts sous Windows** : 14 suites échouaient seulement sur le serveur Windows de GitHub. Trois vrais défauts corrigés : le bac à sable Python renvoyait ses messages sans accents (« Bac � sable ») sous Windows ; deux séances Pomodoro lancées dans la même fraction de seconde pouvaient s'annuler (numéro de séance unique désormais) ; un fichier texte écrit sous Windows gardait ses retours chariot à la lecture. Le reste venait des tests eux-mêmes : chemins Windows, fuseau horaire (réglé sur Paris dans le workflow), mode d'alimentation réellement changé pendant un test, bilan du soir déclenché selon l'heure, rechargement MCP plus lent, valeurs propres à la machine. Deux tests instables sur le serveur Windows rendus fiables (question d'une tâche de fond attendue avant d'être lue, marges du profileur adaptées aux tranches de 15,6 ms de Windows).
 - **Vraie description pour le dépôt de HAPPY** : quand HAPPY publie son propre code, la description « About » du dépôt est toujours la sienne (assistant personnel type Jarvis, voix, mémoire, contrôle du PC, tâches de fond, GitHub Manager, AGPL-3.0), jamais un texte générique inventé par l'IA.
@@ -36,6 +51,10 @@
 - Reste propre à Windows : Docteur PC, pilotes, Windows Hello, « agir sur la sélection ». Ils se désactivent proprement ailleurs.
 - Correctif : avertissement « invalid escape sequence » de `happy_groupe.py` sous Python 3.12+.
 - Nouvelle suite de tests `t_multiplateforme` (système simulé : passe sous Windows, macOS et Linux).
+
+## 10.0 · Portfolio BTS SIO
+
+- Publiée le 19 décembre 2026 : création d'un portfolio BTS SIO et premières tâches de fond.
 
 ## 9.9 · Accréditation dans le .exe et présence Discord
 

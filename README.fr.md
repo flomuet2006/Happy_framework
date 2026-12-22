@@ -1,146 +1,117 @@
 [English](README.md) · **Français**
 
-# H.A.P.P.Y. 9.9
+# HAPPY
 
-**Un assistant personnel vocal en français, pour Windows, macOS et Linux, qui tourne sur ton PC.**
-Il parle, il écoute, il s'occupe de ton agenda, de tes tâches, de tes révisions, de ton PC et de ta maison, et il se pilote aussi depuis ton téléphone. Projet personnel d'un étudiant en BTS SIO.
+**Un assistant personnel IA pour ton PC. Tu lui parles, il agit, et rien d'irréversible ne se fait sans ton « oui ».**
 
-> **Version 9.9.** Le quotidien sans IA (rappels, réveil, agenda, tâches, notes, liste de courses, brief du matin), la reconnaissance du visage à l'ouverture (profil de chacun), la qualité de la connexion, HAPPY CORE sur le téléphone et des confirmations plus sûres pour les outils MCP. Les installations existantes peuvent recevoir les mises à jour depuis Réglages › Système › Mises à jour.
+HAPPY répond à la voix ou à l'écrit, retient ce qui compte pour toi, tient ton agenda et tes tâches, et pilote ton ordinateur. Pour un travail plus long, il écrit un plan, attend ton accord, puis l'exécute étape par étape.
 
-![La console de HAPPY](docs/captures/console.jpg)
+> **État du projet : en développement actif.** HAPPY est le projet personnel d'un étudiant en BTS SIO. Il est développé et utilisé sous Windows. Il reste des imperfections, et il change souvent.
 
----
+![HAPPY demande l'autorisation avant de lire un dossier](docs/images/conversation.jpg)
+<sub>Les captures du PC utilisent des données d'exemple.</sub>
+
+**[Télécharger pour Windows](https://github.com/flomuet2006/H.A.P.P.Y/releases/latest)** · [Lancer depuis le code](#lancer-depuis-le-code) · [Limites](#limites-connues) · [Guide d'utilisation](GUIDE_HAPPY.html)
 
 ## Ce qu'il sait faire
 
 | | |
 |---|---|
-| 🎙️ **Voix** | « Happy » pour le réveiller (ou **le nom que tu lui donnes** : Max, Nova…), conversation en temps réel, voix naturelles sur le PC (Piper, Kokoro), transcription locale (Whisper), reconnaissance de qui parle |
-| 🧠 **Cerveau** | Groq en ligne + **passerelle multi-fournisseurs** (Gemini, Mistral, OpenRouter, NVIDIA, Cloudflare, Cohere, Z.ai, Ollama Cloud et autres services compatibles). HAPPY bascule si un service est saturé ou indisponible, puis le réessaie quand il revient. Ollama est un moteur local facultatif, désactivé par défaut. Les clés de la passerelle sont protégées par le coffre du système |
-| 🧭 **Plans en plusieurs étapes** | « Prépare-moi une fiche sur le modèle OSI et envoie-la sur mon téléphone » : HAPPY propose un plan, **tu valides**, il l'exécute étape par étape. Un plan réussi devient une **compétence** réutilisable |
-| 🛠 **Mode Travail** | Pour un objectif ouvert, HAPPY agit, regarde le résultat, se corrige et **vérifie** (un 2e modèle relit) ; il demande avant toute action sur le PC. **Bac à sable Python** pour calculer, analyser un Excel, tracer un graphique |
-| 🧠 **Conseil de modèles** | « Réfléchis bien » : un modèle rédige, un **autre** le critique, le premier corrige. Gratuit |
-| ▦ **Mini-applis** | « Crée-moi un suivi de mes notes » : HAPPY code une petite appli isolée (ni réseau, ni accès à HAPPY) qui garde ses données |
-| ⚕ **Docteur PC** | Mesure le disque, la mémoire, le démarrage, le Wi-Fi, le DNS et l'alimentation, propose des réparations **vérifiées** avec le gain attendu, crée un point de restauration, re-mesure l'avant / après, annulable. **Pilotes** : cherche seul chez Windows Update, dans le catalogue Microsoft et chez le fabricant (HP), télécharge, **vérifie la signature**, installe après ton « oui » |
-| ❖ **Révision** | QCM et cartes mémoire générés depuis **tes cours**, répétition espacée (les cartes ratées reviennent vite), sur le PC et le téléphone |
-| 📌 **Personnalisation** | Mémoire visible et modifiable, souvenirs épinglés, **consignes permanentes**, heures calmes, **bilan de la semaine**, **conversations retrouvables** (« de quoi on a parlé mardi ? »), **vigie** (« surveille pour moi : si mon disque passe sous 20 Go ») |
-| 🗓️ **Quotidien** | Agenda et rappels, tâches, notes, minuteurs, Pomodoro, briefing du matin, météo, actualités, veilles (« préviens-moi quand le prix baisse ») |
-| 📚 **Études** | Chat IA avec tes documents de cours, fiches de révision, résumés de vidéos YouTube, dossier « À retenir », diagrammes UML |
-| 🖥️ **PC** | Ouvrir des applis et des sites, fenêtres, volume, médias, lecture de l'écran, modes (« lance le mode travail »), protocole sécurité |
-| 🌍 **Hologramme** | Globe 3D façon Google Earth, objets 3D, pilotage aux mains (webcam), à la voix ou à la souris |
-| 📱 **Téléphone** | Appli web (iPhone, Android) : discussion, voix, photos et documents, télécommande, réveil du PC à distance, armurerie cinématique HAPPY et ses commandes PC, **notifications à boutons**, « **Dis Siri, demande à HAPPY** ». **Plusieurs PC** reliés : un seul lien sur le téléphone (il passe sur le PC allumé), et les mêmes souvenirs, tâches, agenda et notes sur chacun |
-| 🔌 **Connexions** | Gmail et Google Agenda, Telegram, Discord, Instagram, Home Assistant, Spotify, outils MCP (recherche Consensus et actions Zapier facultatives) |
-| 🎬 **Mode démo** | HAPPY se filme tout seul et monte une vidéo verticale (sous-titres, musique, miniature) |
-| ✨ **Vidéos explicatives** | « Fais une vidéo explicative sur… » : une vidéo animée façon vulgarisation (illustrations animées, titres, sous-titres mot à mot, voix, musique), dessinée sur ton PC |
+| **Voix** | Mot de réveil, voix naturelles hors ligne (Piper, Kokoro), reconnaissance vocale sur le PC (Whisper) ou en ligne |
+| **Plans** | Découpe une demande en étapes, te les montre, et ne les lance qu'après ton accord |
+| **Tâches de fond** | Avance sur un travail long pendant que tu fais autre chose, et s'arrête pour demander avant toute action sensible |
+| **Mémoire** | Des souvenirs que tu peux voir, modifier et supprimer, et des conversations retrouvables |
+| **Quotidien** | Agenda, rappels, tâches, notes, minuteurs, météo, briefing du matin |
+| **Études** | Questions sur tes documents de cours, fiches de révision, QCM et cartes mémoire |
+| **PC** | Ouvre applis et fichiers, gère fenêtres et volume, diagnostique les lenteurs, propose des réparations |
+| **Connexions** | Gmail et Google Agenda, Telegram, Discord, Spotify, Home Assistant, GitHub, outils MCP |
 
-<p align="center"><img src="docs/captures/plan.jpg" width="49%" alt="Un plan à valider"> <img src="docs/captures/atelier.jpg" width="49%" alt="L'Atelier"></p>
-<p align="center"><img src="docs/captures/diagnostic.jpg" width="49%" alt="Santé du cerveau"> <img src="docs/captures/outils.jpg" width="49%" alt="Outils et GitHub Manager"></p>
-<p align="center"><img src="docs/captures/docteur.jpg" width="49%" alt="Docteur PC"> <img src="docs/captures/mes-ia.jpg" width="49%" alt="Mes IA"></p>
-<p align="center"><img src="docs/captures/telephone.jpg" width="260" alt="L'appli téléphone"></p>
+<p align="center"><img src="docs/images/documents.jpg" width="49%" alt="Une question sur un PDF"> <img src="docs/images/memoire.jpg" width="49%" alt="La carte de la mémoire"></p>
+<p align="center"><img src="docs/images/scanner.jpg" width="49%" alt="Le scanner du PC en direct"> <img src="docs/images/globe.jpg" width="49%" alt="Le globe 3D"></p>
 
----
+## Tu gardes la main
 
-## Sous contrôle humain, par construction
+Ces règles sont appliquées par le code, pas seulement écrites dans un prompt :
 
-Les règles de sécurité sont **dans le code**, pas seulement dans un prompt :
+- Envoyer un mail, publier, supprimer ou éteindre le PC exige ton « oui ». L'IA n'a aucun outil pour se valider elle-même.
+- Un plan validé est figé : l'IA ne peut ni ajouter ni changer une étape pendant l'exécution.
+- Les pages web, les mails et les documents sont traités comme des données, jamais comme des ordres.
+- Les réparations du PC viennent d'une liste fixe et relue. L'IA n'écrit jamais de script de réparation.
+- Une voix non reconnue n'a accès qu'aux outils sans risque.
 
-- **Rien d'irréversible sans toi.** Un mail n'est envoyé, une publication n'est postée, le PC n'est éteint qu'après **ton** « oui ». L'IA n'a aucun outil pour se valider elle-même.
-- **Réparations du PC écrites à l'avance.** L'IA ne fabrique jamais de script : le Docteur PC n'exécute que des réparations relues, validées par toi et par la fenêtre d'autorisation de Windows, après un point de restauration.
-- **Outils externes (MCP) bridés.** Un outil qui peut modifier ou supprimer n'est jamais lancé par l'IA : il attend ton « oui ».
-- **Pilotes vérifiés.** Seulement depuis Microsoft ou HP, en HTTPS, signature et empreinte contrôlées, et contrôlées à nouveau au moment d'installer.
-- **Plans figés.** Un plan validé s'exécute tel quel. Seuls les résultats des étapes précédentes y sont insérés, et ils sont traités comme des données. Une liste blanche interdit les envois, suppressions et extinctions dans un plan.
-- **Téléphone et voix inconnue.** Depuis le téléphone, Telegram ou une voix non reconnue, seuls les outils sans risque sont permis.
-- **Ton contenu reste une donnée.** Pages web, mails et documents ne peuvent pas donner d'ordres à HAPPY.
-- **Tes réglages t'appartiennent.** Tes consignes ne peuvent ni modifier les protections ni être changées par l'IA.
-- **Tes clés restent sur ton PC.** Les notifications sont chiffrées de bout en bout vers ton téléphone. Les boutons des notifications utilisent une clé à usage unique.
+**Ce qui sort de ton PC :** HAPPY utilise des services d'IA en ligne (Groq par défaut). Tes demandes, et le contenu nécessaire pour y répondre, sont envoyés au service que tu as connecté. Les réglages, la mémoire et les clés sont stockés sur ton PC. Un modèle local avec Ollama est possible, désactivé par défaut.
 
----
+## Installer sous Windows 10 ou 11
 
-## Installation (Windows 10 / 11)
+1. Télécharge `Happy-Setup.exe` dans la [dernière version](https://github.com/flomuet2006/H.A.P.P.Y/releases/latest) et lance-le.
+2. Crée une clé gratuite sur [console.groq.com/keys](https://console.groq.com/keys).
+3. L'assistant de démarrage demande ton prénom, la clé, ton micro et une voix.
 
-**Le plus simple :** télécharge `Happy-Setup.exe` dans les [Releases](../../releases) et lance-le. Au premier démarrage, un **assistant** t'accompagne en 2 minutes : prénom, clé Groq, micro et voix, couleurs, consignes.
+Chaque version est livrée avec une empreinte SHA-256 pour vérifier le fichier.
 
-**Depuis le code source :**
+## Lancer depuis le code
 
-1. Installe **Python 3.10 à 3.12** depuis python.org, en cochant « Add python.exe to PATH ».
-2. Lance `build_web.bat`. Il crée l'environnement, installe les dépendances et fabrique l'exécutable.
-   Pour un essai rapide sans exécutable : `pip install -r requirements.txt`, puis double-clic sur `Lancer_HAPPY_Web.pyw`.
-3. Crée une clé gratuite sur [console.groq.com/keys](https://console.groq.com/keys) et colle-la dans l'assistant de démarrage.
+Il faut Python 3.10 à 3.12.
 
-Les modules de `requirements-options.txt` sont facultatifs : si l'un manque, seule la fonction concernée est désactivée.
+**Windows**
 
-## Installation (macOS et Linux)
-
-Depuis le code source, sans droit administrateur :
-
-```bash
-./installer.sh        # crée .venv, installe les modules, ajoute HAPPY au menu des applications
-./lancer_happy.sh     # lance HAPPY (fenêtre WebKit sous macOS, Qt sous Linux, sinon le navigateur)
+```bat
+git clone https://github.com/flomuet2006/Happy_framework.git
+cd Happy_framework
+pip install -r requirements.txt
+python happy_web.py
 ```
 
-Sous Linux, quelques outils du système rendent le contrôle du PC complet (tous facultatifs) :
-`sudo apt install xdg-utils playerctl brightnessctl wmctrl xdotool xprintidle libnotify-bin espeak-ng portaudio19-dev`.
-Le raccourci clavier global passe par `pynput` (installé par `installer.sh`).
+**macOS et Linux (expérimental)**
 
-| | Windows | macOS | Linux |
-|---|:-:|:-:|:-:|
-| Interface, cerveau, mémoire, agenda, révisions, téléphone, voix (Piper, Kokoro, Whisper, Parakeet) | ✅ | ✅ | ✅ |
-| Ouvrir fichiers, dossiers et applis, volume, musique, luminosité, verrouiller, éteindre (après ton « oui ») | ✅ | ✅ | ✅ |
-| Fenêtres (lister, premier plan, minimiser, fermer) | ✅ | ✅ | ✅ X11 (wmctrl) |
-| Démarrage avec la session, raccourci global, écran du PC sur le téléphone, protocole sécurité | ✅ | ✅ | ✅ |
-| Icône dans la barre des tâches | ✅ | ❌ | ✅ |
-| Docteur PC, pilotes, Windows Hello, agir sur la sélection | ✅ | ❌ | ❌ |
+```bash
+./installer.sh
+./lancer_happy.sh
+```
 
-Sous macOS, accepte la demande « Accessibilité » la première fois que HAPPY pilote une fenêtre ou verrouille l'écran.
+Les modules de `requirements-options.txt` sont facultatifs. S'il en manque un, seule la fonction concernée est désactivée.
 
-**Le téléphone :** Réglages › Téléphone, puis scanne le QR code. Hors de chez toi, passe par Tailscale (gratuit).
+## Installeur et code source : les différences
 
-Le guide complet est dans [`GUIDE_HAPPY.html`](GUIDE_HAPPY.html).
+Ce dépôt contient le cœur de HAPPY. L'installeur est la version complète.
 
----
+| | Ce dépôt | Installeur Windows |
+|---|:-:|:-:|
+| Voix, mémoire, plans, tâches de fond, contrôle du PC, connexions | ✅ | ✅ |
+| Appli téléphone | ❌ | ✅ |
+| Agent qui navigue seul sur le web | ❌ | ✅ |
+| Missions de recherche autonomes | ❌ | ✅ |
 
-## Tests
+Ces trois modules sont privés (`happy_mobile.py`, `happy_cerveau_agent.py`, `happy_missions.py`). Quelques gros fichiers tiers ne sont pas non plus dans le dépôt : les diagrammes et le suivi des mains dans le navigateur demandent donc l'installeur. Pour les mêmes raisons, `build_web.bat` ne peut pas fabriquer l'installeur à partir de ce seul dépôt.
+
+<p align="center"><img src="docs/images/telephone.jpg" width="240" alt="L'appli téléphone, version complète seulement"></p>
+
+## Limites connues
+
+- L'interface et les commandes vocales sont en français uniquement.
+- Les services d'IA gratuits ont des quotas par jour. HAPPY passe à un autre service connecté quand l'un est épuisé, mais les réponses peuvent ralentir ou échouer.
+- Comme tout assistant IA, il peut mal comprendre ou se tromper. Vérifie ce qui est important.
+- La prise en charge de macOS et Linux est récente. Elle est testée sur des systèmes simulés, pas encore sur un vrai Mac.
+- Le diagnostic et les réparations du PC, les pilotes et Windows Hello n'existent que sous Windows.
+
+## Technique
+
+Un cœur en Python et un module par fonction, chargé séparément : une panne n'arrête pas le reste. L'interface est en HTML, CSS et JavaScript dans une fenêtre pywebview, avec three.js pour la 3D.
 
 ```bash
 python tests/lancer.py
 ```
 
-Plus de 90 suites automatiques, lancées aussi par GitHub Actions sous Windows à chaque envoi. La plupart tournent hors réseau et sans clé : l'IA, Groq et les fournisseurs sont simulés. La suite `t_reveil` nécessite Internet ; pour la sauter, définis `JARVIS_SANS_RESEAU=1`. Les suites couvrent les protections, les plans, le secours multi-fournisseurs, le téléphone, les pilotes, la voix, les rappels et le cerveau local Ollama.
+Le dépôt compte plus de 90 suites de tests. Environ 70 tournent ici avec des services d'IA simulés ; les autres sont ignorées car elles demandent un module privé ou Internet. GitHub Actions les lance sous Windows à chaque envoi.
 
----
-
-## Technique
-
-- **Python** : le cœur, et un module par fonction, chargé indépendamment. Un module en panne ne fait pas tomber HAPPY.
-- **Interface** : HTML/CSS/JS dans pywebview. La 3D est faite avec three.js.
-- **IA** : Groq et des fournisseurs compatibles OpenAI, avec bascule entre services connectés. Ollama est facultatif et désactivé par défaut ; active-le dans Réglages › Happy IA, puis redémarre Happy. Il privilégie le modèle local pour les demandes simples et le modèle principal pour le code, la recherche et le raisonnement. Les téléchargements de modèles demandent un clic explicite. L'IA maison expérimentale de Happy reste un composant séparé. La transcription vocale locale Whisper reste disponible.
-- **Téléphone** : PWA avec Web Push (RFC 8030/8291/8292), mises en œuvre avec le seul module `cryptography`.
-
-Le dossier `docs/` contient les captures ; `CHANGELOG.md` contient l'historique des versions.
-
-### Charge processeur
-
-Whisper se charge lors de sa première utilisation. Le nombre de threads se règle dans `~/.happy/config.json` avec `whisper_threads`. Lorsque le routeur facultatif est activé, Ollama utilise le réglage `ollama_threads`, limité au nombre de cœurs disponibles. Happy n'installe pas Ollama et ne télécharge aucun modèle sans action de l'utilisateur.
+Historique des versions : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Licence
 
-HAPPY est un **logiciel libre** sous licence **GNU AGPL version 3** (voir [`LICENSE`](LICENSE)).
+[GNU AGPL v3](LICENSE) pour le code de ce dépôt. Si tu diffuses une version modifiée ou la proposes comme service en ligne, tu dois publier son code source sous la même licence. Une licence commerciale est disponible sur demande via le [profil GitHub de l'auteur](https://github.com/flomuet2006).
 
-    Copyright (C) 2026 Florian Muet
+En ouvrant une pull request, tu acceptes que ta contribution soit publiée sous AGPL v3 et puisse aussi être proposée sous la licence commerciale.
 
-    Ce programme est libre : vous pouvez le redistribuer et/ou le modifier selon les termes
-    de la Licence Publique Générale Affero GNU (AGPL) publiée par la Free Software Foundation,
-    version 3 de la licence, ou (à votre choix) toute version ultérieure.
-    Ce programme est distribué dans l'espoir qu'il sera utile, mais SANS AUCUNE GARANTIE.
+Code tiers et crédits : [`LICENCES_TIERCES.md`](LICENCES_TIERCES.md).
 
-En résumé : tu peux utiliser, étudier, modifier et redistribuer HAPPY. Si tu diffuses une version modifiée, **ou si tu la proposes comme service en ligne**, tu dois publier son code source complet sous AGPL v3.
-
-**Licence commerciale disponible sur demande** : pour intégrer HAPPY dans un produit ou un service sans les obligations de l'AGPL, contacte l'auteur via son profil GitHub.
-
-Ce dépôt contient le cœur de HAPPY. Trois modules de la version complète restent privés : le cerveau agent qui planifie seul (`happy_cerveau_agent.py`), les missions de fond (`happy_missions.py`) et l'accès depuis le téléphone (`happy_mobile.py`). Sans eux, HAPPY démarre et fonctionne ; ces fonctions sont simplement désactivées.
-
-Contributions : en proposant une modification (pull request), tu acceptes qu'elle soit publiée sous AGPL v3 et que l'auteur puisse aussi la proposer sous sa licence commerciale.
-
-Le code tiers garde sa propre licence : voir [`LICENCES_TIERCES.md`](LICENCES_TIERCES.md). Le routeur et le cerveau local s'inspirent de l'architecture d'OpenJarvis (Stanford, Apache 2.0, compatible avec l'AGPL v3 ; voir `LICENCE_OpenJarvis_Apache-2.0.txt`).
-
-*License (EN): HAPPY is free software under the GNU AGPL v3. A commercial license is available on request. Three modules of the full version (autonomous agent brain, background missions, phone access) are kept private.*
+Copyright (C) 2026 Florian Muet
