@@ -29,7 +29,13 @@ for t in ["Happy, je suis rentré", "je suis de retour", "me revoilà", "wake up
     print(f"  {t!r:36} -> {'accueil' if r else 'rien'}{' | animation' if EVTS and EVTS[0][0] == 'accueil' else ''}"
           f"{' | dit 2 fois !' if DIT else ''}")
 j._routines.creer_routine("accueil", [{"outil": "dire", "arguments": {"texte": "Musique d'entrée."}}])
-DIT.clear(); A.accueillir("test", dire=True); time.sleep(0.5)
+def jusqua(f, s=30):                       # attend un résultat au lieu d'un temps fixe (serveur de tests parfois très lent)
+    fin = time.time() + s
+    while time.time() < fin and not f():
+        time.sleep(0.03)
+
+
+DIT.clear(); A.accueillir("test", dire=True); jusqua(lambda: "Musique d'entrée." in DIT and any("degrés" in d for d in DIT))
 print("  mode « accueil » lancé et message dit :", "Musique d'entrée." in DIT, "|", any("degrés" in d for d in DIT))
 print("  outil pour l'IA :", "sequence_accueil" in j.OUTILS_DISPONIBLES, "| groupe :", any("sequence_accueil" in o for _, o in j.GROUPES_OUTILS_MODULES if not callable(o)))
 
@@ -89,7 +95,7 @@ auto = AU.Automatisations(Ctrl())
 POUSSE = []; j.pousser_alerte = lambda t: POUSSE.append(t)
 QUESTIONS = []; j.repondre_a_distance = lambda q, historique=None: (QUESTIONS.append(q), "1. Sortie de X. 2. Mise à jour Y. 3. Rachat de Z.")[1]
 auto.maintenant = lambda: time.struct_time((2026, 11, 16, 7, 2, 0, 0, 320, -1))      # lundi 7 h 02
-auto.tick_heure(); time.sleep(1)
+auto.tick_heure(); jusqua(lambda: POUSSE and any(x.get("resultat") for x in AU.regles()))
 print("  posée à l'IA :", QUESTIONS[-1][-45:] if QUESTIONS else "NON", "| envoyée au téléphone :", bool(POUSSE),
       "| gardée :", bool([x for x in AU.regles() if x.get("resultat")]))
 auto.tick_heure(); time.sleep(0.5); print("  pas deux fois le même jour :", len(QUESTIONS) == 1)

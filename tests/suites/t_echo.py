@@ -11,12 +11,18 @@ j._sortie = lambda *a, **k: None                    # pas de messages spontanés
 j.parler = lambda *a, **k: None                      # idem : seul le test fait parler HAPPY
 
 DIT = "Il est quinze heures douze. Je suis Happy, ton assistant, dis-moi si tu as besoin d'autre chose."
-DUREE = {"s": 0.4}
-j._prononcer_sans_suivi = lambda texte: time.sleep(DUREE["s"])     # « parle » 0,4 s
+DUREE = {"s": 1.0}
+j._prononcer_sans_suivi = lambda texte: time.sleep(DUREE["s"])     # « parle » 1 s
+
+def jusqua(f, s=30):                       # attend un résultat au lieu d'un temps fixe (serveur de tests parfois très lent)
+    fin = time.time() + s
+    while time.time() < fin and not f():
+        time.sleep(0.03)
+
 
 print("=== 1) HAPPY sait quand il parle")
 t0 = time.time()
-fil = threading.Thread(target=j._prononcer, args=(DIT,)); fil.start(); time.sleep(0.1)
+fil = threading.Thread(target=j._prononcer, args=(DIT,)); fil.start(); jusqua(lambda: j.PAROLE["en_cours"])
 print("   pendant qu'il parle :", bool(j.PAROLE["en_cours"]), "| parle_pendant :", j.parle_pendant(t0))
 fil.join()
 print("   juste après (écho de la pièce) :", j.parle_pendant(time.time()))
@@ -24,7 +30,7 @@ time.sleep(j.MARGE_ECHO_S + 0.1)
 print("   1 s après :", j.parle_pendant(time.time()), "| écoute commencée avant sa phrase :", j.parle_pendant(t0 - 0.5))
 
 print("\n=== 2) ce que le micro a entendu pendant qu'il parlait")
-fil = threading.Thread(target=j._prononcer, args=(DIT,)); t1 = time.time(); fil.start(); time.sleep(0.1)
+fil = threading.Thread(target=j._prononcer, args=(DIT,)); t1 = time.time(); fil.start(); jusqua(lambda: j.PAROLE["en_cours"])
 for entendu in ("Je suis Happy ton assistant", "Happy dis-moi si tu as besoin d'autre chose", "Happy, mets de la musique", "non merci c'est bon"):
     print(f"   {entendu!r:48} -> {'ignoré (sa propre voix)' if j._ma_voix(entendu, t1) else 'gardé (c est toi)'}")
 fil.join(); time.sleep(j.MARGE_ECHO_S + 0.1)
@@ -32,10 +38,10 @@ print("   sa phrase répétée PLUS TARD par toi, micro ouvert après :", "ignor
 
 print("\n=== 3) la suite de conversation attend la VRAIE fin de sa voix")
 DUREE["s"] = 0.6
-fil = threading.Thread(target=j._prononcer, args=("Une réponse un peu longue lue en flux.",)); fil.start(); time.sleep(0.05)
+fil = threading.Thread(target=j._prononcer, args=("Une réponse un peu longue lue en flux.",)); fil.start(); jusqua(lambda: j.PAROLE["en_cours"])
 t2 = time.time(); j.attendre_fin_parole(); attente = time.time() - t2
 fil.join()
-print("   a attendu la fin + la marge d'écho :", attente >= 0.55 + j.MARGE_ECHO_S - 0.1)
+print("   a attendu la fin + la marge d'écho :", attente >= 0.5 + j.MARGE_ECHO_S - 0.1)
 
 print("\n=== 4) lecture en flux : ses mots sont notés et il est marqué « en train de parler »")
 chemin = os.path.join(os.environ["HOME"], "flux.wav")

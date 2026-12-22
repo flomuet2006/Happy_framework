@@ -50,18 +50,24 @@ print("A annonce:", [x for x in dits if "Mission terminée" in x][:1], "| push:"
 print("A mémoire conversation:", j.historique_conversation[-1]["content"][:60])
 print("A outil lire_rapport:", j.OUTILS_DISPONIBLES["lire_rapport_mission"]()[:70])
 # --- B : annulation
+def jusqua(f, s=30):                       # attend un résultat au lieu d'un temps fixe (serveur de tests parfois très lent)
+    fin = time.time() + s
+    while time.time() < fin and not f():
+        time.sleep(0.03)
+
+
 evt = threading.Event()
 def lent(kw): evt.wait(5); return rep("", [tc(9, "rechercher_web", {"requete": "x"})])
 j.client_ia = Faux([lent] + [lambda kw: rep("", [tc(9, "rechercher_web", {"requete": "y"})])] * 20)
 print(j.OUTILS_DISPONIBLES["lancer_mission"](objectif="Prépare un dossier sur l'isolation des combles"))
-time.sleep(0.3); print("B annuler:", j.OUTILS_DISPONIBLES["annuler_mission"]()); evt.set()
-time.sleep(1); print("B état:", mi.detail(2)["etat"])
+jusqua(lambda: j.client_ia.appels); print("B annuler:", j.OUTILS_DISPONIBLES["annuler_mission"]()); evt.set()
+jusqua(lambda: mi.detail(2)["etat"] != "en_cours"); print("B état:", mi.detail(2)["etat"])
 # --- C : depuis le téléphone : pas de fichiers du PC
 j.client_ia = Faux([lambda kw: rep("RÉSUMÉ : rien.")])
 j._local_lecteur.distant = True
 print(j.OUTILS_DISPONIBLES["lancer_mission"](objectif="Cherche le contrat dans mes fichiers"))
 j._local_lecteur.distant = False
-time.sleep(0.5)
+jusqua(lambda: j.client_ia.appels and mi.detail(3)["etat"] != "en_cours")
 print("C fichiers interdits depuis le téléphone:", not ({"chercher_fichiers", "lire_document"} & {t["function"]["name"] for t in j.client_ia.appels[0]["tools"]}))
 # --- D : sélection d'outils : « prépare-moi un comparatif » propose lancer_mission
 print("D sélection:", "lancer_mission" in {t["function"]["name"] for t in j._outils_pour([{"role": "user", "content": "prépare-moi un comparatif des aspirateurs robots"}])})

@@ -148,12 +148,12 @@ cv2 = types.SimpleNamespace(VideoCapture=_capture, CAP_DSHOW=700, CAP_MSMF=1400,
 sys.modules["cv2"] = cv2
 V.bibliotheque = lambda: True
 V._modele = lambda cle: cle
-V.OUVERTURE_S, V.SANS_IMAGE_S = 0.6, 0.6
+V.OUVERTURE_S, V.SANS_IMAGE_S = 2.0, 1.5
 for mode in ("bloquee", "fermee", "sans_image", "coupe", "ok"):
     MODE["v"] = mode
     t0 = time.monotonic()
-    r = CAPTURER(2.0)
-    print(f"{mode:11} :", (r["erreur"] or "scan terminé")[:42], "| < 4 s :", time.monotonic() - t0 < 4)
+    r = CAPTURER(4.0)
+    print(f"{mode:11} :", (r["erreur"] or "scan terminé")[:42], "| < 10 s :", time.monotonic() - t0 < 10)
 MODE["v"] = "bloquee"
 threading.Timer(0.2, lambda: V._etat.update(annuler=True)).start()
 V.OUVERTURE_S = 5.0

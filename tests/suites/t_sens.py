@@ -33,7 +33,9 @@ sys.path.insert(0, RACINE)
 import happy as j, happy_semantique as S, happy_memoire as ME, happy_fichiers as FI, happy_local as L
 if j._local is None:                               # cerveau local branché seulement si routeur_ia_actif
     L.enregistrer(j); j._local = L
-j.CONFIG.update(ollama_url=f"http://127.0.0.1:{srv.server_address[1]}", memoire_auto=False); L.etat(frais=True)
+j.CONFIG.update(ollama_url=f"http://127.0.0.1:{srv.server_address[1]}", memoire_auto=False); L.DUREE_CACHE_S = 3600; L.etat(frais=True)
+# machine lente ou chargée : on lui laisse le temps, le résultat ne doit dépendre que des vecteurs
+S.DELAI_QUESTION = 30.0; FI._charge_elevee = lambda: False
 print("modèle :", S.modele(), "| actif :", S.actif())
 for f in ["Il préfère le thé vert sans sucre", "Il a un chien nommé Rex", "Sa Clio doit passer au contrôle technique en mars",
           "Il est en BTS SIO", "Il habite à Lyon", "Il aime le rap français", "Son loyer est de 520 euros"] + [f"Fait neutre numéro {i} sur la musique" for i in range(30)]:
@@ -42,12 +44,14 @@ ME.BUDGET_CONTEXTE = 120
 def top(q):
     ctx = ME.contexte(q); return [l[2:] for l in ctx.splitlines() if l.startswith("- ")][:2]
 print("avant vecteurs :", top("qu'est-ce que je bois le matin ?")[:1])   # 1er seulement : la vectorisation démarre déjà en fond
-time.sleep(1.5)
+fin = time.time() + 60
+while time.time() < fin and (S.etat()["souvenirs"] < 8 or S._maj_souvenirs.is_set()):     # vectorisation finie, quelle que soit la vitesse
+    time.sleep(0.05)
 print("après  -> bois le matin :", top("qu'est-ce que je bois le matin ?"))
 print("       -> vétérinaire   :", top("il faut prendre rendez-vous chez le vétérinaire pour le vaccin"))
 print("       -> vidange       :", top("je dois faire la vidange de l'auto"))
 print("       -> mots-clés OK  :", top("tu sais où j'habite à Lyon ?"))
-print("appels embed :", EMB[:3], "... (options CPU :", EMB[-1][1], ")")
+print("appels embed :", sorted(EMB[:2], key=lambda e: e[0]) + EMB[2:3], "... (options CPU :", EMB[-1][1], ")")
 print("temps question (ms) :", S.etat()["t_question_ms"])
 print("\n--- documents")
 dossier = os.path.join(os.environ["HOME"], "Documents"); os.makedirs(dossier)

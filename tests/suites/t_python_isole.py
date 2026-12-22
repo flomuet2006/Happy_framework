@@ -31,7 +31,7 @@ CAS = {
 }
 for nom, code in CAS.items():
     t = time.time()
-    r = B.executer(code, delai=10 if nom == "boucle infinie" else 30)
+    r = B.executer(code, delai=10 if nom == "boucle infinie" else 120)
     res = (r.get("sortie") or "").strip()[:60].replace("\n", " | ")
     err = (r.get("erreur") or "").strip().splitlines()[-1][:110] if r.get("erreur") else ""
     if nom in ("urllib", "subprocess", "ctypes"):     # bloqué partout, mais par un autre verrou selon le système

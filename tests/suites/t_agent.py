@@ -37,7 +37,13 @@ j.OUTILS_DISPONIBLES["rechercher_web"] = lambda requete="", **_: (APPELS.append(
 j.OUTILS_DISPONIBLES["lancer_application"] = lambda nom="", **_: APPELS.append(("lancer_application", nom)) or f"{nom} ouvert."
 
 
-def attendre_fin(s=5):
+def jusqua(f, s=30):                       # attend un résultat au lieu d'un temps fixe (serveur de tests parfois très lent)
+    fin = time.time() + s
+    while time.time() < fin and not f():
+        time.sleep(0.03)
+
+
+def attendre_fin(s=30):
     t0 = time.time()
     while time.time() - t0 < s and A.etat_plan().get("etat") == "en_cours":
         time.sleep(0.05)
@@ -107,9 +113,9 @@ p = A.etat_plan()
 print("  ", p["etat"], "|", [e["etat"] for e in p["etapes"]], "| rédaction lancée quand même :", any(a[0] == "rediger" for a in APPELS))
 
 print("\n=== 7) « stop » pendant l'exécution")
-lent = threading.Event()
-j.OUTILS_DISPONIBLES["rechercher_web"] = lambda **_: (lent.wait(0.6) or "résultat")
-PLANS.append(BON); A.proposer_plan("fiche OSI"); tour("oui"); time.sleep(0.15)
+lent, CHERCHE = threading.Event(), threading.Event()
+j.OUTILS_DISPONIBLES["rechercher_web"] = lambda **_: (CHERCHE.set(), lent.wait(0.6), "résultat")[2]
+PLANS.append(BON); A.proposer_plan("fiche OSI"); tour("oui"); jusqua(CHERCHE.is_set)
 print("  ", tour("stop le plan")); attendre_fin()
 print("  ", A.etat_plan()["etat"], "|", [e["etat"] for e in A.etat_plan()["etapes"]])
 

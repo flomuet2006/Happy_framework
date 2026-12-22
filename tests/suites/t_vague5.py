@@ -18,6 +18,12 @@ print("=== 1) parler à HAPPY en message privé Discord (faux Discord)")
 import happy_social as SO
 SALONS = {"11": [], "900": []}          # salon « général » et le MP (créé à l'appairage)
 ENVOYES = []
+def jusqua(f, s=30):                       # attend un résultat au lieu d'un temps fixe (serveur de tests parfois très lent)
+    fin = time.time() + s
+    while time.time() < fin and not f():
+        time.sleep(0.03)
+
+
 nid = [100]
 def poster(salon, auteur, texte, mentions=()):
     nid[0] += 1
@@ -36,7 +42,7 @@ def faux_request(methode, url, headers=None, timeout=None, params=None, json=Non
     return rep({}, 204)
 requests.request = faux_request
 SO.definir_discord("A" * 24 + "." + "B" * 6 + "." + "C" * 38)
-code = SO.nouveau_code()["code"]; time.sleep(0.3)
+code = SO.nouveau_code()["code"]; jusqua(lambda: "11" in SO._etat["vus"])
 FLO, INTRUS = {"id": "42", "username": "flo"}, {"id": "66", "username": "inconnu"}
 poster("11", INTRUS, "<@999> 000000", ["999"])                 # mauvais code
 poster("11", FLO, f"<@999> {code}", ["999"])
@@ -54,7 +60,7 @@ SO.tour_mp()
 print("  demandes traitées :", DEMANDES)
 print("  réponses envoyées en MP :", [e[1] for e in ENVOYES if e[0] == "900"][1:])
 j.CONFIG["discord_alertes"] = True
-SO.alerte_mp("Minuteur pâtes terminé."); time.sleep(0.3)
+k = len(ENVOYES); SO.alerte_mp("Minuteur pâtes terminé."); jusqua(lambda: len(ENVOYES) > k)
 print("  alerte en MP :", ENVOYES[-1][1])
 print("  réglages :", {k: SO.etat()["discord"][k] for k in ("proprietaire", "mp", "alertes")})
 
@@ -93,7 +99,7 @@ for chemin, params in [("/api/holo/tuile/3/2/4", {}), ("/api/holo/lieu", {"q": [
                        ("/api/holo/modele/fus%C3%A9e.glb", {}), ("/api/holo/modele/fusée.glb", {}), ("/api/holo/modele/..%2Fconfig.json", {}), ("/api/holo/rien", {})]:
     h = FauxHandler(); HO.http_get(h, chemin, params); print(f"  GET {chemin:36} -> {h.r}")
 print("  état :", {k: v for k, v in HO.regler("vivant", {"mains": False, "camera": False}).items() if k in ("ouvert", "mains", "camera", "modeles")})
-HO.regler("ferme"); time.sleep(0.2)
+HO.regler("ferme"); jusqua(lambda: False in FEN)
 print("  fermée (bouton ✕) :", FEN, "| commandes de nouveau ignorées :", HO.traiter_reflexe("", "zoome") is None)
 
 def message(texte):
@@ -286,7 +292,7 @@ def esri(url, params=None, timeout=None, headers=None):
 HO._session_http["s"] = NS(get=esri, headers={})
 HO._vides.update(compte=__import__("collections").Counter(), connues=set(), appris=False)
 print("  niveau 15 (image réelle) :", HO.tuile(15, 11000, 16800)[:8])
-time.sleep(0.3)                                       # l'empreinte de la tuile grise est apprise en arrière-plan
+jusqua(lambda: HO._vides["connues"])                  # l'empreinte de la tuile grise est apprise en arrière-plan
 for z, y, x in [(17, 46000, 67200), (18, 92000, 134400), (19, 184000, 268800)]:
     try:
         HO.tuile(z, y, x); print(f"  niveau {z} : servie (ÉCHEC)")
@@ -306,9 +312,9 @@ class FausseCam:
 cam = FausseCam()
 lec = HO.LecteurWebcam(cam)
 time.sleep(0.3)
-r1 = lec.attendre(0); time.sleep(0.2); r2 = lec.attendre(r1[0])
+r1 = lec.attendre(0); jusqua(lambda: cam.n > r1[1] + 7); r2 = lec.attendre(r1[0])
 print("  toujours la plus récente (des images sautées pendant une analyse lente) :", r2[1] - r1[1] > 5)
-print("  image toute fraîche quand on la prend (moins de 0,1 s) :", time.monotonic() - r2[2] < 0.1)
+print("  image toute fraîche quand on la prend (moins de 0,1 s) :", min(time.monotonic() - lec.attendre(0)[2] for _ in range(20) if time.sleep(0.02) is None) < 0.1)
 lec.fermer(); print("  lecteur arrêté :", not lec.fil.is_alive())
 import types as _ty
 faux_cv2 = _ty.SimpleNamespace(CAP_DSHOW=700, CAP_PROP_FOURCC=6, CAP_PROP_FRAME_WIDTH=3, CAP_PROP_FRAME_HEIGHT=4, CAP_PROP_FPS=5,

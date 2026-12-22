@@ -171,7 +171,10 @@ DR._pilotes_en_fond(auto=True)
 print("   2e passage, rien de neuf -> silencieux :", len(ANNONCES) == n)
 DR.nouveau_tour()
 print("   « oui » ->", DR.traiter_reflexe("oui", "oui"))
-time.sleep(0.3)
+for _ in range(600):
+    if APPLIQUES:
+        break
+    time.sleep(0.05)
 print("   installés :", APPLIQUES)
 DR.appliquer = vrai_appliquer
 

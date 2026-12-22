@@ -153,16 +153,22 @@ A.derniere_entree = lambda: ENTREE[0]
 A.os = type("O", (), {"name": "nt", "path": os.path, "environ": os.environ})
 j.CONFIG["allumage_verrouiller"] = True
 print("  entrée :", A.entrer_repos(delai_s=0))
-time.sleep(3.2)
+def jusqua(f, s=30):                       # attend un résultat au lieu d'un temps fixe (serveur de tests parfois très lent)
+    fin = time.time() + s
+    while time.time() < fin and not f():
+        time.sleep(0.03)
+
+
+jusqua(lambda: {"PostMessageW", "SetThreadExecutionState"} <= {n for n, _ in APPELS}); time.sleep(0.2)
 print("  appels :", [n for n, _ in APPELS], "| écran éteint :", ("PostMessageW", (0xFFFF, 0x0112, 0xF170, 2)) in APPELS)
 print("  Windows empêché de s'endormir :", ("SetThreadExecutionState", (A.ES_CONTINUOUS | A.ES_SYSTEM_REQUIRED,)) in APPELS, "| état envoyé à l'appli :", A.infos_telephone()["repos"])
 A._repos["debut"] -= 10
 ENTREE[0] = 2000                                         # quelqu'un touche la souris
-time.sleep(1.5)
+jusqua(lambda: not A._repos["actif"] and APPELS[-1] == ("SetThreadExecutionState", (A.ES_CONTINUOUS,)))
 print("  souris touchée -> fin du repos :", not A._repos["actif"], "| Windows peut se rendormir :", APPELS[-1] == ("SetThreadExecutionState", (A.ES_CONTINUOUS,)))
 APPELS.clear()
 print("  depuis le téléphone :", A.entrer_repos(delai_s=0).split(":")[0], "->", A.reveiller(), "| écran rallumé :", [n for n, _ in APPELS if n in ("mouse_event", "SetThreadExecutionState")][:3])
-A.entrer_repos(delai_s=0); time.sleep(0.2)
+A.entrer_repos(delai_s=0); jusqua(lambda: A._repos["actif"]); time.sleep(0.2)
 j._local_lecteur.capture = []                             # un message envoyé depuis le téléphone
 A.nouveau_tour()
 print("  message du téléphone : l'écran reste éteint :", A._repos["actif"])

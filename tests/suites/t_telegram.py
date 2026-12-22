@@ -36,12 +36,18 @@ def message(chat, texte=None, **extra):
     n[0] += 1; m = {"chat": {"id": chat, "type": "private"}, "from": {"first_name": "Flo"}, **extra}
     if texte is not None: m["text"] = texte
     ENTREES.put({"update_id": n[0], "message": m})
-def attendre(k, t=6):
+def jusqua(f, s=30):                       # attend un résultat au lieu d'un temps fixe (serveur de tests parfois très lent)
+    fin = time.time() + s
+    while time.time() < fin and not f():
+        time.sleep(0.03)
+
+
+def attendre(k, t=30):
     fin = time.time() + t
     while len(ENVOIS) < k and time.time() < fin: time.sleep(0.05)
 print(T.definir_jeton("pas un jeton")["message"])
 print(T.definir_jeton(JETON)["message"])
-time.sleep(0.8); print("état :", T.etat()["message"])
+jusqua(lambda: "répond depuis ce PC" in T.etat()["message"]); print("état :", T.etat()["message"])
 message(999, "salut"); attendre(1); print("inconnu :", ENVOIS[-1])
 message(999, "re"); time.sleep(1.2); print("inconnu 2e fois -> rien de plus :", len(ENVOIS) == 1)
 c = T.generer_code(); print(c["message"])
@@ -54,13 +60,13 @@ message(42, None, voice={"file_id": "v1", "mime_type": "audio/ogg", "file_size":
 print("vocal :", ENVOIS[-2][1], "->", ENVOIS[-1][1])
 message(42, None, photo=[{"file_id": "p"}]); attendre(9); print("photo :", ENVOIS[-1][1][:50])
 message(42, "/oublie"); attendre(10); print(ENVOIS[-1][1])
-print("\nalerte (minuteur) ->", end=" "); j.pousser_alerte("⏰ Minuteur terminé : pâtes"); time.sleep(0.5); print(ENVOIS[-1])
+print("\nalerte (minuteur) ->", end=" "); k = len(ENVOIS); j.pousser_alerte("⏰ Minuteur terminé : pâtes"); attendre(k + 1); print(ENVOIS[-1])
 print("long message découpé :", T.envoyer(42, "x" * 9000), [len(t) for c_, t in ENVOIS[-3:]])
 print("\n--- groupe : export / fusion")
 exp = T._exporter(); print("export :", exp["bot"], list(exp["autorises"]))
 T._fusionner({"jeton": "vieux", "jeton_t": 1, "autorises": {"42": {"nom": "Flo", "t": 1, "retire": True}, "77": {"nom": "Tel2", "t": time.time() + 5}}})
 print("après fusion : jeton gardé ?", j.CONFIG["telegram_jeton"] == JETON, "| comptes :", [x["id"] for x in T.etat()["comptes"]])
 T.retirer("77"); print("retiré :", [x["id"] for x in T.etat()["comptes"]])
-message(77, "coucou"); time.sleep(1.5); print("compte retiré refusé :", ENVOIS[-1])
+k = len(ENVOIS); message(77, "coucou"); attendre(k + 1); print("compte retiré refusé :", ENVOIS[-1])
 print("\n--- deux PC : conflit 409")
-MODE["conflit"] = True; T._demarre_a = 0; time.sleep(1); print("état :", T.etat()["message"], "| conflit :", T.etat()["conflit"])
+MODE["conflit"] = True; T._demarre_a = 0; jusqua(lambda: T.etat()["conflit"]); print("état :", T.etat()["message"], "| conflit :", T.etat()["conflit"])

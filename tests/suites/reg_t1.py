@@ -22,7 +22,13 @@ print(j.lancer_minuteur(minutes=10, libelle="pâtes"))
 print(j.lister_minuteurs())
 print(j.annuler_minuteur())  # ambigu
 print(j.annuler_minuteur(libelle="pât"))
-time.sleep(1.5)
+def jusqua(f, s=30):                       # attend un résultat au lieu d'un temps fixe (serveur de tests parfois très lent)
+    fin = time.time() + s
+    while time.time() < fin and not f():
+        time.sleep(0.03)
+
+
+jusqua(lambda: not j.minuteurs_actifs() and "terminé" in str(dits[-1]))
 print("restants", j.minuteurs_actifs())
 print("dernier dit:", dits[-1])
 # routeur local

@@ -68,7 +68,7 @@ P._ouvrir_page = lambda url: OUVERTURES.append(url)
 P.ASSIST_PAS_S = 0.03
 
 
-def attendre(cond, secondes=6.0):
+def attendre(cond, secondes=30.0):
     fin = time.time() + secondes
     while time.time() < fin:
         if cond():

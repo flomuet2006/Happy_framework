@@ -74,7 +74,7 @@ def navigateur(url):
     threading.Thread(target=visite, daemon=True).start(); return True
 G.webbrowser.open = navigateur
 print(G.connecter()["message"])
-for _ in range(50):
+for _ in range(300):
     if not G._etat["en_cours"]: break
     time.sleep(0.1)
 print("etat :", {k: v for k, v in G.etat().items() if k in ("connecte", "compte", "message")})
@@ -92,14 +92,20 @@ O.nouveau_tour(); print(O.rediger_mail("paul@x.fr", "Ok", "À demain !")[:40]); 
 O.nouveau_tour(); print(O.envoyer_mail_brouillon())
 envoi = [a for a in APPELS if a[1].endswith("/send")][-1]; brut = base64.urlsafe_b64decode(envoi[3]["raw"]).decode()
 print("  To/From :", "To: paul@x.fr" in brut, "From: moi@gmail.com" in brut)
+def jusqua(f, s=30):                       # attend un résultat au lieu d'un temps fixe (serveur de tests parfois très lent)
+    fin = time.time() + s
+    while time.time() < fin and not f():
+        time.sleep(0.03)
+
+
 print("\n=== agenda")
 print(O.consulter_agenda("demain"))
 print(O.ajouter_evenement("Appeler maman", "demain 18h", 0, "hebdomadaire"))
-time.sleep(0.5)
+jusqua(lambda: any(e.get("google_id") for e in O._lire("agenda.json", [])))
 post = [a for a in APPELS if a[0] == "POST" and a[1].endswith("/events")][-1][3]
 print("  copie Google :", post["summary"], post.get("recurrence"), post["start"])
 print("  google_id local :", [e.get("google_id") for e in O._lire("agenda.json", [])])
-print(O.supprimer_evenement("maman")); time.sleep(0.5)
+print(O.supprimer_evenement("maman")); jusqua(lambda: any(a[0] == "DELETE" for a in APPELS))
 print("  DELETE :", [a[1].rsplit("/", 1)[1] for a in APPELS if a[0] == "DELETE"])
 print("\n=== rappel d'un événement Google (8 min)")
 alertes = []; j._alerter = lambda t, urgent=False, differable=True: alertes.append((t, urgent))
