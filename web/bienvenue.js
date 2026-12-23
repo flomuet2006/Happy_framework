@@ -3,6 +3,7 @@
 // rien n'est envoyé ailleurs que vers le PC (mêmes routes que les Réglages).
 import { etapesIA } from "./passerelle.js";
 import { configurerVisage } from "./visage.js";
+import { dessiner as dessinerLangues } from "./choix-langue.js";
 export function lancerBienvenue(etat, o) {
   const { api, P, appliquerTheme, aller, toast } = o;
   if (!etat || !etat.mode || document.getElementById("bienvenue")) return;
@@ -20,7 +21,9 @@ export function lancerBienvenue(etat, o) {
   // ---------------------------------------------------------------- étapes : installation
   const INSTALLATION = [
     { titre: "Bonjour. Je suis HAPPY.", html: () => `<p class="bv-intro">Ton assistant personnel : je parle, j'écoute, je m'occupe de ton agenda, de tes tâches, de tes révisions, de ton PC et de ta maison. Deux minutes de réglages et on y va.</p>
-        <label class="bv-champ">Comment veux-tu que je t'appelle ?<input class="champ" id="bv-prenom" maxlength="40" placeholder="Ton prénom" value="${esc(etat.prenom)}"></label>`,
+        <label class="bv-champ">Comment veux-tu que je t'appelle ?<input class="champ" id="bv-prenom" maxlength="40" placeholder="Ton prénom" value="${esc(etat.prenom)}"></label>
+        <div class="bv-champ"><span>Dans quelle langue ? <span lang="en" translate="no">(Language)</span></span><div class="lg-choix" role="radiogroup" aria-label="Langue de HAPPY"></div></div>`,
+      apres: dessinerLangues,
       avant: async () => { const v = corps.querySelector("#bv-prenom").value.trim(); if (v) await api("bienvenue", { action: "prenom", valeur: v }); return true; } },
     ...etapesIA(o, etat),          // 7.1 : « Bienvenue » → « Connecte ton IA » → « On vérifie » (web/passerelle.js)
     { titre: "Ta voix et la mienne", html: () => `<p class="bv-intro">Choisis le micro que je dois écouter, puis écoute ma voix. Ensuite, dis simplement « Happy » (mode veille) ou clique sur VOCAL.</p>

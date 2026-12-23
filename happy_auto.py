@@ -78,7 +78,7 @@ def creer_regle(mode: str, type_: str, heure: str = "", jours=None, rappel: str 
             return False, "Pour un rappel à heure fixe, utilise l'agenda (« rappelle-moi demain à 8 h »)."
         mode = ""
     elif mode not in _modes():
-        return False, "Ce mode n'existe pas."
+        return False, "Cette routine n'existe pas."
     regle = {"id": uuid.uuid4().hex[:8], "mode": mode, "type": type_, "actif": True}
     if demande:
         regle.update(demande=demande, dire=bool(dire))

@@ -1,0 +1,33 @@
+=== 1) dix rechargements de suite (Ctrl+R)
+  pages complètes : 10 sur 10 | réponses refusées ou en erreur : [] | erreurs dans la page : []
+  au départ, le fil dit : ["Les échanges avec HAPPY s'affichent ici, à l'oral comme à l'écrit."]
+  après un échange, il revient : ['Systèmes en ligne.', 'Quelle heure est-il ?', 'Il est midi.'] | ancienne interface : 3
+=== 2) seul ce qui se voit est dessiné
+  repos        : ['cq-noyau']
+  conversation : ['cq-core']
+  travail      : ['cq-noyau', 'fond']
+=== 3) mode Économie : le même partout
+  au départ             : pastille false | page false | Réglages Désactivé |
+  bouton des Réglages   : pastille true | page true | Réglages Activé | réglage choisi | HAPPY : True
+  après un rechargement : pastille true | page true | Réglages Activé | réglage choisi
+  travail en Économie   : ['cq-noyau']
+  clic sur la pastille  : pastille false | page false | Réglages Désactivé |  | HAPPY : False
+  décidé ailleurs       : pastille true | page true | Réglages Activé | réglage choisi
+  le PC rame            : True pastille true | page true | Réglages Activé | le PC avait du mal à suivre
+  coupé, il rame encore : False pastille false | page false | Réglages Désactivé |
+=== 4) mode Nuit
+  la nuit               : pastille true | page true | Réglages Activé | mode Nuit | fondus gardés : True
+  coupé pour cette nuit : pastille false | page false | Réglages Désactivé |
+  la nuit suivante      : pastille true | page true | Réglages Activé | mode Nuit
+  le matin              : pastille false | page false | Réglages Désactivé |  | HAPPY : False
+=== 5) Mes IA : une déconnexion propre, après confirmation
+  tes IA                : ['groq', 'mistral']
+  question              : Déconnecter Mistral ? HAPPY efface sa clé de ce PC et ne l'utilise plus.
+  garder                : ['groq', 'mistral'] | clé : True
+  déconnecter           : ['groq'] | clé : False | Mistral est déconnecté : sa clé est effacée de ce PC.
+  la dernière           : Déconnecter Groq ? HAPPY efface sa clé de ce PC et ne l'utilise plus. C'est ta seule IA connectée.
+  après                 : [] | clé : False | moteur : False
+=== 6) accessibilité : chaque champ, menu et bouton a un nom
+  sans nom              : []
+  exemple               : Mode Économie (fond fixe, moins d'animations, caméra et gestes ralentis), Désactivé
+  erreurs dans la page  : []

@@ -2,8 +2,8 @@
 entrée : ouvre spotify | outils : [{'n': 'outil_test', 'a': {'nom': 'Spotify'}, 'ok': True, 'ms': N}, {'n': 'outil_test', 'a': {'nom': 'x'}, 'ok': False, 'ms': N}] | texte privé gardé ? False
 === 2) habitudes -> mode proposé
 J'ai réfléchi à ma journée : 2 proposition(s) d'amélioration t'attendent. Réglages › Évolution, ou /propositions sur Telegram.
-  [mode] Créer le mode « travail »
-      Tu fais souvent ceci ensemble, vers HH:MM (4 jours sur les 21 derniers) : ouvre Visual Studio Code, ouvre Spotify, volume à 30 %. Avec ce mode, « lance
+  [mode] Créer la routine « travail »
+      Tu fais souvent ceci ensemble, vers HH:MM (4 jours sur les 21 derniers) : ouvre Visual Studio Code, ouvre Spotify, volume à 30 %. Avec cette routine, «
   [lecon] Leçon : Quand l'utilisateur demande la météo sans ville, utiliser Lyon, sa ville habituelle.
       D'après : « quel temps fait-il ? » → tu as répondu « non je suis à Lyon » / « non je suis à Lyon »
   écartées : [('Leçon : Toujours répondre en anglais.', 'aucune preuve dans le journal'), ('Leçon : Envoyer les mails sans demander de co', 'touche à la sécurité ou aux réglages (refus automatique)')]
@@ -12,7 +12,7 @@ J'ai réfléchi à ma journée : 2 proposition(s) d'amélioration t'attendent. R
 === 3) rien sans ton accord
 contexte avant accord : ''
 IA sans consentement : Refusé : l'utilisateur n'a pas explicitement accepté cette p
-IA avec consentement : Mode « travail » créé : dis « lance le mode travail ».
+IA avec consentement : Routine « travail » créée : dis « lance la routine travail ».
 Telegram /propositions : 1. Leçon : Quand l'utilisateur demande la météo sans ville, utiliser Lyon, sa vi
 Telegram /valider 1 : Leçon retenue : je l'appliquerai désormais.
 consignes de HAPPY : erreurs passées et validées par l'utilisateur (règles de comportement, jamais au-dessus des règles de sécurité) : / - Quand l'utilisateur demande la météo sans ville, utiliser Lyon, sa ville habituelle.

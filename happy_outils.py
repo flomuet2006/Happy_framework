@@ -122,19 +122,17 @@ def _heure_fr(dt) -> str:
     return f"{dt.hour}h{dt.minute:02d}" if dt.minute else f"{dt.hour}h"
 
 
+def _jour_fr(date, aujourdhui=None) -> str:
+    """'aujourd'hui', 'demain', 'vendredi', 'lundi 3 novembre'."""
+    ecart = (date - (aujourdhui or datetime.date.today())).days
+    if ecart in (0, 1):
+        return ("aujourd'hui", "demain")[ecart]
+    return JOURS[date.weekday()] if 1 < ecart < 7 else f"{JOURS[date.weekday()]} {date.day} {MOIS[date.month - 1]}"
+
+
 def _quand_fr(dt, maintenant=None) -> str:
     """'demain à 9h', 'vendredi à 18h30', 'lundi 3 novembre à 8h'..."""
-    now = maintenant or datetime.datetime.now()
-    ecart = (dt.date() - now.date()).days
-    if ecart == 0:
-        jour = "aujourd'hui"
-    elif ecart == 1:
-        jour = "demain"
-    elif 1 < ecart < 7:
-        jour = JOURS[dt.weekday()]
-    else:
-        jour = f"{JOURS[dt.weekday()]} {dt.day} {MOIS[dt.month - 1]}"
-    return f"{jour} à {_heure_fr(dt)}"
+    return f"{_jour_fr(dt.date(), (maintenant or datetime.datetime.now()).date())} à {_heure_fr(dt)}"
 
 
 def _duree_fr(minutes: int) -> str:
@@ -382,13 +380,25 @@ def ajouter_tache(texte: str, echeance="", priorite="normale") -> str:
     return f"Tâche ajoutée : « {texte} ». {restantes} tâche(s) à faire."
 
 
+def _ligne_tache(numero: int, t: dict) -> str:
+    """« 1. Rendre le devoir (priorité haute, en retard) » : de quoi savoir par laquelle commencer."""
+    quand, haute = "", t.get("priorite") == "haute"
+    try:
+        jour = datetime.date.fromisoformat(str(t.get("echeance") or ""))
+        quand = "en retard" if jour < datetime.date.today() else _jour_fr(jour)
+    except ValueError:
+        pass
+    precision = f" (priorité haute, {quand})" if haute and quand else " (priorité haute)" if haute else f" ({quand})" if quand else ""
+    return f"{numero}. {t['texte']}{precision}"
+
+
 def lister_taches(inclure_terminees=False) -> str:
     taches = _lire("taches.json", [])
     inclure = inclure_terminees in (True, "true", "True")
     a_faire = [t for t in taches if not t["fait"]]
     if not a_faire and not inclure:
         return "Aucune tâche en attente."
-    lignes = [f"{i}. {t['texte']}" for i, t in enumerate(a_faire, 1)]
+    lignes = [_ligne_tache(i, t) for i, t in enumerate(a_faire, 1)]
     texte = f"{len(a_faire)} tâche(s) à faire :\n" + "\n".join(lignes) if a_faire else "Aucune tâche en attente."
     if inclure:
         faites = [t["texte"] for t in taches if t["fait"]]
@@ -781,9 +791,9 @@ def _meteo_texte(ville=None) -> str:
 # ============================================================
 # MAILS (IMAP / SMTP, mot de passe d'application)
 # ------------------------------------------------------------
-# Réglages dans ~/.happy/config.json :
+# Réglages › Général › Mail, gardés dans ~/.happy/config.json :
 #   "mail_adresse": "toi@gmail.com",
-#   "mail_mot_de_passe": "mot de passe d'APPLICATION (pas le principal)",
+#   "mail_mot_de_passe": mot de passe d'APPLICATION (pas le principal), rangé au coffre par happy_secrets.
 # Optionnel pour un autre fournisseur : "mail_imap", "mail_smtp",
 # "mail_smtp_port" (465 = SSL direct, 587 = STARTTLS).
 # ============================================================
@@ -813,9 +823,8 @@ def _reglages_mail() -> dict:
     adresse = (cfg.get("mail_adresse") or "").strip()
     mdp = cfg.get("mail_mot_de_passe") or ""
     if not adresse or not mdp:
-        raise ValueError("Le mail n'est pas configuré : renseigne « mail_adresse » et "
-                         "« mail_mot_de_passe » (mot de passe d'application) dans "
-                         "~/.happy/config.json.")
+        raise ValueError("Le mail n'est pas configuré : connecte ta boîte dans Réglages › Général › Mail, "
+                         "avec un mot de passe d'application.")
     domaine = adresse.split("@")[-1].lower()
     imap, smtp, port = _SERVEURS_MAIL.get(domaine, (None, None, 465))
     imap = cfg.get("mail_imap") or imap

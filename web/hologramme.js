@@ -26,7 +26,8 @@ rendu.setPixelRatio(PERF.ratio);
 function ajusterQualite(maintenant) {
   PERF.images++; const d = maintenant - PERF.t0; if (d < 1000) return;
   PERF.fps = PERF.images * 1000 / d; PERF.images = 0; PERF.t0 = maintenant;
-  if (PERF.fps < 45) { PERF.lent++; PERF.rapide = 0; } else if (PERF.fps > 56) { PERF.rapide++; PERF.lent = 0; } else { PERF.lent = 0; PERF.rapide = 0; }
+  const part = economie ? .5 : 1;                 // en Économie on vise 30 images/s : 23 est lent, 28 est fluide
+  if (PERF.fps < 45 * part) { PERF.lent++; PERF.rapide = 0; } else if (PERF.fps > 56 * part) { PERF.rapide++; PERF.lent = 0; } else { PERF.lent = 0; PERF.rapide = 0; }
   $("#perf").textContent = `${Math.round(PERF.fps)} IMG/S · ${PERF.ratio.toFixed(2).replace(/0$/, "")}×${FX.composer && FX.actif ? " · LUEUR" : ""}`;
   if (S.qualiteFixe) return;
   if (PERF.lent >= 2 && FX.composer && FX.actif) { FX.actif = false; FX.coupeParPerf = true; PERF.lent = 0; return; }
@@ -488,7 +489,7 @@ function marquer(l) {
   anneau.position.copy(versXYZ(l.lat, l.lon, 1.0003)); anneau.lookAt(p.clone().multiplyScalar(2)); anneau.userData.pulse = true;
   marqueur.add(pic, anneau); marqueur.userData = l; globe.add(marqueur);
   if (!etiquette) { etiquette = document.createElement("div"); etiquette.className = "etiquette"; $("#etiquettes").appendChild(etiquette); }
-  const heure = l.fuseau ? new Date().toLocaleTimeString("fr-FR", { timeZone: l.fuseau, hour: "2-digit", minute: "2-digit" }) : "";
+  const heure = l.fuseau ? new Date().toLocaleTimeString(HappyLangue.locale(), { timeZone: l.fuseau, hour: "2-digit", minute: "2-digit" }) : "";
   etiquette.innerHTML = ""; etiquette.className = "etiquette"; etiquette.style.visibility = "";
   const b = document.createElement("b"); b.textContent = l.nom.toUpperCase(); etiquette.append(b,
     document.createTextNode(` ${l.pays || ""}${heure ? " · " + heure + " heure locale" : ""} · ${l.lat.toFixed(3)}°, ${l.lon.toFixed(3)}°`));
@@ -642,11 +643,11 @@ function verrouiller(l) {
   S.verrou = l;
   const v = $("#viseur"); v.classList.remove("actif"); void v.offsetWidth; v.classList.add("actif");
   if (!etiquette) return;
-  const heure = l.fuseau ? new Date().toLocaleTimeString("fr-FR", { timeZone: l.fuseau, hour: "2-digit", minute: "2-digit" }) : "";
+  const heure = l.fuseau ? new Date().toLocaleTimeString(HappyLangue.locale(), { timeZone: l.fuseau, hour: "2-digit", minute: "2-digit" }) : "";
   const lignes = [["l1", "◆ CIBLE VERROUILLÉE"], ["l2", l.nom.toUpperCase() + (l.pays ? " · " + l.pays.toUpperCase() : "")],
     ["l3", `${Math.abs(l.lat).toFixed(3)}° ${l.lat >= 0 ? "N" : "S"} · ${Math.abs(l.lon).toFixed(3)}° ${l.lon >= 0 ? "E" : "O"}`]];
   if (heure) lignes.push(["l3", "HEURE LOCALE " + heure]);
-  if (l.population) lignes.push(["l3", "POPULATION " + Number(l.population).toLocaleString("fr-FR")]);
+  if (l.population) lignes.push(["l3", "POPULATION " + Number(l.population).toLocaleString(HappyLangue.locale())]);
   etiquette.className = "etiquette fiche"; etiquette.textContent = "";
   const els = lignes.map(([c]) => { const d = document.createElement("div"); d.className = c; etiquette.appendChild(d); return d; });
   let i = 0, j = 0; clearInterval(S.frappe);
@@ -2077,6 +2078,7 @@ function ecouter() {
     if (m.type === "holo_mains") lireMains(m.mains || []);
     else if (m.type === "holo_cmd") commande(m);
     else if (m.type === "stats") { S.stats = m; majSysteme(); }
+    else if (m.type === "economie") reglerEconomie(m.actif);
   };
 }
 
@@ -2177,8 +2179,12 @@ addEventListener("keydown", e => {
   if ((e.key === "v" || e.key === "V") && S.mode === "terre") S.inclUser = -INCL_MAX;          // vue à la verticale
   if ((e.key === "b" || e.key === "B") && S.mode === "terre") S.inclUser = 0;                  // inclinaison automatique
 });
-let economie = false, dernierRendu = 0;        // profil Économie : pas de lueur (bloom), 30 images/s maximum
-api("hologramme").then(r => { if (r && r.cinema) cinema(true); if (r && r.effets_reduits) { economie = true; FX.actif = false; FX.coupeParPerf = false; } bati(r?.modeles || []); });
+let economie = false, dernierRendu = 0;        // mode Économie : pas de lueur (bloom), 30 images/s maximum
+function reglerEconomie(oui) {
+  if (!!oui === economie) return;
+  economie = !!oui; FX.actif = !economie; FX.coupeParPerf = false;
+}
+api("hologramme").then(r => { if (r && r.cinema) cinema(true); reglerEconomie(r && r.effets_reduits); bati(r?.modeles || []); });
 addEventListener("beforeunload", () => { if (S.page) S.page.arreter(); regler("ferme"); });
 setTimeout(() => { $("#aide").style.opacity = "0"; }, 12000);
 
@@ -2271,7 +2277,7 @@ function telemetrie() {
   const lat = vue.lat, lon = ((vue.lon + 540) % 360) - 180, alt = S.altKm ?? (vue.dist - 1) * 6371;   // au-dessus du sol
   $("#tm-lat").textContent = `${Math.abs(lat).toFixed(3)}° ${lat >= 0 ? "N" : "S"}`;
   $("#tm-lon").textContent = `${Math.abs(lon).toFixed(3)}° ${lon >= 0 ? "E" : "O"}`;
-  $("#tm-alt").textContent = alt >= 10 ? `${Math.round(alt).toLocaleString("fr-FR")} km` : `${Math.round(alt * 1000).toLocaleString("fr-FR")} m`;
+  $("#tm-alt").textContent = alt >= 10 ? `${Math.round(alt).toLocaleString(HappyLangue.locale())} km` : `${Math.round(alt * 1000).toLocaleString(HappyLangue.locale())} m`;
 }
 redimensionner(); ecouter(); vivant(); bati(); mode(S.mode); boucle();
 $("#lieux-fermer").addEventListener("click", effacerLieux);

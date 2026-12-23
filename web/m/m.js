@@ -16,6 +16,7 @@
 
 // Palettes : /palette.js (le même fichier que sur le PC : 16 thèmes + thèmes personnels).
 const P = window.JarvisPalette;
+const V = window.HappyModes;          // modes de vie : couleurs, caractères, luminosité (modes.js, le même fichier que sur le PC)
 function melange(a, b, t) { return P.melange(a, b, t); }
 
   const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
@@ -23,21 +24,55 @@ function melange(a, b, t) { return P.melange(a, b, t); }
   const sphères = [];
   const fond = { c: null, g: null, parts: [], grille: null, w: 0, h: 0, dernier: 0, t0: performance.now() };
 
+  // Langue : celle du PC, ou celle choisie ici pour ce téléphone (Réglages › Langue). La traduction est faite par langue.js.
+  function majLangue(l) {
+    if (l) S.langue = l; if (!S.langue || !S.langue.disponibles) return;
+    const choix = stock.lire("happy_langue_tel", "pc"), dispo = S.langue.disponibles.map(x => x.code), L = window.HappyLangue;
+    const code = choix === "pc" ? S.langue.langue : choix === "auto" ? L.systeme(dispo) : dispo.includes(choix) ? choix : S.langue.langue;
+    const m = $("#opt-langue");
+    if (m && m.options.length !== dispo.length + 2) {
+      m.innerHTML = `<option value="pc">Comme sur le PC</option><option value="auto">Langue du téléphone</option>` + S.langue.disponibles.map(x => `<option value="${x.code}" lang="${x.code}" translate="no">${x.nom}</option>`).join("");
+      m.onchange = () => { stock.ecrire("happy_langue_tel", m.value); majLangue(); };
+    }
+    if (m) m.value = choix;
+    if ($("#info-langue")) $("#info-langue").textContent = code === "fr" ? "" : "Les réponses de HAPPY suivent la langue choisie sur le PC.";
+    if (L.code() !== code) L.changer(code);
+  }
+
   // Thème : suit celui choisi sur le PC (couleur + mode clair/sombre), mémorisé pour le prochain lancement.
+  // Ce téléphone peut imposer son propre clair ou sombre et un contraste renforcé (Réglages › Apparence) : dehors, au soleil, le PC n'en sait rien.
+  const contrasteFort = () => stock.lire("happy_contraste_tel") === "1" || !!(window.matchMedia && matchMedia("(prefers-contrast: more)").matches);
   function appliquerTheme(nom, mode, perso) {
     if (Array.isArray(perso)) {
       const cle = JSON.stringify(perso);
-      if (cle !== S.themesPerso) { S.themesPerso = cle; S.theme = null; stock.ecrire("jarvis_themes_perso", cle); }
+      if (cle !== S.themesPerso) { S.themesPerso = cle; S.ambiance = null; stock.ecrire("jarvis_themes_perso", cle); }
       P.definirPerso(perso);
     }
-    if (!P.existe(nom)) nom = "stark"; mode = mode === "clair" ? "clair" : "sombre";
-    if (S.theme === nom && S.mode === mode) return;
-    S.theme = nom; S.mode = mode; stock.ecrire("happy_theme", nom + "|" + mode);
-    const t = P.palette(nom, mode);
-    document.documentElement.dataset.mode = mode;
-    P.appliquer(t);
+    if (!P.existe(nom)) nom = "stark"; S.modePC = mode = mode === "clair" ? "clair" : "sombre";
+    const choix = stock.lire("happy_apparence_tel", "pc"), fort = contrasteFort(); if (choix !== "pc") mode = choix;
+    const { actuel, valeurs } = V.etat, ambiance = [nom, mode, fort, actuel, valeurs.couleur, valeurs.luminosite].join("|");
+    if (S.ambiance === ambiance) return;
+    S.ambiance = ambiance; S.theme = nom; S.choix = mode; S.fort = fort; stock.ecrire("happy_theme", nom + "|" + mode);
+    S.mode = V.lumiere(mode);                                         // la nuit est toujours sombre
+    const html = document.documentElement, t = V.palette(nom, mode, fort);
+    html.dataset.mode = S.mode; html.dataset.contraste = fort ? "fort" : "";
+    V.appliquer(t, html, fort);
+    teinter(actuel !== "perso" && valeurs.couleur !== "mienne", fort);
     const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.content = t.bg;
     fond.grille = null; sphères.forEach(s => s.maj());
+    window.dispatchEvent(new Event("happy:theme"));                    // la trame de l'interface HUD se redessine
+  }
+  // Un mode de vie qui a ses propres couleurs remplace aussi celles que les feuilles de style écrivent en dur : data-teinte, et les
+  // mêmes couleurs en « r, g, b » pour les filets et les fonds transparents. L'interface HUD écrit les siennes sur <body> (m-hud.css).
+  const HUD_TEXTES = ["--text", "--soft", "--muted", "--pale", "--accent", "--gold", "--amber", "--red", "--green"];
+  const HUD_RVB = { "--hb": "--accent", "--hb-or": "--gold", "--hb-rouge": "--red", "--hb-vert": "--green", "--hb-gris": "--muted" };
+  const HUD_HABITUEL = { sombre: { bg: "#02070c", text: "#e2fbff", accent: "#3fe4ff", gold: "#ffb12e" }, clair: { bg: "#e1e7eb", text: "#22303a", accent: "#0f6978", gold: "#7d540f" } };   // aperçu, dans les réglages des modes
+  function teinter(teinte, fort) {
+    const html = document.documentElement, b = document.body; html.toggleAttribute("data-teinte", teinte);
+    for (const k in HUD_RVB) html.style.removeProperty(k);
+    const s = getComputedStyle(b), lire = k => s.getPropertyValue(k).trim(), card = lire("--card");
+    if (html.classList.contains("hud")) V.ajuster(b, HUD_TEXTES, { bg: lire("--bg"), bg2: lire("--bg2"), card: P.hexOk(card) ? card : lire("--hb-tete"), card2: lire("--card2") }, fort);   // écran assombri par le mode : textes éclaircis d'autant
+    if (teinte) for (const k in HUD_RVB) { const n = parseInt(lire(HUD_RVB[k]).slice(1), 16); html.style.setProperty(k, `${n >> 16}, ${n >> 8 & 255}, ${n & 255}`); }
   }
 
   // Noyau de secours (PC éteint) : même esprit que le noyau 3D du PC, en 2D léger : coque de filaments dorés qui tournent
@@ -185,7 +220,7 @@ function melange(a, b, t) { return P.melange(a, b, t); }
         const ancien = cle === "sphAccueil" ? $("#sphere-accueil") : S[cle] && S[cle].c;
         if (!ancien) continue;
         const c = ancien.cloneNode(false); ancien.replaceWith(c);   // un canvas déjà dessiné en 2D ne peut pas passer en 3D
-        let n; n = new NoyauVivant(c, { hud: true, niveau: () => n && n.externe });
+        let n; n = new NoyauVivant(c, { hud: true, niveau: () => n && n.externe, clair: () => document.documentElement.dataset.mode === "clair" });
         if (!n.ok) { c.replaceWith(ancien); continue; }
         n.c = c; n.externe = null; n.maj = () => {};
         const i = sphères.indexOf(S[cle]); if (i >= 0) sphères.splice(i, 1);
@@ -279,7 +314,7 @@ function melange(a, b, t) { return P.melange(a, b, t); }
   }
 
   // pont pour l'interface HUD (m-hud.js) : elle réutilise la même connexion au PC, les mêmes pages et le même sondage
-  window.HAPPY_M = { api: (c, b, d) => api(c, b, d), alerte: t => alerte(t), S, allerPage: n => allerPage(n), sonder: () => sonder() };
+  window.HAPPY_M = { api: (c, b, d) => api(c, b, d), alerte: t => alerte(t), changerMode: c => changerMode(c), hms: s => hms(s), jourCourt: i => jourCourt(i), S, allerPage: n => allerPage(n), sonder: () => sonder() };
 
   // ---- vues ----
   function montrer(vue) { $("#vue-appairage").hidden = vue !== "appairage"; $("#vue-app").hidden = vue !== "app"; }
@@ -310,10 +345,10 @@ function melange(a, b, t) { return P.melange(a, b, t); }
   async function appairer() {
     const code = $("#code").value.trim(), nom = $("#nom").value.trim() || defautNom(), msg = $("#msg-appairage"), btn = $("#btn-appairer");
     if (code.replace(/-/g, "").length < 8) { msg.textContent = "Entre le code à 8 caractères affiché sur le PC."; return; }
-    btn.disabled = true; msg.textContent = "Connexion…";
+    btn.disabled = true; msg.textContent = "Connexion…"; delete msg.dataset.erreur;
     const r = await api("appairer", { code, nom });
     btn.disabled = false;
-    if (!r.ok || !r.jeton) { msg.textContent = r.erreur || "Connexion impossible."; return; }
+    if (!r.ok || !r.jeton) { msg.dataset.erreur = "1"; msg.textContent = r.erreur || "Connexion impossible."; return; }
     S.jeton = r.jeton; S.nom = nom; stock.ecrire("jarvis_jeton", r.jeton); stock.ecrire("jarvis_nom", nom);
     msg.textContent = ""; $("#code").value = ""; demarrerApp();
   }
@@ -507,7 +542,9 @@ function melange(a, b, t) { return P.melange(a, b, t); }
       const l = S.nomIA.replace(/\./g, ""); $(".titre .marque").textContent = /^[A-Za-zÀ-ÿ]{2,8}$/.test(l) ? l.toUpperCase().split("").join(".") + "." : S.nomIA.toUpperCase();
       if (!S.chat) $("#titre-chat").textContent = S.nomIA;
     }
-    if (r.theme) { appliquerTheme(r.theme.nom, r.theme.mode, r.theme.perso); const cat = P.catalogue(); $("#info-theme").textContent = "Thème actuel : " + (cat[r.theme.nom] ? cat[r.theme.nom].libelle : r.theme.nom) + (r.theme.mode === "clair" ? " · clair" : " · sombre"); }
+    if (r.langue) majLangue(r.langue);
+    if (r.mode_vie) V.recevoir(r.mode_vie, true);
+    if (r.theme) { appliquerTheme(r.theme.nom, r.theme.mode, r.theme.perso); const cat = P.catalogue(); $("#info-theme").textContent = V.coeur() ? "En ce moment, ce sont les couleurs du mode " + V.etat.nom + "." : "Thème actuel : " + (cat[r.theme.nom] ? cat[r.theme.nom].libelle : r.theme.nom) + (S.mode === "clair" ? " · clair" : " · sombre"); }
     const libelle = { veille: "En ligne", reflexion: "Réflexion…", ecoute: "Écoute sur le PC", parle: "Parle sur le PC" };
     $("#sous-titre").textContent = (r.ia ? (libelle[r.etat] || "En ligne") : "IA non configurée") + (S.pcNom ? " · " + S.pcNom : "");
     $("#point").className = "point " + (!r.ia ? "hors" : (r.etat === "veille" ? "ok" : "travail"));
@@ -605,7 +642,7 @@ function melange(a, b, t) { return P.melange(a, b, t); }
   }
 
   function majEtat(r) {
-    const LIB = { veille: ["En veille", "--deep"], ecoute: ["À l'écoute", "--gold"], reflexion: ["Réflexion", "--amber"], parle: ["Réponse", "--accent"] };
+    const LIB = { veille: ["En veille", "--muted"], ecoute: ["À l'écoute", "--gold"], reflexion: ["Réflexion", "--amber"], parle: ["Réponse", "--accent"] };
     const [lib, couleur] = LIB[r.etat] || LIB.veille;
     if (S.sphEtat) S.sphEtat.definirEtat(LIB[r.etat] ? r.etat : "veille");
     if (S.sphAccueil) S.sphAccueil.definirEtat(LIB[r.etat] ? r.etat : "veille");
@@ -635,18 +672,18 @@ function melange(a, b, t) { return P.melange(a, b, t); }
   }
   function rendreModes(modes) {
     const zone = $("#liste-modes"); zone.textContent = "";
-    if (!modes.length) { const p = document.createElement("div"); p.className = "mode vide"; p.textContent = "Aucun mode. Crée-les sur le PC : Réglages › Modes (ex : « mode travail » ouvre VS Code et Spotify)."; zone.appendChild(p); return; }
+    if (!modes.length) { const p = document.createElement("div"); p.className = "mode vide"; p.textContent = "Aucune routine. Crée-les sur le PC : Réglages › Modes (ex : « routine travail » ouvre VS Code et Spotify)."; zone.appendChild(p); return; }
     for (const m of modes) {
       const b = document.createElement("button"); b.type = "button"; b.className = "mode";
       const ic = document.createElement("i"); ic.textContent = "▶"; const t = document.createElement("span");
       const n = document.createElement("b"); n.textContent = m.nom; const d = document.createElement("small"); d.textContent = (m.etapes || []).join(" · ");
       t.append(n, d); b.append(ic, t);
-      b.onclick = async () => { if (m.eteint && !confirm("Ce mode ÉTEINT ton PC (compte à rebours annulable). Continuer ?")) return; b.disabled = true; const r = await api("mode", { nom: m.nom, confirme: !!m.eteint }); b.disabled = false; alerte(r.ok ? (r.message || "Mode lancé.") : (r.erreur || "Impossible de lancer ce mode.")); };
+      b.onclick = async () => { if (m.eteint && !confirm("Cette routine ÉTEINT ton PC (compte à rebours annulable). Continuer ?")) return; b.disabled = true; const r = await api("mode", { nom: m.nom, confirme: !!m.eteint }); b.disabled = false; alerte(r.ok ? (r.message || "Routine lancée.") : (r.erreur || "Impossible de lancer cette routine.")); };
       zone.appendChild(b);
     }
   }
   // ---- tâches à faire : ajouter, cocher, supprimer ----
-  function jourCourt(iso) { const d = new Date(iso + "T00:00:00"); return isNaN(d) ? iso : d.toLocaleDateString("fr-FR", { day: "numeric", month: "short" }); }
+  function jourCourt(iso) { const d = new Date(iso + "T00:00:00"); return isNaN(d) ? iso : d.toLocaleDateString(HappyLangue.locale(), { day: "numeric", month: "short" }); }
   function rendreTaches(taches) {
     const ul = $("#liste-taches"), signature = JSON.stringify(taches);
     if (ul.dataset.signature === signature) return;          // rien n'a changé : on ne retouche pas l'affichage
@@ -718,7 +755,7 @@ function melange(a, b, t) { return P.melange(a, b, t); }
     for (const m of S.messages) bulle(m.role, m.texte, false, m.t);
     fil.scrollTop = fil.scrollHeight;
   }
-  const heureDe = t => { const d = t ? new Date(t * 1000) : new Date(); return d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }); };
+  const heureDe = t => { const d = t ? new Date(t * 1000) : new Date(); return d.toLocaleTimeString(HappyLangue.locale(), { hour: "2-digit", minute: "2-digit" }); };
   function bulle(role, texte, defiler = true, t = null) {
     const d = document.createElement("div"); d.className = "bulle " + role;
     if (role === "toi" || role === "jarvis") {                                 // même présentation que sur le PC : nom + heure, puis le texte
@@ -1508,7 +1545,26 @@ function melange(a, b, t) { return P.melange(a, b, t); }
     $("#btn-notif-test").onclick = async () => { const r = await api("push/test", {}, 20000); alerte(r.message || r.erreur || "Échec."); };
     majNotifs();
   }
+  // ---- modes de vie : ambiance suivie en direct, et réglages de chaque mode (Réglages › Modes de vie) ----
+  async function changerMode(corps) {
+    const r = await api("modes_vie", corps);
+    if (r && r.actuel) V.recevoir(r, true);
+    return r && !r.message && r.erreur ? { ...r, message: r.erreur } : r;
+  }
+  function initModes() {
+    S.reglagesModes = V.reglages($("#mv-zone"), {
+      envoyer: changerMode, dire: alerte, theme: () => [S.theme, S.choix, S.fort],
+      mienne: () => document.documentElement.classList.contains("hud") ? HUD_HABITUEL[S.choix] : null,
+    });
+    V.suivre(e => {
+      appliquerTheme(S.theme, S.modePC); stock.ecrire("happy_vie", JSON.stringify(e));
+      if (muet()) { try { speechSynthesis.cancel(); } catch {} } else if (C.volume) C.volume.gain.value = volumeVoix();
+    });
+  }
   function initVoix() {
+    $("#opt-apparence").value = stock.lire("happy_apparence_tel", "pc"); $("#opt-contraste").checked = contrasteFort();
+    $("#opt-apparence").onchange = e => { stock.ecrire("happy_apparence_tel", e.target.value); appliquerTheme(S.theme, S.modePC); S.reglagesModes.remplir(); };
+    $("#opt-contraste").onchange = e => { stock.ecrire("happy_contraste_tel", e.target.checked ? "1" : "0"); appliquerTheme(S.theme, S.modePC); S.reglagesModes.remplir(); };
     $("#opt-lecture").checked = stock.lire("jarvis_lecture", "1") === "1";
     $("#opt-lecture").onchange = e => { stock.ecrire("jarvis_lecture", e.target.checked ? "1" : "0"); if (!e.target.checked) arreterVoix(); };
     if (Reco && !(IOS && APPLI)) {
@@ -1524,7 +1580,7 @@ function melange(a, b, t) { return P.melange(a, b, t); }
   function basculerMicro() {
     if (S.ecoute) { try { S.ecoute.stop(); } catch {} return; }
     arreterVoix();
-    const r = new Reco(); r.lang = "fr-FR"; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;
+    const r = new Reco(); r.lang = HappyLangue.locale(); r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;
     let final = "";
     r.onresult = e => { let interim = ""; for (const x of e.results) { if (x.isFinal) final += x[0].transcript; else interim += x[0].transcript; } $("#saisie").value = (final + " " + interim).trim(); majSaisie(); };
     r.onerror = e => { if (e.error === "not-allowed" || e.error === "service-not-allowed") alerte("Autorise le micro pour ce site dans les réglages du navigateur."); else if (e.error !== "no-speech" && e.error !== "aborted") alerte("Dictée indisponible (" + e.error + ")."); };
@@ -1535,12 +1591,16 @@ function melange(a, b, t) { return P.melange(a, b, t); }
     return t.split("\n---\n")[0].replace(/!\[[^\]]*\]\([^)]*\)/g, " ").replace(/```[\s\S]*?```/g, " ").replace(/https?:\/\/\S+/g, " un lien ").replace(/[#*_`>~|]/g, "")
       .replace(/[\u{1F000}-\u{1FAFF}←-⇿⌀-⏿■-➿⬀-⯿️]/gu, " ").replace(/\s+/g, " ").trim();
   }
+  // modes de vie : en Concentration, en Silence et la nuit, HAPPY répond par écrit ; ailleurs, au volume du mode
+  const muet = () => V.etat.valeurs.voix === false;
+  const volumeVoix = () => (V.etat.valeurs.volume ?? 100) / 100;
+  const voixDuTelephone = () => speechSynthesis.getVoices().find(x => x.lang.toLowerCase().startsWith(HappyLangue.code()));
   function lire(texte) {
-    if (!("speechSynthesis" in window) || stock.lire("jarvis_lecture", "1") !== "1") return;
+    if (!("speechSynthesis" in window) || stock.lire("jarvis_lecture", "1") !== "1" || muet()) return;
     try {
       speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(nettoyerPourVoix(texte)); u.lang = "fr-FR";
-      const v = speechSynthesis.getVoices().find(x => /^fr/i.test(x.lang)); if (v) u.voice = v;
+      const u = new SpeechSynthesisUtterance(nettoyerPourVoix(texte)); u.lang = HappyLangue.locale(); u.volume = volumeVoix();
+      const v = voixDuTelephone(); if (v) u.voice = v;
       speechSynthesis.speak(u);
     } catch {}
   }
@@ -1599,7 +1659,8 @@ function melange(a, b, t) { return P.melange(a, b, t); }
       C.mute = ctx.createGain(); C.mute.gain.value = 0;
       C.src.connect(C.proc); C.proc.connect(C.mute); C.mute.connect(ctx.destination);
       C.sortie = ctx.createGain(); C.sAna = ctx.createAnalyser(); C.sAna.fftSize = 1024; C.sBuf = new Float32Array(C.sAna.fftSize);
-      C.sortie.connect(C.sAna); C.sAna.connect(ctx.destination);
+      C.volume = ctx.createGain(); C.volume.gain.value = volumeVoix();                       // après la mesure : le noyau bouge pareil
+      C.sortie.connect(C.sAna); C.sAna.connect(C.volume); C.volume.connect(ctx.destination);
     } catch { alerte("Impossible d'analyser le micro."); C.ctx = ctx; liberer(); return; }
     Object.assign(C, { actif: true, echecs: 0, mode: "attente", ring: [], ringDuree: 0, frames: [], en: false, t: 0, plancher: 0.01, attend: null, pret: null, barre: 0 });
     sessionAudio("play-and-record");
@@ -1612,7 +1673,7 @@ function melange(a, b, t) { return P.melange(a, b, t); }
     try { if (C.flux) C.flux.getTracks().forEach(t => t.stop()); } catch {}
     try { if (C.ctx) C.ctx.close(); } catch {}
     try { if (C.veille) C.veille.release(); } catch {}
-    C.flux = C.ctx = C.src = C.proc = C.mute = C.sortie = C.sAna = C.veille = null; C.mode = "off";
+    C.flux = C.ctx = C.src = C.proc = C.mute = C.sortie = C.sAna = C.volume = C.veille = null; C.mode = "off";
   }
   function arreterConversation(message) {
     if (!C.actif && $("#conv").hidden) return;
@@ -1710,7 +1771,9 @@ function melange(a, b, t) { return P.melange(a, b, t); }
       if (!C.actif) break;
       if (!reponse) { $("#conv-jarvis").textContent = S.derniereErreur || "Je n'ai pas pu joindre le PC."; if (++C.echecs >= 3) { arreterConversation("PC injoignable : conversation arrêtée."); break; } await pause(2000); continue; }
       C.echecs = 0; $("#conv-titre").textContent = (S.chat && S.chat.titre) || "Conversation";
-      $("#conv-jarvis").textContent = reponse; convEtat("parle", "HAPPY parle…");
+      $("#conv-jarvis").textContent = reponse;
+      if (muet()) continue;                                              // la réponse reste écrite à l'écran, et il écoute la suite
+      convEtat("parle", "HAPPY parle…");
       await direEtAttendre(reponse);
     }
   }
@@ -1753,8 +1816,8 @@ function melange(a, b, t) { return P.melange(a, b, t); }
       const garde = setTimeout(terminer, 8000 + texte.length * 110);            // filet (iOS perd parfois « onend »)
       C.relache = terminer;
       try {
-        speechSynthesis.cancel(); const voix = speechSynthesis.getVoices().find(x => /^fr/i.test(x.lang));
-        lots.forEach((p, i) => { const u = new SpeechSynthesisUtterance(p); u.lang = "fr-FR"; if (voix) u.voice = voix; if (i === lots.length - 1) { u.onend = terminer; u.onerror = terminer; } speechSynthesis.speak(u); });
+        speechSynthesis.cancel(); const voix = voixDuTelephone();
+        lots.forEach((p, i) => { const u = new SpeechSynthesisUtterance(p); u.lang = HappyLangue.locale(); u.volume = volumeVoix(); if (voix) u.voice = voix; if (i === lots.length - 1) { u.onend = terminer; u.onerror = terminer; } speechSynthesis.speak(u); });
       } catch { terminer(); }
     });
   }
@@ -1831,8 +1894,8 @@ function melange(a, b, t) { return P.melange(a, b, t); }
   const ACC = { prochain: null };
   function majHorloge() {
     const d = new Date(), h = d.getHours();
-    $("#acc-heure").textContent = d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
-    $("#acc-date").textContent = d.toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "long" }).replace(".", "");
+    $("#acc-heure").textContent = d.toLocaleTimeString(HappyLangue.locale(), { hour: "2-digit", minute: "2-digit" });
+    $("#acc-date").textContent = d.toLocaleDateString(HappyLangue.locale(), { weekday: "short", day: "numeric", month: "long" }).replace(".", "");
     $("#acc-salut").textContent = h < 5 ? "Bonne nuit" : h < 12 ? "Bonjour" : h < 18 ? "Bon après-midi" : "Bonsoir";
     const p = ACC.prochain, dans = $("#t-prochain-dans"), leg = $("#t-prochain-legende");
     if (p && p.t) {
@@ -1897,7 +1960,9 @@ function melange(a, b, t) { return P.melange(a, b, t); }
     majSaisie();
   }
   function init() {
+    try { V.recevoir(JSON.parse(stock.lire("happy_vie") || "null"), true); } catch {}                              // le mode de la dernière fois, même PC éteint
     try { const [tn, tm] = (stock.lire("happy_theme", "stark|sombre") || "").split("|"); appliquerTheme(tn, tm, JSON.parse(stock.lire("jarvis_themes_perso", "[]") || "[]")); } catch {}
+    initModes();
     document.documentElement.classList.add("noyau-attente");
     initFond(); S.sphApp = new Sphere2D($("#sphere-app")); S.sphEtat = new Sphere2D($("#sphere-etat")); S.sphConv = new Sphere2D($("#sphere-conv"), 260);
     demarrerAnimations();

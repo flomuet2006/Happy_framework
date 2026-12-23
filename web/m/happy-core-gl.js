@@ -99,7 +99,7 @@
       gl_FragColor = c;
     }`;
   const FS_COMPO = `precision mediump float;
-    uniform sampler2D u_scene, u_b1, u_b2; uniform float u_pouls, u_lumiere, u_alerte, u_bloom; varying vec2 v_uv;
+    uniform sampler2D u_scene, u_b1, u_b2; uniform float u_pouls, u_lumiere, u_alerte, u_bloom, u_clair; uniform vec4 u_teinte; varying vec2 v_uv;
     void main() {
       vec3 c = (texture2D(u_scene, v_uv).rgb + (texture2D(u_b1, v_uv).rgb * .55 + texture2D(u_b2, v_uv).rgb * .75) * u_bloom) * 3.2;
       vec2 q = (v_uv - .5) * 2.0; float r2 = dot(q, q);
@@ -109,7 +109,12 @@
       // tonalité qui garde la teinte : on compresse la luminance, pas chaque canal (sinon l'orange vire au jaune puis au blanc)
       float m = max(c.r, max(c.g, c.b)); c *= m > 0.0 ? (1.0 - exp(-m * 1.5)) / m : 0.0;
       c *= smoothstep(1.0, .975, sqrt(r2));                 // rien ne touche les bords de la toile
-      gl_FragColor = vec4(c, clamp(max(c.r, max(c.g, c.b)), 0.0, 1.0));
+      // mode de vie : même lumière, autre couleur ; le centre reste un peu blanc, et une erreur reste rouge
+      float l = max(c.r, max(c.g, c.b));
+      c = mix(c, l * mix(u_teinte.rgb, vec3(1.0), smoothstep(.8, 1.0, l) * .35), u_teinte.a * (1.0 - u_alerte));
+      // fond clair : même dessin, plus couvrant et plus foncé (ajouter de la lumière à du clair ne se verrait pas)
+      float a = clamp(max(c.r, max(c.g, c.b)), 0.0, 1.0), k = a > 0.0 ? mix(1.0, pow(a, .72) / a, u_clair) : 1.0;
+      gl_FragColor = vec4(c * k * mix(vec3(1.0), vec3(.70, .60, .55), u_clair), a * k);
     }`;
 
   function compiler(gl, vs, fs, attributs) {
@@ -209,7 +214,8 @@
         gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, C.scene.t); gl.uniform1i(u.u_scene, 0);
         gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, C.q1.t); gl.uniform1i(u.u_b1, 1);
         gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, C.h1.t); gl.uniform1i(u.u_b2, 2);
-        gl.uniform1f(u.u_pouls, P.pouls); gl.uniform1f(u.u_lumiere, P.lumiere); gl.uniform1f(u.u_alerte, P.alerte); gl.uniform1f(u.u_bloom, .9 + .3 * P.activite);
+        gl.uniform1f(u.u_pouls, P.pouls); gl.uniform1f(u.u_lumiere, P.lumiere); gl.uniform1f(u.u_alerte, P.alerte); gl.uniform1f(u.u_clair, P.clair || 0); gl.uniform1f(u.u_bloom, .9 + .3 * P.activite);
+        const T = P.teinte || [1, 1, 1]; gl.uniform4f(u.u_teinte, T[0], T[1], T[2], P.teinte ? 1 : 0);
       });
       gl.activeTexture(gl.TEXTURE0);
     }

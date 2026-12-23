@@ -123,7 +123,7 @@ MOTIFS_SENSIBLES = (
 
 def est_fichier_sensible(chemin: str) -> bool:
     """Vrai pour les fichiers qui contiennent typiquement des secrets, ET
-    pour tout ce qui vit dans ~/.happy (config.json y stocke la clé Groq) :
+    pour tout ce qui vit dans ~/.happy (clés, jetons, souvenirs) :
     ces fichiers ne sont jamais lus, listés, joints ni envoyés à l'IA."""
     if not chemin:
         return False

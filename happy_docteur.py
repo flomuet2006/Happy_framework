@@ -305,6 +305,9 @@ def adapter_happy(mode: str = "auto") -> dict:
     p = PROFILS_HAPPY[cible]
     if _core:
         _core.CONFIG.update(p["reglages"])
+        choix = _core.CONFIG.get("effets_reduits_choisi")
+        if isinstance(choix, bool):                  # mode Économie réglé à la main : ce choix passe avant le profil
+            _core.CONFIG["effets_reduits"] = choix
         _core.CONFIG["happy_adaptation_auto"] = (mode == "auto")
         _core.sauvegarder_config()
     _evenement()
@@ -312,7 +315,7 @@ def adapter_happy(mode: str = "auto") -> dict:
         "ok": True,
         "profil": cible,
         "nom": p["nom"],
-        "effets_reduits": p["reglages"]["effets_reduits"],
+        "effets_reduits": bool(_core.CONFIG["effets_reduits"]) if _core else p["reglages"]["effets_reduits"],
         "message": f"HAPPY adapté en mode « {p['nom']} » ({p['description']})",
         "eval_hw": eval_hw,
     }
@@ -1655,7 +1658,8 @@ def regler(cle: str, valeur=None) -> dict:
         _core.CONFIG["pilotes_auto"] = bool(valeur)
         _core.sauvegarder_config()
         return {"ok": True}
-    if cle == "adapter_happy":
+    if cle == "adapter_happy":                       # profil choisi par l'utilisateur : il remplace son choix d'avant
+        _core.CONFIG["effets_reduits_choisi"] = None
         return adapter_happy(str(valeur or "auto"))
     if cle == "adaptation_auto":
         _core.CONFIG["happy_adaptation_auto"] = bool(valeur)

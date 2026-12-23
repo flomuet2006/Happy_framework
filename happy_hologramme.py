@@ -22,6 +22,8 @@ import time
 import unicodedata
 import urllib.parse
 
+import happy_telecharge
+
 _core = None
 TUILES = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
 # 6.3 : « Terre d'hier » : la mosaïque du jour du satellite VIIRS (NASA GIBS, gratuite, sans clé) : la vraie Terre
@@ -36,8 +38,8 @@ Z_MAX_RELIEF = 15
 # 6.3 : date des photos Esri à un endroit (service public de métadonnées d'Esri World Imagery)
 METADONNEES_ESRI = "https://metadata.maptiles.arcgis.com/arcgis/rest/services/World_Imagery_Metadata/MapServer"
 GEOCODAGE = "https://geocoding-api.open-meteo.com/v1/search"
-MODELE_MAINS = ("https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/latest/"
-                "hand_landmarker.task")
+MODELE_MAINS = ("https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",
+                "fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1", 7_819_105)    # adresse, SHA-256, taille
 EXT_MODELES = (".glb", ".stl", ".obj")
 _RE_NOM_MODELE = re.compile(r"^[^/\\:*?\"<>|]{1,80}\.(?:glb|stl|obj)$", re.I)
 IMAGES_PAR_SECONDE = 20
@@ -591,16 +593,8 @@ def chemin_modele(nom: str) -> str:
 # CAMÉRA + SUIVI DES MAINS (un seul propriétaire de la webcam)
 # ============================================================
 def _modele_mains() -> str:
-    import urllib.request
-    d = os.path.join(_core.DOSSIER_DONNEES, "modeles")
-    os.makedirs(d, exist_ok=True)
-    chemin = os.path.join(d, "hand_landmarker.task")
-    if not os.path.isfile(chemin) or os.path.getsize(chemin) < 1_000_000:
-        _etat["message"] = "Téléchargement du modèle de suivi des mains (8 Mo)…"
-        with urllib.request.urlopen(MODELE_MAINS, timeout=60) as r, open(chemin + ".part", "wb") as f:
-            f.write(r.read())
-        os.replace(chemin + ".part", chemin)
-    return chemin
+    return happy_telecharge.obtenir(os.path.join(_core.DOSSIER_DONNEES, "modeles", "hand_landmarker.task"), *MODELE_MAINS,
+                                 avant=lambda: _etat.update(message="Téléchargement du modèle de suivi des mains (8 Mo)…"))
 
 
 def mains_depuis_resultat(res) -> list:

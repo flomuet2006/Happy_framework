@@ -7,7 +7,7 @@ requis), HAPPY peut lancer la lecture d'une playlist sur ce PC, à la voix, depu
 Mise en place (une seule fois, dans Réglages › Spotify) :
   1. developer.spotify.com/dashboard -> Create app, « Redirect URI » = http://127.0.0.1:8888/callback, cocher « Web API ».
   2. Copier le « Client ID » dans HAPPY, cliquer sur Connecter, accepter dans le navigateur.
-Le jeton d'accès est renouvelé automatiquement ; il reste dans ~/.happy/spotify.json (jamais envoyé ailleurs qu'à Spotify).
+Le jeton d'accès est renouvelé automatiquement ; il reste au coffre de ce PC (jamais envoyé ailleurs qu'à Spotify).
 """
 import base64
 import hashlib
@@ -23,6 +23,8 @@ import urllib.request
 import webbrowser
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
+import happy_coffre
+
 _core = None
 PORT_CALLBACK = 8888
 REDIRECT = f"http://127.0.0.1:{PORT_CALLBACK}/callback"
@@ -33,6 +35,7 @@ SCOPES = "user-modify-playback-state user-read-playback-state user-read-private"
 DUREE_CONNEXION = 300         # secondes pour accepter dans le navigateur
 _verrou = threading.RLock()
 _conn = {"actif": False, "message": "", "serveur": None}
+JETONS = ("access_token", "refresh_token")           # au coffre ; le reste (nom, Client ID, date) dans spotify.json
 _RE_CLIENT = re.compile(r"^[A-Za-z0-9]{20,40}$")
 _RE_URI = re.compile(r"^spotify:(playlist|album|track|artist|show):([A-Za-z0-9]{22})$")
 
@@ -42,19 +45,30 @@ def _chemin() -> str:
 
 
 def _lire() -> dict:
+    """Les réglages de Spotify, avec les jetons du coffre. Des jetons encore en clair (version d'avant) y sont rangés."""
     try:
         with open(_chemin(), "r", encoding="utf-8") as f:
             d = json.load(f)
-        return d if isinstance(d, dict) else {}
+        if not isinstance(d, dict):
+            d = {}
     except (OSError, ValueError):
-        return {}
+        d = {}
+    en_clair = [k for k in JETONS if d.get(k)]
+    for k in JETONS:
+        if not d.get(k):
+            d[k] = happy_coffre.lire("spotify." + k)
+    if en_clair:
+        _ecrire(d)
+    return {k: v for k, v in d.items() if v or k not in JETONS}
 
 
 def _ecrire(d: dict):
+    rates = happy_coffre.ranger({"spotify." + k: str(d.get(k) or "") for k in JETONS})
+    reste = d if rates else {k: v for k, v in d.items() if k not in JETONS}      # coffre refusé : rien n'est perdu
     os.makedirs(os.path.dirname(_chemin()), exist_ok=True)
     tmp = _chemin() + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(d, f, ensure_ascii=False, indent=2)
+        json.dump(reste, f, ensure_ascii=False, indent=2)
     os.replace(tmp, _chemin())
 
 
@@ -121,6 +135,7 @@ def deconnecter() -> dict:
             os.remove(_chemin())
         except OSError:
             pass
+        happy_coffre.ranger({"spotify." + k: "" for k in JETONS})
         _conn["message"] = ""
     return etat()
 

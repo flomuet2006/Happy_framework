@@ -286,6 +286,7 @@ class Controleur:
         self._fenetre_montree = True
         self._annonce_en_attente = False
         self.notifs = []                         # dernières notifications (affichées aussi sur le téléphone)
+        self._geste = float("-inf")              # ta dernière action (texte, voix, bouton) : voir _notification
         self._pret = threading.Event()           # posé quand la page a fini son démarrage et que le salut est dit
         self._demarre = False
 
@@ -295,7 +296,7 @@ class Controleur:
             return
         self._demarre = True
         core.sortie_callback = self._sortie
-        core.toast_callback = self._toast
+        core.toast_callback = self._notification
         core.interface_connectee = lambda: bool(self._abonnes)   # happy_visage attend l'écran avant le scan d'ouverture
         core.demander_ecoute = self.ecouter                 # geste « V » (happy_gestes)
         core.montrer_jarvis = self.montrer                  # geste « index levé »
@@ -413,7 +414,8 @@ class Controleur:
             role, texte = "toi", message[len("Toi >"):].strip()
         else:
             role, texte = "systeme", message
-        entree = {"role": role, "texte": texte, "heure": time.strftime("%H:%M")}
+        affiche = texte if role == "toi" else core._dans_ma_langue(texte)       # les tests ci-dessous portent sur le français
+        entree = {"role": role, "texte": affiche, "heure": time.strftime("%H:%M")}
         with self._verrou:
             self.historique.append(entree)
             del self.historique[:-150]
@@ -421,20 +423,30 @@ class Controleur:
         if role == "jarvis":
             t = texte
             if t.startswith("Attention"):
-                self._toast(t, "alerte")
+                self._notification(affiche, "alerte")
             elif "Nouveau fichier détecté" in t:
-                self._toast(t, "info")
+                self._notification(affiche, "info")
             elif t.startswith("⏰"):
-                self._toast(t, "minuteur")
+                self._notification(affiche, "minuteur")
             elif t.startswith("Erreur"):
-                self._toast(t, "erreur")
+                self._notification(affiche, "erreur")
         elif role == "systeme" and texte.startswith("Erreur"):
-            self._toast(texte, "erreur")
+            self._notification(affiche, "erreur")
 
-    def _toast(self, message: str, type_: str = "info"):
+    def _toast(self, message: str, type_: str = "info", de_cote: bool = False, urgent: bool = False):
+        """Affiche une notification, ou la range seulement dans la liste (`de_cote`). `urgent` : elle sonne dans tous les modes de vie."""
         self.notifs.append({"texte": str(message)[:300], "genre": type_, "heure": time.strftime("%H:%M")})
         del self.notifs[:-40]
-        self.publier("toast", texte=message, genre=type_)
+        self.publier("notification" if de_cote else "toast", texte=message, genre=type_, urgent=urgent)
+
+    def _notification(self, message: str, type_: str = "info"):
+        """Notification venue de HAPPY lui-même : le mode de vie peut la mettre de côté (happy_modes). Jamais une urgence, ni
+        ce qui répond à ce que tu viens de faire."""
+        libre = type_ in ("urgent", "mode") or self.traitement_en_cours or time.monotonic() - self._geste < 20
+        genre = {"urgent": "alerte", "mode": "info"}.get(type_, type_)
+        modes = getattr(core, "_modes", None)
+        self._toast(message, genre, urgent=type_ == "urgent",
+                    de_cote=not libre and modes is not None and modes.mettre_de_cote(genre))
 
     def definir_etat(self, etat: str):
         self.etat = etat
@@ -589,7 +601,10 @@ class Controleur:
             "historique": hist, "suggestions": SUGGESTIONS, "stats": self.stats(),
             "theme_couleur": cfg.get("theme_couleur", "stark"),
             "theme_mode": cfg.get("theme_mode", "sombre"),
+            "contraste_fort": bool(cfg.get("contraste_fort", False)),
             "themes_perso": self._themes_perso(),
+            "mode_vie": core._modes.etat() if getattr(core, "_modes", None) is not None else None,
+            "langue": core._langue.etat() if getattr(core, "_langue", None) is not None else {"langue": "fr", "choix": "fr", "disponibles": []},
             "ia_en_cours": CODE.etat_taches() if "CODE" in globals() else {},
             "orchestration": (core._orchestrateur.instantane()
                               if getattr(core, "_orchestrateur", None) else {"taches": [], "actives": 0, "total": 0}),
@@ -612,11 +627,13 @@ class Controleur:
 
     def _debuter_traitement(self):
         self.traitement_en_cours = True
+        self._geste = time.monotonic()
         self.publier("traitement", actif=True)
         self.definir_etat("reflexion")
 
     def _terminer_traitement(self):
         self.traitement_en_cours = False
+        self._geste = time.monotonic()
         self.publier("traitement", actif=False)
 
     def _traiter(self, texte: str, vocal: bool = False) -> bool:
@@ -859,13 +876,23 @@ class Controleur:
         liste = core.CONFIG.get("themes_perso")
         return [t for t in liste if isinstance(t, dict)] if isinstance(liste, list) else []
 
-    def definir_theme_couleur(self, nom: str, mode: str = ""):
+    def definir_theme_couleur(self, nom: str, mode: str = "", contraste=None):
         perso_ids = {"perso:" + str(t.get("id")) for t in self._themes_perso()}
         if nom in self.THEMES_PRETS or nom in perso_ids:
             core.CONFIG["theme_couleur"] = nom
         if mode in ("sombre", "clair"):
             core.CONFIG["theme_mode"] = mode
+        if isinstance(contraste, bool):
+            core.CONFIG["contraste_fort"] = contraste
         core.sauvegarder_config()
+
+    def definir_economie(self, actif: bool) -> bool:
+        """Mode Économie choisi par l'utilisateur : un seul réglage pour les animations, l'hologramme, la caméra et les
+        gestes. Ce choix passe avant le profil automatique du Docteur PC (happy_docteur.adapter_happy)."""
+        core.CONFIG["effets_reduits"] = core.CONFIG["effets_reduits_choisi"] = bool(actif)
+        core.sauvegarder_config()
+        self.publier("economie", actif=bool(actif))
+        return bool(actif)
 
     def ajouter_theme_perso(self, d: dict) -> dict:
         """Thème personnel = un nom + 3 couleurs #rrggbb (le reste est calculé par web/palette.js)."""
@@ -918,7 +945,9 @@ class Controleur:
             nom = str(fonction.get("name", ""))
             if not nom or nom not in getattr(core, "OUTILS_DISPONIBLES", {}):
                 continue
-            outils[nom] = {"nom": nom, "description": str(fonction.get("description", ""))[:300],
+            # La première phrase dit ce que fait l'outil ; la suite est une consigne pour l'IA.
+            quoi = re.split(r"(?<=[.!?])\s+(?=[A-ZÀ-Ý«]|mode=|action =)", str(fonction.get("description", "")).strip())[0]
+            outils[nom] = {"nom": nom, "description": quoi,
                            "risque": permissions.classify_tool(nom)}
         return {"outils": sorted(outils.values(), key=lambda o: o["nom"].casefold()),
                 "permissions": permissions.lister_permissions()}
@@ -1456,7 +1485,9 @@ class Controleur:
                                       "quand_fr": ex._quand_fr(dt, maintenant)})
             except Exception:
                 core.logger.exception("Emploi du temps illisible pour le widget.")
-        return {"dispo": True, "agenda": agenda, "taches": taches, "notes": notes, "cours": cours[:6]}
+        modes = getattr(core, "_modes", None)        # tâches que l'écran d'accueil met en avant dans ce mode de vie
+        return {"dispo": True, "agenda": agenda, "taches": taches, "notes": notes, "cours": cours[:6],
+                "en_avant": modes.en_avant(taches) if modes is not None else {"max": 0, "ids": []}}
 
     def agenda_action(self, c: dict) -> dict:
         ex = getattr(core, "_extras", None)
@@ -1630,8 +1661,7 @@ class Controleur:
                 r = sauv.restaurer(str(c.get("nom", "")))
                 if r.get("ok"):                       # recharge en mémoire : sinon un enregistrement ultérieur écraserait la restauration
                     try:
-                        with open(core.CHEMIN_CONFIG, "r", encoding="utf-8") as f:
-                            core.CONFIG.update(json.load(f))
+                        core.recharger_config()
                         core.historique_conversation[:] = core.charger_memoire()
                     except Exception:
                         core.logger.exception("Rechargement après restauration incomplet")
@@ -1640,12 +1670,16 @@ class Controleur:
         elif a == "auto":
             core.CONFIG["sauvegarde_auto"] = bool(c.get("valeur"))
             core.sauvegarder_config()
-        elif a == "dossier":
+        elif a == "nettoyer":                         # 10.1 : retire les clés des sauvegardes d'avant, seulement sur ton clic
+            r = sauv.nettoyer()
+        elif a in ("dossier", "ancien_dossier"):
+            chemin = sauv.dossier() if a == "dossier" else sauv.ancien_dossier()
             try:
                 import happy_os
-                happy_os.ouvrir(sauv.dossier())
+                if chemin:
+                    happy_os.ouvrir(chemin)
             except Exception:
-                r = {"ok": False, "message": "Impossible d'ouvrir le dossier : " + sauv.dossier()}
+                r = {"ok": False, "message": "Impossible d'ouvrir le dossier : " + chemin}
         return {**sauv.etat(), **{k: v for k, v in r.items()}}
 
     # ---- mail
@@ -2308,6 +2342,8 @@ class Gestionnaire(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(octets)))
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
+        if self.close_connection:                # corps refusé sans être lu : la page doit ouvrir une nouvelle connexion
+            self.send_header("Connection", "close")
         for k, v in (extra or {}).items():
             self.send_header(k, v)
         self.end_headers()
@@ -2315,6 +2351,22 @@ class Gestionnaire(BaseHTTPRequestHandler):
 
     def _json(self, donnees, code=200):
         self._repondre(code, json.dumps(donnees, ensure_ascii=False))
+
+    def _vider_corps(self, maxi: int):
+        """Lit et oublie le corps d'une requête refusée (au plus `maxi` octets), pour que la page reçoive la réponse au
+        lieu d'une coupure. Rien n'est gardé, et un envoi qui n'arrive pas ne bloque pas plus de 2 secondes."""
+        try:
+            reste = int(self.headers.get("Content-Length") or 0)
+            if not 0 < reste <= maxi:
+                return
+            self.connection.settimeout(2)
+            while reste > 0:
+                bloc = self.rfile.read(min(reste, 65536))
+                if not bloc:
+                    return
+                reste -= len(bloc)
+        except (ValueError, OSError):
+            pass
 
     # -- GET --------------------------------------------------------
     def do_GET(self):
@@ -2362,6 +2414,12 @@ class Gestionnaire(BaseHTTPRequestHandler):
             donnees = f.read()
         if relatif in ("index.html", "hud.html", "hologramme.html"):  # le jeton est injecté dans la page (jamais dans l'URL)
             donnees = donnees.replace(b"__JETON__", self.server.jeton.encode())
+            modes = getattr(core, "_modes", None)
+            if relatif == "index.html" and str(core.CONFIG.get("theme_mode")) == "clair" \
+                    and (modes is None or modes.actuel() != "nuit"):           # l'écran de démarrage est clair dès la première image
+                donnees = donnees.replace(b'<html lang="fr">', b'<html lang="fr" data-mode="clair">', 1)
+            if getattr(core, "_langue", None) is not None:
+                donnees = core._langue.page(donnees)
         self._repondre(200, donnees, type_)
 
     def _flux_evenements(self):
@@ -2411,6 +2469,8 @@ class Gestionnaire(BaseHTTPRequestHandler):
         if chemin == "/api/modes":
             m = getattr(core, "_modes", None)
             return self._json(m.etat() if m else {"actuel": "perso", "modes": []})
+        if chemin == "/api/langue":
+            return self._json(core._langue.etat() if getattr(core, "_langue", None) else {"langue": "fr", "choix": "fr", "disponibles": []})
         if chemin == "/api/modeles":
             return self._json(CTRL.modeles())
         if chemin == "/api/sante_ia":
@@ -2506,13 +2566,20 @@ class Gestionnaire(BaseHTTPRequestHandler):
     def do_POST(self):
         url = urlparse(self.path)
         params = parse_qs(url.query)
+        # Tant que le corps n'est pas lu, une réponse ferme la connexion : ses octets seraient pris pour la requête
+        # suivante (« 501 », page blanche ou sans style après Ctrl+R).
+        fermer, self.close_connection = self.close_connection, True
         if not self._autorise(params):
+            self._vider_corps(200_000)
             return self._json({"erreur": "interdit"}, 403)
         try:
             taille = int(self.headers.get("Content-Length") or 0)
             if taille > ({"/api/chat/piece": 36_000_000, "/api/chat/diagramme": 6_000_000}.get(url.path, 200_000)):
+                self._vider_corps(80_000_000)
                 return self._json({"erreur": "trop gros"}, 413)
-            corps = json.loads(self.rfile.read(taille) or b"{}") if taille else {}
+            brut = self.rfile.read(taille) if taille else b""
+            self.close_connection = fermer
+            corps = json.loads(brut or b"{}")
             if not isinstance(corps, dict):
                 raise ValueError("corps invalide")
         except Exception:
@@ -2524,6 +2591,8 @@ class Gestionnaire(BaseHTTPRequestHandler):
             self._json({"erreur": "erreur interne"}, 500)
 
     def _api_post(self, chemin, c):
+        if chemin not in ("/api/annonce", "/api/lenteurs"):              # le reste vient d'un clic ou d'une touche
+            CTRL._geste = time.monotonic()
         if chemin == "/api/lenteurs":
             import happy_lenteurs
             if c.get("action") == "arreter":
@@ -2540,9 +2609,7 @@ class Gestionnaire(BaseHTTPRequestHandler):
                 minutes = max(0.0, min(720.0, float(c.get("minutes") or 0)))
             except (TypeError, ValueError):
                 minutes = 0.0
-            if c.get("action") == "nuit_auto":
-                return self._json(m.regler_nuit_auto(bool(c.get("valeur"))))
-            return self._json(m.choisir(str(c.get("mode", "")), minutes))
+            return self._json(m.action(c, minutes))
         if chemin == "/api/envoyer":
             return self._json({"ok": CTRL.envoyer_texte(str(c.get("texte", "")))})
         if chemin == "/api/ecouter":
@@ -2569,8 +2636,14 @@ class Gestionnaire(BaseHTTPRequestHandler):
                 return self._json(CTRL.ajouter_theme_perso(c["perso"]))
             if c.get("supprimer"):
                 return self._json(CTRL.supprimer_theme_perso(str(c.get("supprimer"))))
-            CTRL.definir_theme_couleur(str(c.get("nom", "")), str(c.get("mode", "")))
+            CTRL.definir_theme_couleur(str(c.get("nom", "")), str(c.get("mode", "")), c.get("contraste"))
             return self._json({"ok": True})
+        if chemin == "/api/economie":
+            return self._json({"ok": True, "actif": CTRL.definir_economie(c.get("actif") is True)})
+        if chemin == "/api/langue":
+            if getattr(core, "_langue", None) is None:
+                return self._json({"ok": False, "message": "Langues indisponibles."})
+            return self._json(core._langue.choisir(str(c.get("langue", ""))))       # la page est prévenue par l'événement « langue »
         if chemin == "/api/annonce":
             CTRL.annoncer()
             return self._json({"ok": True})
@@ -2793,6 +2866,10 @@ class Gestionnaire(BaseHTTPRequestHandler):
 class ServeurJarvis(ThreadingHTTPServer):
     daemon_threads = True
     allow_reuse_address = True
+
+    def handle_error(self, request, client_address):
+        if not isinstance(sys.exc_info()[1], ConnectionError):       # page rechargée pendant une réponse : rien d'anormal
+            super().handle_error(request, client_address)
 
 
 def lancer_serveur():

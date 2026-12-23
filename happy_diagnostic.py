@@ -39,7 +39,7 @@ _RE_SECRETS = [
     (re.compile(r"\b[A-Fa-f0-9]{32,}\b"), "<hash>"),
     (re.compile(r"\b[A-Za-z0-9_\-]{40,}\b"), "<secret>"),
 ]
-_RE_CLE_SENSIBLE = re.compile(r"cle|key|token|jeton|secret|pass|mdp|smtp|imap|mail|adresse|email|contact|identifiant|login|user|"
+_RE_CLE_SENSIBLE = re.compile(r"cle|key|token|jeton|secret|pass|mdp|ical|smtp|imap|mail|adresse|email|contact|identifiant|login|user|"
                               r"prenom|proprietaire|autorise|camera|telephone|numero|whatsapp|ville|position|lieu|"
                               r"domicile|appareil", re.I)
 
@@ -198,6 +198,19 @@ def controles(core, ctrl=None, systeme=None, reseau=True) -> list:
                       "Renomme le fichier concerné (dans ~/.happy) : HAPPY en recréera un propre."))
     else:
         res.append(_c("donnees", "Fichiers de données", OK, "Tous lisibles."))
+    # --- clés et connexions (10.1) ---
+    try:
+        import happy_coffre
+        nombre, perdues = len(happy_coffre.noms()), len(happy_coffre.illisibles())
+        if perdues:
+            res.append(_c("coffre", "Coffre des clés", ATTENTION, f"Clés chiffrées sur un autre PC ou un autre compte Windows : {perdues}.",
+                          "HAPPY ne peut pas les lire ici : reconnecte les services concernés dans Réglages › Connexions."))
+        elif nombre:
+            res.append(_c("coffre", "Coffre des clés", OK, ("Chiffré pour ton compte Windows" if happy_coffre.chiffre()
+                                                            else "Fichier lisible par toi seul") + f" · secrets gardés : {nombre}."))
+    except Exception as e:
+        res.append(_c("coffre", "Coffre des clés", ATTENTION, f"Illisible ({type(e).__name__}).",
+                      "Ferme les programmes qui surveillent ~/.happy (antivirus, synchronisation), puis relance HAPPY."))
     # --- disque ---
     try:
         libre = shutil.disk_usage(dossier).free / 1e9

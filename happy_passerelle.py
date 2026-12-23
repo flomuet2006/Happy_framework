@@ -45,6 +45,7 @@ import webbrowser
 
 import requests
 
+import happy_coffre
 import happy_fournisseurs as _four
 
 _core = None
@@ -96,30 +97,6 @@ def ordre() -> list:
 
 
 # ------------------------------------------------------------------ coffre (clés)
-def _dpapi(donnees: bytes, chiffrer: bool) -> bytes:
-    import ctypes
-    from ctypes import wintypes
-
-    class BLOB(ctypes.Structure):
-        _fields_ = [("cbData", wintypes.DWORD), ("pbData", ctypes.POINTER(ctypes.c_char))]
-
-    tampon = ctypes.create_string_buffer(donnees, len(donnees))
-    entree = BLOB(len(donnees), ctypes.cast(tampon, ctypes.POINTER(ctypes.c_char)))
-    sortie = BLOB()
-    crypt32, noyau = ctypes.windll.crypt32, ctypes.windll.kernel32
-    fonction = crypt32.CryptProtectData if chiffrer else crypt32.CryptUnprotectData
-    fonction.argtypes = [ctypes.POINTER(BLOB), ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p,
-                         wintypes.DWORD, ctypes.POINTER(BLOB)]
-    fonction.restype = wintypes.BOOL
-    noyau.LocalFree.argtypes = [ctypes.c_void_p]
-    if not fonction(ctypes.byref(entree), None, None, None, None, 0, ctypes.byref(sortie)):
-        raise OSError("DPAPI a refusé l'opération")
-    try:
-        return ctypes.string_at(sortie.pbData, sortie.cbData)
-    finally:
-        noyau.LocalFree(ctypes.cast(sortie.pbData, ctypes.c_void_p))
-
-
 def _fichier_coffre() -> str:
     return os.path.join(__import__("happy_chemins").dossier_donnees(), "coffre.dat")
 
@@ -166,7 +143,7 @@ class CoffreIndisponible(RuntimeError):
 
 def type_coffre() -> str:
     """Retourne le coffre réellement disponible, ou 'indisponible'."""
-    if os.name == "nt":
+    if happy_coffre.chiffre():
         return "windows"
     return "trousseau" if _keyring_backend_securise() else "indisponible"
 
@@ -176,10 +153,10 @@ def coffre_ecrire(f: str, cle: str):
     if not isinstance(cle, str) or not cle:
         raise ValueError("La clé à enregistrer est vide ou invalide.")
     with _verrou:
-        if os.name == "nt":
-            chiffre = _dpapi(cle.encode("utf-8"), True)
+        if happy_coffre.chiffre():
+            scelle = happy_coffre.sceller(cle.encode("utf-8"))
             d = _lire_fichier()
-            d[f] = {"t": "dpapi", "v": base64.b64encode(chiffre).decode("ascii")}
+            d[f] = {"t": "dpapi", "v": base64.b64encode(scelle).decode("ascii")}
             return _ecrire_fichier(d)
 
         backend = _keyring_backend_securise()
@@ -215,9 +192,7 @@ def coffre_lire(f: str) -> str:
         return ""
     try:
         if e.get("t") == "dpapi":
-            if os.name != "nt":
-                return ""
-            return _dpapi(base64.b64decode(e["v"], validate=True), False).decode("utf-8")
+            return happy_coffre.desceller(base64.b64decode(e["v"], validate=True)).decode("utf-8")
         if e.get("t") == "keyring":
             backend = _keyring_backend_securise()
             if not backend:
@@ -242,6 +217,26 @@ def coffre_effacer(f: str):
                 except Exception:
                     pass
         _ecrire_fichier(d)
+
+
+def coffre_reprendre(contenu: bytes) -> int:
+    """Ajoute les clés d'une sauvegarde restaurée. Celles qu'on sait lire ici remplacent les actuelles ; les autres
+    (autre PC, autre compte) sont ignorées, et une clé d'aujourd'hui absente de la sauvegarde reste."""
+    try:
+        anciennes = json.loads(contenu.decode("utf-8"))
+    except ValueError:
+        return 0
+    n = 0
+    for f, e in (anciennes.items() if isinstance(anciennes, dict) else ()):
+        try:
+            brut = base64.b64decode(e["v"], validate=True)
+            cle = (happy_coffre.desceller(brut) if e["t"] == "dpapi" else brut if e["t"] == "clair" else b"").decode("utf-8")
+            if cle:
+                coffre_ecrire(str(f), cle)
+                n += 1
+        except Exception:
+            continue                                   # chiffrée ailleurs, ou aucun coffre sûr ici
+    return n
 
 
 def coffre_migrer_anciennes_entrees() -> int:
@@ -645,14 +640,31 @@ def connecter(f: str, cle: str = "") -> dict:
 
 
 def deconnecter(f: str) -> dict:
-    coffre_effacer(f)
-    for cle in ("passerelle_connectes", "passerelle_modeles", "passerelle_reconnecter"):
-        d = dict(_cfg(cle, {}) or {})
-        d.pop(f, None)
-        _core.CONFIG[cle] = d
-    _pause.pop(f, None)
+    """Déconnexion propre : la clé est effacée de ce PC et le service n'est plus utilisé ; si c'était l'IA principale,
+    HAPPY revient au choix automatique. La clé reste valable chez le service : la page dit où la supprimer."""
+    if f == "groq":
+        _core.definir_cle_api("")
+        if _groq_connecte():
+            return {"ok": False, "message": "Groq reste connecté par la variable GROQ_API_KEY de ton PC : "
+                                            "supprime cette variable, puis relance HAPPY."}
+    elif f in _four.FOURNISSEURS:
+        try:
+            coffre_effacer(f)
+        except Exception:
+            _core.logger.exception("Mes IA : la clé de %s n'a pas pu être effacée.", f)
+            return {"ok": False, "message": f"La clé de {_nom(f)} n'a pas pu être effacée. Réessaie."}
+        for cle in ("passerelle_connectes", "passerelle_modeles", "passerelle_reconnecter"):
+            d = dict(_cfg(cle, {}) or {})
+            d.pop(f, None)
+            _core.CONFIG[cle] = d
+        _pause.pop(f, None)
+    else:
+        return {"ok": False, "message": "Service inconnu."}
+    if str(_cfg("ia_principale", "") or "") == f:
+        _core.CONFIG["ia_principale"] = ""
     _sauver()
-    return {"ok": True}
+    _core.logger.info("Mes IA : %s déconnecté, clé effacée de ce PC.", _nom_assist(f))
+    return {"ok": True, "message": f"{_nom_assist(f)} est déconnecté : sa clé est effacée de ce PC."}
 
 
 def tester() -> dict:
@@ -888,7 +900,8 @@ def etat() -> dict:
     groq_restant = max(0, int(float(getattr(_core, "_GROQ_SATURE_JUSQUA", 0) or 0) - time.time())) if groq_pause else 0
     groq = {"id": "groq", "nom": "Groq", "etat": ("pause" if groq_pause else "ok") if groq_cle else "absent",
             "restant_s": groq_restant, "recommande": True, "avance": False,
-            "cle_url": "https://console.groq.com/keys", "aide": "Le plus rapide. Compte gratuit, puis « Create API Key »."}
+            "cle_url": "https://console.groq.com/keys", "aide": "Le plus rapide. Compte gratuit, puis « Create API Key ».",
+            "modele": str(getattr(_core, "MODELE_IA", "") or "") if groq_cle else ""}
     loc = getattr(_core, "_local", None)
     try:
         local_pret = bool(loc is not None and loc.disponible())

@@ -49,4 +49,4 @@
   aucun Node, aucun npm, aucun programme lancé en arrière-plan (PC sans Node : rien à installer) : True
   aucun port ouvert par la passerelle : pas de serveur dans le module : True
 === 12) Déconnexion : la clé est effacée du coffre
-   {'ok': True} | clé relue : '' | connecté : False
+   {'ok': True, 'message': 'Mistral est déconnecté : sa clé est effacée de ce PC.'} | clé relue : '' | connecté : False

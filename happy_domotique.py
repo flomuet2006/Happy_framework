@@ -8,7 +8,7 @@ les « modes » (ex : mode cinéma = baisser les lumières + lancer la télé).
 Réglage : Réglages › Général › Maison : adresse de Home Assistant (ex :
 http://homeassistant.local:8123) + « jeton d'accès longue durée » (Home
 Assistant › ton profil › Sécurité › Jetons d'accès longue durée). Le jeton reste
-sur le PC (config.json) et n'est jamais renvoyé à la page.
+au coffre de ce PC et n'est jamais renvoyé à la page.
 
 Sécurité : HAPPY peut VERROUILLER une serrure ou ARMER une alarme, jamais
 déverrouiller ni désarmer (à faire depuis Home Assistant, avec ton code).

@@ -5,6 +5,7 @@
 // Désactivable : palette Ctrl+K → « Revenir à l'interface classique » (mémorisé dans ce navigateur).
 
 import { rendreMarkdown } from "./md.js";
+import { economie, planifier } from "./economie.js";
 import { ouvrirConstellation } from "./constellation.js";
 import { ouvrirReseau, rafraichirReseau } from "./reseau.js";
 import { ouvrirScan, finScan, scanOuvert, configurerVisage } from "./visage.js";
@@ -12,6 +13,7 @@ import { brancherPanneaux } from "./panneaux.js";
 import { svgAnneau, apercu } from "./anneau.js";
 import { ouvrirBriefing, fermerBriefing, briefingOuvert, peutFermerSurQuestion, sousTitre, preparer, htmlFrise, htmlListe, htmlVide, htmlSuite, brancherRelier, majTemps, LARGEUR_MIN, HAUTEUR_MIN } from "./briefing.js";
 import { ouvrirScanner } from "./scanner.js";
+import { choisirLangue, languesPretes } from "./choix-langue.js";
 
 const H = window.HAPPY;
 const CLE = "happy.coque";
@@ -39,7 +41,6 @@ function demarrer() {
   racine.id = "coque";
   racine.innerHTML = `
   <div id="cq-fond"></div>
-  <div id="cq-voile-nuit"></div>
   <div id="cq-noyau" title="Parler à HAPPY"><canvas></canvas></div>
   <div id="cq-anneau"></div>
   <header id="cq-barre">
@@ -49,11 +50,11 @@ function demarrer() {
     </nav>
     <div class="cq-droite">
       <div id="cq-mode-zone">
-        <button id="cq-mode" class="cq-puce" title="Mode de vie : change d'un coup la voix, les alertes et les suggestions de HAPPY"><span id="cq-mode-ic">◉</span><span id="cq-mode-nom">Perso</span><em id="cq-mode-fin"></em></button>
+        <button id="cq-mode" class="cq-puce" title="Mode de vie : change d'un coup les couleurs, la voix, les alertes et les suggestions de HAPPY"><span id="cq-mode-ic">◉</span><span id="cq-mode-nom">Perso</span><em id="cq-mode-fin"></em></button>
         <div id="cq-modes" hidden></div>
       </div>
       <button id="cq-pal-bouton" class="cq-puce" title="Palette de commandes"><kbd>Ctrl</kbd><kbd>K</kbd></button>
-      <span id="cq-eco" class="cq-puce" hidden title="Animations ralenties pour laisser le PC respirer">Économie</span>
+      <button id="cq-eco" class="cq-puce" type="button" hidden>Économie</button>
       <button id="cq-muet" class="cq-puce" title="Couper ou rétablir la voix de HAPPY">Voix</button>
       <button id="cq-act-bouton" class="cq-puce" title="Centre d'activité">Activité <i id="cq-nb"></i></button>
       <time id="cq-heure">--:--</time>
@@ -61,6 +62,10 @@ function demarrer() {
   </header>
   <section id="cq-repos" class="cq-vue">
     <div class="cq-salut"><h1 id="cq-salut">Bonjour</h1><p id="cq-phrase">Dis « HAPPY » ou touche le noyau pour me parler.</p></div>
+    <div id="cq-nuit"><time id="cq-n-heure">--:--</time><p id="cq-n-date"></p><p id="cq-n-suite"></p></div>
+    <div id="cq-avant" class="cq-cadre"><h3 id="cq-a-titre"></h3><ul id="cq-a-liste"></ul><button class="cq-lien" data-avant="toutes">Toutes mes tâches</button></div>
+    <div id="cq-focus"><b id="cq-f-reste" role="timer"></b><h2 id="cq-f-tache"></h2><p id="cq-f-info"></p><div id="cq-f-actions"></div></div>
+    <form id="cq-ecrire" autocomplete="off"><input id="cq-e-champ" aria-label="Écrire à HAPPY" placeholder="Écris-moi, je réponds sans un bruit…"><button class="cq-rond" title="Envoyer">➤</button></form>
     <div class="cq-widgets">
       <button class="cq-w cq-cadre" data-w="meteo"><h3>Météo</h3><b id="cq-w-meteo">—</b><p id="cq-w-meteo2">…</p><small id="cq-w-meteo3"></small></button>
       <button class="cq-w cq-cadre" data-w="agenda"><h3>À venir</h3><b id="cq-w-ag">—</b><p id="cq-w-ag2">…</p><small id="cq-w-ag3"></small></button>
@@ -89,7 +94,7 @@ function demarrer() {
   <div id="cq-palette" hidden>
     <div class="cq-boite" role="dialog" aria-label="Palette de commandes">
       <input id="cq-pal-champ" placeholder="Que veux-tu faire ? Un écran, une action, ou une phrase pour HAPPY…" spellcheck="false">
-      <ul id="cq-pal-liste" role="listbox"></ul>
+      <ul id="cq-pal-liste" role="listbox" tabindex="0" aria-label="Commandes"></ul>
       <footer><span><kbd>↑</kbd><kbd>↓</kbd> choisir</span><span><kbd>Entrée</kbd> lancer</span><span><kbd>Échap</kbd> fermer</span></footer>
     </div>
   </div>
@@ -104,7 +109,7 @@ function demarrer() {
   const fen = $("#fen-ctrl"); if (fen) $(".cq-droite").appendChild(fen);   // plus de chevauchement en plein écran
 
   brancherPanneaux($("#cq-conversation"));   // ce que HAPPY consulte, en vrai, sur les côtés
-  const app = { apercu: "", jour: null, etat: "", voix: "repos", eco: false, ecoManuel: false, derniere: performance.now(), mcp: null, stats: H.S.stats || {}, histo: [] };
+  const app = { apercu: "", jour: null, etat: "", voix: "repos", derniere: performance.now(), mcp: null, stats: H.S.stats || {}, histo: [] };
 
   /* ================= États ================= */
   function allerA(etat) {
@@ -178,35 +183,37 @@ function demarrer() {
   /* ================= Noyau (Canvas 2D, couleurs du thème) ================= */
   const noyau = (() => {
     const cv = $("#cq-noyau canvas"), ctx = cv.getContext("2d");
-    let L = 0, ondes = [], rot = 0, rot2 = 0, dernier = performance.now(), prochain = 0, coul = null;
+    let L = 0, ondes = [], rot = 0, rot2 = 0, dernier = performance.now(), coul = null;
     const particules = Array.from({ length: 46 }, () => ({ a: Math.random() * TAU, r: .5 + Math.random() * .32, v: (.08 + Math.random() * .25) * (Math.random() < .5 ? -1 : 1), t: .6 + Math.random() * 1.6 }));
     const hex = h => { h = String(h).trim().replace("#", ""); if (h.length === 3) h = h.replace(/./g, "$&$&"); const n = parseInt(h, 16); return isNaN(n) ? [90, 216, 255] : [n >> 16 & 255, n >> 8 & 255, n & 255]; };
-    let teintes = {};
+    let teintes = {}, OR = [255, 170, 56];            // le cœur : doré en Perso, à la couleur du mode ailleurs
     function lireTheme() {
       const cs = getComputedStyle(document.documentElement), v = n => hex(cs.getPropertyValue(n));
       teintes = { repos: v("--accent"), ecoute: v("--soft"), reflexion: v("--gold"), reponse: v("--amber"), or: v("--gold") };
       if (!coul) coul = teintes.repos.slice();
+      const duMode = HappyModes.coeur(); OR = duMode ? hex(duMode) : [255, 170, 56];
+      if (duMode && document.documentElement.dataset.mode === "clair") OR = OR.map((x, i) => x + (teintes.or[i] - x) * .3);      // plus dense sur un fond clair
     }
-    lireTheme(); setInterval(lireTheme, 3000);
-    const OR = [255, 170, 56];
+    lireTheme(); new MutationObserver(lireTheme).observe(document.documentElement, { attributes: true });        // thème, clair ou sombre, contraste : tout de suite
     const rgba = (k, a) => `rgba(${k[0] | 0},${k[1] | 0},${k[2] | 0},${a})`;
     function taille() {
-      const d = Math.min(devicePixelRatio || 1, app.eco ? 1 : 2), w = Math.round(cv.clientWidth * d);
+      const d = Math.min(devicePixelRatio || 1, economie.actif ? 1 : 2), w = Math.round(cv.clientWidth * d);
       if (w && w !== L) { L = w; cv.width = cv.height = w; }
     }
     function dessiner(t) {
-      taille(); if (!L) return;
+      taille(); if (L < 24) return;                    // caché, ou pas encore dessiné par la page
       const dt = Math.min(.05, (t - dernier) / 1000); dernier = t;
       const R = L / 2, n = audio.niveau, v = app.voix, c = coul;
       const cible = teintes[v] || teintes.repos; for (let i = 0; i < 3; i++) c[i] += (cible[i] - c[i]) * .06;
-      const vitesse = v === "reflexion" ? 2.6 : v === "reponse" ? 1.4 : v === "ecoute" ? 1 : .45;
+      const vie = HappyModes.etat.actuel, sobre = app.etat === "repos" && (vie === "concentration" || vie === "nuit");    // rien qui attire l'œil
+      const vitesse = (v === "reflexion" ? 2.6 : v === "reponse" ? 1.4 : v === "ecoute" ? 1 : .45) * (vie === "silence" || sobre ? .5 : 1);
       rot += dt * .35 * vitesse; rot2 -= dt * .22 * vitesse;
       ctx.clearRect(0, 0, L, L); ctx.save(); ctx.translate(R, R); ctx.globalCompositeOperation = "lighter";
       const halo = ctx.createRadialGradient(0, 0, 0, 0, 0, R * .62);
       halo.addColorStop(0, rgba(OR, .22 + n * .25)); halo.addColorStop(.35, rgba(c, .07 + n * .08)); halo.addColorStop(1, rgba(c, 0));
       ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(0, 0, R * .62, 0, TAU); ctx.fill();
       const rc = R * (.11 + n * .035 + Math.sin(t / 700) * .004), coeur = ctx.createRadialGradient(0, 0, 0, 0, 0, rc * 1.6);
-      coeur.addColorStop(0, "rgba(255,246,220,.95)"); coeur.addColorStop(.35, rgba(OR, .85)); coeur.addColorStop(1, rgba(OR, 0));
+      coeur.addColorStop(0, rgba(OR.map(x => x + (255 - x) * .82), .95)); coeur.addColorStop(.35, rgba(OR, .85)); coeur.addColorStop(1, rgba(OR, 0));
       ctx.fillStyle = coeur; ctx.beginPath(); ctx.arc(0, 0, rc * 1.6, 0, TAU); ctx.fill();
       ctx.lineWidth = Math.max(1, L / 400);
       for (let i = 0; i < 6; i++) { const a = rot * 1.7 + i * TAU / 6, r = R * (.17 + (i % 2) * .025 + n * .02); ctx.strokeStyle = rgba(OR, .55); ctx.beginPath(); ctx.arc(0, 0, r, a, a + .7); ctx.stroke(); }
@@ -219,20 +226,27 @@ function demarrer() {
       }
       ctx.lineCap = "butt";
       const r2 = R * .5; ctx.strokeStyle = rgba(c, .35); ctx.lineWidth = Math.max(1, L / 600); ctx.beginPath(); ctx.arc(0, 0, r2, 0, TAU); ctx.stroke();
-      for (let i = 0; i < 120; i++) {
+      if (!sobre) for (let i = 0; i < 120; i++) {
         const a = i / 120 * TAU + rot2 * .3, g = i % 10 === 0 ? .035 : .014; ctx.strokeStyle = rgba(c, i % 10 === 0 ? .7 : .3);
         ctx.beginPath(); ctx.moveTo(Math.cos(a) * r2, Math.sin(a) * r2); ctx.lineTo(Math.cos(a) * (r2 - R * g), Math.sin(a) * (r2 - R * g)); ctx.stroke();
       }
       ctx.lineWidth = Math.max(2, L / 150);
       for (let i = 0; i < 3; i++) { const a = rot + i * TAU / 3; ctx.strokeStyle = rgba(c, .75); ctx.beginPath(); ctx.arc(0, 0, R * .42, a, a + .9 + n * .5); ctx.stroke(); }
       ctx.lineWidth = Math.max(1, L / 320);
-      for (let i = 0; i < 4; i++) { const a = rot2 * 1.3 + i * TAU / 4; ctx.strokeStyle = rgba(OR, v === "reflexion" ? .8 : .4); ctx.beginPath(); ctx.arc(0, 0, R * .58, a, a + .35); ctx.stroke(); }
+      if (!sobre) for (let i = 0; i < 4; i++) { const a = rot2 * 1.3 + i * TAU / 4; ctx.strokeStyle = rgba(OR, v === "reflexion" ? .8 : .4); ctx.beginPath(); ctx.arc(0, 0, R * .58, a, a + .35); ctx.stroke(); }
       ctx.strokeStyle = rgba(c, .16); ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(0, 0, R * .66, 0, TAU); ctx.stroke();
-      if (L > 220) {
+      const reste = vie === "concentration" ? partRestante() : null;
+      if (reste !== null) {                            // Concentration : ce qui reste du temps choisi
+        ctx.lineWidth = Math.max(3, L / 70); ctx.lineCap = "round";
+        ctx.strokeStyle = rgba(c, .16); ctx.beginPath(); ctx.arc(0, 0, R * .84, 0, TAU); ctx.stroke();
+        ctx.strokeStyle = rgba(c, .95); ctx.beginPath(); ctx.arc(0, 0, R * .84, -Math.PI / 2, -Math.PI / 2 + TAU * reste); ctx.stroke();
+        ctx.lineCap = "butt";
+      }
+      if (L > 220 && !sobre) {
         ctx.fillStyle = rgba(c, .5); ctx.font = `${Math.round(L / 64)}px Consolas, monospace`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
         for (let i = 0; i < 12; i++) { const a = i / 12 * TAU - Math.PI / 2 + rot2 * .1; ctx.fillText(String(i * 30).padStart(3, "0"), Math.cos(a) * R * .72, Math.sin(a) * R * .72); }
       }
-      if (!app.eco) for (const p of particules) {
+      if (!economie.actif && !sobre) for (const p of particules) {
         p.a += p.v * dt * vitesse; const r = R * (p.r + n * .06);
         ctx.fillStyle = rgba(p.r > .7 ? c : OR, .55); ctx.fillRect(Math.cos(p.a) * r, Math.sin(p.a) * r, p.t * L / 500, p.t * L / 500);
       }
@@ -240,19 +254,27 @@ function demarrer() {
       for (const o of ondes) { const k = (t - o) / 1200; ctx.strokeStyle = rgba(c, (1 - k) * .6); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, R * (.2 + k * .5), 0, TAU); ctx.stroke(); }
       ctx.restore();
     }
-    // 60 i/s normalement, 15 i/s en économie, rien quand la fenêtre est cachée ou le démarrage affiché
+    // 30 i/s au repos, 60 quand HAPPY écoute, réfléchit ou parle, 15 en économie ou en Travail (petit noyau),
+    // rien quand la fenêtre est cachée ou le démarrage affiché
     const mesures = [], debut = performance.now();
     function boucle(t) {
-      requestAnimationFrame(boucle);
-      if (document.hidden || $("#demarrage")?.offsetParent) { mesures.length = 0; return; }
-      if (core && app.etat === "conversation") { mesures.length = 0; return; }   // en Conversation, c'est HAPPY CORE qui dessine
-      const lent = app.eco || app.etat === "travail";
-      if (lent && t < prochain) return;
-      prochain = t + 1000 / 15;
-      // mesure de fluidité : seulement après le démarrage (les 10 premières secondes sont toujours chargées)
-      if (!lent && t - debut > 10000) { mesures.push(t); if (mesures.length > 180) mesures.shift(); }
+      // caché, pendant le démarrage, ou en Conversation (là, c'est HAPPY CORE qui dessine) : on attend sans rien demander
+      if (document.hidden || $("#demarrage")?.offsetParent || (core && app.etat === "conversation")) {
+        mesures.length = 0; planifier(boucle, 120, false); return;
+      }
+      const lent = economie.actif || app.etat === "travail";
+      planifier(boucle, lent ? 66 : app.voix === "repos" && !ondes.length ? 33 : 16);
+      // mesure de fluidité : seulement après le démarrage (les 10 premières secondes sont toujours chargées) ;
+      // moins de 17 images/s sur 90 images, alors qu'on en demande 30 à 60 : le PC rame
+      if (lent) mesures.length = 0;
+      else if (t - debut > 10000) {
+        mesures.push(t); if (mesures.length > 90) mesures.shift();
+        if (mesures.length === 90 && (t - mesures[0]) / 89 > 60) {
+          mesures.length = 0;
+          if (economie.rame()) H.toast("Le PC rame : je passe en mode Économie.", "info");
+        }
+      }
       majAudio(t); dessiner(t);
-      if (!app.ecoManuel && !app.eco && mesures.length >= 180 && (mesures[179] - mesures[0]) / 179 > 50) { setEco(true, "auto"); mesures.length = 0; }
     }
     if (calme) setInterval(() => { if (core && app.etat === "conversation") return; majAudio(performance.now()); dessiner(performance.now()); }, 250);
     else requestAnimationFrame(boucle);
@@ -269,7 +291,7 @@ function demarrer() {
     const cv = document.createElement("canvas"); cv.id = "cq-core"; cv.setAttribute("aria-hidden", "true");
     $("#cq-noyau").appendChild(cv);
     try {
-      const c = HC.creer(cv, { canal: "pc", densite: 1600, audio: () => typeof H.S.niveau === "number" ? Math.min(1, H.S.niveau * 1.4) : null });
+      const c = HC.creer(cv, { canal: "pc", densite: 1600, economie: () => economie.actif, audio: () => typeof H.S.niveau === "number" ? Math.min(1, H.S.niveau * 1.4) : null });
       $("#cq-noyau").classList.add("core");
       return c;
     } catch (e) { console.warn("HAPPY CORE indisponible, noyau 2D gardé", e); cv.remove(); return null; }
@@ -280,15 +302,17 @@ function demarrer() {
     window.HappyCore.publier("pc", e);
   }
 
-  function setEco(on, pourquoi) {
-    app.eco = on; $("#cq-eco").hidden = !on;
-    if (pourquoi === "manuel") app.ecoManuel = on;
-    H.toast(on ? (pourquoi === "auto" ? "Le PC rame : je passe en mode économie." : "Mode économie activé.") : "Animations complètes.", "info");
-  }
+  /* ================= Mode Économie (economie.js : le même que dans Réglages › Système) ================= */
+  const basculerEco = () => H.toast(economie.basculer() ? "Mode Économie activé." : "Animations complètes.", "info");
+  economie.suivre((actif, pourquoi) => {
+    $("#cq-eco").hidden = !actif;
+    $("#cq-eco").title = `Mode Économie : animations ralenties (${pourquoi}). Clique pour tout réactiver.`;
+  });
+  $("#cq-eco").onclick = basculerEco;
 
   /* ================= Conversation ================= */
   const fil = $("#cq-fil");
-  let collé = true, sugg = null;
+  let collé = true, sugg = null, demande = false;            // demande : tu as déjà parlé à HAPPY, les idées de commandes ne reviennent plus
   fil.addEventListener("scroll", () => { collé = fil.scrollHeight - fil.scrollTop - fil.clientHeight < 60; });
   const enBas = () => { if (collé) fil.scrollTop = fil.scrollHeight; };
   const file = [];
@@ -298,7 +322,7 @@ function demarrer() {
     const p = document.createElement("div"); d.appendChild(p);
     if (sugg) fil.insertBefore(d, sugg); else fil.appendChild(d);
     while (fil.children.length > 200) fil.firstChild.remove();
-    if (role === "toi") { collé = true; retirerSugg(); }
+    if (role === "toi") { collé = true; demande = true; retirerSugg(); }
     if (instant || role !== "jarvis") { p.textContent = texte; if (role === "jarvis") outils(d, texte); }
     else { p.classList.add("cq-curseur"); file.push({ p, d, texte, pos: 0 }); }
     enBas();
@@ -325,9 +349,10 @@ function demarrer() {
     liste.forEach(t => { const b = document.createElement("button"); b.textContent = t; b.onclick = () => H.envoyer(t); sugg.appendChild(b); });
     fil.appendChild(sugg); enBas();
   }
+  const idees = () => suggestions(HappyModes.etat.suggestions || H.S.suggestions);
   // reprend les derniers échanges de la session
   (H.messagesInitiaux || []).slice(-12).forEach(m => { if (m && m.texte) ajouter(m.role, m.texte, true); });
-  if (!fil.children.length) ajouter("systeme", "Les échanges avec HAPPY s'affichent ici, à l'oral comme à l'écrit.", true);
+  if (!fil.children.length) { ajouter("systeme", "Les échanges avec HAPPY s'affichent ici, à l'oral comme à l'écrit.", true); idees(); }
 
   $("#cq-saisie").addEventListener("submit", async e => {
     e.preventDefault(); const v = $("#cq-champ").value.trim();
@@ -520,6 +545,7 @@ function demarrer() {
     $("#cq-w-ag").textContent = prochains.length;
     $("#cq-w-ag2").textContent = prochains[0] ? `${prochains[0].quand_fr} · ${prochains[0].titre}` : "Rien de prévu";
     $("#cq-w-ag3").textContent = prochains[1] ? `${prochains[1].quand_fr} · ${prochains[1].titre}` : taches.length ? `${taches.length} tâche${taches.length > 1 ? "s" : ""} à faire` : "";
+    majAvant(d, prochains[0]);
   }
   majMeteo(); setInterval(majMeteo, 30 * 60 * 1000);
   // réseau de la maison : vraie dernière analyse (happy_reseau, toutes les 10 min sur le PC)
@@ -552,29 +578,74 @@ function demarrer() {
 
   function horloge() {
     const d = new Date(), h = d.getHours();
-    $("#cq-heure").textContent = d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+    $("#cq-heure").textContent = d.toLocaleTimeString(HappyLangue.locale(), { hour: "2-digit", minute: "2-digit" });
     const nom = H.S.prenom || "";
     $("#cq-salut").textContent = (h < 5 || h >= 18 ? "Bonsoir" : h < 12 ? "Bonjour" : "Bon après-midi") + (nom ? " " + nom : "");
     $("#cq-marque").textContent = (H.S.nom || "HAPPY").toUpperCase();
+    $("#cq-n-heure").innerHTML = HappyModes.grandeHeure();
+    $("#cq-n-date").textContent = d.toLocaleDateString(HappyLangue.locale(), { weekday: "long", day: "numeric", month: "long" });
   }
-  setInterval(horloge, 10000); horloge();
+  setInterval(horloge, 10000); horloge(); HappyLangue.quand(() => { horloge(); dessinerAvant(); });      // les dates suivent la langue
 
   /* ================= Modes de vie ================= */
-  const mode = { actuel: "perso", modes: [], fin: null, ecoAvant: null };
-  function majMode(e) {
-    if (!e || !e.actuel) return;
-    const avant = mode.actuel;
-    Object.assign(mode, { actuel: e.actuel, modes: e.modes && e.modes.length ? e.modes : mode.modes, fin: e.fin || null, nom: e.nom, icone: e.icone, description: e.description });
-    if ("nuit_auto" in e) { mode.nuitAuto = !!e.nuit_auto; mode.plage = e.plage; }
-    document.body.dataset.mode = e.actuel;
+  // L'état du mode et son ambiance (couleurs, caractères, sons, passage animé) sont dans modes.js ; ici, l'écran d'accueil et le sélecteur.
+  let mode = HappyModes.etat;
+  function majMode(e, avant) {
+    mode = e;
     $("#cq-mode-ic").textContent = e.icone || "◉"; $("#cq-mode-nom").textContent = e.nom || "Perso";
     $("#cq-phrase").textContent = e.actuel === "perso" ? "Dis « HAPPY » ou touche le noyau pour me parler." : `Mode ${e.nom} · ${e.description}`;
-    // la nuit, l'interface ralentit aussi ses animations (comme le mode économie)
-    if (e.actuel === "nuit" && !app.eco) { mode.ecoAvant = false; app.eco = true; $("#cq-eco").hidden = false; }
-    if (avant === "nuit" && e.actuel !== "nuit" && mode.ecoAvant === false && !app.ecoManuel) { app.eco = false; $("#cq-eco").hidden = true; mode.ecoAvant = null; }
-    if (avant !== e.actuel) noyau.onde();
-    majFinMode(); dessinerModes();
+    if (window.HappyCore) window.HappyCore.teinter(HappyModes.coeur());
+    if (avant && avant !== e.actuel) {
+      noyau.onde(); majAgendaWidget();                                // ses tâches à mettre en avant
+      if (!demande) idees();
+    }
+    majFinMode(); dessinerModes(); dessinerAvant();
   }
+  /** Part du temps choisi qui reste (0 à 1), ou null sans limite de temps. */
+  const partRestante = () => mode.fin && mode.duree ? Math.max(0, Math.min(1, (mode.fin * 1000 - Date.now()) / 1000 / mode.duree)) : null;
+
+  // Travail : ce qu'il faut faire en premier. Concentration : une seule tâche, et le temps qui reste. Nuit : ce qui t'attend demain.
+  const enAvant = { taches: [], max: 0, rang: 0, suite: null };
+  function majAvant(d, prochain) {
+    const parId = new Map((d.taches || []).map(t => [t.id, t])), a = d.en_avant || { ids: [], max: 0 };
+    Object.assign(enAvant, { max: a.max, taches: a.ids.map(i => parId.get(i)).filter(Boolean), suite: prochain || null });
+    dessinerAvant();
+  }
+  const precisions = t => [t.priorite === "haute" ? "priorité haute" : "", t.en_retard ? "en retard" : t.echeance ? H.jourCourt(t.echeance) : ""].filter(Boolean).join(" · ");
+  function dessinerAvant() {
+    const l = enAvant.taches, montrees = l.slice(0, enAvant.max);
+    $("#cq-a-titre").textContent = mode.actuel === "nuit" ? "Pour demain" : "À faire en premier";
+    $("#cq-avant").classList.toggle("rien", !montrees.length);
+    $("#cq-a-liste").innerHTML = montrees.map(t => `<li${t.en_retard ? ' class="retard"' : ""}><button class="cq-coche" data-avant="fait" data-id="${echapper(t.id)}" title="C'est fait" aria-label="C'est fait"></button><span translate="no">${echapper(t.texte)}</span><small>${echapper(precisions(t))}</small></li>`).join("")
+      || `<li class="rien">Rien ne presse : aucune tâche en attente.</li>`;
+    $("#cq-n-suite").textContent = enAvant.suite ? `${enAvant.suite.quand_fr} · ${enAvant.suite.titre}` : "Rien de prévu";
+    if (mode.actuel !== "concentration") return;
+    const t = l[enAvant.rang % (l.length || 1)];
+    $("#cq-f-tache").textContent = t ? t.texte : "Une seule chose à la fois"; $("#cq-f-tache").translate = !t;
+    $("#cq-f-info").textContent = t ? precisions(t) : "Aucune tâche en attente";
+    $("#cq-f-actions").innerHTML = (t ? `<button data-avant="fait" data-id="${echapper(t.id)}">C'est fait</button>` : "")
+      + (l.length > 1 ? `<button data-avant="autre">Une autre tâche</button>` : "")
+      + (mode.fin ? `<button data-avant="fin">Arrêter</button>` : `<button data-avant="25">25 min</button><button data-avant="50">50 min</button><button data-avant="90">1 h 30</button>`);
+    majReste();
+  }
+  function majReste() { $("#cq-f-reste").textContent = mode.actuel === "concentration" && mode.fin ? fmt(mode.fin - Date.now() / 1000) : ""; }
+  $("#cq-repos").addEventListener("click", async e => {
+    const b = e.target.closest("[data-avant]"), a = b && b.dataset.avant; if (!a) return;
+    if (a === "toutes") { allerA("travail"); H.aller("agenda"); }
+    else if (a === "autre") { enAvant.rang++; dessinerAvant(); }
+    else if (a === "fin") choisirMode("perso");
+    else if (a !== "fait") choisirMode("concentration", +a);
+    else {
+      b.disabled = true; b.closest("li")?.classList.add("fait");
+      const r = await H.api("agenda", { action: "tache_basculer", id: b.dataset.id });
+      if (r && r.ok) setTimeout(() => majAgendaWidget(r), 350); else { H.toast((r && r.message) || "Impossible de cocher cette tâche.", "alerte"); dessinerAvant(); }
+    }
+  });
+  $("#cq-ecrire").addEventListener("submit", e => {
+    e.preventDefault(); const v = $("#cq-e-champ").value.trim(); if (!v) return;
+    $("#cq-e-champ").value = ""; allerA("conversation"); H.envoyer(v);
+  });
+
   function majFinMode() {
     const z = $("#cq-mode-fin");
     if (!mode.fin) { z.textContent = ""; return; }
@@ -589,30 +660,35 @@ function demarrer() {
         ${m.id === "concentration" ? `<div class="cq-durees"><button data-mode="concentration" data-min="25">25 min</button><button data-mode="concentration" data-min="50">50 min</button><button data-mode="concentration" data-min="90">1 h 30</button></div>` : ""}
       </div>`).join("") + `
       <label class="cq-nuit-auto" title="Pendant tes heures calmes (réglables dans Mémoire › Mes consignes), HAPPY passe en Nuit puis revient le matin au mode d'avant">
-        <input type="checkbox" id="cq-nuit-auto" ${mode.nuitAuto ? "checked" : ""}><span><strong>🌙 Nuit automatique</strong><small>${echapper(mode.plage || "23:00 → 07:00")} · retour au mode d'avant le matin</small></span>
+        <input type="checkbox" id="cq-nuit-auto" ${mode.nuit_auto ? "checked" : ""}><span><strong>🌙 Nuit automatique</strong><small>${echapper(mode.plage || "23:00 → 07:00")} · retour au mode d'avant le matin</small></span>
       </label>
-      <p class="cq-mode-note">Minuteurs, réveils et rappels sonnent dans tous les modes. Le micro reste actif.</p>`;
+      <p class="cq-mode-note">Minuteurs, réveils et rappels sonnent dans tous les modes. Le micro reste actif.</p>
+      <button class="cq-lien" id="cq-modes-regler">Personnaliser les modes</button>`;
   }
   async function choisirMode(id, minutes = 0) {
     $("#cq-modes").hidden = true;
     const r = await H.api("modes", { mode: id, minutes });
-    if (r && r.actuel) { majMode(r); if (r.message) H.toast(r.message, "info"); }
+    if (r && r.actuel) { HappyModes.recevoir(r); if (r.message) H.toast(r.message, "info"); }
     else H.toast((r && r.message) || "Changement de mode impossible.", "alerte");
   }
   $("#cq-mode").onclick = e => { e.stopPropagation(); $("#cq-modes").hidden = !$("#cq-modes").hidden; };
-  $("#cq-modes").addEventListener("click", e => { const b = e.target.closest("button[data-mode]"); if (b) choisirMode(b.dataset.mode, +(b.dataset.min || 0)); });
+  $("#cq-modes").addEventListener("click", e => {
+    const b = e.target.closest("button[data-mode]"); if (b) choisirMode(b.dataset.mode, +(b.dataset.min || 0));
+    if (e.target.id === "cq-modes-regler") { $("#cq-modes").hidden = true; allerA("travail"); H.reglages("modes"); }
+  });
   $("#cq-modes").addEventListener("change", async e => {
     if (e.target.id !== "cq-nuit-auto") return;
     const r = await H.api("modes", { action: "nuit_auto", valeur: e.target.checked });
-    if (r && r.actuel) { majMode(r); if (r.message) H.toast(r.message, "info"); }
+    if (r && r.actuel) { HappyModes.recevoir(r); if (r.message) H.toast(r.message, "info"); }
     else { e.target.checked = !e.target.checked; H.toast((r && r.message) || "Réglage impossible.", "alerte"); }
   });
   document.addEventListener("click", e => { if (!e.target.closest("#cq-mode-zone")) $("#cq-modes").hidden = true; });
-  H.api("modes").then(majMode);
+  HappyModes.suivre(majMode);
+  setInterval(majReste, 1000);
 
   /* ================= Centre d'activité ================= */
   function noter(texte) {
-    const h = new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+    const h = new Date().toLocaleTimeString(HappyLangue.locale(), { hour: "2-digit", minute: "2-digit" });
     app.histo.unshift({ h, texte }); app.histo.length = Math.min(app.histo.length, 30);
     if (!$("#cq-centre").hidden) majCentre();
   }
@@ -648,7 +724,7 @@ function demarrer() {
   $("#cq-centre-fermer").onclick = () => basculerCentre(false);
 
   /* ================= Constellation de la mémoire ================= */
-  const constellation = () => ouvrirConstellation(H, { eco: () => app.eco, allerMemoire: () => { allerA("travail"); H.aller("memoire"); } });
+  const constellation = () => ouvrirConstellation(H, { eco: () => economie.actif, allerMemoire: () => { allerA("travail"); H.aller("memoire"); } });
   const teteMemoire = $("#p-memoire .tete");
   if (teteMemoire) {
     const b = document.createElement("button");
@@ -659,8 +735,9 @@ function demarrer() {
   /* ================= Palette Ctrl+K ================= */
   const clic = sel => () => $(sel)?.click();
   function commandes() {
+    const nom = b => [...b.childNodes].filter(n => n.nodeType === 3).map(n => n.data).join("").trim() || b.title || b.dataset.page;        // sans l'icône ni la pastille
     const ecrans = $$(".nav button[data-page]").filter(b => b.dataset.page !== "chat").map(b => ({
-      t: (b.textContent || "").replace(/^\s*\S+\s+/, "").trim() || b.dataset.page, g: "écran",
+      t: nom(b), g: "écran",
       f: () => { allerA("travail"); H.aller(b.dataset.page); },
     }));
     return [
@@ -693,12 +770,14 @@ function demarrer() {
       { t: "Arrêter ce que fait HAPPY", g: "action", f: () => H.arreter() },
       { t: "Centre d'activité", g: "affichage", f: () => basculerCentre(true) },
       { t: "Plein écran", g: "affichage", f: clic("#b-plein") },
-      { t: "Mode économie (activer / couper)", g: "affichage", f: () => setEco(!app.eco, "manuel") },
+      { t: "Mode économie (activer / couper)", g: "affichage", f: basculerEco },
+      ...languesPretes().map(l => ({ t: `Langue : ${l.nom}`, g: "langue", f: () => choisirLangue(l.code) })),
       { t: "Revenir à l'interface classique", g: "affichage", f: () => { localStorage.setItem(CLE, "off"); location.reload(); } },
     ];
   }
   let liste = [], filtrees = [], sel = 0, mots = [];
-  function ouvrirPalette() { liste = commandes(); $("#cq-palette").hidden = false; $("#cq-pal-champ").value = ""; filtrer(""); $("#cq-pal-champ").focus(); }
+  function ouvrirPalette() {
+    liste = commandes().map(c => ({ ...c, t: HappyLangue.t(c.t), g: HappyLangue.t(c.g) })); $("#cq-palette").hidden = false; $("#cq-pal-champ").value = ""; filtrer(""); $("#cq-pal-champ").focus(); }
   const fermerPalette = () => { $("#cq-palette").hidden = true; };
   function filtrer(q) { mots = sansAccent(q).split(/\s+/).filter(Boolean); filtrees = liste.filter(c => mots.every(m => sansAccent(c.t + " " + c.g).includes(m))); sel = 0; dessiner(); }
   function dessiner() {
@@ -742,11 +821,10 @@ function demarrer() {
       majMinuteursCartes(minuteurs.liste); majWidgets(); majCentre();
     } else if (m.type === "agenda") majAgendaWidget(m.agenda);
     else if (m.type === "ia") evenementDoc(m);
-    else if (m.type === "mode") majMode(m);
     else if (m.type === "mcp") majAttenteMcp(m.attente);
     else if (m.type === "agenda_propose") carteAgenda(m);
     else if (m.type === "emploi_journee") carteJournee(m);
-    else if (m.type === "toast") noter(m.texte);
+    else if (m.type === "toast" || m.type === "notification") noter(m.texte);
     else if (m.type === "vocal" || (m.type === "etat" && m.vocal !== undefined)) {
       const v = m.type === "vocal" ? !!m.actif : !!m.vocal;
       if (v && app.etat !== "conversation") allerA("conversation");

@@ -13,7 +13,7 @@ import time
 _core = sys.modules.get("happy") or sys.modules["__main__"]
 
 
-def _alerter(texte: str, urgent: bool = False, differable: bool = True, pousser: bool = True):
+def _alerter(texte: str, urgent: bool = False, differable: bool = True, pousser: bool = True, genre: str = "alerte"):
     """Alerte spontanée, ADAPTÉE à ce que fait l'utilisateur (happy_proactif) :
       * normal  -> dite à voix haute ;
       * discret (jeu, vidéo plein écran) -> dite seulement si `urgent`,
@@ -22,11 +22,14 @@ def _alerter(texte: str, urgent: bool = False, differable: bool = True, pousser:
         affichée en toast et mise de côté.
     Sans le module de proactivité, comportement d'origine (toujours dite).
     Une alerte `urgent` (rappel d'agenda, batterie critique) part aussi sur
-    le téléphone : on n'est pas toujours devant le PC."""
+    le téléphone : on n'est pas toujours devant le PC.
+    `genre` : "alerte", ou "info" pour ce qui peut attendre ; le mode de vie s'en
+    sert pour choisir ce qu'il montre (happy_modes.mettre_de_cote)."""
+    genre = "urgent" if urgent else genre
     if urgent:                          # (pousser=False : le module a déjà envoyé sa notification à boutons au téléphone)
         _core.pousser_alerte(texte, sauf_push=not pousser)
     if _core.DEMO_EN_COURS.is_set():                         # démo vidéo en cours : pas à voix haute
-        _core.notifier(texte)
+        _core.notifier(texte, genre)
         if differable and _core._proactif is not None:
             _core._proactif.differer(texte, urgent)
         return
@@ -40,7 +43,7 @@ def _alerter(texte: str, urgent: bool = False, differable: bool = True, pousser:
         _core.parler(texte)
         return
     if niveau == "silence":
-        _core.notifier(texte)
+        _core.notifier(texte, genre)
     if differable and _core._proactif is not None:
         _core._proactif.differer(texte, urgent)
 
@@ -67,7 +70,7 @@ def _verifier_batterie_faible():
     # Batterie pleine sur secteur : le petit conseil de majordome.
     pleine = batterie.power_plugged and batterie.percent >= 100
     if pleine and not _core._etat_surveillance.get("alerte_batterie_pleine"):
-        _core._alerter(_core.replique("batterie_pleine"), differable=False)
+        _core._alerter(_core.replique("batterie_pleine"), differable=False, genre="info")
         _core._etat_surveillance["alerte_batterie_pleine"] = True
     elif not batterie.power_plugged:
         _core._etat_surveillance["alerte_batterie_pleine"] = False
@@ -109,10 +112,10 @@ def _verifier_nouveaux_fichiers():
                 if not n.lower().endswith((".crdownload", ".part", ".tmp", ".download"))]
     if len(nouveaux) > 3:
         _core._alerter(f"Nouveau fichier détecté dans Téléchargements : {len(nouveaux)} fichiers "
-                 f"viennent d'arriver{_core.interpellation()}.", differable=False)
+                 f"viennent d'arriver{_core.interpellation()}.", differable=False, genre="info")
         return
     for nom in nouveaux:
-        _core._alerter(f"Nouveau fichier détecté dans Téléchargements : {nom}.", differable=False)
+        _core._alerter(f"Nouveau fichier détecté dans Téléchargements : {nom}.", differable=False, genre="info")
 
 
 def _verifier_charge_systeme():
@@ -143,7 +146,7 @@ def _verifier_pause():
     deja = _core._etat_surveillance.setdefault("pauses_rappelees", 0)
     if ecoule >= minutes * (deja + 1):
         _core._etat_surveillance["pauses_rappelees"] = deja + 1
-        _core._alerter(_core.replique("pause", heures=_core._duree_lisible(ecoule)), differable=False)
+        _core._alerter(_core.replique("pause", heures=_core._duree_lisible(ecoule)), differable=False, genre="info")
 
 
 def cycle_surveillance():

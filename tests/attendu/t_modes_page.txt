@@ -1,0 +1,51 @@
+=== 1) PC : une ambiance et un écran d'accueil par mode
+  perso | sombre | vif | Segoe UI Variable Text | #5ad8ff | voile 0.00
+     à l'écran : #cq-salut .cq-widgets .cq-dock #cq-heure | tâches : []
+  travail | sombre | vif | IBM Plex Sans | #8fb8de | voile 0.00
+     à l'écran : #cq-salut #cq-avant .cq-widgets .cq-dock #cq-heure | tâches : ['Exposé', 'Facture', 'Contrôle']
+  concentration | sombre | calme | Atkinson Hyperlegible Next | #8fd0a8 | voile 0.10
+     à l'écran : #cq-focus | tâches : ['Exposé']
+  silence | sombre | calme | Nunito | #aab0ea | voile 0.10
+     à l'écran : #cq-salut #cq-ecrire .cq-widgets .cq-dock #cq-heure | tâches : []
+  nuit | sombre | calme | Literata | #eabd97 | voile 0.30
+     à l'écran : #cq-avant #cq-nuit .cq-dock | tâches : ['Exposé', 'Contrôle']
+=== 2) PC : le passage d'un mode à l'autre
+  animé : [['travail'], 'travail']
+  Windows demande moins d'animations : [[], 'silence']
+  petits sons (force) : {'perso': [1, 1, 'minuteur 1'], 'travail': [0.56, 0.56, 'minuteur 0.56'], 'concentration': [0.3, 'aucun', 'minuteur 0.5'], 'silence': ['aucun', 'aucun', 'minuteur 0.5'], 'nuit': ['aucun', 'aucun', 'minuteur 0.5']}
+=== 3) PC : les boutons de l'écran d'accueil
+  une autre tâche : Exposé -> Facture
+  25 minutes : le temps s'affiche | mode : concentration | retour prévu : perso
+  c'est fait : Facture | cochée : ['Facture'] | ensuite : Contrôle
+  arrêter : mode perso
+=== 4) PC : Réglages › Modes
+  ouvert sur : travail | réglages : couleur police detail notifications volume luminosite sons voix proactif_actif nuit_auto pc
+  gardés : {'travail': {'luminosite': 80, 'couleur': 'vert', 'sons': False}} | travail | sombre | vif | IBM Plex Sans | #3dffa0 | voile 0.20
+  Nuit, sans y passer : Tout est calme : réponses écrites, aucune alerte, écran assombri. | volume 30 | mode en cours : travail
+  réglages d'origine : {} | travail | sombre | vif | IBM Plex Sans | #8fb8de | voile 0.00
+  choisir un thème pendant ce mode : il le garde : mienne True
+=== 5) PC : le dernier mode est retrouvé, la nuit reste sombre
+  rouvert : nuit | sombre | calme | Literata | #eabd97 | voile 0.30 | ton choix : clair
+  en quittant la nuit : silence | clair | calme | Nunito | #2f3cbe | voile 0.10
+  Silence, écrire : ['conversation', ['bonjour']]
+=== 6) PC : textes trop pâles, sur l'image réelle
+  travail       clair  : accueil [] | réglages []
+  concentration sombre : accueil [] | réglages []
+  silence       clair  : accueil [] | réglages []
+  nuit          sombre : accueil [] | réglages []
+  erreurs dans la page : []
+=== 7) le téléphone
+  perso | clair | vif | -apple-system | #0f6978 | voile 0.00 | PC : perso
+     à l'écran : #hb-salut #hb-tele .bento | voix : oui | trop pâles : []
+  travail | clair | vif | IBM Plex Sans | #295c8c | voile 0.00 | PC : travail
+     à l'écran : #hb-salut #hb-tele #hb-avant .bento | voix : oui | trop pâles : []
+  concentration | clair | calme | Atkinson Hyperlegible Next | #275d3c | voile 0.10 | PC : concentration
+     à l'écran : #hb-focus | voix : par écrit | trop pâles : []
+  silence | clair | calme | Nunito | #2f3cbe | voile 0.10 | PC : silence
+     à l'écran : #hb-salut .bento | voix : par écrit | trop pâles : []
+  nuit | sombre | calme | Literata | #eabd97 | voile 0.30 | PC : nuit
+     à l'écran : #hb-avant #hb-nuit | voix : par écrit | trop pâles : []
+  rouvert la nuit, dès la première image : ['nuit', 'sombre', True]
+  luminosité à 60 % depuis le téléphone : {'nuit': {'luminosite': 60}} | trop pâles : []
+  erreurs : []
+fini

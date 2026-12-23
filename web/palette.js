@@ -16,12 +16,9 @@
     violet: { libelle: "Violet Veronica", accent: "#b48cff", soft: "#eadfff", deep: "#5d3d99", gold: "#ffd166", amber: "#ff8fc7",
               bg: "#070510", bg2: "#1a1230", card: "#0f0b1d", card2: "#0a0715", line: "#2f2557", text: "#f0ebff", muted: "#9488b8", grille: "#150f2a" },
   };
-  const CLAIR_HISTORIQUE = {
-    stark:  { bg: "#f1f4f8", bg2: "#ffffff", card: "#ffffff", card2: "#f5f7fa", line: "#d6dee6", text: "#0f1d29", muted: "#4d6578", grille: "#e6ecf2" },
-    mark3:  { bg: "#f7f3f1", bg2: "#ffffff", card: "#ffffff", card2: "#faf6f4", line: "#e2d6d1", text: "#2a1612", muted: "#6e5953", grille: "#eee6e2" },
-    vert:   { bg: "#f0f5f2", bg2: "#ffffff", card: "#ffffff", card2: "#f5f9f6", line: "#d3e0d8", text: "#10241b", muted: "#4c6a5b", grille: "#e4ece7" },
-    violet: { bg: "#f4f2f9", bg2: "#ffffff", card: "#ffffff", card2: "#f8f6fc", line: "#dcd6ea", text: "#1d1433", muted: "#625880", grille: "#e9e5f2" },
-  };
+  // Thème clair (10.2), « Brume » : un gris bleuté doux, jamais de blanc pur ni de noir pur. Le fond est le même pour les
+  // 16 thèmes ; seules les couleurs vives changent, assombries juste assez pour se lire partout (voir encre()).
+  const BRUME = { bg: "#e1e7eb", bg2: "#ecf0f3", card: "#f5f7f9", card2: "#eaeff2", line: "#c7d1d8", grille: "#d7dee3", text: "#22303a", muted: "#4b5b67" };
   // Nouveaux thèmes 6.0 : 3 couleurs chacun, le reste est calculé.
   const NOUVEAUX = {
     or:       { libelle: "Or impérial",   accent: "#ffc94a", second: "#ff7a3d", fond: "#0b0803" },
@@ -71,13 +68,28 @@
       text: melange(accent, "#ffffff", .9), muted: melange(melange(accent, "#8c96a0", .62), bg, .12),
     };
   }
-  function versionClaire(t) {   // sur fond clair, l'accent lumineux serait illisible : on part de sa teinte profonde
-    const accent = t.deep;
-    return { ...t, accent, soft: melange(accent, "#000000", .45), deep: melange(accent, "#ffffff", .25),
-             gold: melange(t.gold, "#000000", .55), amber: melange(t.amber, "#000000", .38),
-             bg: melange(t.accent, "#ffffff", .94), bg2: "#ffffff", card: "#ffffff", card2: melange(t.accent, "#ffffff", .965),
-             line: melange(t.accent, "#ffffff", .8), text: melange(accent, "#000000", .82), muted: melange(accent, "#6a7480", .45),
-             grille: melange(t.accent, "#ffffff", .9) };
+  // Une couleur vive devient une encre : même teinte, assombrie jusqu'à se lire sur le fond (la surface la plus foncée du thème clair).
+  function encre(couleur, fond, mini) {
+    const n = parseInt(couleur.slice(1), 16), v = [n >> 16, (n >> 8) & 255, n & 255].map(x => x / 255);
+    const M = Math.max(...v), m = Math.min(...v), d = M - m, L = (M + m) / 2;
+    const s = d ? d / (1 - Math.abs(2 * L - 1)) : 0;
+    const h = !d ? 0 : M === v[0] ? ((v[1] - v[2]) / d + 6) % 6 * 60 : M === v[1] ? ((v[2] - v[0]) / d + 2) * 60 : ((v[0] - v[1]) / d + 4) * 60;
+    for (let l = Math.min(L, .5); l > .06; l -= .005) { const c = hsl(h, Math.min(s, .78), l); if (contraste(c, fond) >= mini) return c; }
+    return hsl(h, Math.min(s, .78), .06);
+  }
+  function versionClaire(t) {
+    const p = BRUME, accent = encre(t.accent, p.bg, 5);
+    return { ...t, ...p, accent, soft: encre(t.accent, p.bg, 8.5), deep: melange(accent, p.card, .3),
+             gold: encre(t.gold, p.bg, 5), amber: encre(t.amber, p.bg, 5), line: melange(p.line, accent, .06) };
+  }
+
+  // Contraste renforcé (plein soleil, vue fatiguée) : mêmes couleurs, textes et traits nettement plus marqués.
+  function renforcer(t, clair) {
+    if (clair) return { ...t, accent: encre(t.accent, t.bg, 8), soft: encre(t.accent, t.bg, 11), gold: encre(t.gold, t.bg, 8), amber: encre(t.amber, t.bg, 8),
+                        text: "#10181e", muted: "#2b3843", line: melange(t.line, "#22303a", .45) };
+    const vif = c => { while (contraste(c, t.bg) < 9) c = melange(c, "#ffffff", .12); return c; }, accent = vif(t.accent);
+    return { ...t, accent, gold: vif(t.gold), amber: vif(t.amber), soft: melange(t.soft, "#ffffff", .5), text: "#ffffff",
+             muted: melange(t.muted, "#ffffff", .5), line: melange(t.line, accent, .4) };
   }
 
   // Thèmes personnels : [{id, nom, accent, second, fond}] (envoyés par le PC).
@@ -92,20 +104,19 @@
   }
   function existe(nom) { return !!(HISTORIQUES[nom] || NOUVEAUX[nom] || perso.some(p => "perso:" + p.id === nom)); }
 
-  function palette(nom, mode, apercu) {
+  function palette(nom, mode, apercu, fort) {
     let t;
     if (apercu) t = { libelle: "Aperçu", ...deriver(apercu.accent, apercu.second, apercu.fond) };
     else if (HISTORIQUES[nom]) {
       t = HISTORIQUES[nom];
-      if (mode === "clair") return { ...t, ...CLAIR_HISTORIQUE[nom], accent: t.deep, soft: melange(t.deep, "#000000", .45),
-        deep: melange(t.deep, "#ffffff", .25), gold: melange(t.gold, "#000000", .55), amber: melange(t.amber, "#000000", .38) };
-      return t;
     } else if (NOUVEAUX[nom]) { const n = NOUVEAUX[nom]; t = { libelle: n.libelle, ...deriver(n.accent, n.second, n.fond) }; }
     else {
       const p = perso.find(x => "perso:" + x.id === nom);
       t = p ? { libelle: p.nom, ...deriver(p.accent, p.second, p.fond) } : HISTORIQUES.stark;
     }
-    return mode === "clair" ? versionClaire(t) : t;
+    if (mode === "clair") t = versionClaire(t);
+    else { let muted = t.muted; while (contraste(muted, t.bg2) < 4.5) muted = melange(muted, "#ffffff", .08); t = { ...t, muted }; }     // texte secondaire : 4,5 pour 1 au moins
+    return fort ? renforcer(t, mode === "clair") : t;
   }
   function appliquer(t, el) { const st = (el || document.documentElement).style; for (const k of CLES) st.setProperty("--" + k, t[k]); }
 

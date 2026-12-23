@@ -1,0 +1,55 @@
+=== 1. Chaque texte du code a sa traduction, ou une raison de ne pas en avoir
+langues : en | des milliers de textes relevés : True | tous traduits : True
+=== 2. Un texte nouveau ne passe pas inaperçu
+page    : ['Le four est encore chaud', 'Couper le gaz', '{0} plat{1} au four', 'Ajouter du sel', 'sel']
+serveur : ['Il reste {0} minute{1} de cuisson', 'Four éteint'] | refusés sans traduction : True
+=== 3. Les catalogues sont complets et bien formés
+en : 0 problème(s) [] | champs manquants : [] | jours et mois : 7 12
+outils décrits sans traduction : []
+=== 4. Les règles : ce qui entoure, dates et heures, nombres, pluriels, morceaux
+  ⚠ Rien de prévu. -> ⚠ Nothing planned.
+  Autres usages -> Other uses
+  lundi 4 janvier à 8h -> Monday 4 January at HH:MM
+  demain à HH:MM -> tomorrow at HH:MM
+  de 8h à HH:MM -> from HH:MM to HH:MM
+  23 décembre 2026 -> 23 December 2026
+  3,5 Go -> 3.5 GB
+  12 800 jetons -> 12,800 tokens
+  40 % -> 40%
+  1 mail non lu -> 1 unread email
+  3 mails non lus -> 3 unread emails
+  1 coupure aujourd'hui -> 1 outage today
+  2 coupures aujourd'hui -> 2 outages today
+  Tes IA (3) -> Your AIs (3)
+  12 souvenirs · 1 lien · 2 contradictions possibles -> 12 memories · 1 link · 2 possible contradictions
+  Internet N_UNITE · box muette · aucune coupure aujourd'hui -> Internet N_UNITE · router silent · no outage today
+  Rien de prévu. Aucune tâche. -> Nothing planned. No tasks.
+  Ajouté : Dentiste, demain à 17h -> Added: Dentiste, tomorrow at HH:MM
+  Tu as 3 tâches en attente -> Tu as 3 tâches en attente
+  Le dentiste a rappelé -> Le dentiste a rappelé
+  Télé du salon · vu il y a 2 h -> Télé du salon · seen 2 h ago
+  Je n'ai pas trouvé la météo pour Paris demain. -> I couldn't find the weather for Paris tomorrow.
+  Mode Concentration pendant 50 minutes. Je me tais, je réponds par écrit et je ne propose rien. -> Focus mode for 50 minutes. I stay quiet, answer in writing and suggest nothing.
+  C'est parti : 4 cycles de 50 minutes sur « UML », avec 5 minutes de pause entre chaque. Je me fais discret pendant le travail. -> Here we go: 4 cycles of 50 minutes on “UML”, with a 5 minutes break between each. I'll keep a low profile while you work.
+les heures, à la minute près : [True, True, True]
+sans traduction, ou en français, le texte ne change pas : True True
+=== 5. Choisir la langue
+au départ : fr fr | ['Français', 'English']
+Langue : English. Il manque la voix de cette langue : je réponds par écrit (Réglages › Audio pour la télécharger). | gardée : en | page prévenue : [('langue', 'en')]
+inconnue : False Je ne parle pas encore cette langue (tlh). | reste : en
+automatique, sur un Windows en anglais : auto -> en
+automatique, sur un Windows en français : fr
+  "Mets l'interface en anglais" -> 'Langue : English. Il manque la voix de cette langue : je réponds par écrit (Réglages › Audio pour la télécharger).' | en
+  'repasse en français' -> 'Langue : Français.' | fr
+  'switch to English' -> 'Langue : English. Il manque la voix de cette langue : je réponds par écrit (Réglages › Audio pour la télécharger).' | en
+  'traduis ce texte en anglais' -> None | en
+  'Happy, passe en japonais' -> 'Je ne parle pas encore cette langue (日本語).' | en
+la page dit sa langue dès l'ouverture : b'<!doctype html><html lang="fr" data-langue="en" data-mode="clair">' True b'<html lang="fr">'
+=== 6. L'IA répond dans la langue choisie
+en français, rien ne change : True
+en anglais : LANGUE : l'utilisateur a choisi anglais. Tout ce qui lui est destiné doit être écrit en anglais… | une seule fois : True | demande intacte : True
+=== 7. Ce que HAPPY dit et affiche
+alerte : ['Nothing planned.'] | sans voix anglaise, il répond par écrit : []
+avec une voix anglaise : ['Nothing planned.'] | ['bm_george', 'en-gb'] | Il fait 12 degrees, 40 percent and a link.
+de retour en français : Rien de prévu. | {} | Il fait 12 degrés, 40 pour cent et un lien.
+fini

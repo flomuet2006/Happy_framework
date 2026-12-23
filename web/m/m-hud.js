@@ -15,13 +15,13 @@
 
   // ---------- réglage : interface HUD ou ancienne ----------
   const reglages = $("#page-reglages .grille");
-  const apparence = $$("#page-reglages .carte").find(c => /Apparence/.test(c.querySelector("h2")?.textContent || ""));
+  const apparence = $("#carte-apparence");
   if (apparence) {
     const l = document.createElement("label"); l.className = "ligne";
     l.innerHTML = `<span>Interface HUD (noyau HAPPY CORE, discussion, feuilles)</span><input type="checkbox" id="opt-hud" ${actif ? "checked" : ""}>`;
     apparence.insertBefore(l, apparence.querySelector("p"));
     l.querySelector("input").onchange = e => { try { localStorage.setItem(CLE, e.target.checked ? "on" : "off"); } catch {} location.reload(); };
-    if (actif) apparence.querySelectorAll("p.sous").forEach(p => { if (/thème choisi sur ton PC/.test(p.textContent)) p.textContent = "L'interface HUD a ses propres couleurs. Décoche-la pour retrouver le thème choisi sur ton PC."; });
+    if (actif && $("#aide-theme")) $("#aide-theme").textContent = "L'interface HUD a ses propres couleurs. Décoche-la pour retrouver le thème choisi sur ton PC.";
   }
   if (!actif) return;
 
@@ -51,23 +51,32 @@
   grille.style.cssText = "position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0";
   document.body.insertBefore(grille, document.body.firstChild);
   (() => {
-    const g = grille.getContext("2d"); let W = 0, H = 0, motif = null, prochain = 0;
+    const g = grille.getContext("2d"); let W = 0, H = 0, motif = null, prochain = 0, enCours = false;
+    const bande = () => !calme && !document.documentElement.hasAttribute("data-calme");            // Concentration, Silence, Nuit : rien ne bouge derrière le texte
+    // teinte de la trame et fond de page, lus dans la feuille de style : le thème clair n'a rien à redire ici
+    let trait = "63,228,255", bord = "2,7,12", force = .06;
+    function teintes() {
+      const s = getComputedStyle(document.body), h = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(s.getPropertyValue("--bg").trim());
+      trait = s.getPropertyValue("--hb").trim() || trait; if (h) bord = h.slice(1).map(x => parseInt(x, 16)).join(",");
+      force = document.documentElement.dataset.mode === "clair" ? .11 : .06;
+    }
     function taille() {
-      const d = Math.min(devicePixelRatio || 1, 2); W = Math.round(innerWidth * d); H = Math.round(innerHeight * d); grille.width = W; grille.height = H;
+      teintes(); const d = Math.min(devicePixelRatio || 1, 2); W = Math.round(innerWidth * d); H = Math.round(innerHeight * d); grille.width = W; grille.height = H;
       motif = document.createElement("canvas"); motif.width = W; motif.height = H; const m = motif.getContext("2d");
-      const r = 16 * d, h = r * Math.sqrt(3); m.strokeStyle = "rgba(63,228,255,.06)"; m.lineWidth = d;
+      const r = 16 * d, h = r * Math.sqrt(3); m.strokeStyle = `rgba(${trait},${force})`; m.lineWidth = d;
       for (let y = -h, l = 0; y < H + h; y += h / 2, l++) for (let x = (l % 2) * r * 1.5 - r * 3; x < W + r * 3; x += r * 3) {
         m.beginPath(); for (let k = 0; k < 6; k++) { const a = k * TAU / 6; m.lineTo(x + r * Math.cos(a), y + r * Math.sin(a)); } m.closePath(); m.stroke(); }
-      const v = m.createRadialGradient(W / 2, H * .3, 0, W / 2, H * .3, Math.max(W, H) * .8); v.addColorStop(0, "rgba(2,7,12,0)"); v.addColorStop(1, "rgba(2,7,12,.95)");
+      const v = m.createRadialGradient(W / 2, H * .3, 0, W / 2, H * .3, Math.max(W, H) * .8); v.addColorStop(0, `rgba(${bord},0)`); v.addColorStop(1, `rgba(${bord},.95)`);
       m.fillStyle = v; m.fillRect(0, 0, W, H); dessiner(0);
+      if (!enCours && bande()) { enCours = true; requestAnimationFrame(boucle); }
     }
     function dessiner(t) {
-      g.clearRect(0, 0, W, H); g.drawImage(motif, 0, 0); if (calme) return;
+      g.clearRect(0, 0, W, H); g.drawImage(motif, 0, 0); if (!bande()) return;
       const y = (t / 9000 % 1) * H * 1.3 - H * .15, b = g.createLinearGradient(0, y - 60, 0, y);
-      b.addColorStop(0, "rgba(63,228,255,0)"); b.addColorStop(1, "rgba(63,228,255,.06)"); g.fillStyle = b; g.fillRect(0, y - 60, W, 60);
+      b.addColorStop(0, `rgba(${trait},0)`); b.addColorStop(1, `rgba(${trait},.06)`); g.fillStyle = b; g.fillRect(0, y - 60, W, 60);
     }
-    function boucle(t) { requestAnimationFrame(boucle); if (document.hidden || t < prochain || calme) return; prochain = t + 50; dessiner(t); }
-    taille(); addEventListener("resize", taille); requestAnimationFrame(boucle);
+    function boucle(t) { enCours = bande(); if (!enCours) return; requestAnimationFrame(boucle); if (document.hidden || t < prochain) return; prochain = t + 50; dessiner(t); }
+    taille(); addEventListener("resize", taille); addEventListener("happy:theme", taille);           // clair ou sombre, mode de vie, contraste
   })();
 
   // ---------- le noyau : HAPPY CORE (happy-core-*.js), piloté par les vrais états de HAPPY ----------
@@ -129,7 +138,7 @@
       const e = enCours ? 3 : ok ? 2 : 1;
       tete.querySelectorAll(".hb-etapes li").forEach(li => { const n = +li.dataset.e; li.className = n < e ? "fait" : n === e ? "actuel" : ""; });
       champ.classList.toggle("hb-complet", ok);
-      if (HC) HC.publier("appairage", enCours ? "traitement" : /impossible|invalide|expir|erreur/i.test(msg.textContent) ? "erreur" : ok ? "ecoute" : "repos");
+      if (HC) HC.publier("appairage", enCours ? "traitement" : msg.dataset.erreur ? "erreur" : ok ? "ecoute" : "repos");
     };
     champ.addEventListener("input", majEtapes);
     new MutationObserver(majEtapes).observe(msg, { childList: true, characterData: true, subtree: true });
@@ -139,9 +148,11 @@
       if (champ.value.replace(/-/g, "").length === 8) { $("#hb-qr").hidden = false; }
       majEtapes();
     }, 0);
-    const heure = () => { const h = $("#hb-app-heure"); if (h) h.textContent = new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }); };
+    const heure = () => { const h = $("#hb-app-heure"); if (h) h.textContent = new Date().toLocaleTimeString(HappyLangue.locale(), { hour: "2-digit", minute: "2-digit" }); };
     heure(); setInterval(heure, 15000);
   }
+
+  let mode = HappyModes.etat;                                          // mode de vie en cours (modes.js) : voir « modes de vie » plus bas
 
   // ---------- barre du haut + télémétrie ----------
   const barre = document.createElement("header"); barre.id = "hb-barre";
@@ -159,12 +170,18 @@
     $("#hb-etat").textContent = $("#ile-texte")?.textContent || "—";
     const st = ($("#sous-titre")?.textContent || "").split("·").map(s => s.trim()).filter(Boolean);
     $("#hb-lien").textContent = hors ? "perdue" : (st[1] || "PC");
-    $("#hb-heure").textContent = new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
-    const sous = $("#hb-sous"); if (sous) sous.innerHTML = hors ? "Liaison avec le PC <i>perdue</i>" : e === "veille" ? "Tous les systèmes <i>en ligne</i> · à ton écoute" : `HAPPY <i>${echapper($("#ile-texte")?.textContent || "")}</i>`;
+    $("#hb-heure").textContent = new Date().toLocaleTimeString(HappyLangue.locale(), { hour: "2-digit", minute: "2-digit" });
+    const sous = $("#hb-sous"); if (sous) sous.innerHTML = hors ? "Liaison avec le PC <i>perdue</i>" : e !== "veille" ? `HAPPY <i>${echapper($("#ile-texte")?.textContent || "")}</i>`
+      : mode.actuel === "silence" ? "Écris-moi, je réponds sans un bruit." : "Tous les systèmes <i>en ligne</i> · à ton écoute";
+    if ($("#hb-n-heure")) {
+      const d = new Date(); $("#hb-n-heure").innerHTML = HappyModes.grandeHeure();
+      $("#hb-n-date").textContent = d.toLocaleDateString(HappyLangue.locale(), { weekday: "long", day: "numeric", month: "long" });
+    }
   }
   new MutationObserver(majTele).observe($("#ile"), { attributes: true, subtree: true, childList: true, characterData: true });
   new MutationObserver(majTele).observe($("#sous-titre"), { childList: true, characterData: true, subtree: true });
   setInterval(majTele, 15000);
+  HappyLangue.quand(() => { dessine = ""; majTele(); dessinerAvant(); });                                     // les dates suivent la langue
 
   // ---------- accueil : le noyau, le salut, l'essentiel ----------
   const accueil = $("#page-accueil");
@@ -172,7 +189,11 @@
   zoneNoyau.innerHTML = "<canvas></canvas>";
   const salut = document.createElement("h1"); salut.id = "hb-salut";
   const sous = document.createElement("p"); sous.id = "hb-sous";
-  accueil.insertBefore(sous, accueil.firstChild); accueil.insertBefore(salut, sous); accueil.insertBefore(zoneNoyau, salut);
+  const vie = document.createElement("section"); vie.id = "hb-vie"; vie.setAttribute("aria-label", "Mode de vie");      // ce que montre chaque mode : voir plus bas
+  vie.innerHTML = `<div id="hb-nuit"><time id="hb-n-heure">--:--</time><p id="hb-n-date"></p><p id="hb-n-suite"></p></div>
+    <div id="hb-focus"><b id="hb-f-reste" role="timer"></b><h2 id="hb-f-tache"></h2><p id="hb-f-info"></p><div id="hb-f-actions"></div></div>
+    <div id="hb-avant" class="hb-pan"><h2 id="hb-a-titre"></h2><ul id="hb-a-liste"></ul><button type="button" data-avant="toutes">Toutes mes tâches</button></div>`;
+  accueil.insertBefore(vie, accueil.firstChild); accueil.insertBefore(sous, vie); accueil.insertBefore(salut, sous); accueil.insertBefore(zoneNoyau, salut);
   zoneNoyau.onclick = () => $("#btn-voix")?.click();
   creerNoyau(zoneNoyau.querySelector("canvas"), "app", 1600);
   const prenom = () => { const n = M()?.S?.nom || ""; const m = n.match(/\b(?:de|d')\s*([A-ZÀ-Ý][\wÀ-ÿ-]{1,20})/); return m ? m[1] : ""; };
@@ -294,42 +315,88 @@
   }
 
   // ---------- modes de vie ----------
-  const mode = { actuel: "perso", modes: [], fin: null, nuit_auto: false, plage: "" };
+  // L'état du mode et son ambiance (couleurs, caractères, luminosité, passage animé) sont dans modes.js ; ici, l'écran d'accueil et la feuille.
   const fm = document.createElement("div"); fm.id = "hb-modes"; fm.hidden = true; fm.setAttribute("role", "dialog"); fm.setAttribute("aria-label", "Modes de vie");
-  fm.innerHTML = `<div class="hb-feuille-tete"><div class="hb-poignee"></div><h2>Mode de vie</h2><p>Change d'un coup la voix, les alertes et les suggestions, sur le PC et ici.</p></div><div id="hb-modes-liste"></div>`;
+  fm.innerHTML = `<div class="hb-feuille-tete"><div class="hb-poignee"></div><h2>Mode de vie</h2><p>Change d'un coup les couleurs, la voix, les alertes et les suggestions, sur le PC et ici.</p></div><div id="hb-modes-liste"></div>`;
   document.body.appendChild(fm); feuilles.push(fm);
   function majMode(e) {
-    if (!e || !e.actuel) return;
-    Object.assign(mode, e);
-    document.body.dataset.mqMode = e.actuel;
-    $("#hb-mode-nom").textContent = e.nom || "Perso"; majFin();
+    mode = e; document.body.dataset.mqMode = e.actuel;
+    if (HC) HC.teinter(HappyModes.coeur());
+    if ($("#saisie")) $("#saisie").placeholder = e.actuel === "silence" ? "Écris-moi…" : "Commande…";
+    $("#hb-mode-nom").textContent = e.nom || "Perso"; majFin(); majTele(); dessinerAvant();
     $("#hb-modes-liste").innerHTML = (mode.modes || []).map(m => `
       <button type="button" class="hb-mode hb-pan ${m.id === mode.actuel ? "actif" : ""}" data-mode="${echapper(m.id)}"><i class="hex">${echapper(m.icone)}</i><span><b>${echapper(m.nom)}</b><small>${echapper(m.description)}</small></span>${m.id === mode.actuel ? '<span class="hb-actif">◆ ACTIF</span>' : ""}</button>
       ${m.id === "concentration" ? `<div class="hb-durees"><button type="button" data-mode="concentration" data-min="25">25 MIN</button><button type="button" data-mode="concentration" data-min="50">50 MIN</button><button type="button" data-mode="concentration" data-min="90">1 H 30</button></div>` : ""}`).join("") + `
       <div class="hb-section">Automatique</div>
       <label class="hb-mode hb-pan"><i class="hex">☾</i><span><b>Nuit auto</b><small>${echapper(mode.plage || "23:00 → 07:00")} · retour au mode d'avant le matin</small></span><input type="checkbox" id="hb-nuit-auto" ${mode.nuit_auto ? "checked" : ""}></label>
+      <button type="button" class="hb-mode hb-pan" id="hb-regler-modes"><i class="hex">⚙︎</i><span><b>Régler les modes</b><small>Couleurs, caractères, volume, luminosité, notifications</small></span></button>
       <p class="hb-note">Minuteurs, réveils et rappels sonnent dans tous les modes.</p>`;
   }
+
+  // Travail : ce qu'il faut faire en premier. Concentration : une seule tâche, et le temps qui reste. Nuit : ce qui t'attend demain.
+  const enAvant = { taches: [], max: 0, rang: 0, suite: null };
+  let dessine = "";
+  window.addEventListener("happy:etat", ev => {
+    const r = ev.detail; if (!r || !r.ok) return;
+    const parId = new Map((r.taches || []).map(t => [t.id, t])), a = r.en_avant || { ids: [], max: 0 };
+    Object.assign(enAvant, { max: a.max, taches: a.ids.map(i => parId.get(i)).filter(t => t && !t.fait), suite: (r.agenda || [])[0] || null });
+    dessinerAvant();
+  });
+  const precisions = t => [t.priorite === "haute" ? "priorité haute" : "", t.en_retard ? "en retard" : t.echeance ? M().jourCourt(t.echeance) : ""].filter(Boolean).join(" · ");
+  function dessinerAvant() {
+    const cle = JSON.stringify([mode.actuel, mode.fin, enAvant]); if (cle === dessine) return;                  // rien n'a changé : on ne retouche pas l'affichage
+    dessine = cle;
+    const l = enAvant.taches, montrees = l.slice(0, enAvant.max), t = l[enAvant.rang % (l.length || 1)];
+    $("#hb-a-titre").textContent = mode.actuel === "nuit" ? "Pour demain" : "À faire en premier";
+    $("#hb-avant").classList.toggle("rien", !montrees.length);
+    $("#hb-a-liste").innerHTML = montrees.map(t => `<li${t.en_retard ? ' class="retard"' : ""}><button type="button" class="hb-coche" data-avant="fait" data-id="${echapper(t.id)}" aria-label="C'est fait"></button><span><b translate="no">${echapper(t.texte)}</b><small>${echapper(precisions(t))}</small></span></li>`).join("")
+      || `<li class="vide">Rien ne presse : aucune tâche en attente.</li>`;
+    $("#hb-n-suite").textContent = enAvant.suite ? `${enAvant.suite.quand} · ${enAvant.suite.titre}` : "Rien de prévu";
+    $("#hb-f-tache").textContent = t ? t.texte : "Une seule chose à la fois"; $("#hb-f-tache").translate = !t;
+    $("#hb-f-info").textContent = t ? precisions(t) : "Aucune tâche en attente";
+    $("#hb-f-actions").innerHTML = (t ? `<button type="button" class="fait" data-avant="fait" data-id="${echapper(t.id)}">C'est fait</button>` : "")
+      + (l.length > 1 ? `<button type="button" data-avant="autre">Une autre tâche</button>` : "")
+      + (mode.fin ? `<button type="button" data-avant="fin">Arrêter</button>` : `<button type="button" data-avant="25">25 min</button><button type="button" data-avant="50">50 min</button><button type="button" data-avant="90">1 h 30</button>`);
+    majReste();
+  }
+  function majReste() { $("#hb-f-reste").textContent = mode.actuel === "concentration" && mode.fin ? M().hms(mode.fin - Date.now() / 1000) : ""; }
+  setInterval(() => { if (!document.hidden && mode.actuel === "concentration") majReste(); }, 1000);
+  async function changer(corps) {
+    const r = await M().changerMode(corps);
+    if (!r || !r.actuel) M().alerte((r && r.message) || "Changement de mode impossible.");
+    return r;
+  }
+  vie.addEventListener("click", async e => {
+    const b = e.target.closest("[data-avant]"), a = b && b.dataset.avant; if (!a) return;
+    if (a === "toutes") { ouvrir(etat); $('#vues-pc [data-vue="infos"]').click(); $("#liste-taches").closest(".carte").scrollIntoView({ block: "center" }); }
+    else if (a === "autre") { enAvant.rang++; dessinerAvant(); }
+    else if (a === "fin") changer({ mode: "perso" });
+    else if (a !== "fait") changer({ mode: "concentration", minutes: +a });
+    else {
+      b.disabled = true; b.closest("li")?.classList.add("fait");
+      const r = await M().api("taches", { action: "basculer", id: b.dataset.id });
+      if (r && r.ok) setTimeout(() => M().sonder(), 350); else { M().alerte((r && (r.message || r.erreur)) || "Impossible de cocher cette tâche."); dessine = ""; dessinerAvant(); }
+    }
+  });
   function majFin() {
     const z = $("#hb-mode-fin");
     if (!mode.fin) { z.textContent = ""; return; }
     const reste = Math.max(0, mode.fin * 1000 - Date.now()) / 60000;
     z.textContent = reste >= 60 ? ` · ${Math.floor(reste / 60)} h ${String(Math.round(reste % 60)).padStart(2, "0")}` : ` · ${Math.ceil(reste)} min`;
   }
-  async function charger() { const r = M() && await M().api("modes_vie"); if (r && r.actuel) majMode(r); }
-  $("#hb-mode").onclick = () => { ouvrir(fm); charger(); };
-  fm.addEventListener("click", async e => {
+  $("#hb-mode").onclick = () => { ouvrir(fm); M()?.sonder(); };
+  fm.addEventListener("click", e => {
+    if (e.target.closest("#hb-regler-modes")) { ouvrir(reg); M().S.reglagesModes.montrer(); $("#carte-vie").scrollIntoView({ block: "start" }); return; }
     const b = e.target.closest("button[data-mode]"); if (!b) return;
-    fermer();
-    const r = await M().api("modes_vie", { mode: b.dataset.mode, minutes: +(b.dataset.min || 0) });
-    if (r && r.actuel) majMode(r); else M().alerte((r && (r.message || r.erreur)) || "Changement de mode impossible.");
+    fermer(); changer({ mode: b.dataset.mode, minutes: +(b.dataset.min || 0) });
   });
   fm.addEventListener("change", async e => {
     if (e.target.id !== "hb-nuit-auto") return;
-    const r = await M().api("modes_vie", { action: "nuit_auto", valeur: e.target.checked });
-    if (r && r.actuel) { majMode(r); if (r.message) M().alerte(r.message); }
+    const r = await M().changerMode({ action: "nuit_auto", valeur: e.target.checked });
+    if (r && r.ok) { if (r.message) M().alerte(r.message); }
     else { e.target.checked = !e.target.checked; M().alerte("Réglage impossible."); }
   });
+  HappyModes.suivre(majMode);
   // ---------- liste de courses : à remplir à la voix (« ajoute du lait à la liste de courses »), à cocher en magasin ----------
   const fc = document.createElement("div"); fc.id = "hb-courses"; fc.hidden = true; fc.setAttribute("role", "dialog"); fc.setAttribute("aria-label", "Liste de courses");
   fc.innerHTML = `<div class="hb-feuille-tete"><div class="hb-poignee"></div><h2>Courses <small id="hb-courses-n"></small></h2><p>Touche un article quand il est dans le panier. À la voix : « ajoute du pain à la liste de courses ».</p></div>
@@ -442,8 +509,6 @@
   setTimeout(() => { if (M() && M().S && M().S.jeton) chargerReseau(); }, 4000);
 
   setInterval(majFin, 15000);
-  setInterval(() => { if (!document.hidden) charger(); }, 60000);
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) charger(); });
-  const attendre = setInterval(() => { if (M() && M().S && M().S.jeton) { clearInterval(attendre); charger(); majTele(); majSalut(); } }, 500);
-  majTele();
+  const attendre = setInterval(() => { if (M() && M().S && M().S.jeton) { clearInterval(attendre); majTele(); majSalut(); } }, 500);
+  majTele(); dessinerAvant();
 })();

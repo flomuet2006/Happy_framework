@@ -380,7 +380,12 @@ def traiter_reflexe(t: str, original: str = ""):
     if not m:
         return None
     cle, r = _trouver(m.group(1))
-    return lancer_routine(cle) if r else None
+    if not r:
+        return None
+    # « mode travail » : le mode de vie et la routine du même nom, les deux ; « routine travail » : la routine seulement
+    modes = None if re.search(r"\broutine\b", t) else getattr(_core, "_modes", None)
+    mode = modes.traiter_reflexe(t, original) if modes is not None else None
+    return f"{mode} {lancer_routine(cle)}" if mode else lancer_routine(cle)
 
 
 # ============================================================
@@ -414,7 +419,7 @@ _DEFINITIONS = [
     (lancer_routine, "Exécute une routine enregistrée (ex : « lance le mode travail »).",
      {"nom": {"type": _S, "description": "Nom de la routine."}}, ["nom"]),
     (lister_routines, "Liste les routines enregistrées.", None, []),
-    (annuler_extinction, "Annule l'extinction du PC programmée par un mode (« annule l'extinction »).", None, []),
+    (annuler_extinction, "Annule l'extinction du PC programmée par une routine (« annule l'extinction »).", None, []),
     (supprimer_routine, "Supprime une routine enregistrée.",
      {"nom": {"type": _S, "description": "Nom de la routine."}}, ["nom"]),
 ]

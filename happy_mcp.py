@@ -15,6 +15,10 @@ que Claude Desktop, pour copier-coller les exemples des pages des serveurs :
         "distant": {"url": "https://exemple.com/mcp", "headers": {"Authorization": "Bearer ..."}}
     }}
 
+10.1 : les clés (« env », « headers », adresse personnelle, « --api-key … ») sont rangées au coffre ; mcp.json ne
+garde à leur place qu'un repère « coffre:mcp.… ». Une clé écrite à la main dans ce fichier marche toujours : elle
+est rangée au démarrage suivant. L'éditeur des Réglages montre les vraies valeurs.
+
 Clés propres à HAPPY (facultatives) : "mots_cles" (quand proposer ces outils à
 l'IA), "disabled" (true = ignoré), "distant" (true = utilisable depuis le
 téléphone / Telegram ; par défaut non), "confiance" (liste de noms d'outils du
@@ -41,6 +45,7 @@ mcp/client.py) : JSON-RPC ligne par ligne sur l'entrée/sortie d'un programme
 par identifiant) et « Streamable HTTP » (en-tête Mcp-Session-Id, réponses JSON
 ou text/event-stream). Adapté et réécrit pour HAPPY.
 """
+import hashlib
 import itertools
 import json
 import os
@@ -53,6 +58,9 @@ import time
 import unicodedata
 
 import requests
+
+import happy_coffre
+from happy_secrets import RE_REPERE, secrets_mcp
 
 _core = None
 VERSION_PROTOCOLE = "2025-03-26"
@@ -333,6 +341,8 @@ class Serveur:
             self.arreter()
             self.etat, self.erreur = "démarrage", ""
             try:
+                if RE_REPERE.search(json.dumps(self.cfg)):
+                    raise ErreurMCP("sa clé a été chiffrée sur un autre PC : retire ce serveur, puis ajoute-le de nouveau")
                 if self.cfg.get("url"):
                     self.transport = _Http(self.cfg["url"], self.cfg.get("headers") or {})
                 elif self.cfg.get("command"):
@@ -454,14 +464,25 @@ def _chemin() -> str:
     return os.path.join(_core.DOSSIER_DONNEES, "mcp.json")
 
 
-def lire_config() -> dict:
+def _lire_mcp() -> tuple:
+    """(contenu de mcp.json avec ses clés, vrai s'il en reste écrites en clair dans le fichier)."""
     try:
         with open(_chemin(), encoding="utf-8") as f:
-            d = json.load(f)
+            texte = f.read()
+        d = json.loads(texte)
+        if not isinstance(d, dict):
+            return {}, False
+        en_clair = any(not RE_REPERE.search(s[-1]) for _nom, s in secrets_mcp(d))
+        if RE_REPERE.search(texte):
+            cles = happy_coffre.lire_plusieurs("mcp.")       # illisible ici (autre PC) : le repère reste, rien n'est perdu
+            d = json.loads(RE_REPERE.sub(lambda m: json.dumps(cles[m[1]])[1:-1] if m[1] in cles else m[0], texte))
+        return d, en_clair
     except (OSError, ValueError):
-        d = {}
-    if not isinstance(d, dict):
-        d = {}
+        return {}, False
+
+
+def lire_config() -> dict:
+    d = _lire_mcp()[0]
     serveurs = d.get("mcpServers")
     if not isinstance(serveurs, dict):
         serveurs = {}
@@ -682,6 +703,9 @@ def _publier(serveur: Serveur):
 def charger():
     """(Re)lit mcp.json et (re)démarre les serveurs, en arrière-plan."""
     with _verrou:
+        d, en_clair = _lire_mcp()
+        if en_clair:
+            _ecrire_config(d)
         _retirer_outils()
         for s in _serveurs.values():
             s.arreter()
@@ -721,11 +745,24 @@ def enregistrer_config(texte: str) -> dict:
 
 
 def _ecrire_config(d: dict):
+    copie, cles, gardes = json.loads(json.dumps(d)), {}, set()
+    for n, (nom, (conteneur, place, debut, valeur)) in enumerate(secrets_mcp(copie)):
+        deja = RE_REPERE.search(valeur)
+        if deja:
+            gardes.add(deja[1])
+            continue
+        repere = "mcp." + hashlib.sha256(f"{nom}\0{place}\0{n}".encode()).hexdigest()[:24]
+        cles[repere] = valeur
+        conteneur[place] = f"{debut}coffre:{repere}"
+    refuse = bool(cles and happy_coffre.ranger(cles))        # coffre indisponible : les clés restent dans mcp.json
     os.makedirs(os.path.dirname(_chemin()), exist_ok=True)
     tmp = _chemin() + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(d, f, ensure_ascii=False, indent=2)
+        json.dump(d if refuse else copie, f, ensure_ascii=False, indent=2)
     os.replace(tmp, _chemin())
+    perimees = {n: "" for n in happy_coffre.noms("mcp.") if n not in cles and n not in gardes}
+    if perimees and not refuse:
+        happy_coffre.ranger(perimees)                        # serveur retiré, clé remplacée
 
 
 def _nom_libre(serveurs: dict, base: str) -> str:

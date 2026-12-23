@@ -17,8 +17,9 @@ avec Windows Hello en plus) ; quelqu'un d'autre, et elle reste fermée.
       téléchargés une fois et vérifiés (empreinte SHA-256) :
         - YuNet (détection du visage, licence MIT, 0,2 Mo),
         - SFace (empreinte du visage, licence Apache 2.0, 37 Mo) ;
-    * tout reste sur le PC (~/.happy/visages.json) ; les images de la webcam sont analysées puis oubliées,
-      jamais enregistrées ni envoyées ; « oublie mon visage » efface l'empreinte ;
+    * tout reste sur le PC (~/.happy/visages.json, chiffré par ton compte Windows) ; les images de la webcam sont
+      analysées puis oubliées, jamais enregistrées ni envoyées ; « oublie mon visage » efface l'empreinte, et
+      supprimer un profil efface la sienne ;
     * décision : ressemblance (cosinus) ≥ 0,42 ET au moins 0,08 d'avance sur la deuxième personne,
       sinon « inconnu » (OpenCV conseille 0,363 ; HAPPY est un peu plus strict).
 
@@ -28,7 +29,6 @@ de tête demandé. C'est un verrou contre l'usage par erreur ou par un proche cu
 """
 import base64
 import hashlib
-import json
 import os
 import re
 import sys
@@ -37,8 +37,10 @@ import time
 import unicodedata
 import urllib.request
 
+import happy_coffre
+
 _core = None
-_verrou = threading.Lock()
+_verrou = threading.RLock()          # lire, changer et réécrire les empreintes se fait d'un seul tenant
 SEUIL, AVANCE = 0.38, 0.08          # SFace : 0,363 recommandé par OpenCV ; un peu plus strict ici
 ECHANTILLONS_MAX = 24                # empreintes gardées par profil (inscription + reconnaissances sûres)
 CHAUFFE_S = 0.7                      # la webcam règle son exposition : premières images ignorées
@@ -117,8 +119,7 @@ def _chemin() -> str:
 
 def _lire() -> dict:
     try:
-        with open(_chemin(), encoding="utf-8") as f:
-            d = json.load(f)
+        d = happy_coffre.lire_json(_chemin())
         return d if isinstance(d, dict) else {}
     except (OSError, ValueError):
         return {}
@@ -126,10 +127,27 @@ def _lire() -> dict:
 
 def _ecrire(d: dict):
     with _verrou:
-        tmp = _chemin() + ".tmp"
-        with open(tmp, "w", encoding="utf-8") as f:
-            json.dump(d, f)
-        os.replace(tmp, _chemin())
+        if d:
+            happy_coffre.ecrire_json(_chemin(), d)
+        elif os.path.exists(_chemin()):                 # plus aucun visage : plus de fichier
+            os.remove(_chemin())
+
+
+def connus() -> list:
+    """Les profils qui ont un visage enregistré."""
+    return list(_lire())
+
+
+def effacer(ident: str) -> bool:
+    """Efface l'empreinte de ce profil. Faux s'il n'y en avait pas."""
+    with _verrou:
+        d = _lire()
+        if d.pop(ident or "", None) is None:
+            return False
+        _ecrire(d)
+    if _etat["dernier"].get("profil") == ident:
+        _etat["dernier"] = {"profil": "", "score": 0.0, "t": 0.0, "inconnu": False}
+    return True
 
 
 # ------------------------------------------------------------------ caméra et modèles
@@ -439,7 +457,7 @@ def _completer(ident: str, e: list):
         if len(embs) > ECHANTILLONS_MAX:
             embs = embs[:12] + embs[-(ECHANTILLONS_MAX - 12):]
         p["embs"] = embs
-    _ecrire(d)
+        _ecrire(d)
 
 
 def verifier(profils_autorises) -> dict:
@@ -453,11 +471,7 @@ def verifier(profils_autorises) -> dict:
 def oublier(profil: str = "") -> str:
     profils = getattr(_core, "_profils", None)
     ident = (profils.trouver_par_nom(profil) or {}).get("id") if (profil and profils) else (profils.actif_id() if profils else "principal")
-    d = _lire()
-    if d.pop(ident or "", None) is None:
-        return "Je n'avais pas d'empreinte de visage pour ce profil."
-    _ecrire(d)
-    return "Empreinte du visage effacée."
+    return "Empreinte du visage effacée." if effacer(ident) else "Je n'avais pas d'empreinte de visage pour ce profil."
 
 
 def a_l_ouverture():
@@ -612,5 +626,8 @@ def enregistrer(core):
     core.MODULES.append(sys.modules[__name__])
     core.INTERCEPTEURS_QUESTION.append(repondre)
     core.CONFIG.setdefault("visage_ouverture", True)
+    happy_coffre.proteger(_chemin())                    # empreintes d'avant la 10.1, encore en clair
+    if getattr(core, "_profils", None) is not None:
+        core._profils.oublier_disparus(sys.modules[__name__])
     if not os.environ.get("JARVIS_TEST"):
         threading.Thread(target=a_l_ouverture, daemon=True, name="happy-visage-ouverture").start()

@@ -67,10 +67,11 @@ def synthese_vers(texte: str, chemin: str, silence_avant: float = 0.0) -> bool:
     try:
         import numpy as np
         k = _charger()
-        voix = str(_core.CONFIG.get("voix_kokoro", "ff_siwis") or "ff_siwis")
+        autre = getattr(_core, "_voix_langue", dict)()                                     # {} en français
+        voix, langue = autre.get("kokoro") or (str(_core.CONFIG.get("voix_kokoro", "ff_siwis") or "ff_siwis"), "fr-fr")
         vitesse = max(0.6, min(1.6, float(_core.CONFIG.get("voix_vitesse", 1.0) or 1.0)))
         with _verrou:
-            echantillons, taux = k.create(texte, voice=voix, speed=vitesse, lang="fr-fr")
+            echantillons, taux = k.create(texte, voice=voix, speed=vitesse, lang=langue)
         audio = np.clip(np.asarray(echantillons, dtype=np.float32), -1, 1)
         if silence_avant > 0:
             audio = np.concatenate([np.zeros(int(taux * silence_avant), dtype=np.float32), audio])

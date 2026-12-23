@@ -20,8 +20,8 @@ function panneauConnexion(l, zone, o, apres) {
   zone.innerHTML = `<div class="mia-pas">
       <p class="bv-intro">① Ouvre la page du service et connecte-toi (compte gratuit).<br>② Crée ta clé, copie-la.<br>③ Colle-la ici.</p>
       <div class="rangee bv-rangee"><a class="btn" href="${esc(l.cle_url)}" target="_blank" rel="noopener">Ouvrir ${esc(l.nom)}</a>
-        <input class="champ" type="password" placeholder="Colle ici" autocomplete="off" spellcheck="false"><button class="btn primaire" type="button">Valider</button></div>
-      <p class="bv-msg"></p></div>`;
+        <input class="champ" type="password" placeholder="Colle ici" aria-label="Clé de ${esc(l.nom)}" autocomplete="off" spellcheck="false"><button class="btn primaire" type="button">Valider</button></div>
+      <p class="bv-msg" role="status"></p></div>`;
   const champ = zone.querySelector("input"), msg = zone.querySelector(".bv-msg"), bouton = zone.querySelector("button");
   const dire = (t, ok) => { msg.textContent = t || ""; msg.className = "bv-msg " + (ok === false ? "ko" : ok ? "ok" : ""); };
   const valider = async () => {
@@ -37,25 +37,48 @@ function panneauConnexion(l, zone, o, apres) {
   champ.focus();
 }
 
-function ligneService(l, o, apres, grand) {
-  const d = document.createElement("div"); d.className = "mia-ligne" + (grand ? " grand" : "");
-  const detail = l.etat === "pause" ? ` · revient dans ${minutes(l.restant_s)}` : "";
+// `grand` : l'assistant de démarrage (gros boutons, rien d'autre que « Connecter »). `seule` : c'est la seule IA connectée.
+function ligneService(l, o, apres, grand, seule) {
+  const d = document.createElement("div"); d.className = "mia-ligne" + (grand ? " grand" : ""); d.dataset.service = l.id;
+  const etat = `<span style="color:${COULEUR[l.etat]}">${LIBELLE[l.etat]}${l.etat === "pause" ? ` · revient dans ${minutes(l.restant_s)}` : ""}</span>`;
+  const detail = l.etat === "absent" ? (grand ? etat : esc(l.aide)) : etat + (l.modele && !grand ? ` · ${esc(l.modele)}` : "");
   d.innerHTML = `<div class="mia-tete"><i class="mia-point" style="background:${COULEUR[l.etat]}"></i>
-      <div class="mia-nom"><b>${esc(l.nom)}</b><small style="color:${COULEUR[l.etat]}">${LIBELLE[l.etat]}${detail}</small></div>
+      <div class="mia-nom"><b>${esc(l.nom)}</b><small>${detail}</small></div>
       <div class="mia-actions"></div></div><div class="mia-zone"></div>`;
-  const actions = d.querySelector(".mia-actions"), zone = d.querySelector(".mia-zone");
+  const zone = d.querySelector(".mia-zone");
+  const bouton = (texte, classe, action, clic) => {
+    const b = document.createElement("button"); b.type = "button"; b.className = "btn" + classe; b.textContent = texte;
+    b.dataset.a = action; b.setAttribute("aria-label", `${texte} ${l.nom}`); b.onclick = clic;
+    d.querySelector(".mia-actions").appendChild(b);
+  };
   if (l.etat === "absent" || l.etat === "reconnecter") {
-    const b = document.createElement("button"); b.type = "button"; b.className = "btn primaire";
-    b.textContent = l.etat === "reconnecter" ? "Reconnecter" : "Connecter";
-    b.onclick = () => l.cle_facultative ? connecter9(l, o, zone, apres) : panneauConnexion(l, zone, o, apres);
-    actions.appendChild(b);
+    bouton(l.etat === "reconnecter" ? "Reconnecter" : "Connecter", grand || l.recommande || l.etat === "reconnecter" ? " primaire" : "", "connecter",
+      () => l.cle_facultative ? connecter9(l, o, zone, apres) : panneauConnexion(l, zone, o, apres));
   } else if (l.etat === "pause") {
-    const b = document.createElement("button"); b.type = "button"; b.className = "btn"; b.textContent = "Réessayer";
-    b.onclick = async () => { await o.api("passerelle", { action: "regler", cle: "reprendre", valeur: l.id }); if (apres) apres(); };
-    actions.appendChild(b);
+    bouton("Réessayer", "", "reprendre", async () => { await o.api("passerelle", { action: "regler", cle: "reprendre", valeur: l.id }); if (apres) apres(); });
   }
+  if (l.etat !== "absent" && !grand) bouton("Déconnecter", "", "deconnecter", () => confirmerDeconnexion(l, zone, o, apres, seule));
   return d;
 }
+
+// Déconnexion : la clé est effacée de ce PC. Elle existe toujours chez le service, d'où le lien pour la supprimer aussi là-bas.
+function confirmerDeconnexion(l, zone, o, apres, seule) {
+  zone.innerHTML = `<div class="mia-pas"><p class="bv-intro">Déconnecter ${esc(l.nom)} ? HAPPY efface sa clé de ce PC et ne l'utilise plus.${seule ? " <b>C'est ta seule IA connectée.</b>" : ""}</p>
+      ${l.cle_facultative ? "" : `<p class="mia-texte">La clé reste valable chez ${esc(l.nom)} : tu peux aussi la supprimer sur <a href="${esc(l.cle_url)}" target="_blank" rel="noopener">sa page de clés</a>.</p>`}
+      <div class="rangee bv-rangee"><button class="btn danger" type="button" data-a="oui">Déconnecter</button><button class="btn" type="button" data-a="non">Garder</button></div>
+      <p class="bv-msg" role="status"></p></div>`;
+  const rendre = () => { zone.innerHTML = ""; };
+  zone.querySelector('[data-a="non"]').onclick = rendre;
+  zone.querySelector('[data-a="non"]').focus();
+  zone.querySelector('[data-a="oui"]').onclick = async e => {
+    e.target.disabled = true;
+    const r = await o.api("passerelle", { action: "regler", cle: "deconnecter", valeur: l.id });
+    if (r && r.ok) { dire(r.message); if (apres) apres(); return; }
+    e.target.disabled = false;
+    const m = zone.querySelector(".bv-msg"); m.className = "bv-msg ko"; m.textContent = (r && r.message) || "La déconnexion n'a pas marché. Réessaie.";
+  };
+}
+const dire = t => { const m = document.querySelector("#mia-msg"); if (m) m.textContent = t; };
 
 async function connecter9(l, o, zone, apres) {          // 9router déjà lancé sur le PC : pas de clé à coller
   zone.innerHTML = `<p class="bv-msg">Connexion…</p>`;
@@ -152,26 +175,37 @@ export async function chargerMesIA(o) {
   const r = await o.api("passerelle");
   if (!r || r.dispo === false) { liste.textContent = "Module absent de cette version."; return; }
   const rendre = () => chargerMesIA(o);
-  let za = document.querySelector("#mia-assistant-tout");
-  if (!za) { za = document.createElement("div"); za.id = "mia-assistant-tout"; liste.parentNode.insertBefore(za, liste); }
+  const za = document.querySelector("#mia-assistant-tout");
   assistantTout(o, za, r, rendre);
   if (r.assistant && r.assistant.actif) suivreAssistant(o, za);
+  // connectées d'abord, puis celles qui restent
+  const toutes = [r.groq, ...r.fournisseurs.map(x => x.avance ? { ...x, nom: "9router (sur ce PC)" } : x)];
+  const connectees = toutes.filter(l => l.etat !== "absent"), absentes = toutes.filter(l => l.etat === "absent");
   liste.innerHTML = "";
-  [r.groq, ...r.fournisseurs.filter(x => !x.avance)].forEach(l => liste.appendChild(ligneService(l, o, rendre, false)));
+  for (const [titre, lignes, vide] of [["Tes IA", connectees, "Aucune pour l'instant."], ["À connecter", absentes, ""]]) {
+    if (!lignes.length && !vide) continue;
+    const h = document.createElement("h3"); h.className = "si-titre"; h.textContent = `${titre} (${lignes.length})`; liste.appendChild(h);
+    const zone = document.createElement("div"); zone.className = "mia-liste"; liste.appendChild(zone);
+    if (!lignes.length) zone.innerHTML = `<p class="mia-texte">${vide}</p>`;
+    lignes.forEach(l => zone.appendChild(ligneService(l, o, rendre, false, connectees.length === 1)));
+  }
   const pt = indicateur(r, true);
   const resume = document.querySelector("#mia-resume"); if (resume) { resume.textContent = pt.texte; resume.style.color = pt.couleur; }
-  // Avancé
+  // Fonctionnement
   const av = document.querySelector("#mia-avance-corps"); if (!av) return;
-  const neuf = r.fournisseurs.filter(x => x.avance);
-  av.innerHTML = `<p class="sous">Les clés sont gardées dans ${r.coffre === "windows" ? "le coffre de Windows (chiffrées pour ton compte)" : r.coffre === "trousseau" ? "le trousseau du système" : "un fichier réservé à ton compte (non chiffré : installe « keyring » pour mieux)"} ; elles ne sont jamais écrites dans les réglages ni dans les journaux.</p>
-    <div class="bascule"><span>Quand un service atteint sa limite, il se repose</span><select class="champ court" id="mia-pause">${[[900, "15 minutes"], [3600, "1 heure"], [21600, "6 heures"], [86400, "24 heures"]].map(([s, t]) => `<option value="${s}" ${s === r.pause_quota_s ? "selected" : ""}>${t}</option>`).join("")}</select></div>
-    <div id="mia-9r"></div>
-    <h3 class="si-titre">Dernières bascules</h3>
-    <div class="si-bascules">${r.journal.length ? r.journal.map(j => `<div><span>${esc(j.t.slice(11, 16))}</span>${esc(j.de)} → ${esc(j.vers)} (${esc(j.raison)})</div>`).join("") : "Aucune pour l'instant."}</div>
-    <p class="sous">Si tu as déjà 9router sur ce PC, HAPPY peut s'en servir.</p>`;
+  const suite = connectees.filter(l => l.nom !== r.actif && l.etat !== "reconnecter").map(l => l.nom);
+  const coffre = { windows: "dans le coffre de Windows, chiffrées pour ton compte", trousseau: "dans le trousseau de ton système" }[r.coffre];
+  av.innerHTML = `<div><h3 class="si-titre">Qui répond</h3>
+      <p class="mia-texte">${!r.actif ? "Personne pour l'instant : connecte une IA." : `${esc(r.actif)} répond en ce moment. ` + (suite.length
+        ? `Ensuite : ${esc(suite.join(", puis "))}.` : "Connecte une deuxième IA pour ne pas être bloqué par une limite.")}</p></div>
+    <div><h3 class="si-titre">Quand une IA atteint sa limite</h3>
+      <label class="mia-choix"><span class="mia-texte">Elle se repose pendant</span><select class="champ court" id="mia-pause">${[[900, "15 minutes"], [3600, "1 heure"], [21600, "6 heures"], [86400, "24 heures"]].map(([s, t]) => `<option value="${s}" ${s === r.pause_quota_s ? "selected" : ""}>${t}</option>`).join("")}</select></label></div>
+    <div><h3 class="si-titre">Où sont tes clés</h3>
+      <p class="mia-texte">${coffre ? `Sur ce PC seulement, ${coffre}. Elles ne sont écrites ni dans les réglages, ni dans les journaux.`
+        : "Aucun coffre sécurisé sur ce PC : installe le module « keyring » pour pouvoir connecter d'autres IA que Groq."}</p></div>
+    <div><h3 class="si-titre">Derniers changements d'IA</h3>
+      <div class="si-bascules" tabindex="0" role="log" aria-label="Derniers changements d'IA">${r.journal.length ? r.journal.map(j => `<div><span>${esc(j.t.slice(11, 16))}</span>${esc(j.de)} → ${esc(j.vers)} (${esc(j.raison)})</div>`).join("") : "Aucun pour l'instant."}</div></div>`;
   av.querySelector("#mia-pause").onchange = async e => { await o.api("passerelle", { action: "regler", cle: "pause_quota_s", valeur: Number(e.target.value) }); };
-  const z9 = av.querySelector("#mia-9r");
-  if (neuf.length) neuf.forEach(l => z9.appendChild(ligneService({ ...l, nom: "9router (sur ce PC)" }, o, rendre, false)));
   const t = document.querySelector("#mia-tester");
   if (t) t.onclick = async () => {
     const m = document.querySelector("#mia-msg"); m.textContent = "Test en cours…";

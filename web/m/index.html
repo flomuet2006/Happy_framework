@@ -16,6 +16,9 @@
 <link rel="stylesheet" href="/m-futur.css">
 <link rel="stylesheet" href="/m-jarvis.css">
 <link rel="stylesheet" href="/m-hud.css">
+<link rel="stylesheet" href="/m-clair.css">
+<link rel="stylesheet" href="/modes.css">
+<script src="/langue.js"></script>
 <script src="/m-hud-avant.js"></script>
 </head>
 <body>
@@ -207,7 +210,7 @@
 <p class="sous" id="securite-etat"></p>
 <button type="button" class="bouton" id="btn-securite">Activer</button>
 </div>
-<div data-vue="modes" class="carte"><h2>Modes</h2><div id="liste-modes" class="modes"></div></div>
+<div data-vue="modes" class="carte"><h2>Routines</h2><div id="liste-modes" class="modes"></div></div>
       <div data-vue="infos" class="carte"><h2>Ordinateur</h2><div id="jauges" class="jauges"></div><p id="batterie" class="sous"></p></div>
       <div data-vue="infos" class="carte"><h2>Prochains rendez-vous</h2><ul id="liste-agenda" class="liste"></ul></div>
       <div data-vue="infos" class="carte"><h2>Tâches à faire</h2>
@@ -259,14 +262,25 @@
           <p class="sous">Le jeton n'est affiché qu'une fois. Si tu le perds, refais « Préparer » : l'ancien est révoqué. Il faut que ce téléphone joigne le PC (même Wi-Fi ou Tailscale), comme l'appli.</p>
         </div>
       </div>
+      <div class="carte" id="carte-vie">
+        <h2>Modes de vie</h2>
+        <div id="mv-zone"></div>
+      </div>
       <div class="carte">
         <h2>Écran d'ouverture</h2>
         <label class="ligne"><span>Style</span><select id="opt-ouverture"><option value="reacteur">Réacteur</option><option value="hud">HUD façon film</option><option value="visiere">Visière</option><option value="classique">Anneaux (en plus beau)</option></select></label>
         <button type="button" class="bouton" id="btn-ouverture">▶ Voir l'animation</button>
       </div>
       <div class="carte">
+        <h2>Langue</h2>
+        <label class="ligne"><span>Langue de cet appareil</span><select id="opt-langue"></select></label>
+        <p class="sous" id="info-langue"></p>
+      </div>
+      <div class="carte" id="carte-apparence">
         <h2>Apparence</h2>
-        <p class="sous">Les couleurs et le mode clair / sombre suivent le thème choisi sur ton PC.</p>
+        <label class="ligne"><span>Clair ou sombre</span><select id="opt-apparence"><option value="pc">Comme sur le PC</option><option value="clair">Toujours clair</option><option value="sombre">Toujours sombre</option></select></label>
+        <label class="ligne"><span>Contraste renforcé (en plein soleil)</span><input type="checkbox" id="opt-contraste"></label>
+        <p class="sous" id="aide-theme">Les couleurs suivent le thème choisi sur ton PC.</p>
         <p class="sous" id="info-theme"></p>
       </div>
       <div class="carte">
@@ -304,6 +318,7 @@
 
 <div id="alerte" role="alert" hidden></div>
 <script src="/palette.js"></script>
+<script src="/modes.js"></script>
 <script src="/m.js"></script>
 <script src="/happy-core-etats.js"></script>
 <script src="/happy-core-geometrie.js"></script>

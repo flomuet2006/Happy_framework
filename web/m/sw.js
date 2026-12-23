@@ -1,8 +1,8 @@
 // Service worker minimal : garde en cache la « coquille » de la page pour qu'elle
 // s'ouvre instantanément. Les appels /api/* ne sont JAMAIS mis en cache.
-const VERSION = "happy-m-66";          // visage : configuration guidée : cache mobile mis à jour
+const VERSION = "happy-m-69";          // langues, nouveau thème clair et modes de vie : cache mobile mis à jour
 const PARTAGE = "jarvis-partage";      // contenu partagé depuis une autre appli, en attente de la page
-const COQUILLE = ["/", "/m.css", "/m-futur.css", "/m-jarvis.css", "/m-hud.css", "/m-hud.js", "/m-hud-avant.js", "/happy-core-etats.js", "/happy-core-geometrie.js", "/happy-core-gl.js", "/happy-core-2d.js", "/happy-core.js", "/polices/rajdhani-500.woff2", "/polices/rajdhani-600.woff2", "/polices/rajdhani-700.woff2", "/polices/sharetechmono-400.woff2", "/m.js", "/demarrage.js", "/palette.js", "/manifest.webmanifest", "/icon-192.png"];
+const COQUILLE = ["/", "/m.css", "/m-futur.css", "/m-jarvis.css", "/m-hud.css", "/m-clair.css", "/modes.css", "/modes.js", "/m-hud.js", "/m-hud-avant.js", "/langue.js", "/happy-core-etats.js", "/happy-core-geometrie.js", "/happy-core-gl.js", "/happy-core-2d.js", "/happy-core.js", "/polices/rajdhani-500.woff2", "/polices/rajdhani-600.woff2", "/polices/rajdhani-700.woff2", "/polices/sharetechmono-400.woff2", "/m.js", "/demarrage.js", "/palette.js", "/manifest.webmanifest", "/icon-192.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(COQUILLE)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION && k !== PARTAGE).map(k => caches.delete(k)))).then(() => self.clients.claim()));

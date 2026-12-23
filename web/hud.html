@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>HAPPY HUD</title>
 <meta name="jarvis-jeton" content="__JETON__">
+<script src="langue.js"></script>
 <style>
 :root{--fond:#03080f;--verre:rgba(8,22,36,.94);--trait:#1a3a52;--cadre:rgba(90,216,255,.38);--accent:#5ad8ff;--doux:#cdf3ff;--muet:#7d98ad;--or:#ffc247;--vert:#3fe0b0;--rouge:#ff5a4d;
   --mono:"Cascadia Mono","Cascadia Code",Consolas,"Courier New",monospace;--sans:"Segoe UI Variable Text","Segoe UI",system-ui,Arial,sans-serif}
@@ -90,8 +91,8 @@ const fmt = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600
   return h ? `${h}:${String(m).padStart(2, "0")}:${String(x).padStart(2, "0")}` : `${m}:${String(x).padStart(2, "0")}`; };
 let minuteurs = [], recu = 0, concentration = null, recuConc = 0;
 function horloge() {
-  const d = new Date(); $("#heure").textContent = d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
-  $("#date").textContent = d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+  const d = new Date(); $("#heure").textContent = d.toLocaleTimeString(HappyLangue.locale(), { hour: "2-digit", minute: "2-digit" });
+  $("#date").textContent = d.toLocaleDateString(HappyLangue.locale(), { weekday: "long", day: "numeric", month: "long" });
   const ecoule = (Date.now() - recu) / 1000, ecouleC = (Date.now() - recuConc) / 1000, z = $("#mn"); z.textContent = "";
   const liste = minuteurs.map(m => ({ lib: m.libelle || "minuteur", reste: m.reste_s - ecoule, total: m.duree_s || m.reste_s }));
   if (concentration) liste.unshift({ lib: `concentration ${concentration.cycle}/${concentration.cycles} · ${concentration.phase}`, reste: concentration.reste_s - ecouleC, total: concentration.duree_s || 1500 });

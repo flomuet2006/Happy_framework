@@ -57,6 +57,8 @@ import time
 import unicodedata
 from concurrent.futures import ThreadPoolExecutor
 
+import happy_coffre
+
 _core = None
 _verrou = threading.Lock()
 _etat = {"dernier": 0.0, "en_cours": False, "message": "", "ailleurs": False}
@@ -847,26 +849,6 @@ FICHIER_BBOX = "bbox.json"
 _bbox = {"mdp": None, "cache": {}, "t": 0.0, "message": "", "ouvreur": None}
 
 
-def _dpapi(donnees: bytes, chiffrer: bool) -> bytes:
-    import ctypes
-    from ctypes import wintypes
-
-    class BLOB(ctypes.Structure):
-        _fields_ = [("cbData", wintypes.DWORD), ("pbData", ctypes.POINTER(ctypes.c_char))]
-
-    tampon = ctypes.create_string_buffer(donnees, len(donnees))
-    entree = BLOB(len(donnees), ctypes.cast(tampon, ctypes.POINTER(ctypes.c_char)))
-    sortie = BLOB()
-    crypt32, kernel32 = ctypes.windll.crypt32, ctypes.windll.kernel32
-    fonction = crypt32.CryptProtectData if chiffrer else crypt32.CryptUnprotectData
-    if not fonction(ctypes.byref(entree), None, None, None, None, 0x01, ctypes.byref(sortie)):
-        raise OSError("DPAPI a refusé l'opération.")
-    try:
-        return ctypes.string_at(sortie.pbData, sortie.cbData)
-    finally:
-        kernel32.LocalFree(sortie.pbData)
-
-
 def _mdp_bbox() -> str:
     if _bbox["mdp"] is not None:
         return _bbox["mdp"]
@@ -874,7 +856,7 @@ def _mdp_bbox() -> str:
         import base64
         with open(os.path.join(_core.DOSSIER_DONNEES, FICHIER_BBOX), encoding="utf-8") as f:
             brut = json.load(f)
-        _bbox["mdp"] = _dpapi(base64.b64decode(brut["dpapi"]), False).decode("utf-8")
+        _bbox["mdp"] = happy_coffre.desceller(base64.b64decode(brut["dpapi"])).decode("utf-8")
     except Exception:
         _bbox["mdp"] = ""
     return _bbox["mdp"]
@@ -888,10 +870,10 @@ def bbox_relier(mdp: str) -> dict:
         return etat_bbox()
     _bbox.update(mdp=mdp, cache={}, t=0.0, ouvreur=None)
     chemin = os.path.join(_core.DOSSIER_DONNEES, FICHIER_BBOX)
-    if os.name == "nt":
+    if happy_coffre.chiffre():
         try:
             import base64
-            contenu = {"dpapi": base64.b64encode(_dpapi(mdp.encode("utf-8"), True)).decode("ascii")}
+            contenu = {"dpapi": base64.b64encode(happy_coffre.sceller(mdp.encode("utf-8"))).decode("ascii")}
             with open(chemin + ".tmp", "w", encoding="utf-8") as f:
                 json.dump(contenu, f)
             os.replace(chemin + ".tmp", chemin)

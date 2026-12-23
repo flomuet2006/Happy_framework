@@ -1,0 +1,29 @@
+=== 1) premier lancement après la mise à jour
+   avant : lisible dans les fichiers : ['0.094708', '-1.152519', 'principal', 'aaaa1111'] ['0.094708', '-1.152519', 'principal', 'aaaa1111']
+   après : [] [] | format protégé : True True
+   profil supprimé autrefois : son empreinte ne traîne plus : ['principal', 'aaaa1111'] ['principal', 'aaaa1111']
+   Flo est toujours reconnu : principal | Léa aussi : aaaa1111
+=== 2) supprimer un profil efface son visage et sa voix
+   Profil « Léa » supprimé avec sa mémoire, son visage et sa voix. | restent : ['principal'] ['principal'] | dernier reconnu oublié : True
+   Léa n'est plus reconnue : True
+   Profil « Tom » supprimé avec sa mémoire.
+   principal : Le profil principal ne se supprime pas.
+=== 3) dossier copié sur un autre PC : illisible là-bas, intact au retour
+   visages lus : [] | HAPPY s'ouvre sans planter : []
+   de retour : ['principal']
+=== 4) dans le doute, on n'efface rien
+   liste des profils abîmée : ['principal', 'cccc3333']
+   liste absente, dossier encore là : ['principal', 'cccc3333']
+   liste lisible, profil absent : ['principal']
+=== 5) Windows refuse de chiffrer un jour : l'empreinte n'est pas perdue, et se protège au lancement suivant
+   relue : ['principal'] | encore lisible : True
+   protégée ensuite : True [] ['principal'] | rien à refaire : False
+   fichier tenu un instant par un antivirus : enregistré quand même : True
+   tenu pour de bon : l'ancienne empreinte reste : True | aucun reste : []
+=== 6) effacer la dernière empreinte ne laisse aucun fichier
+   Empreinte du visage effacée. | fichier : None | Empreinte vocale effacée. | fichier : None
+   une deuxième fois : Je n'avais pas d'empreinte de visage pour ce profil. Je n'avais pas d'empreinte vocale pour ce profil.
+=== 7) l'outil du créateur lit le fichier protégé
+   visages : ['principal'] | profil proposé : principal
+=== 8) macOS et Linux : pas de chiffrement, fichier lisible par toi seul
+   droits : 0o600 | relue : ['principal']

@@ -1,0 +1,22 @@
+=== 1) Réglages › Général › Langue : l'anglais s'affiche sans redémarrer
+  avant  : ['Communication', 'Agenda', 'Mémoire', 'Révision', 'Agent IA', 'Atelier'] | fr
+  choix  : ['Français', 'English', 'Automatique (langue de Windows)']
+  après  : ['Communication', 'Calendar', 'Memory', 'Study', 'AI agent', 'Workshop'] | en | même page
+  textes des réglages relus : True | traduisibles mais restés en français : []
+  gardée par HAPPY : en | note : HAPPY is displayed and answers you in this language. Voice commands remain in French for
+=== 2) ce qui arrive ensuite est traduit aussi, tes textes jamais
+  message du serveur : ['Nothing planned.', 'Close', '3 unread emails']
+  ta phrase et la réponse de l'IA : ['Rien de prévu.', 'Rien de prévu.']
+  date et nombre : ['Wednesday', '12,800 tokens', 'tomorrow at HH:MM']
+  palette Ctrl+K : ['Calendar', 'SCREEN']
+=== 3) après un rechargement, la page s'ouvre en anglais ; puis retour au français, à l'identique
+  rechargée : en ['Communication', 'Calendar', 'Memory']
+  français : ['Communication', 'Agenda', 'Mémoire'] | textes différents d'avant : []
+=== 4) la page et le serveur traduisent pareil
+  textes comparés : True | différences : [] | vite : True
+  erreurs dans la page : []
+=== 5) le téléphone, avant même d'être relié
+  PC en « en » : ['Pairing code', 'Name of this phone', 'Establish the link']
+  PC en « fr » : ["Code d'appairage", 'Nom de ce téléphone', 'Établir la liaison']
+  erreurs : []
+fini

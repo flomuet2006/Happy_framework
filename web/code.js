@@ -9,10 +9,10 @@ const api = (...a) => C.api(...a);
 const toast = (...a) => C.toast(...a);
 const prochaineImage = () => new Promise(r => requestAnimationFrame(r));
 const jetons = n => Math.round(Math.max(0, n) / 3.5);
-const nombre = n => new Intl.NumberFormat("fr-FR").format(n);
-const dateCourte = iso => { const d = new Date(iso); return isNaN(d) ? "" : d.toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }); };
+const nombre = n => new Intl.NumberFormat(HappyLangue.locale()).format(n);
+const dateCourte = iso => { const d = new Date(iso); return isNaN(d) ? "" : d.toLocaleString(HappyLangue.locale(), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }); };
 
-const M = { dispo: true, ia_prete: false, indispo: "", actions: [], langages: ["auto"], budget: 12000, dossier: "" };
+const M = { dispo: true, pret: false, avant: [], ia_prete: false, indispo: "", actions: [], langages: ["auto"], budget: 12000, dossier: "" };
 
 // ============================================================
 // FENÊTRE MODALE (à la place des alert / confirm du navigateur)
@@ -21,12 +21,13 @@ export function modale({ titre, corps, boutons, large = false, champ = null }) {
   return new Promise(resolve => {
     const fond = document.createElement("div"); fond.className = "modale";
     const bo = document.createElement("div"); bo.className = "modale-boite" + (large ? " large" : "");
+    bo.setAttribute("role", "dialog"); bo.setAttribute("aria-modal", "true"); bo.setAttribute("aria-label", titre);
     const h = document.createElement("h3"); h.textContent = titre; bo.appendChild(h);
     const zone = document.createElement("div"); zone.className = "modale-corps";
     if (typeof corps === "string") zone.textContent = corps; else if (corps) zone.appendChild(corps);
     bo.appendChild(zone);
     let saisie = null;
-    if (champ !== null) { saisie = document.createElement("input"); saisie.className = "champ"; saisie.value = champ; zone.appendChild(saisie); }
+    if (champ !== null) { saisie = document.createElement("input"); saisie.className = "champ"; saisie.value = champ; saisie.setAttribute("aria-label", titre); zone.appendChild(saisie); }
     const bar = document.createElement("div"); bar.className = "modale-actions";
     const fin = v => { document.removeEventListener("keydown", touche, true); fond.remove(); resolve(v); };
     (boutons || [{ lib: "OK", classe: "primaire", valeur: true }]).forEach(b => {
@@ -77,10 +78,10 @@ function deviner(code) {
   return "";
 }
 class Editeur {
-  constructor(racine, { lectureSeule = false, surChangement = null } = {}) {
+  constructor(racine, { lectureSeule = false, surChangement = null, nom = "Code" } = {}) {
     racine.classList.add("ed");
     racine.innerHTML = `<div class="ed-num"><div></div></div><div class="ed-corps"><pre class="ed-hl" aria-hidden="true"><code></code></pre><textarea class="ed-ta" spellcheck="false" wrap="off" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea></div>`;
-    this.num = $(".ed-num", racine); this.numInt = $(".ed-num div", racine); this.hl = $(".ed-hl", racine); this.code = $(".ed-hl code", racine); this.ta = $(".ed-ta", racine);
+    this.num = $(".ed-num", racine); this.numInt = $(".ed-num div", racine); this.hl = $(".ed-hl", racine); this.code = $(".ed-hl code", racine); this.ta = $(".ed-ta", racine); this.ta.setAttribute("aria-label", nom);
     this.langage = ""; this.nbLignes = 0; this.surChangement = surChangement; this.planifie = false;
     if (lectureSeule) { this.ta.readOnly = true; racine.classList.add("lecture"); }
     this.ta.addEventListener("input", () => this.planifier());
@@ -120,7 +121,7 @@ class Editeur {
 // ============================================================
 const AT = { ed: null, rel: "", derniere: "", enCours: false };
 function initAtelier() {
-  AT.ed = new Editeur($("#at-ed"));
+  AT.ed = new Editeur($("#at-ed"), { nom: "Code de l'Atelier" });
   creerJauge($("#at-jauge")); AT.ed.surChangement = majAtelier;
   const sel = $("#at-langage"); M.langages.forEach(l => { const o = document.createElement("option"); o.value = l; o.textContent = l === "auto" ? "Langage : auto" : l; sel.appendChild(o); });
   sel.onchange = () => AT.ed.definirLangage(sel.value === "auto" ? "" : sel.value);
@@ -155,7 +156,7 @@ function initAtelier() {
   vueVide($("#at-vue"), "Colle ou ouvre du code à gauche, puis choisis une action ou écris une consigne.");
   majAtelier();
 }
-function vueVide(el, texte) { el.innerHTML = `<div class="vide">${esc(texte)}</div>`; }
+function vueVide(el, texte) { el.innerHTML = `<div class="vide" translate="yes">${esc(texte)}</div>`; }
 function definirFichierAtelier(rel, nom) {
   AT.rel = rel; $("#at-fichier").textContent = nom || rel || ""; $("#at-enreg").disabled = !rel;
 }
@@ -430,7 +431,7 @@ async function appliquerReponse() {
 // ============================================================
 const PR = { ed: null, rel: "", langage: "", contenu: "", tronque: false, contexte: [], enCours: false, dossier: "", ouverts: new Set(), minuteur: 0 };
 function initProjets() {
-  PR.ed = new Editeur($("#pr-ed"), { lectureSeule: true });
+  PR.ed = new Editeur($("#pr-ed"), { lectureSeule: true, nom: "Aperçu du fichier" });
   creerJauge($("#pr-jauge"));
   $("#pr-choisir").onclick = choisirDossier;
   $("#pr-ok").onclick = () => definirDossier($("#pr-saisie").value);
@@ -816,19 +817,22 @@ export async function initCode(ctx) {
   }
   initAtelier(); initProjets(); initChat(); majDossier();
   if (M.dossier) afficherArbre();
+  // les trois pages existent : on applique ce qui est arrivé pendant le chargement, puis on ouvre la page demandée
+  M.pret = true; etatInitialIA(C.ia); M.avant.splice(0).forEach(evenementIA); ouvrirPage(C.S.page);
   if (!M.ia_prete) { /* le message d'indisponibilité est donné par le serveur à la première demande */ }
 }
 export function evenementIA(m) {
   if (!M.dispo) return;
+  if (!M.pret) { M.avant.push(m); return; }
   if (m.k === "atelier") etatAtelier(m); else if (m.k === "projets") etatProjets(m); else if (m.k === "chat") etatChat(m);
 }
 export function ouvrirPage(page) {
-  if (!M.dispo) return;
+  if (!M.dispo || !M.pret) return;               // pas encore construite : initCode l'ouvrira
   if (page === "chat") { chargerChat(); if (!CH.enCours) setTimeout(() => $("#ch-champ").focus(), 50); }
   if (page === "atelier") setTimeout(() => AT.ed && AT.ed.rafraichir(), 20);
   if (page === "projets") setTimeout(() => PR.ed && PR.ed.rafraichir(), 20);
 }
-export function etatInitialIA(enCours) {
+function etatInitialIA(enCours) {
   if (!enCours) return;
   if (enCours.atelier) etatAtelier({ phase: "debut" });
   if (enCours.projets) etatProjets({ phase: "debut" });

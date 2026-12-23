@@ -131,6 +131,8 @@ WINDOWS = hasattr(ctypes, "windll")
 # au maximum 3 archives (happy.log.1/.2/.3), soit ~8 Mo de logs max.
 # ============================================================
 import happy_chemins                      # 6.5 : ~/.happy -> ~/.happy et Documents/HAPPY -> Documents/HAPPY (au 1er lancement)
+import happy_coffre
+import happy_secrets                      # 10.1 : les clés sont au coffre, plus dans config.json
 DOSSIER_DONNEES = happy_chemins.dossier_donnees()
 DOSSIER_DOCUMENTS = happy_chemins.dossier_documents()
 os.makedirs(DOSSIER_DONNEES, exist_ok=True)
@@ -220,7 +222,8 @@ DOSSIERS = {
 # CONFIG & MÉMOIRE PERSISTANTES
 # ------------------------------------------------------------
 # Deux fichiers JSON dans ~/.happy :
-#   - config.json  : préférences (ville météo par défaut, mot de réveil...)
+#   - config.json  : préférences (ville météo par défaut, mot de réveil...),
+#                    SANS les clés : elles sont au coffre (happy_secrets).
 #   - memoire.json : historique de conversation, pour que HAPPY se
 #                    souvienne d'une session à l'autre (pas seulement
 #                    pendant que le programme tourne).
@@ -263,12 +266,15 @@ CONFIG_PAR_DEFAUT = {
     "dernier_briefing": "",
     # Rappel de pause après N minutes de session continue (0 = jamais).
     "rappel_pause_minutes": 120,
-    # Effets visuels réduits (PC modestes) : HUD sobre, moins d'animations.
+    # Mode Économie (PC modestes) : fond fixe, moins d'animations, caméra et gestes ralentis.
+    # « _choisi » garde ton choix fait à la main (None = le Docteur PC décide selon le PC).
+    "contraste_fort": False,        # Réglages › Système › Affichage : textes et traits plus marqués (web/palette.js)
     "effets_reduits": False,
+    "effets_reduits_choisi": None,
     # URL optionnelle (ex: lien "raw" GitHub vers un fichier JSON
     # {"version": "1.1.0", "url": "...", "notes": "..."}) utilisée par le
     # vérificateur de mise à jour. Vide = fonctionnalité désactivée.
-    "url_verification_maj": "https://github.com/flomuet2006/H.A.P.P.Y",
+    "url_verification_maj": "https://github.com/flomuet2006/happy_release",
     "raccourci_global_actif": True,
     # "piper" = voix locale .onnx (hors-ligne) ; repli automatique sur la voix Windows.
     # "windows" = voix SAPI5 via pyttsx3.
@@ -329,6 +335,7 @@ CONFIG_PAR_DEFAUT = {
     "proactif_suggestions": True,
     "proactif_bilan": True,
     "proactif_heure_bilan": "18:30",
+    "langue": "fr",                      # "fr", "en"... ou "auto" : celle de Windows (happy_langue.py, Réglages › Général)
     "theme_couleur": "stark",            # un des 16 thèmes prêts, ou "perso:<id>" (Réglages › Général)
     "themes_perso": [],                  # [{id, nom, accent, second, fond}] créés dans l'atelier de couleurs
     "sequence_demarrage": True,          # animation de démarrage (clic pour la passer)
@@ -368,26 +375,47 @@ def _ecrire_json_atomique(chemin: str, donnees):
 
 
 def charger_config() -> dict:
+    config = dict(CONFIG_PAR_DEFAUT)
     if os.path.exists(CHEMIN_CONFIG):
         try:
             with open(CHEMIN_CONFIG, "r", encoding="utf-8") as f:
                 donnees = json.load(f)
             # on complète avec les valeurs par défaut si le fichier existant
             # est incomplet (ex: mise à jour de HAPPY avec un nouveau réglage)
-            return {**CONFIG_PAR_DEFAUT, **donnees}
+            config = {**CONFIG_PAR_DEFAUT, **donnees}
         except Exception:
             logger.exception("Impossible de lire config.json, on repart des valeurs par défaut.")
-    return dict(CONFIG_PAR_DEFAUT)
+    return happy_secrets.reunir(config)
 
 
 def sauvegarder_config():
     try:
-        _ecrire_json_atomique(CHEMIN_CONFIG, CONFIG)
+        _ecrire_json_atomique(CHEMIN_CONFIG, happy_secrets.pour_le_disque(CONFIG))
     except Exception:
         logger.exception("Impossible d'écrire config.json.")
 
 
+def recharger_config():
+    """Après une restauration : relit config.json et le coffre dans CONFIG (les modules gardent le même
+    dictionnaire). Une clé connue aujourd'hui et absente de la sauvegarde n'est pas perdue."""
+    connues = {k: CONFIG[k] for k in happy_secrets.en_clair(CONFIG)}
+    with open(CHEMIN_CONFIG, "r", encoding="utf-8") as f:
+        donnees = happy_secrets.reunir(json.load(f))
+    CONFIG.update(donnees)
+    CONFIG.update({k: v for k, v in connues.items() if not donnees.get(k)})
+    sauvegarder_config()
+
+
 CONFIG = charger_config()
+# 10.1 : clés encore écrites dans config.json (version d'avant, réglage à la main) -> au coffre, tout de suite.
+if happy_secrets.restes():
+    _nombre = len(happy_secrets.restes())
+    sauvegarder_config()
+    logger.info("Coffre : %d clé(s) déplacée(s) hors de config.json.", _nombre)
+try:
+    happy_coffre.rechiffrer()
+except OSError:
+    logger.warning("Coffre illisible pour l'instant : rechiffrement remis au prochain lancement.")
 # Migration du profil de voix : un config.json existant contient déjà les
 # anciens réglages (voix plus nerveuse). On applique UNE fois le profil
 # « calme » ; ensuite le marqueur évite d'écraser tes réglages manuels.
@@ -407,7 +435,8 @@ if CONFIG.get("voix_moteur") == "edge":
 # lit alors la dernière Release, avec repli automatique sur version.json.
 _ANCIENNE_URL_MAJ = ("https://raw.githubusercontent.com/flomuet2006/"
                      "jarvis_updates/main/version.json")
-if CONFIG.get("url_verification_maj") in ("", _ANCIENNE_URL_MAJ, "https://github.com/flomuet2006/jarvis_updates"):
+if CONFIG.get("url_verification_maj") in ("", _ANCIENNE_URL_MAJ, "https://github.com/flomuet2006/jarvis_updates",
+                                          "https://github.com/flomuet2006/H.A.P.P.Y"):
     CONFIG["url_verification_maj"] = CONFIG_PAR_DEFAUT["url_verification_maj"]
 MOT_REVEIL = CONFIG["mot_reveil"]
 
@@ -462,11 +491,11 @@ def appel_vers_kairo(texte: str) -> str:
     t = re.sub(r"^(\W*(?:hey |dis |ok )?)" + motif + r"(?=[\s,!?.:;]|$)", r"\1kairo", texte, flags=re.I)
     return re.sub(r"([\s,]+)" + motif + r"(\W*)$", r"\1kairo\2", t, flags=re.I)
 
-# La clé API peut venir soit du fichier config.json (saisie dans le
-# panneau Réglages de la GUI, cas normal pour une personne qui installe
-# via l'installeur), soit d'une variable d'environnement GROQ_API_KEY
-# (repli pour un usage développeur/en ligne de commande). La valeur de
-# config.json est prioritaire si les deux sont définies.
+# La clé API peut venir soit des réglages (saisie dans le panneau
+# Réglages de la GUI, cas normal pour une personne qui installe via
+# l'installeur, gardée au coffre), soit d'une variable d'environnement
+# GROQ_API_KEY (repli pour un usage développeur/en ligne de commande).
+# La valeur des réglages est prioritaire si les deux sont définies.
 CLE_API = CONFIG.get("cle_api_groq") or os.environ.get("GROQ_API_KEY")
 MODELE_IA_DEFAUT = MODELE_IA
 MODELE_IA = CONFIG.get("modele_ia") or MODELE_IA_DEFAUT   # choisi dans Réglages
@@ -765,12 +794,13 @@ sortie_callback = None
 import happy_voix as _m_voix                # 9.6 : voix : parler, écouter, niveaux audio, lecture en flux, déplacé dans happy_voix.py
 _m_voix._core = sys.modules[__name__]
 from happy_voix import (
-    _sortie, _texte_pour_voix, arreter_parole, _avertir_une_fois, parler, _mots, je_parle, parle_pendant,
+    _sortie, _voix_langue, _sans_voix, _texte_pour_voix, arreter_parole, _avertir_une_fois, _dans_ma_langue, parler, _mots, je_parle, parle_pendant,
     attendre_fin_parole, _ma_voix, _noter_parole, est_echo, decider_interruption, prendre_interruption,
     _prononcer, _prononcer_sans_suivi, _trouver_modele_piper, voix_piper_presente, telecharger_voix_piper,
     _verifier_voix_piper_au_demarrage, _charger_voix_piper, _niveau_depuis_pcm16, _mesurer_micro,
     niveau_micro, _FluxMesure, _ouvrir_micro, _appliquer_sensibilite, lister_micros, definir_mot_reveil,
-    _mesurer_source, _calculer_enveloppe_wav, niveau_parole, _reveil_ignore, _prevenir, _jouer_fichier_audio,
+    _mesurer_source, _calculer_enveloppe_wav, niveau_parole, _reveil_ignore, _prevenir, _au_volume_du_mode,
+    _jouer_fichier_audio,
     _synthese_piper_vers, _parler_piper, _sans_raisonnement_flux, DecoupeurPhrases, _piper_utilisable,
     LecteurPhrases, _observer_locuteur, reconnaitre, transcription_locale_obligatoire, _reconnaitre_texte,
     _est_interruption, _EcouteInterruption, surveiller_interruption, conversation_continue_active,
@@ -1185,7 +1215,7 @@ from happy_conversation import (
     _importer_vision, _importer_proactif, _importer_recherche, _importer_selection, _importer_profils,
     _importer_routines, _importer_push, _importer_ecoute, _importer_local, _importer_ai_router,
     _importer_orchestrateur, _importer_missions, _importer_domotique, _importer_fichiers, _importer_google,
-    _importer_telegram, _importer_mcp, _importer_evolution, _importer_semantique, _importer_gestes, _importer_modes,
+    _importer_telegram, _importer_mcp, _importer_evolution, _importer_semantique, _importer_gestes, _importer_langue, _importer_modes,
     _importer_social, _importer_notes, _importer_securite, _importer_veille, _importer_navigateur,
     _importer_hologramme, _importer_locuteurs, _importer_allumage, _importer_consignes, _importer_bilan,
     _importer_explication, _importer_portfolio, _importer_applis, _importer_conseil, _importer_python_isole, _importer_revision,
@@ -1251,6 +1281,7 @@ _hud = _brancher("happy_hud", _importer_hud)                       # HUD hologra
 _kokoro = _brancher("happy_kokoro", _importer_kokoro)              # voix Kokoro (locale, plus naturelle)
 _images = _brancher("happy_images", _importer_images)              # génération d'images (« dessine-moi… »)
 _gestes = _brancher("happy_gestes", _importer_gestes)              # contrôle par gestes (webcam)
+_langue = _brancher("happy_langue", _importer_langue)              # langue de l'interface et des réponses (français par défaut)
 _modes = _brancher("happy_modes", _importer_modes)                 # modes de vie (Perso, Travail, Concentration, Silence, Nuit)
 _social = _brancher("happy_social", _importer_social)              # réseaux sociaux (publication après ton « oui »)
 _notes = _brancher("happy_notes", _importer_notes)                 # notes de cours, résumés de vidéos YouTube

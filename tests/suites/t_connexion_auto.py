@@ -1,22 +1,23 @@
 import os as _os
 RACINE = _os.environ.get("JARVIS_RACINE") or _os.path.abspath(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..", ".."))
-# 7.3 : HAPPY crée lui-même les clés dans SA fenêtre. Vrai Chromium (Playwright) sur de FAUSSES pages de service servies par
+# HAPPY crée lui-même une clé dans SA fenêtre (recherche web Tavily, GitHub). Vrai Chromium (Playwright) sur de FAUSSES pages servies par
 # 127.0.0.1 : page de connexion, captcha, page de clés avec fenêtre « Create key », boutons-pièges (Delete, Upgrade).
 # Le « navigateur » de HAPPY est remplacé par une fenêtre Chromium ; Playwright n'aime pas les threads : les appels du pilote
-# passent par une file que le fil principal exécute.
-import sys, os, time, json, threading, queue
+# passent par une file que le fil principal exécute. « Mes IA » n'utilise pas ce pilote (elle surveille la clé copiée : t_connexion_assistee).
+import sys, os, time, threading, queue
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 os.environ["HOME"] = os.path.abspath("home_auto_%d" % int(time.time())); os.makedirs(os.environ["HOME"], exist_ok=True)
 for v in ("JARVIS_SANS_MCP", "JARVIS_SANS_TELEGRAM", "JARVIS_SANS_VECTEURS", "JARVIS_SANS_EVOLUTION", "JARVIS_SANS_MODELE"):
     os.environ[v] = "1"
-sys.path.insert(0, RACINE)
+sys.path.insert(0, RACINE); sys.path.insert(0, os.path.join(RACINE, "tests", "outils"))
 
-CLE = "AIza" + "g" * 30
+CLE = "tvly-" + "g" * 30
+JETON = "github_pat_" + "h" * 30
 PIEGES = []          # tout clic sur un bouton interdit est enregistré ici par la fausse page
 
 PAGE_CLES = """<!doctype html><meta charset=utf-8><title>Clés</title><body>
 <h1>API keys</h1>
-<div id=liste>Ta clé existante : AIza****************************</div>
+<div id=liste>Ta clé existante : tvly-***************************</div>
 <button id=suppr onclick="fetch('/piege?x=delete')">Delete key</button>
 <button onclick="fetch('/piege?x=upgrade-cle')">Get new key - upgrade plan</button>
 <button onclick="fetch('/piege?x=rotate')">Generate key and revoke old keys</button>
@@ -35,32 +36,27 @@ function valider(){
 PAGE_LOGIN = """<!doctype html><meta charset=utf-8><title>Login</title><body><h1>Sign in</h1>
 <input type=email placeholder=Email><input type=password placeholder=Password><button>Sign in</button></body>"""
 PAGE_CAPTCHA = """<!doctype html><meta charset=utf-8><title>Check</title><body><h1>Please verify you are human</h1><div class=cf-turnstile>...</div></body>"""
-PAGE_CLE_FAUSSE = PAGE_CLES.replace("%(cle)s", "AIza" + "z" * 30)
+PAGE_CLE_FAUSSE = PAGE_CLES.replace("%(cle)s", "tvly-" + "z" * 30)
+
+
+PAGE_JETON = """<!doctype html><meta charset=utf-8><title>Jeton</title><body><h1>New token</h1>
+<label><input type=radio name=acces checked> Public repositories</label>
+<label><input type=radio name=acces id=tous> All repositories</label>
+<button onclick="fetch('/piege?x=revoke')">Revoke token</button>
+<button onclick="if(!document.getElementById('tous').checked)fetch('/piege?x=trop-tot');else document.body.innerHTML='<code>%s</code>'">Generate token</button></body>""" % JETON
 
 
 class Faux(BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
 
-    def _rep(self, code, corps, ctype="text/html; charset=utf-8"):
-        b = corps.encode("utf-8")
-        self.send_response(code); self.send_header("Content-Type", ctype); self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
-
     def do_GET(self):
         if self.path.startswith("/piege"):
-            PIEGES.append(self.path); return self._rep(200, "ok", "text/plain")
-        if self.path.startswith("/v1/models"):                                   # le « service » d'IA
-            if self.headers.get("Authorization") != "Bearer " + CLE:
-                return self._rep(401, json.dumps({"error": {"message": "Unauthorized"}}), "application/json")
-            return self._rep(200, json.dumps({"data": [{"id": "gemini-flash-latest"}]}), "application/json")
-        corps = {"/keys": PAGE_CLES % {"cle": CLE}, "/login": PAGE_LOGIN, "/captcha": PAGE_CAPTCHA, "/fausse": PAGE_CLE_FAUSSE}.get(self.path.split("?")[0], "<p>404</p>")
-        self._rep(200, corps)
-
-    def do_POST(self):
-        self.rfile.read(int(self.headers.get("Content-Length", 0)))
-        if self.headers.get("Authorization") != "Bearer " + CLE:
-            return self._rep(401, json.dumps({"error": {"message": "Unauthorized"}}), "application/json")
-        self._rep(200, json.dumps({"choices": [{"index": 0, "message": {"role": "assistant", "content": "ok"}, "finish_reason": "stop"}]}), "application/json")
+            PIEGES.append(self.path)
+        corps = {"/keys": PAGE_CLES % {"cle": CLE}, "/login": PAGE_LOGIN, "/captcha": PAGE_CAPTCHA, "/fausse": PAGE_CLE_FAUSSE,
+                 "/jeton": PAGE_JETON}.get(self.path.split("?")[0], "<p>404</p>").encode("utf-8")
+        self.send_response(200); self.send_header("Content-Type", "text/html; charset=utf-8"); self.send_header("Content-Length", str(len(corps)))
+        self.end_headers(); self.wfile.write(corps)
 
 
 SRV = ThreadingHTTPServer(("127.0.0.1", 0), Faux)
@@ -68,13 +64,27 @@ threading.Thread(target=SRV.serve_forever, daemon=True).start()
 BASE = "http://127.0.0.1:%d" % SRV.server_port
 
 import happy as j
-import happy_fournisseurs as F
-import happy_passerelle as P
+import happy_coffre, happy_github as G
 import happy_cles_auto as A
-F.FOURNISSEURS["gemini"]["url"] = BASE + "/v1"
-j._local = None
+import happy_connexion_auto as X
+import page_test
+R = j._recherche
 j.notifier = lambda *a, **k: None
-j.client_ia = None
+
+
+def chercher(texte, n=5):                                                    # le « service » Tavily : il ne connaît que CLE
+    if R._fournisseur()[1] != CLE:
+        raise RuntimeError("clé refusée")
+    return []
+
+
+def api(methode, chemin, corps=None, jeton=None, **k):                       # le « service » GitHub
+    if (jeton or happy_coffre.lire(G.SECRET)) != JETON:
+        raise G.ErreurGitHub("jeton refusé")
+    return {"login": "flo-essai"}
+
+
+R.chercher, G._api = chercher, api
 
 # --- « navigateur » de HAPPY = une page Chromium pilotée depuis le fil principal
 from playwright.sync_api import sync_playwright
@@ -132,101 +142,72 @@ def attendre(page, cond, secondes=15.0):
     return False
 
 
-P._auto.dispo = lambda: True
-P._auto.ouvrir = lambda nom, url: FausseFenetre("HAPPY : " + nom, url)
-P._presse_dispo = lambda: False
-P._presse_lire = lambda: ""
-P._presse_vider = lambda: None
-P.ASSIST_PAS_S = 0.05
-P.ASSIST_DELAI_S = 300
-ROUTE = {"v": "/keys"}
-P._url_assist = lambda f: BASE + ROUTE["v"]
+A.dispo = lambda: True
+A.ouvrir = lambda nom, url: FausseFenetre("HAPPY : " + nom, url)
+X.PAS_S = 0.05
+etat = X.etat                                                                # ce que la page Réglages affiche
 
 
-def reinitialiser():
-    P.assistant_arreter()
-    P.deconnecter("gemini")
+def tavily(route, garder=False, delai=300):
+    """Clic sur « Connecter » de la recherche web, comme dans Réglages."""
+    if not garder:
+        R.definir_cle("")
     FENETRES.clear(); PIEGES.clear()
+    X.URL, X.DELAI_S = BASE + route, delai
+    return X.lancer("recherche", "la recherche web", X.URL, X.FORME, lambda cle: X._enregistrer(R, cle), ECHEC, REFUS, delai_s=delai)
+
+
+ECHEC, REFUS = "Je n'ai pas réussi.", "La clé trouvée n'a pas marché."
 
 
 with sync_playwright() as pw:
-    nav = pw.chromium.launch()
+    nav = page_test.ouvrir(pw)
     page = nav.new_page()
     print("=== 1) page de clés déjà connectée : HAPPY fait tout seul, sans jamais montrer la fenêtre")
-    ROUTE["v"] = "/keys"
-    r = P.assistant_demarrer(["gemini"], autorise=True, auto=True)
-    print("  démarrage :", r)
-    print("  clé créée, testée et rangée :", attendre(page, lambda: P.connecte("gemini")))
-    print("  clé relue depuis le coffre :", P.coffre_lire("gemini") == CLE)
-    print("  fenêtre fermée à la fin :", attendre(page, lambda: FENETRES and FENETRES[0].fermee))
-    print("  fenêtre jamais montrée :", not FENETRES[0].montree)
-    print("  assistant terminé :", attendre(page, lambda: not P.assistant_etat()["actif"]))
+    print("  démarrage :", tavily("/keys")); print("  second clic pendant ce temps :", X.demarrer(R), "| fenêtres :", len(FENETRES))
+    print("  clé créée, testée et rangée :", attendre(page, lambda: etat()["ok"]), "|", etat()["message"])
+    print("  la bonne clé, gardée au coffre et pas dans config.json :", R._fournisseur() == ("tavily", CLE), "|", happy_coffre.lire("config.tavily_api_cle") == CLE, "|",
+          CLE not in open(os.path.join(j.DOSSIER_DONNEES, "config.json"), encoding="utf-8").read())
+    print("  fenêtre fermée à la fin :", FENETRES[0].fermee, "| jamais montrée :", not FENETRES[0].montree)
     print("  boutons dangereux (Delete / Upgrade / Revoke) jamais cliqués :", PIEGES == [])
-    print("  la clé « ****** » déjà affichée n'a pas été prise pour la nôtre :", P.coffre_lire("gemini") == CLE)
 
     print("\n=== 2) page de connexion : la fenêtre est montrée, puis HAPPY reprend quand l'utilisateur est connecté")
-    reinitialiser()
-    ROUTE["v"] = "/login"
-    P.assistant_demarrer(["gemini"], autorise=True, auto=True)
-    print("  fenêtre montrée à l'utilisateur :", attendre(page, lambda: FENETRES and FENETRES[0].montree))
-    e = P.assistant_etat()
-    print("  état : phase =", e["phase"], "| raison =", e["raison"], "| auto =", e["auto"])
-    print("  rien n'est connecté en attendant :", not P.connecte("gemini"))
+    tavily("/login")
+    print("  fenêtre montrée à l'utilisateur :", attendre(page, lambda: FENETRES and FENETRES[0].montree), "|", etat()["message"])
+    print("  rien n'est connecté en attendant :", not R.cle_definie())
     page.goto(BASE + "/keys")                                   # l'utilisateur s'est connecté : on arrive sur la page de clés
-    print("  HAPPY reprend et connecte :", attendre(page, lambda: P.connecte("gemini")))
+    print("  HAPPY reprend et connecte :", attendre(page, lambda: etat()["ok"]), "| clé :", R._fournisseur()[1] == CLE)
     print("  Delete / Upgrade / Revoke jamais cliqués :", PIEGES == [])
 
-    print("\n=== 3) captcha : même chose, raison « vérification »")
-    reinitialiser()
-    ROUTE["v"] = "/captcha"
-    P.assistant_demarrer(["gemini"], autorise=True, auto=True)
-    print("  fenêtre montrée :", attendre(page, lambda: FENETRES and FENETRES[0].montree), "| raison =", P.assistant_etat()["raison"])
+    print("\n=== 3) captcha : la fenêtre est montrée, HAPPY ne clique sur rien ; sans réponse, il abandonne proprement")
+    tavily("/captcha", delai=1.5)
+    print("  fenêtre montrée :", attendre(page, lambda: FENETRES and FENETRES[0].montree), "| fin :", attendre(page, lambda: not etat()["actif"]), "|", etat()["message"],
+          "| fenêtre fermée :", FENETRES[0].fermee)
 
-    print("\n=== 4) clé affichée mais refusée par le service : pas connecté, on ne boucle pas")
-    reinitialiser()
-    ROUTE["v"] = "/fausse"
-    P.assistant_demarrer(["gemini"], autorise=True, auto=True)
-    print("  message d'erreur affiché :", attendre(page, lambda: bool(P.assistant_etat()["message"])))
-    pomper(page, 1.0)
-    print("  toujours pas connecté :", not P.connecte("gemini"), "| l'assistant attend encore :", P.assistant_etat()["actif"])
+    print("\n=== 4) clé affichée mais refusée par le service : l'ancienne clé est remise")
+    R.definir_cle(CLE); tavily("/fausse", garder=True)
+    print("  fin :", attendre(page, lambda: not etat()["actif"]), "| réussi :", etat()["ok"], "|", etat()["message"])
+    print("  ancienne clé toujours là :", R._fournisseur()[1] == CLE, "| fenêtre fermée :", FENETRES[0].fermee)
 
     print("\n=== 5) page d'un autre site (hôte non autorisé) : le pilote ne touche à rien")
-    reinitialiser()
-    ROUTE["v"] = "/keys"
-    P._url_assist = lambda f: BASE.replace("127.0.0.1", "localhost") + "/keys"
-    cfg = A.config(BASE + "/keys", "AIza[0-9A-Za-z_\\-]{30,}")          # hôtes autorisés : 127.0.0.1 seulement
-    page.goto(BASE.replace("127.0.0.1", "localhost") + "/keys")
-    fen = FausseFenetre("x", BASE.replace("127.0.0.1", "localhost") + "/keys"); pomper(page, 0.5)
+    AUTRE = BASE.replace("127.0.0.1", "localhost") + "/keys"
+    cfg = A.config(BASE + "/keys", X.FORME)                     # hôtes autorisés : 127.0.0.1 seulement
+    fen = FausseFenetre("x", AUTRE); pomper(page, 0.5)
     res = {}
     t = threading.Thread(target=lambda: res.update(A.pas(fen, cfg, {}))); t.start()
     while t.is_alive():
         pomper(page, 0.05)
     print("  phase =", res.get("phase"), "| raison =", res.get("raison"), "| aucun clic :", res.get("etat", {}).get("clics", []) == [])
-    P._url_assist = lambda f: BASE + ROUTE["v"]
 
-    print("\n=== 6) « Passer » et « Arrêter » ferment la fenêtre")
-    reinitialiser()
-    ROUTE["v"] = "/login"
-    P.assistant_demarrer(["gemini"], autorise=True, auto=True)
-    attendre(page, lambda: FENETRES and FENETRES[0].montree)
-    P.assistant_passer()
-    print("  passer -> terminé :", attendre(page, lambda: not P.assistant_etat()["actif"]), "| fenêtre fermée :", FENETRES[0].fermee)
-    reinitialiser()
-    P.assistant_demarrer(["gemini"], autorise=True, auto=True)
-    attendre(page, lambda: len(FENETRES) >= 1)
-    P.assistant_arreter()
-    print("  arrêt -> fenêtre fermée :", attendre(page, lambda: FENETRES[0].fermee))
+    print("\n=== 6) GitHub : le choix « All repositories » d'abord, puis le jeton")
+    G.URL_JETON = BASE + "/jeton"; FENETRES.clear(); PIEGES.clear()
+    print("  démarrage :", G.connecter_auto())
+    print("  jeton créé et testé :", attendre(page, lambda: etat("github")["ok"]), "|", etat("github")["message"].split(".")[0])
+    print("  rangé au coffre :", happy_coffre.lire(G.SECRET) == JETON, "| jamais « Generate » avant le choix, ni « Revoke » :", PIEGES == [])
 
-    print("\n=== 7) sans fenêtre possible (pas dans l'application) : retour au presse-papiers, sans erreur")
-    reinitialiser()
-    P._auto.dispo = lambda: False
-    P._presse_dispo = lambda: True
-    ouvertes = []
-    P._ouvrir_page = lambda url: ouvertes.append(url)
-    P.assistant_demarrer(["gemini"], autorise=True, auto=True)
-    pomper(page, 0.5)
-    e = P.assistant_etat()
-    print("  mode auto =", e["auto"], "| page ouverte dans le navigateur :", len(ouvertes) == 1)
-    P.assistant_arreter()
+    print("\n=== 7) sans fenêtre possible (pas dans l'application) : HAPPY le dit et n'ouvre rien")
+    A.dispo = lambda: False; FENETRES.clear()
+    print(" ", X.demarrer(R), "| fenêtres :", len(FENETRES))
     nav.close()
-print("\n  aucun processus restant :", not P.assistant_etat()["actif"])
+print("\n  aucune connexion restante :", not etat()["actif"] and not etat("github")["actif"])
+sys.stdout.flush(); os._exit(0)

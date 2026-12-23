@@ -1,0 +1,13 @@
+=== 1) chiffrer et relire
+   un texte accentué | relu : True | illisible : True
+   trois octets | relu : True | illisible : True
+   N_UNITE | relu : True | illisible : True
+   abîmé : Windows a refusé de déchiffrer (autre compte, fichier abîmé ?).
+=== 2) premier lancement : la clé quitte config.json
+   en mémoire : True | au coffre : True | lisible quelque part : []
+=== 3) les cinq modules, dans le même programme
+   relus : Mes IA True | GitHub True | Google True | EcoleDirecte True | box True | visage ['principal'] | Groq True
+   lisible quelque part : []
+=== 4) un autre module a changé les types des fonctions partagées de Windows
+   relus : Mes IA True | GitHub True | Google True | EcoleDirecte True | box True | visage ['principal'] | Groq True
+   lisible quelque part : []

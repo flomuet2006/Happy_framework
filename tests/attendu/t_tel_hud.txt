@@ -10,6 +10,12 @@
 /polices/rajdhani-600.woff2 200 font/woff2
 /polices/sharetechmono-400.woff2 200 font/woff2
 / 200 text/html
+/modes.js 200 text/javascript
+/modes.css 200 text/css
+/polices/plex-sans.woff2 200 font/woff2
+/polices/atkinson-next.woff2 200 font/woff2
+/polices/nunito.woff2 200 font/woff2
+/polices/literata.woff2 200 font/woff2
 chargés par la page : True
 HAPPY CORE avant l'interface : True
 choix de l'interface avant les styles : True
@@ -22,5 +28,8 @@ actuel : perso | ['perso', 'travail', 'concentration', 'silence', 'nuit']
 concentration 25 min : True concentration | fin prévue : True
 mode inconnu : False
 durée absurde bornée : travail
+régler la nuit d'ici : True 20 True | refusé : Valeur refusée.
+réglages d'origine : Mode Nuit : réglages d'origine remis. 30 False
+sans jeton, rien ne change : 401 {}
 nuit automatique : True True
 retour : perso

@@ -28,7 +28,7 @@ Sécurité :
       horodaté (5 minutes de validité) : un appareil du réseau Tailscale qui
       n'a pas le secret ne peut ni lire ni modifier quoi que ce soit ;
     * la clé de liaison vaut 10 minutes, une seule fois, 5 essais au plus ;
-    * groupe.json (le secret) n'est lisible que par ton compte Windows.
+    * le secret du groupe est au coffre de chaque PC (happy_coffre), chiffré par ton compte Windows.
 """
 import base64
 import hashlib
@@ -45,6 +45,7 @@ from urllib.parse import urlparse
 import requests
 
 import happy as core
+import happy_coffre
 
 CHEMIN = os.path.join(core.DOSSIER_DONNEES, "groupe.json")
 DUREE_CLE_S = 600                 # une clé de liaison vaut 10 minutes
@@ -152,7 +153,9 @@ class Groupe:
                 raise ValueError
         except Exception:
             d = {}
-        d.setdefault("secret", "")
+        self._secret_range = happy_coffre.lire("groupe.secret")       # le secret du groupe est au coffre, pas dans le fichier
+        en_clair = bool(d.get("secret"))                             # version d'avant : rangé plus bas
+        d["secret"] = str(d.get("secret") or self._secret_range)
         moi = d.get("moi") if isinstance(d.get("moi"), dict) else {}
         moi.setdefault("id", secrets.token_hex(6))
         moi.setdefault("nom", (socket.gethostname() or "PC")[:40])
@@ -163,11 +166,23 @@ class Groupe:
         for genre in ("appareils", "chats", "push"):
             d["suppr"].setdefault(genre, {})
         d["echanges"] = d.get("echanges") if isinstance(d.get("echanges"), dict) else {}
+        if en_clair:
+            self._d = d
+            self._sauver()
         return d
+
+    def _sans_secret(self) -> dict:
+        """Ce qui s'écrit dans groupe.json : le secret part au coffre (il reste dans le fichier si le coffre refuse)."""
+        secret = self._d["secret"]
+        if secret != self._secret_range:
+            if happy_coffre.ranger({"groupe.secret": secret}):
+                return self._d
+            self._secret_range = secret
+        return {**self._d, "secret": ""}
 
     def _sauver(self):
         try:
-            core._ecrire_json_atomique(CHEMIN, self._d)
+            core._ecrire_json_atomique(CHEMIN, self._sans_secret())
             try:
                 os.chmod(CHEMIN, 0o600)
             except OSError:

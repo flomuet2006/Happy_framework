@@ -6,6 +6,7 @@
 // Données : GET /api/reseau (happy_reseau.py). Actions : analyser, « c'est à moi » / renommer, oublier.
 
 import { ouvrirScan, finScan } from "./visage.js";
+import { rgba } from "./couleurs.js";
 
 const TAU = Math.PI * 2;
 const echapper = t => String(t ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -21,7 +22,8 @@ let hello = false, verdict = null;
 const graine = s => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return (h >>> 0) / 4294967296; };
 const estBox = a => /(^|[^a-z])(box|bbox|livebox|freebox|sfr|router|routeur|gateway|passerelle)/i.test(a.nom) || /\.(1|254)$/.test(a.ip);
 // le nom sans l'adresse IP entre parenthèses : l'adresse est déjà affichée en dessous
-const nomCourt = a => String(a.nom || "").replace(/\s*\(\d{1,3}(?:\.\d{1,3}){3}\)$/, "");
+const nomCourt = a => HappyLangue.t(String(a.nom || "")).replace(/\s*\(\d{1,3}(?:\.\d{1,3}){3}\)$/, "");
+const dit = t => HappyLangue.t(t);          // un texte dessiné n'est pas dans la page : c'est ici qu'il est traduit
 const depuis = t => { if (!t) return ""; const m = Math.round((Date.now() / 1000 - t) / 60);
   return m < 1 ? "à l'instant" : m < 60 ? `il y a ${m} min` : m < 1440 ? `il y a ${Math.round(m / 60)} h` : `il y a ${Math.round(m / 1440)} j`; };
 
@@ -81,7 +83,8 @@ function construire() {
 function lireCouleurs() {
   const st = getComputedStyle(document.documentElement), v = (n, d) => st.getPropertyValue(n).trim() || d;
   couleurs = { accent: v("--accent", "#5ad8ff"), soft: v("--soft", "#cdf3ff"), texte: v("--text", "#dff6ff"), muted: v("--muted", "#7f9cab"),
-    rouge: v("--red", "#ff5a4d"), or: v("--gold", "#ffb347"), deep: v("--deep", "#0a3a52") };
+    rouge: v("--red", "#ff5a4d"), or: v("--gold", "#ffb347"), deep: v("--deep", "#0a3a52"),
+    estompe: document.documentElement.dataset.mode === "clair" ? .7 : .38 };      // appareil absent : reste lisible sur fond clair
 }
 function taille() {
   dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth; Hh = innerHeight;
@@ -131,7 +134,7 @@ function placerEtiquettes(c) {
     ctx.font = "500 13px system-ui, sans-serif";
     const nom = nomCourt(n.a), lnom = Math.min(ctx.measureText(nom.length > 28 ? nom.slice(0, 27) + "…" : nom).width, 230) + 4;
     ctx.font = "10.5px ui-monospace, monospace";
-    const lsous = ctx.measureText(n.a.present ? n.a.ip : "vu " + depuis(n.a.dernier)).width + 4;
+    const lsous = ctx.measureText(n.a.present ? n.a.ip : dit("vu " + depuis(n.a.dernier))).width + 4;
     // d'abord vers l'extérieur, puis au-dessus, en dessous, de l'autre côté ; avec l'adresse, sinon le nom seul
     const places = [[dehors, dehors === "center" ? (si > 0 ? 24 : -30) : 1], ["center", -16], ["center", 24],
       ...(dehors === "center" ? [] : [[dehors === "left" ? "right" : "left", 1]])];
@@ -181,13 +184,13 @@ function visage(t, c) {
   ctx.stroke();
   if (hello && !calme) {                        // ligne de lecture : seulement pendant que Windows vérifie vraiment
     const k = (Math.sin(t * 2.2) + 1) / 2, yy = Y0 + 6 + k * (Y1 - Y0 - 12);
-    const g = ctx.createLinearGradient(0, yy - 14, 0, yy + 2); g.addColorStop(0, "transparent"); g.addColorStop(1, rgba(couleurs.accent, .35));
+    const g = ctx.createLinearGradient(0, yy - 14, 0, yy + 2); g.addColorStop(0, rgba(couleurs.accent, 0)); g.addColorStop(1, rgba(couleurs.accent, .35));
     ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.fillRect(X0, yy - 14, X1 - X0, 16);
     ctx.strokeStyle = couleurs.accent; ctx.beginPath(); ctx.moveTo(X0, yy); ctx.lineTo(X1, yy); ctx.stroke();
   }
   ctx.globalAlpha = 1; ctx.textAlign = "center"; ctx.font = "600 12px ui-monospace, monospace"; ctx.fillStyle = col;
-  ctx.fillText(hello ? "VÉRIFICATION EN COURS" : fini ? (verdict.ok ? "IDENTITÉ VÉRIFIÉE" : "NON VÉRIFIÉ") : "ANALYSE VERROUILLÉE", x, Y1 + 30);
-  if (fini && !verdict.ok) { ctx.font = "12px system-ui, sans-serif"; ctx.fillStyle = couleurs.muted; ctx.fillText(verdict.message.slice(0, 90), x, Y1 + 50); }
+  ctx.fillText(dit(hello ? "VÉRIFICATION EN COURS" : fini ? (verdict.ok ? "IDENTITÉ VÉRIFIÉE" : "NON VÉRIFIÉ") : "ANALYSE VERROUILLÉE"), x, Y1 + 30);
+  if (fini && !verdict.ok) { ctx.font = "12px system-ui, sans-serif"; ctx.fillStyle = couleurs.muted; ctx.fillText(dit(verdict.message).slice(0, 90), x, Y1 + 50); }
   ctx.restore();
 }
 async function effacer(demander) {
@@ -202,16 +205,6 @@ function toucher(e) {
   return best;
 }
 
-// transparence quel que soit le format de la couleur du thème (#hex, rgb(), nom…)
-const memo = {};
-function rgba(c, a) {
-  const k = c + a; if (memo[k]) return memo[k];
-  ctx.fillStyle = "#000"; ctx.fillStyle = c; const v = ctx.fillStyle;
-  let r = 0, g = 0, b = 0;
-  if (v[0] === "#") { r = parseInt(v.slice(1, 3), 16); g = parseInt(v.slice(3, 5), 16); b = parseInt(v.slice(5, 7), 16); }
-  else { const m = v.match(/[\d.]+/g) || [0, 0, 0]; [r, g, b] = m.map(Number); }
-  return (memo[k] = `rgba(${r},${g},${b},${a})`);
-}
 function couleur(a) { return a.moi ? couleurs.or : !a.connu ? couleurs.rouge : couleurs.accent; }
 
 function dessiner(now) {
@@ -233,7 +226,7 @@ function dessiner(now) {
   if (donnees && donnees.en_cours) {
     balayage = (balayage + (calme ? 0 : .045)) % TAU;
     const g = ctx.createConicGradient ? ctx.createConicGradient(balayage - .9, 0, 0) : null;
-    if (g) { g.addColorStop(0, "transparent"); g.addColorStop(.14, rgba(couleurs.accent, .33)); g.addColorStop(.145, "transparent");
+    if (g) { g.addColorStop(0, rgba(couleurs.accent, 0)); g.addColorStop(.14, rgba(couleurs.accent, .33)); g.addColorStop(.145, rgba(couleurs.accent, 0));
       ctx.globalAlpha = .9; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, c.r * 1.12, 0, TAU); ctx.fill(); }
   }
   ctx.restore();
@@ -256,7 +249,7 @@ function dessiner(now) {
     ctx.beginPath(); ctx.ellipse(inet.x, inet.y, 5, 11, 0, 0, TAU); ctx.moveTo(inet.x - 11, inet.y); ctx.lineTo(inet.x + 11, inet.y); ctx.stroke();
     etiquette(inet.x + 20, inet.y + 4, "Internet", "", coupe ? couleurs.rouge : couleurs.soft, true, "left");
     ctx.textAlign = "left"; ctx.font = "10.5px ui-monospace, monospace"; ctx.fillStyle = coupe ? couleurs.rouge : couleurs.muted;
-    ctx.fillText(cx.net_ms != null ? `${Math.round(cx.net_ms)} ms` : cx.mesure ? "ne répond pas" : "mesure…", inet.x + 20, inet.y + 18);
+    ctx.fillText(cx.net_ms != null ? `${Math.round(cx.net_ms)} ms` : dit(cx.mesure ? "ne répond pas" : "mesure…"), inet.x + 20, inet.y + 18);
   }
   // flux réels du PC : réception (Internet -> box -> PC, bleu) et envoi (PC -> box -> Internet, or)
   const dt = tPrec ? Math.min(.1, t - tPrec) : 0; tPrec = t;
@@ -299,7 +292,7 @@ function dessiner(now) {
   const pouls = calme ? .5 : (Math.sin(t * 1.6) + 1) / 2;
   ctx.globalAlpha = 1;
   const halo = ctx.createRadialGradient(hub.x, hub.y, 0, hub.x, hub.y, 60);
-  halo.addColorStop(0, rgba(couleurs.accent, .4)); halo.addColorStop(1, "transparent");
+  halo.addColorStop(0, rgba(couleurs.accent, .4)); halo.addColorStop(1, rgba(couleurs.accent, 0));
   ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(hub.x, hub.y, 60, 0, TAU); ctx.fill();
   hexagone(hub.x, hub.y, 18, couleurs.accent, 1);
   etiquette(hub.x, hub.y + 34, noeuds.find(n => n.box)?.a.nom || "Box",
@@ -309,21 +302,21 @@ function dessiner(now) {
   noeuds.forEach((n, i) => {
     if (n.box) return;
     const a = n.a, col = couleur(a), sur = i === survol || a.mac === choisi;
-    ctx.globalAlpha = a.present ? 1 : .38;
+    ctx.globalAlpha = a.present ? 1 : couleurs.estompe;
     if (!a.connu && a.present) {                                 // inconnu : onde qui s'élargit
       const k = calme ? .5 : (t * .8) % 1;
       ctx.strokeStyle = col; ctx.globalAlpha = (1 - k) * .7; ctx.lineWidth = 1.5;
       ctx.beginPath(); ctx.arc(n.x, n.y, 10 + k * 26, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1;
     }
     const g = ctx.createRadialGradient(n.x, n.y, 0, n.x, n.y, sur ? 26 : 20);
-    g.addColorStop(0, rgba(col, a.present ? .67 : .27)); g.addColorStop(1, "transparent");
+    g.addColorStop(0, rgba(col, a.present ? .67 : .27)); g.addColorStop(1, rgba(col, 0));
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(n.x, n.y, sur ? 26 : 20, 0, TAU); ctx.fill();
     ctx.fillStyle = col; ctx.beginPath(); ctx.arc(n.x, n.y, a.moi ? 6.5 : 5, 0, TAU); ctx.fill();
     if (a.moi) { ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(n.x, n.y, 11 + pouls * 2, 0, TAU); ctx.stroke(); }
     // étiquette vers l'extérieur, à la place libre trouvée par placerEtiquettes (au survol : toujours, avec l'adresse)
     const lab = n.lab;
     if (lab && lab.voir) {
-      etiquette(lab.ex, lab.ey, nomCourt(a), lab.sous || sur ? (a.present ? a.ip : "vu " + depuis(a.dernier)) : "", a.connu ? couleurs.texte : couleurs.rouge, sur, lab.cote);
+      etiquette(lab.ex, lab.ey, nomCourt(a), lab.sous || sur ? (a.present ? a.ip : dit("vu " + depuis(a.dernier))) : "", a.connu ? couleurs.texte : couleurs.rouge, sur, lab.cote);
     }
     ctx.globalAlpha = 1;
   });
@@ -332,7 +325,7 @@ function dessiner(now) {
     ctx.font = "600 13px system-ui, sans-serif"; const w = ctx.measureText(nomCourt(s.a)).width + 12;
     const x0 = s.lab.cote === "left" ? s.lab.ex - 6 : s.lab.cote === "right" ? s.lab.ex - w + 6 : s.lab.ex - w / 2;
     ctx.fillStyle = "rgba(4, 12, 22, .88)"; ctx.fillRect(x0, s.lab.ey - 15, w, 34);
-    etiquette(s.lab.ex, s.lab.ey, nomCourt(s.a), s.a.present ? s.a.ip : "vu " + depuis(s.a.dernier), s.a.connu ? couleurs.texte : couleurs.rouge, true, s.lab.cote);
+    etiquette(s.lab.ex, s.lab.ey, nomCourt(s.a), s.a.present ? s.a.ip : dit("vu " + depuis(s.a.dernier)), s.a.connu ? couleurs.texte : couleurs.rouge, true, s.lab.cote);
   }
 }
 function hexagone(x, y, r, col, a) {
@@ -394,7 +387,7 @@ function rendreListe() {
 }
 const virgule = x => x.toFixed(1).replace(".", ",");
 const octets = v => v >= 1e9 ? virgule(v / 1e9) + " Go/s" : v >= 1e6 ? virgule(v / 1e6) + " Mo/s" : v >= 1e3 ? Math.round(v / 1e3) + " ko/s" : Math.round(v) + " o/s";
-const heure = t => new Date(t * 1000).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+const heure = t => new Date(t * 1000).toLocaleTimeString(HappyLangue.locale(), { hour: "2-digit", minute: "2-digit" });
 function rendreConnexion() {
   const z = racine.querySelector("#cq-reseau-cnx"), c = donnees && donnees.connexion;
   if (!c) { z.innerHTML = ""; return; }
@@ -418,14 +411,14 @@ function rendreConnexion() {
 function courbe(cv2, pts) {
   const w = cv2.clientWidth || 300, h = 46, k = Math.min(2, devicePixelRatio || 1); cv2.width = w * k; cv2.height = h * k;
   const g = cv2.getContext("2d"); g.scale(k, k);
-  if (pts.length < 2) { g.fillStyle = couleurs.muted; g.font = "10.5px ui-monospace, monospace"; g.fillText("Débit : mesure en cours…", 0, 26); return; }
+  if (pts.length < 2) { g.fillStyle = couleurs.muted; g.font = "10.5px ui-monospace, monospace"; g.fillText(dit("Débit : mesure en cours…"), 0, 26); return; }
   const max = Math.max(2000, ...pts.map(p => Math.max(p[1], p[2]))), t0c = pts[0][0], t1 = pts[pts.length - 1][0] || t0c + 1;
   [[1, couleurs.accent], [2, couleurs.or]].forEach(([i, col]) => {
     g.beginPath(); pts.forEach((p, j) => { const x = (p[0] - t0c) / Math.max(1, t1 - t0c) * w, y = h - 3 - Math.sqrt(p[i] / max) * (h - 17); j ? g.lineTo(x, y) : g.moveTo(x, y); });
     g.strokeStyle = col; g.globalAlpha = .9; g.lineWidth = 1.3; g.stroke();
   });
   g.globalAlpha = 1; g.fillStyle = couleurs.muted; g.font = "9.5px ui-monospace, monospace"; g.textAlign = "right";
-  g.fillText(`3 min · max ${octets(max)}`, w, 10);
+  g.fillText(dit(`3 min · max ${octets(max)}`), w, 10);
 }
 async function sonder() {
   if (!ouvert || document.hidden) return;

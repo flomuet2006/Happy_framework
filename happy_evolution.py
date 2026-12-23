@@ -310,9 +310,9 @@ def decouvrir_modes(entrees: list, etat: dict) -> list:
         hh = f"{int(heure)}h{int((heure % 1) * 60):02d}"
         propositions.append({
             "type": "mode", "signature": signature,
-            "titre": f"Créer le mode « {nom} »",
+            "titre": f"Créer la routine « {nom} »",
             "detail": f"Tu fais souvent ceci ensemble, vers {hh} ({len(jours)} jours sur les {JOURS_MODES} derniers) : "
-                      f"{description}. Avec ce mode, « lance le mode {nom} » fera tout d'un coup.",
+                      f"{description}. Avec cette routine, « lance la routine {nom} » fera tout d'un coup.",
             "donnees": {"nom": nom, "etapes": etapes}, "confiance": min(1.0, len(jours) / 7)})
     return propositions
 
@@ -550,13 +550,13 @@ def _appliquer(etat, p, auto=False) -> str:
     if p["type"] == "mode":
         rt = getattr(_core, "_routines", None)
         if rt is None:
-            return "Module des modes absent."
+            return "Module des routines absent."
         r = rt.creer_routine(p["donnees"]["nom"], p["donnees"]["etapes"])
         if not r.startswith("Routine «"):
-            return r                                    # refusée par les contrôles des modes
+            return r                                    # refusée par les contrôles des routines
         p["statut"] = "acceptee"
-        _historique(etat, "mode_cree", f"Mode « {p['donnees']['nom']} » créé", p["id"])
-        return f"Mode « {p['donnees']['nom']} » créé : dis « lance le mode {p['donnees']['nom']} »."
+        _historique(etat, "mode_cree", f"Routine « {p['donnees']['nom']} » créée", p["id"])
+        return f"Routine « {p['donnees']['nom']} » créée : dis « lance la routine {p['donnees']['nom']} »."
     actives = [l for l in etat["lecons"] if l.get("actif")]
     raison = lecon_acceptable(p["donnees"]["texte"], actives)
     if raison:
@@ -602,7 +602,7 @@ def desactiver_lecon(ident: int) -> dict:
 
 
 def annuler(index: int) -> dict:
-    """Annule une entrée de l'historique (mode créé -> supprimé, leçon activée -> retirée)."""
+    """Annule une entrée de l'historique (routine créée -> supprimée, leçon activée -> retirée)."""
     with _verrou:
         etat = _lire()
         if not 0 <= int(index) < len(etat["historique"]):
