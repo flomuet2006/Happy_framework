@@ -39,6 +39,8 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import requests
 
+import happy_coffre
+
 _core = None
 _verrou = threading.RLock()
 
@@ -74,26 +76,6 @@ def _chemin() -> str:
     return os.path.join(_core.DOSSIER_DONNEES, "google.json")
 
 
-def _dpapi(donnees: bytes, chiffrer: bool) -> bytes:
-    import ctypes
-    from ctypes import wintypes
-
-    class BLOB(ctypes.Structure):
-        _fields_ = [("cbData", wintypes.DWORD), ("pbData", ctypes.POINTER(ctypes.c_char))]
-
-    tampon = ctypes.create_string_buffer(donnees, len(donnees))
-    entree = BLOB(len(donnees), ctypes.cast(tampon, ctypes.POINTER(ctypes.c_char)))
-    sortie = BLOB()
-    crypt32, kernel32 = ctypes.windll.crypt32, ctypes.windll.kernel32
-    fonction = crypt32.CryptProtectData if chiffrer else crypt32.CryptUnprotectData
-    if not fonction(ctypes.byref(entree), None, None, None, None, 0x01, ctypes.byref(sortie)):
-        raise OSError("DPAPI a refusé l'opération.")
-    try:
-        return ctypes.string_at(sortie.pbData, sortie.cbData)
-    finally:
-        kernel32.LocalFree(sortie.pbData)
-
-
 def _lire_jetons() -> dict:
     try:
         with open(_chemin(), encoding="utf-8") as f:
@@ -102,7 +84,7 @@ def _lire_jetons() -> dict:
         return {}
     if "dpapi" in brut:
         try:
-            return json.loads(_dpapi(base64.b64decode(brut["dpapi"]), False).decode("utf-8"))
+            return json.loads(happy_coffre.desceller(base64.b64decode(brut["dpapi"])).decode("utf-8"))
         except Exception:
             _core.logger.warning("Jetons Google illisibles (autre compte Windows ?) : reconnecte Google.")
             return {}
@@ -112,9 +94,9 @@ def _lire_jetons() -> dict:
 def _ecrire_jetons(jetons: dict):
     texte = json.dumps(jetons).encode("utf-8")
     contenu = {"clair": jetons}
-    if os.name == "nt":
+    if happy_coffre.chiffre():
         try:
-            contenu = {"dpapi": base64.b64encode(_dpapi(texte, True)).decode("ascii")}
+            contenu = {"dpapi": base64.b64encode(happy_coffre.sceller(texte)).decode("ascii")}
         except Exception:
             _core.logger.warning("Chiffrement DPAPI indisponible : jetons Google stockés en clair.")
     os.makedirs(os.path.dirname(_chemin()), exist_ok=True)
@@ -126,6 +108,17 @@ def _ecrire_jetons(jetons: dict):
     except OSError:
         pass
     os.replace(temp, _chemin())
+
+
+def _proteger_jetons():
+    """Jetons gardés en clair un jour où Windows n'avait pas chiffré : chiffrés au lancement suivant."""
+    try:
+        with open(_chemin(), encoding="utf-8") as f:
+            clairs = json.load(f).get("clair")
+        if clairs and happy_coffre.chiffre():
+            _ecrire_jetons(clairs)
+    except (OSError, ValueError, AttributeError):
+        pass
 
 
 def _client_fourni():
@@ -239,7 +232,7 @@ def connecter() -> dict:
                 _ecrire_jetons(jetons)
             manque = [n for p, n in ((PORTEES[2], "lecture des mails"), (PORTEES[3], "envoi des mails"),
                                      (PORTEES[4], "agenda"), (PORTEES[6], "YouTube")) if p not in jetons["portees"]]
-            _etat["message"] = (f"Connecté{' à ' + compte if compte else ''}."
+            _etat["message"] = ((f"Connecté à {compte}." if compte else "Connecté.")
                                 + (f" Non autorisé : {', '.join(manque)} (coche toutes les cases)." if manque else ""))
             _core.logger.info("Google connecté (%s).", compte or "compte inconnu")
         except Exception as e:
@@ -803,6 +796,7 @@ def enregistrer(core):
     core.CONFIG.setdefault("google_agenda_copie", True)
     core.CONFIG.setdefault("google_rappel_minutes", 10)
     core.CONFIG.setdefault("google_mails_distant", False)
+    _proteger_jetons()
     deja = {t["function"]["name"] for t in core.TOOLS}
     for fonction, description, props, requis in _DEFINITIONS:
         def appel(_f=fonction, **kw):

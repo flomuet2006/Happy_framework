@@ -6,7 +6,10 @@
 // En bas : la durée réelle du démarrage (journal de Windows) et le banc d'essai.
 // Données : POST /api/docteur { action: "regler", cle: "direct" | "calmer" | "fermer_programme" | "demarrage" | "banc" | "banc_etat" }.
 
+import { rgba } from "./couleurs.js";
+
 const TAU = Math.PI * 2;
+const dit = t => HappyLangue.t(t);          // un texte dessiné n'est pas dans la page : c'est ici qu'il est traduit
 const echapper = t => String(t ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const calme = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const MO = 1024 * 1024, GO = 1024 * MO;
@@ -81,7 +84,7 @@ function construire() {
 function lireCouleurs() {
   const st = getComputedStyle(document.documentElement), v = (n, x) => st.getPropertyValue(n).trim() || x;
   couleurs = { accent: v("--accent", "#5ad8ff"), soft: v("--soft", "#cdf3ff"), texte: v("--text", "#dff6ff"), muted: v("--muted", "#7f9cab"),
-    rouge: v("--red", "#ff5a4d"), or: v("--gold", "#ffb347"), vert: v("--green", "#4ade80") };
+    rouge: v("--red", "#ff5a4d"), or: v("--gold", "#ffb347"), vert: v("--green", "#4ade80"), scene: `rgba(${v("--scene", "4, 12, 22")}, .9)` };
 }
 function dimensionner() {
   dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth; Hh = innerHeight;
@@ -251,17 +254,17 @@ function dessiner(t) {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, Hh);
   const c = centre(), ps = pieces();
   // grille légère
-  ctx.strokeStyle = "rgba(90,216,255,.05)"; ctx.lineWidth = 1;
+  ctx.strokeStyle = rgba(couleurs.accent, .06); ctx.lineWidth = 1;
   for (let r = 60; r < c.r * 1.5; r += 60) { ctx.beginPath(); ctx.ellipse(c.x, c.y, r, r * .82, 0, 0, TAU); ctx.stroke(); }
   // balayage : seulement pendant un vrai test (banc d'essai en cours)
   if (banc && banc.en_cours && !calme) {
     balayage = (balayage + dt * 1.6) % TAU;
-    const g = ctx.createConicGradient(balayage, c.x, c.y); g.addColorStop(0, "rgba(90,216,255,.22)"); g.addColorStop(.12, "rgba(90,216,255,0)"); g.addColorStop(1, "rgba(90,216,255,0)");
+    const g = ctx.createConicGradient(balayage, c.x, c.y); g.addColorStop(0, rgba(couleurs.accent, .22)); g.addColorStop(.12, rgba(couleurs.accent, 0)); g.addColorStop(1, rgba(couleurs.accent, 0));
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(c.x, c.y, c.r * 1.25, 0, TAU); ctx.fill();
   }
   // liens et flux réels
   for (const p of ps) {
-    ctx.strokeStyle = diag[p.k] ? "rgba(255,90,77,.35)" : "rgba(90,216,255,.18)"; ctx.lineWidth = 1.2;
+    ctx.strokeStyle = diag[p.k] ? rgba(couleurs.rouge, .35) : rgba(couleurs.accent, .18); ctx.lineWidth = 1.2;
     ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(p.x, p.y); ctx.stroke();
     if (p.flux > 0.01 && !calme) {
       const voulu = Math.round(2 + p.flux * 10);
@@ -285,23 +288,23 @@ function dessiner(t) {
 function noyau(c, t) {
   const R = Math.max(70, c.r * .3), cores = (d && d.cpu_coeurs) || [], n = Math.max(1, cores.length);
   const g = ctx.createRadialGradient(c.x, c.y, 0, c.x, c.y, R * 1.4);
-  g.addColorStop(0, "rgba(90,216,255,.16)"); g.addColorStop(1, "rgba(90,216,255,0)");
+  g.addColorStop(0, rgba(couleurs.accent, .16)); g.addColorStop(1, rgba(couleurs.accent, 0));
   ctx.fillStyle = g; ctx.beginPath(); ctx.arc(c.x, c.y, R * 1.4, 0, TAU); ctx.fill();
   // un segment par cœur : sa longueur = sa charge réelle
   const pas = TAU / n, ecart = Math.min(.06, pas * .18);
   for (let i = 0; i < n; i++) {
     const a0 = -Math.PI / 2 + i * pas + ecart / 2, a1 = a0 + pas - ecart, v = cores[i] || 0;
     ctx.lineWidth = 9; ctx.lineCap = "butt";
-    ctx.strokeStyle = "rgba(90,216,255,.10)"; ctx.beginPath(); ctx.arc(c.x, c.y, R, a0, a1); ctx.stroke();
+    ctx.strokeStyle = rgba(couleurs.accent, .12); ctx.beginPath(); ctx.arc(c.x, c.y, R, a0, a1); ctx.stroke();
     ctx.strokeStyle = teinte(v); ctx.beginPath(); ctx.arc(c.x, c.y, R, a0, a0 + (a1 - a0) * Math.min(1, v / 100)); ctx.stroke();
   }
-  ctx.strokeStyle = diag.chaleur && d && d.bridage ? couleurs.rouge : "rgba(90,216,255,.35)"; ctx.lineWidth = 1;
+  ctx.strokeStyle = diag.chaleur && d && d.bridage ? couleurs.rouge : rgba(couleurs.accent, .35); ctx.lineWidth = 1;
   ctx.beginPath(); ctx.arc(c.x, c.y, R - 14, 0, TAU); ctx.stroke();
   ctx.textAlign = "center"; ctx.fillStyle = couleurs.texte;
   ctx.font = "600 34px ui-monospace, monospace"; ctx.fillText(d ? pct(d.cpu) : "—", c.x, c.y + 6);
   ctx.font = "600 10px ui-monospace, monospace"; ctx.fillStyle = couleurs.muted;
-  ctx.fillText("PROCESSEUR", c.x, c.y - 26);
-  if (d && d.freq_mhz) { ctx.fillStyle = d.bridage ? couleurs.rouge : couleurs.soft; ctx.fillText(`${(d.freq_mhz / 1000).toFixed(2).replace(".", ",")} GHz${d.freq_base ? ` / ${(d.freq_base / 1000).toFixed(1).replace(".", ",")} de base` : ""}`, c.x, c.y + 26); }
+  ctx.fillText(dit("PROCESSEUR"), c.x, c.y - 26);
+  if (d && d.freq_mhz) { ctx.fillStyle = d.bridage ? couleurs.rouge : couleurs.soft; ctx.fillText(dit(`${(d.freq_mhz / 1000).toFixed(2).replace(".", ",")} GHz${d.freq_base ? ` / ${(d.freq_base / 1000).toFixed(1).replace(".", ",")} de base` : ""}`), c.x, c.y + 26); }
   courbe(histo.cpu, c.x - R * .55, c.y + 36, R * 1.1, 18, couleurs.accent, 100);
 }
 
@@ -313,21 +316,21 @@ function piece(p, t) {
     ctx.strokeStyle = couleurs.rouge; ctx.globalAlpha = .25 + .45 * k; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.arc(p.x, p.y, r + 9 + 5 * k, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1;
   }
-  ctx.fillStyle = "rgba(4,12,22,.9)"; ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, TAU); ctx.fill();
-  ctx.lineWidth = 5; ctx.strokeStyle = "rgba(90,216,255,.12)"; ctx.beginPath(); ctx.arc(p.x, p.y, r - 3, 0, TAU); ctx.stroke();
+  ctx.fillStyle = couleurs.scene; ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, TAU); ctx.fill();
+  ctx.lineWidth = 5; ctx.strokeStyle = rgba(couleurs.accent, .14); ctx.beginPath(); ctx.arc(p.x, p.y, r - 3, 0, TAU); ctx.stroke();
   if (v != null) { ctx.strokeStyle = alerte ? couleurs.rouge : teinte(v); ctx.beginPath(); ctx.arc(p.x, p.y, r - 3, -Math.PI / 2, -Math.PI / 2 + TAU * Math.min(1, Math.max(0, v) / 100)); ctx.stroke(); }
   ctx.textAlign = "center"; ctx.fillStyle = couleurs.texte; ctx.font = "600 13px ui-monospace, monospace";
-  ctx.fillText(p.txt, p.x, p.y + 5);
+  ctx.fillText(dit(p.txt), p.x, p.y + 5);
   // étiquette vers l'extérieur
   const dx = Math.cos(p.a), dy = Math.sin(p.a), droite = dx > .3, gauche = dx < -.3;
   const ex = p.x + (droite ? r + 14 : gauche ? -(r + 14) : 0), ey = p.y + (droite || gauche ? -10 : dy > 0 ? r + 22 : -(r + 52));
   ctx.textAlign = droite ? "left" : gauche ? "right" : "center";
   ctx.font = "600 10.5px ui-monospace, monospace"; ctx.fillStyle = alerte ? couleurs.rouge : couleurs.accent;
-  ctx.fillText(p.nom.toUpperCase(), ex, ey);
+  ctx.fillText(dit(p.nom).toUpperCase(), ex, ey);
   ctx.font = "12px system-ui, sans-serif"; ctx.fillStyle = couleurs.soft;
-  if (p.sous) ctx.fillText(p.sous, ex, ey + 16);
-  if (p.sous2) { ctx.fillStyle = couleurs.muted; ctx.fillText(p.sous2, ex, ey + 31); }
-  if (diag[p.k]) { ctx.fillStyle = couleurs.rouge; ctx.font = "11px system-ui, sans-serif"; ctx.fillText("⚠ " + diag[p.k], ex, ey + (p.sous2 ? 46 : 31)); }
+  if (p.sous) ctx.fillText(dit(p.sous), ex, ey + 16);
+  if (p.sous2) { ctx.fillStyle = couleurs.muted; ctx.fillText(dit(p.sous2), ex, ey + 31); }
+  if (diag[p.k]) { ctx.fillStyle = couleurs.rouge; ctx.font = "11px system-ui, sans-serif"; ctx.fillText("⚠ " + dit(diag[p.k]), ex, ey + (p.sous2 ? 46 : 31)); }
   const h = histo[p.k];
   if (h && h.length > 1) {
     const lx = droite ? ex : gauche ? ex - 110 : ex - 55, ly = ey + (p.sous2 || diag[p.k] ? (diag[p.k] && p.sous2 ? 54 : 39) : 24);

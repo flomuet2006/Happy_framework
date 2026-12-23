@@ -73,7 +73,7 @@ def _dire(texte: str, alerte: bool = False):
         pass
     if alerte:
         try:
-            _core.notifier(texte, "info")
+            _core.notifier(texte, "minuteur")                 # fin de séance : elle sonne aussi en mode Concentration
         except Exception:
             pass
 
@@ -209,11 +209,16 @@ _RE_REPRISE = re.compile(r"\breprends?(?: le| la)? (?:pomodoro|seance)\b")
 _RE_ETAT = re.compile(r"\b(?:ou en est|il reste combien)(?: de temps)?(?: (?:sur|dans))?(?: le| la)? (?:pomodoro|seance|cycle)|"
                       r"\bcombien de temps (?:je me suis|j'ai ete) concentre")
 
+_RE_DUREE = re.compile(r"^(?:environ )?(?:\d|une?\b|deux|trois|quatre|cinq|dix|quinze|vingt|trente|quarante|cinquante|soixante).*(?:h\d*|heures?|min|minutes?)\b")
+
 
 def traiter_reflexe(t: str, original: str = ""):
     n = _norm(original or t)
+    # « mode concentration », seul ou « pendant 50 minutes », est un mode de vie (happy_modes) ; avec un sujet, des pauses ou des
+    # cycles, c'est une séance.
+    modes = getattr(_core, "_modes", None) if "mode concentration" in n else None
     if _RE_ARRET.search(n):
-        return arreter_pomodoro()
+        return None if modes is not None and modes.actuel() == "concentration" else arreter_pomodoro()
     if _RE_GEL.search(n):
         return geler_pomodoro(True)
     if _RE_REPRISE.search(n):
@@ -225,6 +230,10 @@ def traiter_reflexe(t: str, original: str = ""):
         pause = re.search(r"(\d+)\s*(?:min|minutes?) de pause|pause de (\d+)", n)
         cycles = re.search(r"(\d+)\s*(?:cycles?|sessions?|pomodoros?)", n)
         sur = re.search(r"\b(?:sur|pour) (?:la |le |les |l')?(.{3,60})$", (original or t).strip(" .!?"), re.I)
+        if sur and _RE_DUREE.search(_norm(sur.group(1))):                  # « pour 50 minutes »
+            sur = None
+        if modes is not None and not (sur or pause or cycles):
+            return None
         return demarrer_pomodoro(travail.group(1) if travail else 25,
                                  (pause.group(1) or pause.group(2)) if pause else 5,
                                  cycles.group(1) if cycles else 4, sur.group(1) if sur else "")

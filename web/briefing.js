@@ -256,7 +256,7 @@ export function ouvrirBriefing(d, conteneur, relier) {
     <aside class="br-g cq-cadre"><h4><span>${d.vacances ? "Ton agenda perso" : "La journée"}</span><span>${deux(d.debut_h)}:00 – ${deux(d.fin_h)}:00</span></h4>
       ${P.entiers.map(e => `<div class="fr-entier ${e.annule ? "annule" : ""}">Toute la journée · ${echapper(e.titre)}</div>`).join("")}
       ${P.horaires.length ? htmlListe(P) : htmlVide(d)}${htmlSuite(d)}</aside>
-    <aside class="br-d cq-cadre"></aside>
+    <aside class="br-d cq-cadre" tabindex="0" aria-label="Suite de la journée"></aside>
     <section class="br-bas cq-cadre">
       <div class="br-chiffres"><div><b>${d.nb_cours}</b><small>cours</small></div><div><b>${d.nb_agenda}</b><small>rendez-vous</small></div><div class="br-reste"><b>${d.restants}</b><small>restants</small></div></div>
       ${htmlFrise(P)}

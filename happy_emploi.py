@@ -8,7 +8,7 @@ H.A.P.P.Y. -- EMPLOI DU TEMPS ET AGENDA QUI SE REMPLIT TOUT SEUL
    * « qu'est-ce que j'ai maintenant ? », « c'est quoi mon prochain cours ? », « je finis à quelle heure ? »
    * Préavis avant chaque cours (10 min par défaut, réglable ; 0 = sans) : « Dans 10 min : PHP, salle B204. »
    Seule l'adresse que TU donnes est lue ; rien n'est envoyé. Le lien iCal donne accès à ton emploi du temps :
-   il est gardé dans config.json, sur ce PC.
+   il est gardé au coffre de ce PC (happy_secrets).
 
 2. L'agenda se remplit à partir de tes discussions
    * Tu dis « j'ai un oral de PHP jeudi à 10h » ou « je dois rendre le TP pour vendredi » en parlant d'autre chose :
@@ -344,9 +344,12 @@ def actualiser(signaler: bool = True) -> dict:
     return {"ok": True, "message": f"Emploi du temps à jour : {len(liste)} cours ou événements.", "changements": changements}
 
 
+def _hm(d) -> str:
+    return f"{d.hour}h{d.minute:02d}" if d.minute else f"{d.hour}h"
+
+
 def _heures(c) -> str:
-    d, f = datetime.datetime.fromisoformat(c["debut"]), datetime.datetime.fromisoformat(c["fin"])
-    return f"de {d.hour}h{d.minute:02d} à {f.hour}h{f.minute:02d}".replace("h00", "h")
+    return f"de {_hm(datetime.datetime.fromisoformat(c['debut']))} à {_hm(datetime.datetime.fromisoformat(c['fin']))}"
 
 
 def _changements(anciens: dict, liste: list, now, dits=frozenset()):
@@ -414,7 +417,7 @@ def vacances(jour, maintenant=None):
     ouvres = sum(1 for k in range((d.date() - jour).days) if (jour + datetime.timedelta(days=k)).weekday() < 5)
     if ouvres < 5:
         return None
-    return {"jusqua": d.date().isoformat(), "reprise": f"{_nom_jour(d.date(), now)[1]} · {d.hour}h{d.minute:02d}".replace("h00", "h"),
+    return {"jusqua": d.date().isoformat(), "reprise": f"{_nom_jour(d.date(), now)[1]} · {_hm(d)}",
             "cours": suite[0]["titre"], "lieu": suite[0].get("lieu", "")}
 
 
@@ -479,9 +482,8 @@ def _du_jour(now):
 
 
 def _decrire(c) -> str:
-    d, f = datetime.datetime.fromisoformat(c["debut"]), datetime.datetime.fromisoformat(c["fin"])
     salle = f", salle {c['lieu']}" if c.get("lieu") else ""
-    return f"{c['titre']}{salle}, de {d.hour}h{d.minute:02d} à {f.hour}h{f.minute:02d}".replace("h00", "h")
+    return f"{c['titre']}{salle}, {_heures(c)}"
 
 
 def repondre(texte: str, maintenant=None):
@@ -521,8 +523,7 @@ def _repondre(texte: str, maintenant=None):
         if not jour:
             return "Tu n'as pas cours aujourd'hui d'après ton emploi du temps."
         f = max(datetime.datetime.fromisoformat(c["fin"]) for c in jour)
-        return (f"Tu as fini pour aujourd'hui (dernier cours jusqu'à {f.hour}h{f.minute:02d})." if f <= now
-                else f"Tu finis à {f.hour}h{f.minute:02d} aujourd'hui.").replace("h00", "h")
+        return (f"Tu as fini pour aujourd'hui (dernier cours jusqu'à {_hm(f)})." if f <= now else f"Tu finis à {_hm(f)} aujourd'hui.")
     if _RE_MAINTENANT.search(n) and re.search(r"maintenant|en ce moment|actuellement|quel(?:le)? (?:cours|salle)|cours (?:la|de quoi)", n):
         encours = [c for c in jour if datetime.datetime.fromisoformat(c["debut"]) <= now < datetime.datetime.fromisoformat(c["fin"])]
         if encours:
@@ -792,7 +793,7 @@ def journee(jour=None, maintenant=None) -> dict:
     if suivant:
         d = datetime.datetime.fromisoformat(suivant["debut"])
         prochain = {"titre": suivant["titre"], "lieu": suivant.get("lieu", ""), "debut": suivant["debut"],
-                    "quand": f"{_nom_jour(d.date(), now)[0]} · {d.hour}h{d.minute:02d}".replace("h00", "h")}
+                    "quand": f"{_nom_jour(d.date(), now)[0]} · {_hm(d)}"}
     return {"jour": jour.isoformat(), "nom": nom, "date_fr": complet, "debut_h": debut_h, "fin_h": fin_h,
             "maintenant": now.isoformat(timespec="minutes"), "elements": elements, "restants": restants,
             "nb_cours": sum(1 for e in elements if e["genre"] == "cours" and not e["annule"] and not e["journee"]),

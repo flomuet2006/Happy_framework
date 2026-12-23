@@ -20,6 +20,8 @@ import os
 import threading
 import time
 
+import happy_coffre
+
 API = "https://api.ecoledirecte.com/v3"
 VERSION = "4.96.3"
 NAVIGATEUR = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) "
@@ -38,26 +40,6 @@ class ErreurED(Exception):
 
 
 # ================================================================== secrets (DPAPI, comme la box)
-def _dpapi(donnees: bytes, chiffrer: bool) -> bytes:
-    import ctypes
-    from ctypes import wintypes
-
-    class BLOB(ctypes.Structure):
-        _fields_ = [("cbData", wintypes.DWORD), ("pbData", ctypes.POINTER(ctypes.c_char))]
-
-    tampon = ctypes.create_string_buffer(donnees, len(donnees))
-    entree = BLOB(len(donnees), ctypes.cast(tampon, ctypes.POINTER(ctypes.c_char)))
-    sortie = BLOB()
-    crypt32, kernel32 = ctypes.windll.crypt32, ctypes.windll.kernel32
-    fonction = crypt32.CryptProtectData if chiffrer else crypt32.CryptUnprotectData
-    if not fonction(ctypes.byref(entree), None, None, None, None, 0x01, ctypes.byref(sortie)):
-        raise OSError("DPAPI a refusé l'opération.")
-    try:
-        return ctypes.string_at(sortie.pbData, sortie.cbData)
-    finally:
-        kernel32.LocalFree(sortie.pbData)
-
-
 def _chemin() -> str:
     return os.path.join(_core.DOSSIER_DONNEES, FICHIER)
 
@@ -69,7 +51,7 @@ def _charger_secret():
     try:
         with open(_chemin(), encoding="utf-8") as f:
             brut = json.load(f)
-        d = json.loads(_dpapi(base64.b64decode(brut["dpapi"]), False).decode("utf-8"))
+        d = json.loads(happy_coffre.desceller(base64.b64decode(brut["dpapi"])).decode("utf-8"))
         _secret.update(mdp=str(d.get("mdp") or ""), fa=d.get("fa"))
     except Exception:
         pass
@@ -77,11 +59,11 @@ def _charger_secret():
 
 def _garder_secret(mdp: str, fa):
     _secret.update(mdp=mdp, fa=fa)
-    if os.name != "nt":
+    if not happy_coffre.chiffre():
         return
     try:
         texte = json.dumps({"mdp": mdp, "fa": fa}).encode("utf-8")
-        contenu = {"dpapi": base64.b64encode(_dpapi(texte, True)).decode("ascii")}
+        contenu = {"dpapi": base64.b64encode(happy_coffre.sceller(texte)).decode("ascii")}
         with open(_chemin() + ".tmp", "w", encoding="utf-8") as f:
             json.dump(contenu, f)
         os.replace(_chemin() + ".tmp", _chemin())

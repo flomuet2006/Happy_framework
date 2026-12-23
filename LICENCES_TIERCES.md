@@ -37,6 +37,10 @@ Le chargeur KTX2 et ses utilitaires (`KTX2Loader.js`, `WorkerPool.js`, `ktx-pars
 
 `web/m/polices/` contient **Rajdhani** (© 2014 Indian Type Foundry) et **Share Tech Mono** (© 2012 Carrois Type Design, nom réservé « Share »), au format WOFF2, telles que distribuées par Google Fonts, sans modification. Elles sont servies par le PC lui-même (la page du téléphone n'accepte aucune ressource externe). Les textes de licence sont dans `web/m/polices/Rajdhani-OFL.txt` et `web/m/polices/ShareTechMono-OFL.txt`.
 
+## Polices des modes de vie (SIL Open Font License 1.1)
+
+`web/polices/` contient **IBM Plex Sans** (© 2019 IBM Corp.), **Atkinson Hyperlegible Next** (© 2020-2024 The Atkinson Hyperlegible Next Project Authors), **Nunito** (© 2014 The Nunito Project Authors) et **Literata** (© 2017 The Literata Project Authors), au format WOFF2 (caractères latins, graisse variable), telles que distribuées par Google Fonts dans les paquets npm `@fontsource-variable` 5.3.1, sans modification. Elles sont servies par le PC lui-même. Les textes de licence sont dans le même dossier (`IBMPlexSans-OFL.txt`, `AtkinsonHyperlegibleNext-OFL.txt`, `Nunito-OFL.txt`, `Literata-OFL.txt`) et doivent accompagner toute redistribution.
+
 ## Hologramme : modèles 3D
 
 - Armure Mark VII (source des deux fichiers `IronMan-*-opt.glb` ci-dessous ; l'original FBX et ses textures ne sont plus livrés) : modèle fourni par l’utilisateur, attribué à jcp0072 (`@jordi_creates`) sur [CGTrader](https://www.cgtrader.com/free-3d-models/character/sci-fi-character/iron-man-mark-7-921b97bf-4e87-408e-99aa-6fc82c720e0a). La fiche demande un crédit.

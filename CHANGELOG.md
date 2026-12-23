@@ -1,21 +1,66 @@
 # HAPPY 10.1 : liste des changements
 
+## 10.2 · Cinq modes de vie, un thème clair reposant et HAPPY en anglais
+
+**Nouveau**
+- Perso, Travail, Concentration, Silence et Nuit ont chacun leurs couleurs, leurs caractères, leurs sons et leur écran d'accueil, sur le PC et le téléphone.
+- Chaque mode se règle dans Réglages › Modes : couleurs, caractères, volume, luminosité, notifications, longueur des réponses.
+- Le thème clair est refait : un gris bleuté doux, sans blanc éblouissant.
+- « Contraste renforcé » aide à lire en plein soleil.
+- HAPPY existe en anglais : Réglages › Général › Langue. Le changement est immédiat.
+
+**Corrigé**
+- Le PC oubliait ta couleur et ton thème clair à chaque démarrage.
+- La conversation revient quand la fenêtre se recharge.
+- « Mode concentration pendant 50 minutes » lance bien le mode Concentration, et plus le Pomodoro. « Désactive le mode silencieux » ne l'active plus.
+- Un mode limité dans le temps continue après un redémarrage, et sa fin sonne.
+
+**À savoir**
+- Les anciens « modes » qui enchaînent plusieurs actions s'appellent maintenant « routines ».
+- En anglais, les commandes à la voix restent en français pour l'instant. Sans voix anglaise installée (Réglages › Audio), HAPPY répond par écrit.
+
+## Détail technique de la 10.2
+
+- **Modes de vie** (`happy_modes.py`, `web/modes.js`, `web/modes.css`, suites `t_modes` et `t_modes_page`) : la même ambiance sur le PC et le téléphone, avec un passage animé (aucun mouvement si Windows ou le mode Économie le demande). Un mode règle aussi la longueur des réponses, les tâches mises en avant, les suggestions et le nombre de tâches de fond. Les notifications mises de côté sont annoncées en sortant du mode ; les minuteurs, les rappels et les urgences passent toujours. Option, coupée au départ : le volume et la luminosité du PC suivent le mode, puis reviennent.
+- **Une routine qui porte le nom d'un mode** : « mode travail » fait les deux, « routine travail » lance la routine seule.
+- **Thème clair « Brume »** (`web/palette.js`, `web/clair.css`, `web/m/m-clair.css`, suite `t_theme_clair`) : 4,5 pour 1 au moins pour chaque texte, 7 pour 1 avec « Contraste renforcé », mesurés sur l'image réelle de l'écran. Le HUD et l'hologramme restent sombres exprès.
+- **Langues** (`happy_langue.py`, `web/langue.js`, `web/langues/en.json`, suites `t_langue` et `t_langue_page`) : le même moteur traduit la page et ce que HAPPY dit. Un texte ajouté au code sans sa traduction fait échouer `t_langue`.
+- **Quatre polices libres** dans `web/polices/`, servies par le PC : voir `LICENCES_TIERCES.md`.
+
 ## 10.1 · GitHub, tâches de fond et premiers pas sur macOS et Linux
 
 **Nouveau**
 - HAPPY peut analyser, documenter et publier tes dépôts GitHub, toujours après ton « oui ».
 - Tu peux lui confier un travail en fond et suivre son avancement.
 - HAPPY se lance depuis le code source sous macOS et Linux (expérimental).
+- « Mes IA » : un bouton « Déconnecter » pour chaque service.
+- Réglages › Système › Sauvegarde : un bouton retire les clés lisibles de tes anciennes sauvegardes.
 
 **Corrigé**
 - Les accents du bac à sable Python sous Windows.
 - Deux séances Pomodoro lancées coup sur coup ne s'annulent plus.
+- Recharger la page (Ctrl+R) ne donne plus de page blanche, et l'hologramme ne s'ouvre plus vide.
+- Google, GitHub, EcoleDirecte et la box restent connectés quand « Mes IA » sert.
+- Supprimer un profil efface aussi son visage et sa voix.
+- Au repos, l'affichage demande environ trois fois moins de travail au PC.
 
 **À savoir**
 - Le code de HAPPY est maintenant public, sous licence AGPL v3. Trois modules restent réservés à l'installeur.
+- Tes clés ont quitté `config.json` pour un coffre chiffré par ton compte Windows. Sur un autre PC, ou si tu reviens à une version plus ancienne, il faudra reconnecter tes services.
 
 ## Détail technique de la 10.1
 
+- **Ctrl+R et hologramme vide** (suites `t_connexions` et `t_page`) : une requête refusée n'était pas lue en entier, et ses restes abîmaient la requête suivante sur la même connexion. HAPPY ferme maintenant la connexion après un refus (PC et téléphone), et la page n'envoie plus d'adieu inutile quand on la recharge. 50 rechargements réussis sur 50, contre 2 sur 6 avant.
+- **Affichage plus léger, un seul mode Économie** (`web/economie.js`, suites `t_economie` et `t_page`) : ce qui est caché n'est plus dessiné. Travail d'affichage mesuré sur une machine sans carte graphique : Repos 37 % → 11 %, Conversation 62 % → 22 % ; avec le mode Économie, 7 % et 8 %. Les Réglages, la palette Ctrl+K, la pastille « Économie » et le Docteur PC commandent maintenant le même mode.
+- **« Mes IA »** (suite `t_mes_ia`) : page remise au propre, services connectés d'abord. « Déconnecter » efface la clé de ce PC et retire le service de la bascule automatique.
+- **Accessibilité** (`web/acces.js`) : chaque champ, menu et bouton à état a un nom pour un lecteur d'écran. L'outil axe trouvait 16 problèmes en thème sombre, il n'en trouve plus. Les contrastes du thème clair restent à refaire.
+- **Clés hors de `config.json`** (`happy_secrets.py`, `happy_coffre.py`, suite `t_secrets`) : 14 réglages (Groq, IA de secours, OpenRouter, Tavily, Brave, mail, Telegram, Discord, Instagram, Home Assistant, Google, Porcupine, liens iCal), les jetons Spotify, les clés des outils MCP et la liaison entre tes PC. Le déplacement se fait au premier lancement : chaque clé est écrite au coffre, relue, puis seulement retirée du fichier. Si le coffre ne répond pas, rien n'est perdu et HAPPY réessaie. Le Diagnostic a un contrôle « Coffre des clés ».
+- **Un seul chiffrement Windows** (suite `t_coffre_windows`, sur Windows seulement) : le code existait en cinq copies qui partageaient les mêmes fonctions. Dès que celle de « Mes IA » servait, les quatre autres échouaient jusqu'au redémarrage : Google, GitHub, EcoleDirecte et la box paraissaient déconnectés, et une connexion refaite à ce moment-là était enregistrée sans chiffrement. Il n'en reste qu'une, et ce qui avait été écrit en clair est chiffré au lancement suivant.
+- **Sauvegardes sans clé lisible** : les clés, les connexions et les empreintes partent dans un bloc chiffré par ton compte Windows. Restaurer ne remplace jamais une connexion d'aujourd'hui par une connexion illisible. Le bouton « Nettoyer » refait les anciennes sauvegardes sans clé lisible, les vérifie, puis remplace les fichiers ; HAPPY ne le fait jamais seul. Souvenirs, agenda et discussions restent lisibles dans une sauvegarde.
+- **Empreintes de visage et de voix** (suite `t_empreintes`) : fichiers chiffrés par ton compte Windows, effacés avec le profil. Les empreintes de profils déjà supprimés sont effacées au lancement, seulement si la liste des profils se lit bien.
+- **Modèles contrôlés avant usage** (`happy_telecharge.py`, suite `t_telecharge`) : gestes, suivi des mains et reconnaissance de la voix. Taille et empreinte SHA-256 vérifiées à l'arrivée et à chaque ouverture ; un fichier abîmé ou remplacé n'est jamais ouvert.
+- **Deux suites remises à jour** : `t_44` vérifie que ta voix n'est pas envoyée en ligne quand la transcription du PC tombe en panne, `t_connexion_auto` vérifie la création d'une clé Tavily et GitHub dans un vrai navigateur.
+- **Dépôt des téléchargements renommé `happy_release`** : les liens des README et l'adresse des mises à jour suivent ; une configuration avec une ancienne adresse connue est corrigée au démarrage.
 - **Vitrine GitHub** : README anglais et français réécrits (état du projet, limites, différences entre le dépôt et l'installeur, données envoyées aux services d'IA), images de `docs/images` avec des données d'exemple, titre des Releases sans « (correctif 0) », nom HAPPY dans le guide, mises à jour cherchées à la nouvelle adresse du dépôt (H.A.P.P.Y, ancien jarvis_updates).
 - **README en anglais pour GitHub** : `README.md` est maintenant en anglais (pour les recruteurs) et `README.fr.md` en français, chacun avec un lien vers l'autre. **« Mets à jour le dépôt » n'emporte plus que les fichiers du PC** : ce qu'une autre demande avait préparé (un README écrit par l'IA avec des repères [À COMPLÉTER], par exemple) est retiré de l'envoi et signalé, au lieu de partir sans que tu l'aies vu.
 - **Tests GitHub verts sous Windows** : 14 suites échouaient seulement sur le serveur Windows de GitHub. Trois vrais défauts corrigés : le bac à sable Python renvoyait ses messages sans accents (« Bac � sable ») sous Windows ; deux séances Pomodoro lancées dans la même fraction de seconde pouvaient s'annuler (numéro de séance unique désormais) ; un fichier texte écrit sous Windows gardait ses retours chariot à la lecture. Le reste venait des tests eux-mêmes : chemins Windows, fuseau horaire (réglé sur Paris dans le workflow), mode d'alimentation réellement changé pendant un test, bilan du soir déclenché selon l'heure, rechargement MCP plus lent, valeurs propres à la machine. Deux tests instables sur le serveur Windows rendus fiables (question d'une tâche de fond attendue avant d'être lue, marges du profileur adaptées aux tranches de 15,6 ms de Windows).

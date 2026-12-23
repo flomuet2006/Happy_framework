@@ -10,7 +10,7 @@ Mise en place (une fois, gratuite pour un usage personnel -- vérifie les condit
        (Pour le français, télécharge aussi le fichier de langue porcupine_params_fr.pv.)
     3. HAPPY : Réglages › Audio › Mot de réveil › « Happy » (Porcupine) : colle la clé et choisis le .ppn.
     Installation du module : pip install pvporcupine
-La clé reste dans config.json sur ce PC. Porcupine vérifie sa clé en ligne au démarrage, puis tourne hors ligne.
+La clé reste au coffre de ce PC. Porcupine vérifie sa clé en ligne au démarrage, puis tourne hors ligne.
 """
 import os
 

@@ -1,28 +1,26 @@
 === 1) page de clés déjà connectée : HAPPY fait tout seul, sans jamais montrer la fenêtre
-  démarrage : {'ok': True, 'total': 1, 'auto': True}
-  clé créée, testée et rangée : True
-  clé relue depuis le coffre : True
-  fenêtre fermée à la fin : True
-  fenêtre jamais montrée : True
-  assistant terminé : True
+  démarrage : {'ok': True, 'message': "Je m'en occupe…"}
+  second clic pendant ce temps : {'ok': True, 'message': 'Connexion déjà en cours.'} | fenêtres : 1
+  clé créée, testée et rangée : True | C'est connecté.
+  la bonne clé, gardée au coffre et pas dans config.json : True | True | True
+  fenêtre fermée à la fin : True | jamais montrée : True
   boutons dangereux (Delete / Upgrade / Revoke) jamais cliqués : True
-  la clé « ****** » déjà affichée n'a pas été prise pour la nôtre : True
 === 2) page de connexion : la fenêtre est montrée, puis HAPPY reprend quand l'utilisateur est connecté
-  fenêtre montrée à l'utilisateur : True
-  état : phase = humain | raison = connexion | auto = True
+  fenêtre montrée à l'utilisateur : True | À toi : termine dans la fenêtre qui s'est ouverte (connexion, vérification).
   rien n'est connecté en attendant : True
-  HAPPY reprend et connecte : True
+  HAPPY reprend et connecte : True | clé : True
   Delete / Upgrade / Revoke jamais cliqués : True
-=== 3) captcha : même chose, raison « vérification »
-  fenêtre montrée : True | raison = verification
-=== 4) clé affichée mais refusée par le service : pas connecté, on ne boucle pas
-  message d'erreur affiché : True
-  toujours pas connecté : True | l'assistant attend encore : True
+=== 3) captcha : la fenêtre est montrée, HAPPY ne clique sur rien ; sans réponse, il abandonne proprement
+  fenêtre montrée : True | fin : True | Je n'ai pas réussi. | fenêtre fermée : True
+=== 4) clé affichée mais refusée par le service : l'ancienne clé est remise
+  fin : True | réussi : False | La clé trouvée n'a pas marché.
+  ancienne clé toujours là : True | fenêtre fermée : True
 === 5) page d'un autre site (hôte non autorisé) : le pilote ne touche à rien
   phase = humain | raison = page | aucun clic : True
-=== 6) « Passer » et « Arrêter » ferment la fenêtre
-  passer -> terminé : True | fenêtre fermée : True
-  arrêt -> fenêtre fermée : True
-=== 7) sans fenêtre possible (pas dans l'application) : retour au presse-papiers, sans erreur
-  mode auto = False | page ouverte dans le navigateur : True
-  aucun processus restant : True
+=== 6) GitHub : le choix « All repositories » d'abord, puis le jeton
+  démarrage : {'ok': True, 'message': "Je m'en occupe…"}
+  jeton créé et testé : True | Connecté à GitHub en tant que flo-essai
+  rangé au coffre : True | jamais « Generate » avant le choix, ni « Revoke » : True
+=== 7) sans fenêtre possible (pas dans l'application) : HAPPY le dit et n'ouvre rien
+  {'ok': False, 'message': "La connexion automatique marche seulement dans la fenêtre de l'application HAPPY."} | fenêtres : 0
+  aucune connexion restante : True

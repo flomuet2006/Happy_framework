@@ -11,7 +11,16 @@
   function hasard(g) { return () => (g = (g * 16807) % 2147483647) / 2147483647; }
   // orange foncé #8F4318, ambre #D97724, orange #FF8C32, orange lumineux #FFAA45, point chaud (réservé au centre et aux impulsions)
   const TEINTES = ["143,67,24", "217,119,36", "255,140,50", "255,170,69", "255,206,150"];
+  const ENCRES = ["122,60,24", "158,80,22", "182,92,28", "192,104,34", "150,74,22"];        // les mêmes, pour un fond clair
   const LARG = [.45, .85, 1.5, 2.6, 4.6];
+  // mode de vie : la même lumière dans une autre couleur (voir HappyCore.teinter) ; un seul calcul par couleur et par clarté
+  const teintees = new Map();
+  function teinter(rvb, T) {
+    if (!T) return rvb;
+    const cle = rvb + "|" + T; let r = teintees.get(cle);
+    if (!r) { const l = Math.max(...rvb.split(",")); teintees.set(cle, r = T.map(x => Math.round(l * x)).join(",")); }
+    return r;
+  }
   function creerNoyau(nb) {
     const r = hasard(11), F = [], C = [], A = [], X = [], P = [], G = [];
     const nF = Math.round(nb * .95), nC = Math.round(nb * .06), nP = Math.round(nb * .08);
@@ -46,7 +55,7 @@
     const ctx0 = cv.getContext("2d"), flou = document.createElement("canvas"), cf = flou.getContext("2d"); let L = 0;
     const N = creerNoyau(nb);
     let ci = 1, si = 0;
-    const traits = new Map(), taches = new Map();
+    const traits = new Map(), taches = new Map(); let tons = TEINTES;
     function rot(x, y, z, yaw) {
       const c = Math.cos(yaw), s = Math.sin(yaw), x1 = x * c + z * s, z1 = -x * s + z * c;
       const y2 = y * ci - z1 * si, z2 = y * si + z1 * ci, k = 1 / (1 - z2 * .24);
@@ -62,7 +71,7 @@
     }
     function vider(c, table, gras, gAlpha, remplir) {
       for (const s of table.values()) {
-        if (!s.p) continue; const style = `rgba(${TEINTES[s.teinte]},${(s.ai / 8 * gAlpha).toFixed(3)})`;
+        if (!s.p) continue; const style = `rgba(${tons[s.teinte]},${(s.ai / 8 * gAlpha).toFixed(3)})`;
         if (remplir) { c.fillStyle = style; c.fill(s.p); } else { c.lineWidth = LARG[s.larg] * gras; c.strokeStyle = style; c.stroke(s.p); }
       }
     }
@@ -137,16 +146,19 @@
       for (const g of N.G) { const dd = g.d + t * g.v / 20000, pa = seau(traits, 1, .35, 0); pa.moveTo(Math.cos(dd) * g.rad * R, Math.sin(dd) * g.rad * R); pa.arc(0, 0, g.rad * R, dd, dd + g.long); }
 
       // rendu : halo, tracés nets, puis la lueur (mêmes chemins, plus épais) sur la toile au tiers
-      const ctx = ctx0; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, L, L); ctx.translate(R, R); ctx.globalCompositeOperation = "lighter"; ctx.lineCap = "butt"; ctx.lineJoin = "round";
+      const fusion = P.clair ? "source-over" : "lighter";       // sur fond clair, on n'ajoute pas de lumière
+      const T = P.alerte > .5 ? null : P.teinte; tons = (P.clair ? ENCRES : TEINTES).map(x => teinter(x, T));
+      const ctx = ctx0; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, L, L); ctx.translate(R, R); ctx.globalCompositeOperation = fusion; ctx.lineCap = "butt"; ctx.lineJoin = "round";
       const h = ctx.createRadialGradient(0, 0, 0, 0, 0, R);
-      h.addColorStop(0, `rgba(255,140,50,${(.22 + .1 * pouls + n * .2) * eclat})`); h.addColorStop(.35, `rgba(217,119,36,${(.08 + n * .06) * eclat})`); h.addColorStop(1, "rgba(143,67,24,0)");
+      const ton = x => teinter(x, T);
+      h.addColorStop(0, `rgba(${ton("255,140,50")},${(.22 + .1 * pouls + n * .2) * eclat})`); h.addColorStop(.35, `rgba(${ton("217,119,36")},${(.08 + n * .06) * eclat})`); h.addColorStop(1, `rgba(${ton("143,67,24")},0)`);
       ctx.fillStyle = h; ctx.fillRect(-R, -R, L, L);
       vider(ctx, traits, u, eclat, false); vider(ctx, taches, u, eclat, true);
       cf.setTransform(1, 0, 0, 1, 0, 0); cf.clearRect(0, 0, flou.width, flou.height); cf.setTransform(1 / 3, 0, 0, 1 / 3, R / 3, R / 3);
-      cf.globalCompositeOperation = "lighter"; cf.lineCap = "round"; cf.lineJoin = "round";
+      cf.globalCompositeOperation = fusion; cf.lineCap = "round"; cf.lineJoin = "round";
       vider(cf, traits, u * 2.4, .55 * eclat, false);
       const c = cf.createRadialGradient(0, 0, 0, 0, 0, S * .28);                            // le centre pulse
-      c.addColorStop(0, `rgba(255,190,120,${(.3 + .15 * pouls + n * .3) * eclat})`); c.addColorStop(.4, `rgba(255,140,50,${(.16 + .08 * pouls) * eclat})`); c.addColorStop(1, "rgba(217,119,36,0)");
+      c.addColorStop(0, `rgba(${ton("255,190,120")},${(.3 + .15 * pouls + n * .3) * eclat})`); c.addColorStop(.4, `rgba(${ton("255,140,50")},${(.16 + .08 * pouls) * eclat})`); c.addColorStop(1, `rgba(${ton("217,119,36")},0)`);
       cf.fillStyle = c; cf.fillRect(-S * .3, -S * .3, S * .6, S * .6);
       ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high"; ctx.globalAlpha = .6;
       ctx.drawImage(flou, -L * .005, -L * .005, L * 1.01, L * 1.01); ctx.drawImage(flou, L * .005, L * .005, L * .99, L * .99); ctx.globalAlpha = 1;

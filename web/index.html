@@ -9,6 +9,9 @@
 <link rel="stylesheet" href="code.css">
 <link rel="stylesheet" href="interface.css">
 <link rel="stylesheet" href="coque.css">
+<link rel="stylesheet" href="clair.css">
+<link rel="stylesheet" href="modes.css">
+<script src="langue.js"></script>
 </head>
 <body data-page="chat">
 <!-- Écran de démarrage (noyau) : piloté par web/demarrage.js et app.js -->
@@ -66,7 +69,7 @@
       <button data-page="console"><i>◈</i>Console</button>
       <button data-page="reglages"><i>⚙</i>Réglages</button>
     </nav>
-    <div class="pied-rail"><div class="ia" id="rail-ia">Moteur IA</div><div id="rail-modele" style="margin-top:5px;opacity:.8"></div><a class="essai-maquette" id="essai-coque" href="#" hidden></a></div>
+    <div class="pied-rail"><div class="ia" id="rail-ia">Moteur IA</div><div id="rail-modele" style="margin-top:5px"></div><a class="essai-maquette" id="essai-coque" href="#" hidden></a></div>
   </aside>
 
   <main id="principal">
@@ -86,7 +89,7 @@
         <div class="halo"></div>
         <div class="tete">Journal technique <span class="extra" id="console-log-statut">Chargement…</span></div>
         <div class="console-log-bar"><span>Dernières 500 lignes de happy.log · actualisation automatique</span><button class="btn pt" id="console-log-actualiser">Actualiser</button></div>
-        <pre id="console-log-output" aria-live="polite">Chargement du journal…</pre>
+        <pre id="console-log-output" tabindex="0" role="log" aria-label="Journal de HAPPY">Chargement du journal…</pre>
       </div>
       <div class="cache" aria-hidden="true">
         <div id="colg"></div>
@@ -105,7 +108,7 @@
         </div>
         <label class="agent-label" for="agent-mission">Ta mission</label>
         <textarea class="champ agent-saisie" id="agent-mission" maxlength="6000" placeholder="Ex. : compare trois PC gamer vendus en France, relève les prix sur les fiches produits et donne-moi les liens directs." spellcheck="true"></textarea>
-        <p class="sous" style="margin:4px 0 8px">Pour une liste de sujets, écris « Sujets : » puis sépare-les par des points-virgules ou des retours à la ligne. HAPPY les traitera un par un, dans l’ordre.</p>
+        <p class="sous" style="margin:4px 16px 8px">Pour une liste de sujets, écris « Sujets : » puis sépare-les par des points-virgules ou des retours à la ligne. HAPPY les traitera un par un, dans l’ordre.</p>
         <div class="rangee agent-commandes">
           <button class="btn primaire" id="agent-demarrer">▶ Lancer la mission</button>
           <button class="btn" id="agent-serie">▶ Lancer les sujets en série</button>
@@ -125,7 +128,7 @@
       </div>
       <div class="carte col agent-carte agent-rapport"><div class="halo"></div>
         <div class="tete">Rapport final <button class="btn pt" id="agent-copier" disabled>Copier</button></div>
-        <div class="md agent-resultat" id="agent-resultat">Le rapport apparaîtra ici lorsque HAPPY aura terminé sa mission.</div>
+        <div class="md agent-resultat" id="agent-resultat"><span translate="yes">Le rapport apparaîtra ici lorsque HAPPY aura terminé sa mission.</span></div>
       </div>
     </section>
 
@@ -134,7 +137,7 @@
       <div class="carte col" id="at-colg"><div class="halo"></div>
         <div class="tete">Éditeur<span class="extra" id="at-fichier"></span></div>
         <div class="barre-outils">
-          <select class="champ court" id="at-langage"></select>
+          <select class="champ court" id="at-langage" aria-label="Langage"></select>
           <button class="btn pt" id="at-coller">Coller</button>
           <button class="btn pt" id="at-charger">Charger…</button>
           <button class="btn pt" id="at-vider">Vider</button>
@@ -285,11 +288,11 @@
           <div id="rv-paquets" class="rv-paquets"></div>
           <div class="bs-titre">Nouveau paquet</div>
           <div class="rv-creer">
-            <select class="champ" id="rv-source"><option value="sujet">À partir d'un sujet</option><option value="cours">À partir d'un de mes cours (« À retenir »)</option><option value="texte">À partir d'un texte collé</option></select>
+            <select class="champ" id="rv-source" aria-label="Source des cartes"><option value="sujet">À partir d'un sujet</option><option value="cours">À partir d'un de mes cours (« À retenir »)</option><option value="texte">À partir d'un texte collé</option></select>
             <input class="champ" id="rv-sujet" placeholder="Ex : le modèle OSI, les VLAN, la normalisation en SQL">
-            <select class="champ" id="rv-cours" hidden></select>
+            <select class="champ" id="rv-cours" aria-label="Cours à réviser" hidden></select>
             <textarea class="champ" id="rv-texte" rows="5" placeholder="Colle ton cours ici" hidden></textarea>
-            <div class="rangee" style="padding:0"><select class="champ court" id="rv-n"><option value="8">8 cartes</option><option value="12" selected>12 cartes</option><option value="20">20 cartes</option></select>
+            <div class="rangee" style="padding:0"><select class="champ court" id="rv-n" aria-label="Nombre de cartes"><option value="8">8 cartes</option><option value="12" selected>12 cartes</option><option value="20">20 cartes</option></select>
               <button class="btn primaire" id="rv-creer">Créer</button></div>
             <p class="sous" id="rv-msg"></p>
           </div>
@@ -373,7 +376,7 @@
           <div class="mcp-formulaire" id="mcp-formulaire" hidden>
             <b id="mcp-form-titre"></b>
             <p class="sous" id="mcp-aide-modele"></p>
-            <input class="champ" id="mcp-valeur" autocomplete="off" spellcheck="false">
+            <input class="champ" id="mcp-valeur" aria-labelledby="mcp-form-titre" autocomplete="off" spellcheck="false">
             <div class="mcp-form-boutons"><button class="btn primaire" id="mcp-form-ok">Ajouter</button><button class="btn" id="mcp-form-annuler">Annuler</button></div>
           </div>
           <div class="bs-titre">Autre serveur</div>
@@ -415,7 +418,7 @@
           <p class="sous" id="gh-journal"></p>
           <p class="sous mcp-msg" id="gh-msg"></p>
           <details class="ap-moteurs"><summary>Mode avancé : fichier de configuration</summary>
-            <textarea class="champ" id="mcp-config" rows="10" spellcheck="false" style="resize:vertical;min-height:140px;margin-top:8px;width:100%"></textarea>
+            <textarea class="champ" id="mcp-config" aria-label="Fichier de configuration des outils" rows="10" spellcheck="false" style="resize:vertical;min-height:140px;margin-top:8px;width:100%"></textarea>
             <div class="mcp-form-boutons"><button class="btn primaire" id="mcp-enr">Enregistrer et redémarrer</button><button class="btn" id="mcp-exemple">Insérer un exemple</button></div>
           </details>
         </div>
@@ -424,22 +427,25 @@
 
     <!-- ===== MES IA (7.1) ===== -->
     <section class="page" id="p-mesia">
-      <div class="carte" style="flex:1.4"><div class="halo"></div>
+      <div class="carte" style="flex:1.6"><div class="halo"></div>
         <div class="tete">Mes IA<span class="extra" id="mia-resume"></span></div>
-        <p class="sous">Quand une IA est fatiguée, je passe à la suivante sans m'arrêter. Une seule connectée suffit.</p>
-        <div id="mia-liste" class="mia-liste"></div>
-        <div class="rangee"><button class="btn primaire" id="mia-tester" type="button">Tester</button></div>
-        <p class="sous" id="mia-msg"></p>
+        <div class="mia-corps">
+          <p class="mia-texte">Une seule IA connectée suffit. Avec deux ou trois, HAPPY passe à la suivante quand l'une atteint sa limite.</p>
+          <div class="mia-barre"><button class="btn" id="mia-tester" type="button">Tester mes IA</button><span class="mia-texte" id="mia-msg" role="status"></span></div>
+          <div id="mia-assistant-tout"></div>
+          <div id="mia-liste"></div>
+        </div>
       </div>
       <div class="carte" style="flex:1"><div class="halo"></div>
-        <details class="mia-avance"><summary class="tete">Avancé</summary><div id="mia-avance-corps"></div></details>
+        <div class="tete">Fonctionnement</div>
+        <div class="mia-corps" id="mia-avance-corps"></div>
       </div>
     </section>
 
     <section class="page" id="p-diagnostic">
       <div class="carte dg-col" style="flex:1.5"><div class="halo"></div>
         <div class="tete">État de santé<span class="extra" id="dg-resume"></span></div>
-        <div id="dg-liste" class="dg-liste"></div>
+        <div id="dg-liste" class="dg-liste" tabindex="0" role="region" aria-label="Résultats du diagnostic"></div>
         <div class="rangee"><button class="btn" id="dg-relancer">↻ <span class="lib">Relancer</span></button>
           <button class="btn primaire" id="dg-rapport">✉ <span class="lib">Créer le rapport</span></button>
           <button class="btn" id="dg-journal">▤ <span class="lib">Journal</span></button></div>
@@ -491,8 +497,8 @@
           <div style="padding:10px 14px 0"><input class="champ" id="ar-recherche" placeholder="« VLAN », « hier », « mardi », « le 12 »…"></div>
           <div id="ar-liste" class="ar-liste"></div>
           <div class="rangee ar-pied"><span class="sous" id="ar-info"></span>
-            <select class="champ court" id="ar-jours"><option value="30">30 jours</option><option value="90">90 jours</option><option value="180">180 jours</option><option value="365">1 an</option></select>
-            <button class="btn" id="ar-actif">—</button><button class="btn danger" id="ar-effacer">Tout effacer</button></div>
+            <select class="champ court" id="ar-jours" aria-label="Durée de conservation des conversations"><option value="30">30 jours</option><option value="90">90 jours</option><option value="180">180 jours</option><option value="365">1 an</option></select>
+            <button class="btn" id="ar-actif" aria-label="Garder mes conversations">—</button><button class="btn danger" id="ar-effacer">Tout effacer</button></div>
         </div>
       </div>
       <div class="m-droite">
@@ -503,10 +509,10 @@
             <div id="cs-liste" class="cs-liste"></div>
             <div class="rangee" style="padding:6px 0 0"><input class="champ" id="cs-ajout" maxlength="200" placeholder="Ex : Réponds court, sauf si je demande des détails"><button class="btn primaire" id="cs-ok">＋</button></div>
             <div class="cs-exemples" id="cs-exemples"></div>
-            <div class="bascule" style="margin-top:8px"><span>Heures calmes : HAPPY ne parle plus de lui-même de <input class="champ heure" id="cs-debut" type="time"> à <input class="champ heure" id="cs-fin" type="time"></span><button class="btn" id="cs-calme">—</button></div>
+            <div class="bascule" style="margin-top:8px"><span>Heures calmes : HAPPY ne parle plus de lui-même entre <input class="champ heure" id="cs-debut" aria-label="Début des heures calmes" type="time"> et <input class="champ heure" id="cs-fin" aria-label="Fin des heures calmes" type="time"></span><button class="btn" id="cs-calme">—</button></div>
             <p class="msg" id="cs-msg"></p>
             <div class="bs-titre">Surveille pour moi <span class="badge-neuf">6.0</span></div>
-            <p class="m-intro">Vérifié toutes les <select class="champ court" id="vg-minutes"><option value="15">15 min</option><option value="30">30 min</option><option value="60">1 h</option><option value="120">2 h</option></select> ; HAPPY ne dit rien si tout va bien. <span id="vg-dernier"></span></p>
+            <p class="m-intro">Vérifié toutes les <select class="champ court" id="vg-minutes" aria-label="Fréquence de la vérification"><option value="15">15 min</option><option value="30">30 min</option><option value="60">1 h</option><option value="120">2 h</option></select> ; HAPPY ne dit rien si tout va bien. <span id="vg-dernier"></span></p>
             <div id="vg-liste" class="cs-liste"></div>
             <div class="rangee" style="padding:6px 0 0"><input class="champ" id="vg-ajout" maxlength="200" placeholder="Ex : si mon disque C passe sous 20 Go"><button class="btn primaire" id="vg-ok">＋</button><button class="btn" id="vg-verifier" title="Vérifier maintenant">↻</button></div>
             <div class="cs-exemples" id="vg-exemples"></div>
@@ -515,8 +521,8 @@
         <div class="carte"><div class="halo"></div>
           <div class="tete">Bilan de la semaine<span class="extra" id="bs-periode"></span></div>
           <div class="m-corps" id="bs-corps"><p class="m-intro">Pas encore de bilan.</p></div>
-          <div class="bs-pied"><button class="btn primaire" id="bs-maintenant">Faire le point maintenant</button><select class="champ court" id="bs-historique"></select>
-            <span class="sous bs-reglage">Automatique chaque <select class="champ court" id="bs-jour"><option value="6">dimanche</option><option value="5">samedi</option><option value="0">lundi</option><option value="4">vendredi</option></select> à <input class="champ heure" id="bs-heure" type="time"></span><button class="btn" id="bs-actif">—</button></div>
+          <div class="bs-pied"><button class="btn primaire" id="bs-maintenant">Faire le point maintenant</button><select class="champ court" id="bs-historique" aria-label="Bilans précédents"></select>
+            <span class="sous bs-reglage">Automatique chaque <select class="champ court" id="bs-jour" aria-label="Jour du bilan"><option value="6">dimanche</option><option value="5">samedi</option><option value="0">lundi</option><option value="4">vendredi</option></select> à <input class="champ heure" id="bs-heure" aria-label="Heure du bilan" type="time"></span><button class="btn" id="bs-actif" aria-label="Bilan automatique de la semaine">—</button></div>
         </div>
       </div>
     </section>
@@ -527,6 +533,9 @@
         <div class="rg-onglets"><button data-rg="general" class="actif">Général</button><button data-rg="modes">Modes</button><button data-rg="audio">Audio</button><button data-rg="telephone">Téléphone</button><button data-rg="connexions">Connexions</button><button data-rg="happyia">Happy IA</button><button data-rg="couts">Coûts et qualité</button><button data-rg="evolution">Évolution</button><button data-rg="systeme">Système</button></div>
         <div class="rg-corps">
 <div class="rg-vol actif" data-rg="general">
+  <h3 id="lg-titre">Langue</h3>
+  <div class="lg-choix" id="lg-choix" role="radiogroup" aria-labelledby="lg-titre"></div>
+  <p class="sous" id="lg-note"></p>
   <h3>Thème de couleur</h3><div class="themes" id="themes"></div>
   <div class="rangee" style="padding:10px 0 0"><button class="btn" id="at-ouvrir">Créer mon thème</button><button class="btn" id="at-hasard">🎲 Surprends-moi</button></div>
   <div id="atelier" class="atelier" hidden>
@@ -568,8 +577,8 @@
   <div id="lo-liste"></div>
   <div class="bascule"><span>Reconnaître qui est devant le PC à l'ouverture de HAPPY (visage) <b id="vi-val"></b></span><button class="btn" id="vi-ouverture">—</button></div>
   <div id="vi-liste"></div>
-  <p class="sous">Comme sur un téléphone : « Configurer », puis regarde la webcam et tourne lentement la tête. Empreinte de 128 nombres, pas de photo, gardée sur ce PC. Une webcam ordinaire n'a pas de capteur infrarouge : une bonne vidéo de toi pourrait la tromper.</p>
-  <p class="sous" id="lo-msg">« Apprends ma voix » (ou le bouton ci-dessus), puis dis 3 phrases au micro du PC. L'empreinte reste sur ce PC ; ce n'est pas une serrure (une voix imitée ou enregistrée peut tromper).</p>
+  <p class="sous">Comme sur un téléphone : « Configurer », puis regarde la webcam et tourne lentement la tête. Empreinte de 128 nombres, pas de photo, gardée sur ce PC dans un fichier protégé par ton compte ; elle s'efface avec le profil. Une webcam ordinaire n'a pas de capteur infrarouge : une bonne vidéo de toi pourrait la tromper.</p>
+  <p class="sous" id="lo-msg">« Apprends ma voix » (ou le bouton ci-dessus), puis dis 3 phrases au micro du PC. L'empreinte reste sur ce PC, protégée de la même façon ; ce n'est pas une serrure (une voix imitée ou enregistrée peut tromper).</p>
   <h3>Personnalité</h3>
   <div class="bascule"><span>Humour de HAPPY</span><select class="champ court" id="pe-humour"><option value="sobre">Sobre (sérieux)</option><option value="pince-sans-rire">Pince-sans-rire (flegme britannique)</option><option value="sarcastique">Sarcastique</option><option value="tres-sarcastique">Très sarcastique (génie un peu arrogant)</option></select></div>
   <div class="bascule"><span>Mode coach : il te relance sur tes tâches en attente</span><button class="btn" id="pe-coach">—</button></div>
@@ -579,10 +588,10 @@
   <p class="sous" id="v-cle-etat"></p>
   <div class="rangee" style="padding:0 0 8px"><input class="champ" id="v-cle" type="password" placeholder="Colle ta clé API Groq (gsk_…)" autocomplete="off"><button class="btn primaire" id="v-cle-ok">OK</button></div>
   <p class="sous" style="margin:0 0 4px">IA principale (celle qui répond en premier ; Groq prend le relais si elle sature)</p>
-  <select class="champ" id="v-ia-principale"></select>
+  <select class="champ" id="v-ia-principale" aria-label="IA principale"></select>
   <p class="sous" id="v-ia-principale-msg" style="margin:4px 0 10px">Choisis un service : s'il n'est pas encore connecté, HAPPY te demande sa clé (gratuite) et le teste.</p>
   <p class="sous" style="margin:0 0 4px">Modèle Groq</p>
-  <select class="champ" id="v-modele"></select>
+  <select class="champ" id="v-modele" aria-label="Modèle Groq"></select>
   <p class="sous" id="v-modele-msg" style="margin-top:6px"></p>
   <div class="bascule"><span>Passer tout seul aux nouvelles versions de ce modèle</span><button class="btn" id="v-maj-auto">—</button></div>
   <div class="bascule"><span>Conseil de modèles automatique pour les questions de raisonnement difficiles</span><button class="btn" id="v-conseil">—</button></div>
@@ -615,7 +624,7 @@
   <p class="sous" id="ha-etat"></p>
   <div class="rangee" style="padding:0 0 4px"><input class="champ" id="ha-url" placeholder="Adresse (ex : http://homeassistant.local:8123)" autocomplete="off" spellcheck="false"></div>
   <div class="rangee" style="padding:0 0 4px"><input class="champ" id="ha-jeton" type="password" placeholder="Jeton d'accès longue durée" autocomplete="off"><button class="btn primaire" id="ha-ok">Connecter</button><button class="btn" id="ha-test">Tester</button></div>
-  <p class="sous">Jeton : Home Assistant › ton profil › Sécurité › Jetons d'accès longue durée. Ensuite : « allume la lumière du salon », « mets le chauffage à 20 », « ferme les volets », aussi depuis le téléphone et dans les Modes. HAPPY ne déverrouille jamais une porte et ne désarme jamais l'alarme.</p>
+  <p class="sous">Jeton : Home Assistant › ton profil › Sécurité › Jetons d'accès longue durée. Ensuite : « allume la lumière du salon », « mets le chauffage à 20 », « ferme les volets », aussi depuis le téléphone et dans les routines. HAPPY ne déverrouille jamais une porte et ne désarme jamais l'alarme.</p>
   <h3>Mes fichiers</h3>
   <p class="sous" id="fi-etat"></p>
   <div class="bascule"><span>Indexer mes documents (recherche dans le contenu, 100 % local)</span><button class="btn" id="fi-actif">—</button></div>
@@ -623,31 +632,34 @@
   <p class="sous">Bureau, Documents et Téléchargements : PDF, Word, Excel, PowerPoint, textes. Ensuite : « retrouve le devis de la cuisine », « résume le PDF du contrat ». Les fichiers sensibles (.env, clés, mots de passe) ne sont jamais lus.</p>
 </div>
 <div class="rg-vol" data-rg="modes">
+  <h3>Modes de vie</h3>
+  <p class="sous">Chaque mode a ses couleurs, ses caractères, ses sons et son écran d'accueil. Choisis-en un pour voir ce qu'il règle, et change ce que tu veux. On passe de l'un à l'autre en haut de la fenêtre, ou à la voix : « mode concentration pendant 50 minutes ».</p>
+  <div id="mv-zone"></div>
   <h3>Compétences apprises <span class="badge-neuf">6.0</span></h3>
   <p class="sous">Un plan qui a bien marché devient une recette : « Enregistrer comme compétence » à la fin du plan, ou « enregistre ce plan comme compétence ». Ensuite, HAPPY la reprend tout seul (« fais-moi une fiche sur le TCP »), et tu valides toujours le plan. Il ne les modifie jamais sans toi.</p>
   <div id="cp-liste" class="cp-liste"></div>
   <p class="sous" id="cp-msg"></p>
-  <h3>Modes (routines)</h3>
+  <h3>Routines</h3>
   <div id="v-routines"></div>
   <div class="rangee" style="padding:0 0 4px"><button class="btn danger" id="rt-annuler">Annuler une extinction programmée</button></div>
-  <p class="sous">Un mode enchaîne plusieurs actions d'un coup : « lance le mode travail » ouvre VS Code et Spotify, règle le volume… Il se lance à la voix, ici, ou depuis le téléphone (onglet État). Un mode qui éteint le PC laisse un compte à rebours : dis « annule l'extinction » pour l'arrêter.</p>
-  <div class="sous" style="margin:10px 0 4px"><b>Créer ou modifier un mode</b> — pars d'un modèle :</div>
+  <p class="sous">Une routine enchaîne plusieurs actions d'un coup : « lance la routine travail » ouvre VS Code et Spotify, règle le volume… Elle se lance à la voix, ici, ou depuis le téléphone (onglet État). Une routine qui éteint le PC laisse un compte à rebours : dis « annule l'extinction » pour l'arrêter.</p>
+  <div class="sous" style="margin:10px 0 4px"><b>Créer ou modifier une routine</b> — pars d'un modèle :</div>
   <div id="rt-modeles" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px"></div>
-  <div class="rangee" style="padding:0 0 8px"><input class="champ" id="rt-nom" placeholder="Nom du mode (ex : travail)" maxlength="40" autocomplete="off"></div>
+  <div class="rangee" style="padding:0 0 8px"><input class="champ" id="rt-nom" placeholder="Nom de la routine (ex : travail)" maxlength="40" autocomplete="off"></div>
   <div id="rt-etapes" style="margin-bottom:8px"></div>
-  <div class="rangee" style="padding:0 0 8px"><select class="champ court" id="rt-type" style="max-width:48%"></select><input class="champ" id="rt-val" placeholder="" autocomplete="off"><button class="btn" id="rt-add">+</button></div>
-  <div class="rangee" style="padding:0 0 4px"><button class="btn primaire" id="rt-save">Enregistrer le mode</button><button class="btn" id="rt-clear">Vider</button></div>
+  <div class="rangee" style="padding:0 0 8px"><select class="champ court" id="rt-type" aria-label="Type d'action" style="max-width:48%"></select><input class="champ" id="rt-val" placeholder="" autocomplete="off"><button class="btn" id="rt-add">+</button></div>
+  <div class="rangee" style="padding:0 0 4px"><button class="btn primaire" id="rt-save">Enregistrer la routine</button><button class="btn" id="rt-clear">Vider</button></div>
   <p class="sous" id="rt-msg"></p>
   <h3>Spotify</h3>
   <p class="sous" id="sp-etat"></p>
   <div id="sp-aide" class="sous">Pour que « Lancer une playlist » démarre la lecture toute seule (Spotify Premium) : 1) va sur <b>developer.spotify.com/dashboard</b> et crée une app ; 2) « Redirect URI » : <b>http://127.0.0.1:8888/callback</b> et coche « Web API » ; 3) copie son <b>Client ID</b> ici, puis Connecter.</div>
   <div class="rangee" style="padding:8px 0"><input class="champ" id="sp-id" placeholder="Client ID Spotify" autocomplete="off" spellcheck="false"><button class="btn primaire" id="sp-ok">Connecter</button><button class="btn danger" id="sp-off" hidden>Déconnecter</button></div>
   <h3>Automatisations</h3>
-  <p class="sous">Lance un mode tout seul : à une heure précise, ou quand ton téléphone arrive à la maison / la quitte (détecté via Tailscale, sur ton Wi-Fi). Ou programme une <b>demande à l'IA</b> (« résume l'actualité tech ») : la réponse arrive en notification, sur le téléphone et sur Telegram. À la voix : « chaque matin à 7 h, résume-moi l'actualité tech ».</p>
+  <p class="sous">Lance une routine toute seule : à une heure précise, ou quand ton téléphone arrive à la maison / la quitte (détecté via Tailscale, sur ton Wi-Fi). Ou programme une <b>demande à l'IA</b> (« résume l'actualité tech ») : la réponse arrive en notification, sur le téléphone et sur Telegram. À la voix : « chaque matin à 7 h, résume-moi l'actualité tech ».</p>
   <div id="au-liste" style="margin-bottom:8px"></div>
-  <div class="rangee" style="padding:0 0 6px"><select class="champ court" id="au-mode" style="max-width:46%"></select><select class="champ court" id="au-type"><option value="heure">À une heure</option><option value="arrivee">J'arrive à la maison</option><option value="depart">Je pars de la maison</option><option value="demande">Demande à l'IA (à une heure)</option></select></div>
+  <div class="rangee" style="padding:0 0 6px"><select class="champ court" id="au-mode" aria-label="Routine à lancer" style="max-width:46%"></select><select class="champ court" id="au-type" aria-label="Quand le lancer"><option value="heure">À une heure</option><option value="arrivee">J'arrive à la maison</option><option value="depart">Je pars de la maison</option><option value="demande">Demande à l'IA (à une heure)</option></select></div>
   <div class="rangee" id="au-demande-zone" style="padding:0 0 6px" hidden><input class="champ" id="au-demande" placeholder="Ex : résume-moi l'actualité tech en 5 points" autocomplete="off"></div>
-  <div class="rangee" id="au-heure-zone" style="padding:0 0 6px"><input class="champ court" id="au-heure" type="time" value="08:30" style="max-width:110px"><select class="champ court" id="au-jours"><option value="0,1,2,3,4,5,6">Tous les jours</option><option value="0,1,2,3,4" selected>En semaine</option><option value="5,6">Le week-end</option></select></div>
+  <div class="rangee" id="au-heure-zone" style="padding:0 0 6px"><input class="champ court" id="au-heure" aria-label="Heure de lancement" type="time" value="08:30" style="max-width:110px"><select class="champ court" id="au-jours" aria-label="Jours"><option value="0,1,2,3,4,5,6">Tous les jours</option><option value="0,1,2,3,4" selected>En semaine</option><option value="5,6">Le week-end</option></select></div>
   <div class="rangee" style="padding:0 0 6px"><button class="btn primaire" id="au-add">Ajouter</button></div>
   <div class="bascule" style="flex-wrap:wrap"><span>Téléphone suivi</span><select class="champ court" id="au-tel" style="max-width:62%"></select></div>
   <p class="sous" id="au-msg"></p>
@@ -688,10 +700,10 @@
   </div>
   <p class="sous" id="a-msg" style="margin-top:6px"></p>
   <h3>Accueil « Welcome home »</h3>
-  <p class="sous">Quand tu dis « Happy, je suis rentré » (ou deux claquements de mains, ou l'arrivée de ton téléphone à la maison) : l'animation d'Iron Man, ton mode d'accueil (applis, musique d'entrée, volume…), puis l'heure, la météo, l'agenda et les mails. Le mode s'appelle « accueil » par défaut : crée-le dans Réglages › Modes (modèle « Je suis rentré »).</p>
+  <p class="sous">Quand tu dis « Happy, je suis rentré » (ou deux claquements de mains, ou l'arrivée de ton téléphone à la maison) : l'animation d'Iron Man, ta routine d'accueil (applis, musique d'entrée, volume…), puis l'heure, la météo, l'agenda et les mails. Elle s'appelle « accueil » par défaut : crée-la dans Réglages › Modes (modèle « Je suis rentré »).</p>
   <div class="bascule"><span>Deux claquements de mains déclenchent l'accueil <b id="ac-val"></b></span><button class="btn" id="ac-claps">—</button></div>
   <div class="bascule" style="flex-wrap:wrap"><span>Sensibilité aux claquements <b id="ac-sens-val"></b></span><input type="range" id="ac-sens" min="0" max="100" step="5" style="width:100%;margin-top:6px"></div>
-  <div class="rangee" style="padding:0 0 4px"><input class="champ" id="ac-mode" placeholder="Nom du mode d'accueil (ex : accueil)" autocomplete="off"><button class="btn" id="ac-mode-ok">OK</button><button class="btn primaire" id="ac-test">▶ Tester l'accueil</button></div>
+  <div class="rangee" style="padding:0 0 4px"><input class="champ" id="ac-mode" placeholder="Nom de la routine d'accueil (ex : accueil)" autocomplete="off"><button class="btn" id="ac-mode-ok">OK</button><button class="btn primaire" id="ac-test">▶ Tester l'accueil</button></div>
   <p class="sous" id="ac-msg"></p>
   <p class="sous" id="ac-sons"></p>
 </div>
@@ -827,7 +839,7 @@
   <h3>Outils et permissions</h3>
   <p class="sous">Catalogue des outils réellement actifs. Pour chaque profil, tu peux ajouter un refus ciblé ou rétablir la politique par défaut. Cela ne contourne jamais les confirmations obligatoires ni les limites de sécurité.</p>
   <div class="rangee outils-filtres">
-    <select class="champ court" id="outils-role"><option value="owner">Propriétaire</option><option value="guest">Invité</option><option value="remote">Téléphone</option><option value="agent">Agent</option></select>
+    <select class="champ court" id="outils-role" aria-label="Profil concerné"><option value="owner">Propriétaire</option><option value="guest">Invité</option><option value="remote">Téléphone</option><option value="agent">Agent</option></select>
     <input class="champ" id="outils-recherche" placeholder="Rechercher un outil ou un risque…">
   </div>
   <p class="sous" id="outils-compteur"></p>
@@ -907,15 +919,16 @@
   <h3>Historique</h3>
   <div id="ev-hist"></div>
   <details><summary>Écartées automatiquement</summary><div id="ev-ecartees"></div></details>
-  <p class="sous">Chaque nuit (ou au premier moment calme après l'heure choisie), HAPPY relit sa journée. Il repère tes habitudes (pour te proposer des modes) et ses erreurs : quand tu l'as corrigé, quand tu as répété, quand un outil a échoué. Il en tire des leçons, et vérifie ensuite qu'elles aident vraiment : une leçon qui fait augmenter les corrections est retirée toute seule. <b>Gardes-fous :</b> il ne touche jamais à son code, à ses réglages, à ses permissions ni à la sécurité ; une leçon qui parle de confirmation, de mot de passe, d'envoi de mail, de suppression ou d'extinction est refusée d'office ; 12 leçons au plus ; les modes demandent toujours ton accord ; tout s'annule ici. Le journal reste sur ce PC (30 jours, sans le contenu des mails ni des pages lues). Sur Telegram : /propositions, /valider N, /refuser N.</p>
+  <p class="sous">Chaque nuit (ou au premier moment calme après l'heure choisie), HAPPY relit sa journée. Il repère tes habitudes (pour te proposer des routines) et ses erreurs : quand tu l'as corrigé, quand tu as répété, quand un outil a échoué. Il en tire des leçons, et vérifie ensuite qu'elles aident vraiment : une leçon qui fait augmenter les corrections est retirée toute seule. <b>Gardes-fous :</b> il ne touche jamais à son code, à ses réglages, à ses permissions ni à la sécurité ; une leçon qui parle de confirmation, de mot de passe, d'envoi de mail, de suppression ou d'extinction est refusée d'office ; 12 leçons au plus ; les routines demandent toujours ton accord ; tout s'annule ici. Le journal reste sur ce PC (30 jours, sans le contenu des mails ni des pages lues). Sur Telegram : /propositions, /valider N, /refuser N.</p>
   <div class="rangee" style="padding:4px 0"><button class="btn danger" id="ev-effacer">Effacer le journal</button></div>
 </div>
 <div class="rg-vol" data-rg="systeme">
   <h3>Affichage</h3>
   <div class="bascule"><span>Apparence</span><button class="btn" id="v-mode">—</button></div>
+  <div class="bascule"><span>Contraste renforcé (textes et traits plus marqués)</span><button class="btn" id="v-contraste" type="button">—</button></div>
   <div class="bascule"><span>Sons discrets (écoute, fin de réponse, alertes)</span><button class="btn" id="v-sons">—</button></div>
   <div class="bascule" style="flex-wrap:wrap"><span>Volume des sons <b id="v-sons-val"></b></span><input type="range" id="v-sons-vol" min="0" max="100" step="5" style="width:100%;margin-top:6px"></div>
-  <div class="bascule"><span>Effets réduits (fond fixe, sans animations)</span><button class="btn" id="v-reduit">—</button></div>
+  <div class="bascule"><span>Mode Économie (fond fixe, moins d'animations, caméra et gestes ralentis) <b id="v-reduit-raison"></b></span><button class="btn" id="v-reduit" type="button">—</button></div>
   <div class="bascule"><span>HUD holographique (petit panneau toujours au premier plan) <b id="hu-info"></b></span><button class="btn" id="hu-actif">—</button></div>
   <div class="bascule"><span>HUD translucide (expérimental)</span><button class="btn" id="hu-transp">—</button></div>
   <div class="bascule"><span>Hologramme 3D <b id="ho-val"></b></span><span style="display:flex;gap:8px"><button class="btn primaire" id="ho-ouvrir">Ouvrir</button><button class="btn" id="ho-dossier">Mes modèles 3D</button></span></div>
@@ -925,7 +938,7 @@
   <p class="sous">« Happy, enregistre une démo » … « arrête la démo » : vidéo verticale 1080×1920 (Reels, TikTok, Shorts) avec ton écran, vos deux voix bien propres et de gros sous-titres. L'écran entier est filmé : ferme ce qui ne doit pas apparaître. Rien n'est publié, le fichier reste dans Documents › HAPPY › Démos.</p>
   <div class="bascule"><span>Durée maximale <b id="de-max-val"></b></span><input type="range" id="de-max" min="15" max="300" step="15" style="width:160px"></div>
   <div class="bascule"><span>Couper les blancs au montage (rythme de vraie conversation : la vidéo va droit au but)</span><button class="btn" id="de-blancs">—</button></div>
-  <div class="bascule"><span>Montage <b>pro</b> (cadrage intelligent, sous-titres façon TikTok, musique, accroche et fin)</span><button class="btn" id="de-pro">—</button></div>
+  <div class="bascule"><span><b>Montage pro</b> (cadrage intelligent, sous-titres façon TikTok, musique, accroche et fin)</span><button class="btn" id="de-pro">—</button></div>
   <div id="de-options-pro">
     <div class="rangee" style="padding:0 0 6px"><input class="champ" id="de-accroche" maxlength="120" placeholder="Accroche (en gros au début) — vide : pas d'accroche" spellcheck="false"></div>
     <div class="rangee" style="padding:0 0 6px"><input class="champ" id="de-fin" maxlength="120" placeholder="Texte de fin (une question fait réagir en commentaire : « Tu lui demanderais quoi ? »)" spellcheck="false"><button class="btn" id="de-pro-ok">OK</button></div>
@@ -962,11 +975,13 @@
   <div class="bascule"><span>Réponses vocales en flux (parle dès les premiers mots)</span><button class="btn" data-cle="voix_streaming">—</button></div>
   </div>
   <h3>Sauvegarde</h3>
-  <p class="sous">Mémoire, profils, modes, agenda, réglages : une copie automatique par semaine (les 8 dernières sont gardées). Attention, elle contient tes clés API et mots de passe d'application : ne la partage pas. Pour restaurer sur un autre PC, copie le .zip dans le dossier de sauvegardes.</p>
+  <p class="sous">Mémoire, profils, modes, agenda, réglages : une copie automatique par semaine (les 8 dernières sont gardées). <span id="sv-cles"></span> Tes souvenirs et ton agenda y restent lisibles : ne partage pas une sauvegarde.</p>
+  <div class="mia-pas" id="sv-nettoyage" hidden style="margin-bottom:12px"><p class="sous" style="margin:0"><b id="sv-nettoyage-titre"></b> <span id="sv-nettoyage-texte"></span></p><div><button class="btn primaire" id="sv-nettoyer">Nettoyer les anciennes sauvegardes</button></div></div>
+  <div class="mia-pas" id="sv-ancien" hidden style="margin-bottom:12px"><p class="sous" style="margin:0"><b>Un ancien dossier garde des clés lisibles.</b> <span id="sv-ancien-texte"></span></p><div><button class="btn" id="sv-ancien-ouvrir">Ouvrir l'ancien dossier</button></div></div>
   <div id="sv-liste" style="margin-bottom:8px"></div>
   <div class="rangee" style="padding:0 0 6px"><button class="btn primaire" id="sv-creer">Sauvegarder maintenant</button><button class="btn" id="sv-dossier">Ouvrir le dossier</button></div>
   <div class="bascule"><span>Sauvegarde automatique hebdomadaire</span><button class="btn" id="sv-auto">—</button></div>
-  <p class="sous" id="sv-msg"></p>
+  <p class="sous" id="sv-msg" role="status"></p>
   <h3>Application</h3>
   <div class="rangee" style="padding:0"><button class="btn" id="v-bienvenue">Relancer l'assistant de démarrage</button><button class="btn danger" id="v-quitter-app">Quitter HAPPY</button></div>
 </div>
@@ -1019,6 +1034,7 @@
 <div id="toasts"></div>
 <div id="minuteurs" class="cache" aria-live="polite"></div>
 <script src="palette.js"></script>
+<script src="modes.js"></script>
 <script src="vendor/qrcode.js"></script>
 <script type="module" src="app.js"></script>
 <!-- HAPPY CORE : le noyau du téléphone, réutilisé au centre de Conversation (web/m) -->

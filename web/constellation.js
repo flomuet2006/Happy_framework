@@ -18,7 +18,7 @@ function hasard(graine) { let s = (graine * 2654435761) >>> 0 || 1; return () =>
 
 let H, opts, racine, cv, ctx, donnees = null, etoiles = [], liens = [], ancres = {};
 let cam = { lacet: 1.25, tangage: -0.22, dist: 500, cible: [0, 0, 0], vers: [0, 0, 0] };
-let survol = -1, choisi = -1, cachees = new Set(), recherche = [], sale = true, boucle = 0, sprites = {}, couleurs = {};
+let survol = -1, choisi = -1, cachees = new Set(), recherche = [], sale = true, boucle = 0, sprites = {}, couleurs = {}, clair = false;
 let glisse = null, ouvert = false, aOublier = null;
 
 function construire() {
@@ -82,10 +82,11 @@ function lireCouleurs() {
     return v.replace(/rgba?\(([^)]+)\)/, (_, x) => `rgba(${x.split(",").slice(0, 3).join(",")},${a})`);
   };
   sprites = {};
+  clair = document.documentElement.dataset.mode === "clair";
   for (const c of [...ORDRE, "conflit"]) {          // halo pré-dessiné une fois par couleur (rapide à copier ensuite)
     const s = document.createElement("canvas"); s.width = s.height = 64; const g = s.getContext("2d");
     const d = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-    d.addColorStop(0, "#ffffff"); d.addColorStop(0.12, couleurs[c]); d.addColorStop(0.35, alpha(couleurs[c], 0.33)); d.addColorStop(1, alpha(couleurs[c], 0));
+    d.addColorStop(0, clair ? couleurs[c] : "#ffffff"); d.addColorStop(0.12, couleurs[c]); d.addColorStop(0.35, alpha(couleurs[c], 0.33)); d.addColorStop(1, alpha(couleurs[c], 0));
     g.fillStyle = d; g.fillRect(0, 0, 64, 64); sprites[c] = s;
   }
 }
@@ -94,6 +95,7 @@ function lireCouleurs() {
 // Axes : x gauche → droite, y haut ↓ bas (comme l'écran), z arrière → avant (le front est vers +z).
 const HEMI = { rx: 70, ry: 108, rz: 165, cx: 74, cy: -12 };
 const CERVELET = { c: [0, 72, -118], r: [92, 40, 52] };
+const dit = t => HappyLangue.t(t);          // un texte dessiné n'est pas dans la page : c'est ici qu'il est traduit
 const LOBES = {                       // où vit chaque catégorie, et le nom de la région
   objectif: { p: [-62, -48, 108], lobe: "lobe frontal" }, preference: { p: [62, -48, 108], lobe: "lobe frontal" },
   habitude: { p: [0, -92, -25], lobe: "lobe pariétal" }, personne: { p: [-112, 30, 40], lobe: "lobe temporal" },
@@ -185,7 +187,7 @@ function projeter(p) {
   return { x: W / 2 - decalage + x * e, y: Hh / 2 + y * e, e, prof };
 }
 const visible = e => !cachees.has(e.categorie);
-const trouvee = e => !recherche.length || recherche.every(w => sansAccent(e.texte + " " + CATS[e.categorie]?.[0]).includes(w));
+const trouvee = e => !recherche.length || recherche.every(w => sansAccent(e.texte + " " + dit(CATS[e.categorie]?.[0])).includes(w));
 function rayon(e) {
   const recent = e.vu ? Math.max(0, 1 - (Date.now() / 1000 - e.vu) / (14 * 86400)) : 0;    // utilisé ces 14 derniers jours
   return 2.6 + recent * 2.4 + (e.epingle ? 2.2 : 0) + (e.source === "utilisateur" ? 0.8 : 0);
@@ -234,9 +236,9 @@ function dessiner(t) {
   for (const c of ORDRE) {
     if (cachees.has(c) || !etoiles.some(e => e.categorie === c)) continue;
     const p = ancres[c], s = projeter([p[0] * 1.45, p[1] * 1.3 - 20, p[2] * 1.25]); if (!s) continue;
-    ctx.globalAlpha = Math.max(0.2, Math.min(0.75, 380 / s.prof));
-    ctx.fillStyle = couleurs[c]; ctx.font = `600 11px ${mono}`; ctx.fillText(CATS[c][0].toUpperCase().split("").join(" "), s.x, s.y);
-    ctx.fillStyle = couleurs.texte; ctx.globalAlpha *= 0.55; ctx.font = `10px ${mono}`; ctx.fillText(LOBES[c].lobe, s.x, s.y + 14);
+    ctx.globalAlpha = clair ? 1 : Math.max(0.2, Math.min(0.75, 380 / s.prof));       // sur fond clair, un texte estompé ne se lit plus
+    ctx.fillStyle = couleurs[c]; ctx.font = `600 11px ${mono}`; ctx.fillText(dit(CATS[c][0]).toUpperCase().split("").join(" "), s.x, s.y);
+    ctx.fillStyle = couleurs.texte; ctx.globalAlpha *= clair ? 0.8 : 0.55; ctx.font = `10px ${mono}`; ctx.fillText(dit(LOBES[c].lobe), s.x, s.y + 14);
   }
   // axones
   for (const l of liens) {
@@ -304,7 +306,7 @@ function vivre(t) {                  // fait naître et avancer les influx et le
   }
   for (const f of influx) f.t += f.v;
   influx = influx.filter(f => f.t < 1.2).slice(-40);
-  if (Math.random() < 0.12) etincelles.push({ p: tissu[Math.floor(Math.random() * tissu.length)], t0: t, c: ORDRE[Math.floor(Math.random() * ORDRE.length)] });
+  if (tissu.length && Math.random() < 0.12) etincelles.push({ p: tissu[Math.floor(Math.random() * tissu.length)], t0: t, c: ORDRE[Math.floor(Math.random() * ORDRE.length)] });
   etincelles = etincelles.filter(k => t - k.t0 < 0.9);
 }
 
@@ -325,7 +327,7 @@ function animer() {
 function quand(iso) {
   if (!iso) return "";
   const d = new Date(iso); if (isNaN(d)) return iso;
-  return d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+  return d.toLocaleDateString(HappyLangue.locale(), { day: "numeric", month: "long", year: "numeric" });
 }
 function ilya(sec) {
   if (!sec) return "jamais encore";

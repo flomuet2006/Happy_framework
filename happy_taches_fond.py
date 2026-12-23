@@ -121,9 +121,11 @@ def _agent():
 
 def _max_paralleles() -> int:
     try:
-        return max(1, min(4, int(_core.CONFIG.get("taches_fond_max", 2))))
+        n = max(1, min(4, int(_core.CONFIG.get("taches_fond_max", 2))))
     except (TypeError, ValueError):
-        return 2
+        n = 2
+    modes = getattr(_core, "_modes", None)                   # Concentration, Nuit : une seule à la fois
+    return modes.taches_fond_max(n) if modes is not None else n
 
 
 def _chemin() -> str:

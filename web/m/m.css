@@ -11,7 +11,6 @@
   --bas: env(safe-area-inset-bottom, 0px); --haut: env(safe-area-inset-top, 0px);
   color-scheme: dark;
 }
-html[data-mode="clair"] { --red: #cf3326; --green: #0d8c66; --sur-accent: #ffffff; color-scheme: light; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { height: 100%; margin: 0; }
 body { background: var(--bg); color: var(--text); font: 15px/1.45 var(--sans); overscroll-behavior: none; -webkit-font-smoothing: antialiased; }
@@ -21,6 +20,7 @@ body { background: var(--bg); color: var(--text); font: 15px/1.45 var(--sans); o
 button { font: inherit; color: inherit; }
 ::selection { background: var(--a40); }
 
+::placeholder { color: var(--muted); opacity: 1; }          /* celui du navigateur (gris #757575) se lit mal sur un fond foncé */
 h1 { font: 700 26px/1 var(--mono); letter-spacing: .34em; margin: 4px 0 6px; color: var(--soft); text-align: center; padding-left: .34em; }
 .surtitre { margin: 0 0 18px; text-align: center; font: 700 9.5px var(--mono); letter-spacing: .3em; color: var(--gold); text-transform: uppercase; }
 .sous { color: var(--muted); font-size: 13px; margin: 6px 0; }
@@ -29,7 +29,6 @@ h1 { font: 700 26px/1 var(--mono); letter-spacing: .34em; margin: 4px 0 6px; col
 /* cartes HUD : coins lumineux + filet en haut */
 .carte { position: relative; background: linear-gradient(180deg, color-mix(in srgb, var(--card) 108%, #fff 4%), var(--card)); border: 1px solid var(--line);
   box-shadow: 0 6px 26px rgba(0,0,0,.35); padding: 16px; }
-html[data-mode="clair"] .carte { box-shadow: 0 4px 18px rgba(30,60,90,.12); }
 .carte::before, .carte::after { content: ""; position: absolute; width: 13px; height: 13px; pointer-events: none; border: 0 solid var(--accent); }
 .carte::before { top: -1px; left: -1px; border-top-width: 1px; border-left-width: 1px; }
 .carte::after { bottom: -1px; right: -1px; border-bottom-width: 1px; border-right-width: 1px; }

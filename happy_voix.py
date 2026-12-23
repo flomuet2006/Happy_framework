@@ -26,27 +26,52 @@ def _sortie(message: str):
         print(message)
 
 
+# Ce que la synthèse lirait mal, écrit comme il se dit. Une autre langue apporte les siens (web/langues/xx.json, « voix »).
+_ORAL = {"code": "Le code s'affiche à l'écran.", "lien": "un lien", "&": "et", "%": "pour cent", "€": "euros", "°": "degrés",
+         "=>": "donc", "->": "vers", "+": "plus", "alerte": "Petite alerte, "}
+
+
+def _voix_langue() -> dict:
+    """{} quand HAPPY parle français ; sinon la voix à prendre et les mots à dire dans la langue affichée."""
+    l = vars(_core).get("_langue")
+    return l.voix() if l is not None else {}
+
+
+def _sans_voix() -> bool:
+    """Autre langue, sans voix pour elle sur ce PC : HAPPY répond par écrit, il ne lit pas de l'anglais avec un accent français."""
+    v = _core._voix_langue()
+    if not v:
+        return False
+    kok = vars(_core).get("_kokoro")
+    if v.get("kokoro") and kok is not None and kok.actif():
+        return False
+    return not _core.voix_piper_presente()
+
+
 def _texte_pour_voix(texte: str) -> str:
     """Prépare le texte à PRONONCER (pas celui affiché) : retire emojis,
     markdown et blocs de code, rend la ponctuation plus naturelle à l'oral,
     puis raccourcit à la dernière phrase complète sous `longueur_max_parole`."""
     # Les blocs de code ne se lisent pas à voix haute.
-    t = re.sub(r"```.*?```", " Le code s'affiche à l'écran. ", texte, flags=re.S)
+    v = _core._voix_langue()
+    oral = dict(_ORAL, **v.get("oral", {}))
+    t = re.sub(r"```.*?```", f" {oral['code']} ", texte, flags=re.S)
     t = re.sub(r"`([^`]*)`", r"\1", t)          # code en ligne
-    t = re.sub(r"https?://\S+", "un lien", t)    # URLs imprononçables
-    # Les voix françaises lisent « Happy » à la française, sans le s (« Jarvi ») : on l'écrit comme il se dit.
-    t = re.sub(r"\bJ\.A\.R\.V\.I\.S\.?|\bjarvis\b", "Jarvisse", t, flags=re.I)
-    t = re.sub(r"\bK\.A\.I\.R\.O\.?|\bkairo\b", "Kaïro", t, flags=re.I)   # 6.1 : « Kairo » lu « Kèro » sinon
+    t = re.sub(r"https?://\S+", oral["lien"], t)    # URLs imprononçables
+    if not v:
+        # Les voix françaises lisent « Happy » à la française, sans le s (« Jarvi ») : on l'écrit comme il se dit.
+        t = re.sub(r"\bJ\.A\.R\.V\.I\.S\.?|\bjarvis\b", "Jarvisse", t, flags=re.I)
+        t = re.sub(r"\bK\.A\.I\.R\.O\.?|\bkairo\b", "Kaïro", t, flags=re.I)   # 6.1 : « Kairo » lu « Kèro » sinon
     t = re.sub(r"\bH\.A\.P\.P\.Y\.?", "Happy", t)                                  # 6.4 : le sigle se dit comme un mot
     t = _core._RE_EMOJI.sub(" ", t)                    # emojis : jamais lus à voix haute
     t = re.sub(r"^\s*[-*+•]\s+", "", t, flags=re.M)  # puces
     t = re.sub(r"^\s*\d+[.)]\s+", "", t, flags=re.M)  # listes numérotées
     t = re.sub(r"[#>*_~|\\]", "", t)             # symboles markdown
     # Mots-symboles que la synthèse lirait mal ou pas du tout.
-    t = (t.replace("&", " et ").replace("%", " pour cent")
-          .replace("€", " euros").replace("°C", " degrés").replace("°", " degrés")
-          .replace("=>", " donc ").replace("->", " vers ").replace("/", " ")
-          .replace("+", " plus "))
+    t = (t.replace("&", f" {oral['&']} ").replace("%", f" {oral['%']}")
+          .replace("€", f" {oral['€']}").replace("°C", f" {oral['°']}").replace("°", f" {oral['°']}")
+          .replace("=>", f" {oral['=>']} ").replace("->", f" {oral['->']} ").replace("/", " ")
+          .replace("+", f" {oral['+']} "))
     # Ponctuation orale : chaque ligne devient une phrase (pause naturelle),
     # les deux-points / tirets / points-virgules deviennent de simples virgules.
     lignes = [l.strip() for l in t.splitlines() if l.strip()]
@@ -63,7 +88,8 @@ def _texte_pour_voix(texte: str) -> str:
         # « Attention, ... » en tête de phrase est dit sur un ton sec et
         # alarmé : à l'oral on l'adoucit (l'affichage et les toasts, eux,
         # gardent « Attention »).
-        t = re.sub(r"\bAttention\b\s*[,:]?\s*", "Petite alerte, ", t)
+        if oral["alerte"]:
+            t = re.sub(r"\bAttention\b\s*[,:]?\s*", oral["alerte"], t)
         # Mots de 3+ lettres tout en majuscules (hors sigles courts) : lus
         # avec insistance par la synthèse, on les met en minuscules.
         t = re.sub(r"\b[A-ZÀ-Ý]{4,}\b", lambda m: m.group(0).lower(), t)
@@ -116,6 +142,12 @@ def _avertir_une_fois(message: str):
         _core.logger.warning(message)
 
 
+def _dans_ma_langue(texte):
+    """Une phrase écrite dans le code, dans la langue choisie (inchangée en français)."""
+    l = vars(_core).get("_langue")
+    return l.t(texte) if l is not None else texte
+
+
 def parler(texte: str):
     """Affiche et prononce une réponse de l'assistant. Utilise la voix
     locale Piper, sinon retombe sur la voix Windows (pyttsx3)."""
@@ -128,9 +160,10 @@ def parler(texte: str):
     if _core.DEMO_EN_COURS.is_set() and threading.current_thread().name.startswith(_core._FILS_SPONTANES):
         _core.notifier(texte)                                # pas dans la vidéo de démo
         return
-    _core._sortie(f"{_core.NOM_ASSISTANT} > {texte}")
+    _core._sortie(f"{_core.NOM_ASSISTANT} > {texte}")          # l'interface traduit elle-même ce qu'elle affiche
     if not texte:
         return
+    texte = _core._dans_ma_langue(texte)
     # Demande venue du téléphone : la réponse part vers le téléphone, le PC se tait.
     capture = getattr(_core._local_lecteur, "capture", None)
     if capture is not None:
@@ -150,7 +183,7 @@ def parler(texte: str):
         _core.arreter_parole()
 
     a_dire = _core._texte_pour_voix(texte)
-    if not a_dire:
+    if not a_dire or _core._sans_voix():
         return
     _core._prononcer(a_dire)
 
@@ -271,6 +304,8 @@ def _prononcer_sans_suivi(a_dire: str):
                 return
             _core._pyttsx3_en_cours.set()
             try:
+                if vars(_core).get("_modes") is not None:
+                    moteur.setProperty("volume", _core._modes.volume())
                 moteur.say(a_dire)
                 moteur.runAndWait()
             except Exception:
@@ -283,10 +318,13 @@ def _trouver_modele_piper() -> str:
     """Cherche le modèle .onnx : d'abord le chemin du config, puis les
     dossiers 'voix' (à côté de l'exe / du script, bundle PyInstaller,
     ~/.happy/voix). Dans un dossier, on prend en priorité une voix
-    FRANÇAISE (fr_*.onnx), sinon n'importe quel .onnx."""
+    FRANÇAISE (fr_*.onnx), sinon n'importe quel .onnx. Dans une autre
+    langue : une voix de cette langue (en_*.onnx), ou rien."""
     import glob
+    v = _core._voix_langue()
+    prefixe = (v.get("piper") or v["langue"] + "_") if v else ""
     perso = _core.CONFIG.get("voix_piper_modele", "")
-    if perso and os.path.isfile(perso) and os.path.isfile(perso + ".json"):
+    if perso and os.path.isfile(perso) and os.path.isfile(perso + ".json") and os.path.basename(perso).startswith(prefixe):
         return perso
     dossiers = []
     if getattr(sys, "frozen", False):
@@ -297,7 +335,7 @@ def _trouver_modele_piper() -> str:
     dossiers.append(os.path.join(_core.DOSSIER_DONNEES, "voix"))
     for d in dossiers:
         modeles = sorted(glob.glob(os.path.join(d, "*.onnx")))
-        modeles = [m for m in modeles if os.path.isfile(m + ".json")]
+        modeles = [m for m in modeles if os.path.isfile(m + ".json") and os.path.basename(m).startswith(prefixe)]
         modeles.sort(key=lambda m: not os.path.basename(m).startswith("fr_"))
         if modeles:
             return modeles[0]
@@ -314,10 +352,10 @@ def voix_piper_presente() -> str:
 
 
 def telecharger_voix_piper() -> dict:
-    """Télécharge la voix française Piper (en arrière-plan). Renvoie l'état tout de suite."""
+    """Télécharge la voix Piper de la langue affichée (en arrière-plan). Renvoie l'état tout de suite."""
     if _core._telechargement_piper["en_cours"]:
         return dict(_core._telechargement_piper)
-    url = str(_core.CONFIG.get("piper_url_voix", "") or _core.URL_VOIX_PIPER)
+    url = str(_core._voix_langue().get("piper_url") or _core.CONFIG.get("piper_url_voix", "") or _core.URL_VOIX_PIPER)
     dossier = os.path.join(_core.DOSSIER_DONNEES, "voix")
 
     def tache():
@@ -344,7 +382,7 @@ def telecharger_voix_piper() -> dict:
             _core.logger.info("Voix Piper téléchargée dans %s", dossier)
         except Exception as e:
             _core._telechargement_piper["message"] = (f"Téléchargement impossible ({str(e)[:120]}). Tu peux aussi placer "
-                                                "fr_FR-tom-medium.onnx et son .onnx.json dans " + dossier)
+                                                f"{os.path.basename(url)} et son .onnx.json dans {dossier}")
             _core.logger.warning("Téléchargement de la voix Piper impossible : %s", e)
             for f in os.listdir(dossier) if os.path.isdir(dossier) else []:
                 if f.endswith(".part"):
@@ -524,6 +562,28 @@ def _prevenir(crochets, *args):
             _core.logger.exception("Crochet audio en échec.")
 
 
+def _au_volume_du_mode(chemin: str) -> str:
+    """Le même fichier, plus doux quand le mode de vie le demande (happy_modes). "" : volume à zéro, rien à jouer.
+    L'original ne change pas : la démo vidéo le reprend tel quel, l'orbe en suit le niveau."""
+    modes = vars(_core).get("_modes")
+    volume = modes.volume() if modes is not None else 1.0
+    if volume >= 1 or not chemin.lower().endswith(".wav"):
+        return chemin
+    if volume <= 0:
+        return ""
+    import wave
+    import numpy as np
+    with wave.open(chemin, "rb") as w:
+        format_, donnees = w.getparams(), w.readframes(w.getnframes())
+    if format_.sampwidth != 2:
+        return chemin
+    doux = chemin[:-4] + "_mode.wav"
+    with wave.open(doux, "wb") as w:
+        w.setparams(format_)
+        w.writeframes((np.frombuffer(donnees, dtype="<i2") * volume).astype("<i2").tobytes())
+    return doux
+
+
 def _jouer_fichier_audio(chemin: str) -> bool:
     """Joue un fichier audio.
 
@@ -537,6 +597,12 @@ def _jouer_fichier_audio(chemin: str) -> bool:
     pass
     if _core.CROCHETS_VOIX and chemin.lower().endswith(".wav"):
         _core._prevenir(_core.CROCHETS_VOIX, chemin, _core._TEXTE_WAV.get(chemin, ""))
+    try:
+        chemin = _core._au_volume_du_mode(chemin)
+    except Exception:
+        _core.logger.exception("Volume du mode : lecture au volume habituel.")
+    if not chemin:
+        return True
     if _core.WINDOWS and chemin.lower().endswith(".wav"):
         pass
         try:
@@ -788,7 +854,7 @@ class LecteurPhrases:
         if not self.actif() or not texte or _core.VOIX_COUPEE.is_set():
             return
         a_dire = _core._texte_pour_voix(texte)
-        if not a_dire:
+        if not a_dire or _core._sans_voix():
             return
         with self._verrou:
             # Même plafond que parler() : au-delà de `longueur_max_parole`

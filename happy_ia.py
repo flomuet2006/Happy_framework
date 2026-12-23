@@ -29,7 +29,7 @@ def _creer_client_ia(cle):
 
 
 def definir_cle_api(cle: str) -> bool:
-    """Enregistre une nouvelle clé API Groq dans config.json et
+    """Enregistre une nouvelle clé API Groq (au coffre) et
     réinitialise immédiatement le client IA — aucun redémarrage de
     l'application n'est nécessaire. Retourne True si l'IA est
     disponible après l'opération."""
@@ -313,6 +313,7 @@ def notifier(message: str, type_: str = "alerte"):
     """Affiche un toast dans la GUI si elle est branchée (thread-safe via
     signal Qt côté GUI), sinon se contente du journal."""
     _core.logger.info("Notification : %s", message)
+    message = _core._dans_ma_langue(message)
     if _core.toast_callback:
         try:
             _core.toast_callback(message, type_)
@@ -609,6 +610,8 @@ def creer_completion(modele, messages, *, optionnels=None, secours=True,
     de débit pour quelques secondes seulement, patiente puis réessaie une fois."""
     debut = time.time()
     _core.controler_modele()
+    if vars(_core).get("_langue") is not None:                 # interface dans une autre langue : l'IA répond dans celle-ci
+        messages = _core._langue.pour_ia(messages)
     loc = _core._module_local()
     sec = _core._module_secours()
     if sec is not None and sec.est_secours(modele):

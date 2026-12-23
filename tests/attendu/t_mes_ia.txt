@@ -1,0 +1,13 @@
+=== 1) au départ : ['groq', 'gemini', 'mistral'] | IA principale : mistral
+=== 2) déconnecter l'IA principale : la clé, le modèle et la pause disparaissent, le choix redevient automatique
+   {'ok': True, 'message': 'Mistral est déconnecté : sa clé est effacée de ce PC.'}
+   clé : None | modèles : {'gemini': 'g'} | à reconnecter : {} | en pause : False | IA principale : ''
+   restent : ['groq', 'gemini']
+=== 3) déconnecter Groq
+   {'ok': True, 'message': 'Groq est déconnecté : sa clé est effacée de ce PC.'}
+   moteur : False | clé sur le disque : False | restent : ['gemini']
+=== 4) Groq connecté par une variable du PC : HAPPY le dit, il ne peut pas l'effacer
+   {'ok': False, 'message': 'Groq reste connecté par la variable GROQ_API_KEY de ton PC : supprime cette variable, puis relance HAPPY.'}
+=== 5) cas particuliers
+   inconnu  : {'ok': False, 'message': 'Service inconnu.'}
+   panne    : {'ok': False, 'message': "La clé de Google Gemini n'a pas pu être effacée. Réessaie."} | toujours là : ['gemini']

@@ -10,21 +10,24 @@ SON profil (sa mémoire, son prénom). Une voix inconnue garde le profil en cour
 (« mode invité »), elle n'a alors droit qu'aux actions permises depuis le téléphone.
 
     * modèle TitaNet small (NVIDIA NeMo, licence CC BY 4.0, 40 Mo, téléchargé une fois) via sherpa-onnx ;
-    * tout reste sur le PC (~/.happy/voix_profils.json) ; « oublie ma voix » efface l'empreinte ;
+    * tout reste sur le PC (~/.happy/voix_profils.json, chiffré par ton compte Windows) ; « oublie ma voix » efface
+      l'empreinte, et supprimer un profil efface la sienne ;
     * mesuré sur de vraies voix : la bonne personne obtient 0,72 à 0,84, les autres 0,34 au plus ;
       décision : score ≥ 0,5 ET au moins 0,15 d'avance sur la deuxième personne, sinon « inconnu ».
     * ce n'est PAS une serrure : une voix enregistrée ou imitée peut tromper ce genre de système.
 """
-import json
 import os
 import re
 import threading
 import time
 import unicodedata
-import urllib.request
+
+import happy_coffre
+import happy_telecharge
 
 _core = None
-MODELE_URL = "https://github.com/k2-fsa/sherpa-onnx/releases/download/speaker-recongition-models/nemo_en_titanet_small.onnx"
+MODELE = ("https://github.com/k2-fsa/sherpa-onnx/releases/download/speaker-recongition-models/nemo_en_titanet_small.onnx",
+          "ad4a1802485d8b34c722d2a9d04249662f2ece5d28a7a039063ca22f515a789e", 40_257_283)    # adresse, SHA-256, taille
 SEUIL, AVANCE = 0.5, 0.15
 PHRASES_INSCRIPTION = 3
 DUREE_MIN_S = 1.2               # en dessous, la phrase est trop courte pour juger
@@ -46,18 +49,33 @@ def _chemin() -> str:
 
 def _lire() -> dict:
     try:
-        with open(_chemin(), "r", encoding="utf-8") as f:
-            d = json.load(f)
+        d = happy_coffre.lire_json(_chemin())
         return d if isinstance(d, dict) else {}
     except (OSError, ValueError):
         return {}
 
 
 def _ecrire(d: dict):
-    tmp = _chemin() + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(d, f)
-    os.replace(tmp, _chemin())
+    if d:
+        happy_coffre.ecrire_json(_chemin(), d)
+    elif os.path.exists(_chemin()):                     # plus aucune voix : plus de fichier
+        os.remove(_chemin())
+
+
+def connus() -> list:
+    """Les profils qui ont une voix enregistrée."""
+    return list(_lire())
+
+
+def effacer(ident: str) -> bool:
+    """Efface l'empreinte vocale de ce profil. Faux s'il n'y en avait pas."""
+    d = _lire()
+    if d.pop(ident or "", None) is None:
+        return False
+    _ecrire(d)
+    if _etat["dernier"].get("profil") == ident:
+        _etat["dernier"] = {"profil": "", "score": 0.0, "t": 0.0, "inconnu": False}
+    return True
 
 
 def bibliotheque() -> bool:
@@ -69,23 +87,11 @@ def bibliotheque() -> bool:
 
 
 def _modele() -> str:
-    d = os.path.join(_core.DOSSIER_DONNEES, "modeles")
-    os.makedirs(d, exist_ok=True)
-    chemin = os.path.join(d, "titanet_small.onnx")
-    if not os.path.isfile(chemin) or os.path.getsize(chemin) < 30_000_000:
-        _etat["telechargement"] = True
-        try:
-            req = urllib.request.Request(MODELE_URL, headers={"User-Agent": "HAPPY"})
-            with urllib.request.urlopen(req, timeout=120) as r, open(chemin + ".part", "wb") as f:
-                while True:
-                    bloc = r.read(1 << 20)
-                    if not bloc:
-                        break
-                    f.write(bloc)
-            os.replace(chemin + ".part", chemin)
-        finally:
-            _etat["telechargement"] = False
-    return chemin
+    try:
+        return happy_telecharge.obtenir(os.path.join(_core.DOSSIER_DONNEES, "modeles", "titanet_small.onnx"), *MODELE,
+                                     avant=lambda: _etat.update(telechargement=True))
+    finally:
+        _etat["telechargement"] = False
 
 
 def _extracteur():
@@ -196,12 +202,7 @@ def apprendre(profil: str = "") -> str:
 def oublier(profil: str = "") -> str:
     profils = getattr(_core, "_profils", None)
     ident = (profils.trouver_par_nom(profil) or {}).get("id") if (profil and profils) else (profils.actif_id() if profils else "principal")
-    d = _lire()
-    if ident not in d:
-        return "Je n'avais pas d'empreinte vocale pour ce profil."
-    del d[ident]
-    _ecrire(d)
-    return "Empreinte vocale effacée."
+    return "Empreinte vocale effacée." if effacer(ident) else "Je n'avais pas d'empreinte vocale pour ce profil."
 
 
 def voix_inconnue_recente() -> bool:
@@ -305,9 +306,7 @@ def regler(cle: str, valeur=None) -> dict:
     elif cle == "apprendre":
         apprendre(str(valeur or ""))
     elif cle == "oublier":
-        d = _lire()
-        d.pop(str(valeur or ""), None)
-        _ecrire(d)
+        effacer(str(valeur or ""))
     elif cle == "annuler":
         _etat["inscription"] = None
     return etat()
@@ -319,5 +318,8 @@ def enregistrer(core):
     _core = core
     core.CONFIG.setdefault("locuteurs_actif", True)
     core.CONFIG.setdefault("locuteurs_invite", False)
+    happy_coffre.proteger(_chemin())                    # empreintes d'avant la 10.1, encore en clair
+    if getattr(core, "_profils", None) is not None:
+        core._profils.oublier_disparus(sys.modules[__name__])
     if isinstance(getattr(core, "MODULES", None), list):
         core.MODULES.append(sys.modules[__name__])

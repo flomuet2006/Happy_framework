@@ -163,7 +163,7 @@ def _attendre_accord(description: str, arret: threading.Event) -> bool:
         _core.parler(question)
     except Exception:
         pass
-    _core.notifier(question, "alerte")
+    _core.notifier(question, "urgent")                       # il attend ta réponse : montrée dans tous les modes
     debut = time.time()
     while not arret.is_set() and time.time() - debut < 180:
         if evt.wait(0.5):

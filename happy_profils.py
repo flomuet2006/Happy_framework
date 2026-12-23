@@ -6,12 +6,14 @@ Le profil « Principal » utilise les fichiers d'origine (souvenirs.json, memoir
 Les autres vivent dans ~/.happy/profils/<id>/.
 
   - Sur le PC : un seul profil actif à la fois (Réglages › Profils, ou à la voix : « passe sur le profil Léa »).
+  - Supprimer un profil efface aussi son visage et sa voix (happy_visage, happy_locuteurs).
   - Sur le téléphone : chaque téléphone peut être lié à un profil ; ses demandes utilisent alors la
     mémoire et le prénom de ce profil, quel que soit le profil actif sur le PC.
 Partagés entre tous : l'agenda, les tâches, les modes, les réglages.
 """
 import contextlib
 import contextvars
+import importlib
 import json
 import os
 import re
@@ -190,6 +192,42 @@ def activer(ident: str) -> tuple:
     return True, f"Profil « {p['nom']} » activé."
 
 
+def existe_encore(ident: str) -> bool:
+    """Vrai si ce profil existe, ou si on ne peut pas en être sûr : on n'efface une empreinte qu'à coup sûr."""
+    if ident == PRINCIPAL:
+        return True
+    try:
+        with open(_fichier(), "r", encoding="utf-8") as f:
+            return any(p["id"] == ident for p in json.load(f)["liste"])
+    except FileNotFoundError:
+        return os.path.isdir(_dossier_profil(ident))
+    except (OSError, ValueError, KeyError, TypeError):
+        return True
+
+
+def oublier_disparus(module):
+    """Au démarrage de `module` (visage ou voix) : efface les empreintes de profils supprimés. Avant la 10.1, elles
+    restaient ; un profil supprimé sur un autre PC du groupe laisse aussi la sienne ici."""
+    for ident in [i for i in module.connus() if not existe_encore(i)]:
+        if module.effacer(ident):
+            _core.logger.info("Empreinte d'un profil supprimé effacée (%s).", module.__name__)
+
+
+def _effacer_empreintes(ident: str) -> list:
+    """Efface le visage et la voix de ce profil. Renvoie ce qui a été effacé, pour le dire."""
+    effaces = []
+    for nom, quoi in (("happy_visage", "son visage"), ("happy_locuteurs", "sa voix")):
+        try:
+            module = importlib.import_module(nom)
+            if module._core is None:
+                module._core = _core
+            if module.effacer(ident):
+                effaces.append(quoi)
+        except Exception:
+            _core.logger.exception("Profil supprimé : empreinte non effacée (%s).", nom)
+    return effaces
+
+
 def supprimer(ident: str) -> tuple:
     if ident == PRINCIPAL:
         return False, "Le profil principal ne se supprime pas."
@@ -204,7 +242,8 @@ def supprimer(ident: str) -> tuple:
         d["appareils"] = {k: v for k, v in d["appareils"].items() if v != ident}
         _ecrire(d)
         shutil.rmtree(_dossier_profil(ident), ignore_errors=True)
-    return True, f"Profil « {p['nom']} » supprimé avec sa mémoire."
+        parties = ["sa mémoire", *_effacer_empreintes(ident)]
+    return True, f"Profil « {p['nom']} » supprimé avec {', '.join(parties[:-1])}{' et ' if parties[1:] else ''}{parties[-1]}."
 
 
 def lier_appareil(appareil: str, ident: str) -> bool:

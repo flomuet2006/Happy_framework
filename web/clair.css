@@ -1,0 +1,124 @@
+/* H.A.P.P.Y. 10.2 — THÈME CLAIR, refait : « Brume », un gris bleuté doux, sans blanc pur.
+   Tout le thème clair de l'interface PC est dans ce fichier : l'enlever de index.html suffit pour s'en passer.
+   Les couleurs viennent de palette.js (versionClaire) : jamais de blanc pur ni de noir pur, et chaque couleur de texte
+   garde au moins 5 pour 1 sur le fond, quel que soit le thème choisi (la norme demande 4,5).
+   Ici : les surfaces, les ombres et ce qui était pensé pour un fond sombre. */
+html[data-mode="clair"] {
+  color-scheme: light;
+  --red: #b3261e; --green: #0b6a4c; --sur-accent: var(--card);
+  --verre: var(--card); --verre2: var(--card2);
+  --cadre: color-mix(in srgb, var(--accent) 12%, var(--line));
+  --voile: color-mix(in srgb, var(--accent) 8%, transparent);              /* survol */
+  --choisi: color-mix(in srgb, var(--accent) 13%, var(--card));            /* élément choisi */
+  --trait: color-mix(in srgb, var(--muted) 45%, var(--line));              /* bord d'un champ : 3 pour 1 */
+  --ombre-douce: 0 1px 2px color-mix(in srgb, var(--text) 5%, transparent), 0 6px 18px -8px color-mix(in srgb, var(--text) 14%, transparent);
+  --ombre-haute: 0 2px 4px color-mix(in srgb, var(--text) 5%, transparent), 0 14px 34px -12px color-mix(in srgb, var(--text) 24%, transparent);
+  --lueur: var(--ombre-douce); --lueur-forte: var(--ombre-douce), 0 0 0 1px var(--a40); --ombre: var(--ombre-douce);
+}
+html[data-mode="clair"][data-contraste="fort"] { --red: #8c1a14; --green: #064a34; }
+html[data-mode="clair"] body::after { display: none; }                      /* lignes de balayage : pour le sombre seulement */
+html[data-mode="clair"] body.cq { --cq-carte: var(--card); --cq-ligne: var(--cadre); --cq-ligne2: color-mix(in srgb, var(--accent) 34%, var(--line)); }
+
+/* ---------- écran de démarrage : le même noyau, à l'encre (noyau3d.js) sur fond clair ---------- */
+html[data-mode="clair"] #demarrage { --ld: #8d5a17; --ld-soft: #6d4511; --ld-titre: #5a3a10; --ld-etape: #4f4636; --ld-etat: #6b5a3f; --ld-pied: #6b5a3f; --ld-rgb: 141, 90, 23;
+  background: radial-gradient(ellipse at 50% 40%, #f5f7f9 0%, #ecf0f3 40%, #e1e7eb 78%); }
+html[data-mode="clair"] #demarrage .demarrage-marque { text-shadow: none; }
+html[data-mode="clair"] #demarrage .demarrage-sous-titre { opacity: 1; }
+html[data-mode="clair"] #demarrage :is(.demarrage-barre i, .etat-pulse), html[data-mode="clair"] #demarrage::after { box-shadow: none; }
+html[data-mode="clair"] #demarrage .demarrage-erreur { color: #8f1f18; background: #f7e9e7; border-color: rgba(179, 38, 30, .4); }
+html[data-mode="clair"] #demarrage .demarrage-journal { color: #f5f7f9; border-color: var(--ld); box-shadow: none; }
+html[data-mode="clair"] #demarrage .demarrage-journal:hover { background: var(--ld-soft); }
+
+/* ---------- Repos et Conversation : la lumière vient du centre, sans grille ---------- */
+html[data-mode="clair"] #cq-fond { background: radial-gradient(ellipse 62% 58% at 50% 42%, var(--card), var(--bg2) 45%, transparent 78%), var(--bg); }
+html[data-mode="clair"] #cq-barre { background: var(--bg2); backdrop-filter: none; }
+html[data-mode="clair"] #cq-etats { background: var(--card2); }
+html[data-mode="clair"] #cq-etats button.actif { background: var(--card); color: var(--soft); box-shadow: var(--ombre-douce), inset 0 0 0 1px var(--cq-ligne2); }
+html[data-mode="clair"] #cq-nb { background: var(--gold); color: var(--card); }
+html[data-mode="clair"] .cq-puce { background: var(--card) !important; }
+html[data-mode="clair"] .cq-cadre { backdrop-filter: none; }
+html[data-mode="clair"] .cq-cadre::before { opacity: .5; }
+html[data-mode="clair"] .cq-w:hover { background: var(--choisi) !important; }
+html[data-mode="clair"] .cq-dock button { background: var(--card) !important; }
+html[data-mode="clair"] .cq-dock button:hover, html[data-mode="clair"] .cq-dock .gros { background: var(--choisi) !important; }
+html[data-mode="clair"] .cq-dock .gros i { box-shadow: none; }
+html[data-mode="clair"] #cq-saisie { background: var(--card); box-shadow: var(--ombre-douce); }
+html[data-mode="clair"] #cq-saisie:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--a20); }
+html[data-mode="clair"] .cq-rond.on { box-shadow: none; }
+html[data-mode="clair"] .cq-msg.toi { background: var(--choisi); }
+html[data-mode="clair"] #cq-fil > .cq-msg:not(:nth-last-child(-n+2)) { opacity: 1; }
+html[data-mode="clair"] .cq-carte.fait { opacity: 1; background: var(--card2); }
+html[data-mode="clair"] .cq-carte.confirmer code { background: var(--card2); }
+html[data-mode="clair"] .cq-actions .danger { color: var(--red) !important; }
+html[data-mode="clair"] .cq-carte .barre i, html[data-mode="clair"] .cq-carte .garde::before { box-shadow: none; }
+html[data-mode="clair"] #cq-palette { background: color-mix(in srgb, var(--text) 26%, transparent); }
+html[data-mode="clair"] .cq-boite, html[data-mode="clair"] #cq-modes { background: var(--card); border-color: var(--cq-ligne2); box-shadow: var(--ombre-haute); }
+html[data-mode="clair"] #cq-centre { background: var(--bg2); backdrop-filter: none; box-shadow: var(--ombre-haute); }
+
+/* ---------- plein écran : réseau de la maison, scanner du PC, cerveau, scan du visage ---------- */
+html[data-mode="clair"] { --scene: 245, 247, 249; }                         /* --card, en chiffres pour rgba() */
+html[data-mode="clair"] :is(#cq-ciel, #cq-reseau, #cq-scanner) { background: radial-gradient(ellipse at 42% 48%, var(--card), var(--bg2) 46%, var(--bg) 80%); }
+html[data-mode="clair"] #cq-visage { background: color-mix(in srgb, var(--bg) 97%, transparent); }
+html[data-mode="clair"] .cq-visage-cadre { background: var(--card2); }
+html[data-mode="clair"] .cq-reseau-liste li.absent { opacity: .82; }
+
+/* ---------- rail ---------- */
+html[data-mode="clair"] #rail { background: var(--bg2); backdrop-filter: none; }
+html[data-mode="clair"] .marque b { color: var(--text); }
+html[data-mode="clair"] .nav button i { color: var(--muted); }
+html[data-mode="clair"] .nav button:hover { color: var(--text); background: var(--voile); }
+html[data-mode="clair"] .nav button.actif { color: var(--accent); font-weight: 700; text-shadow: none; box-shadow: none; background: var(--choisi); border-left-color: var(--accent); }
+html[data-mode="clair"] .nav button.actif i { color: var(--accent); }
+html[data-mode="clair"] .pied-rail .ia.ok::before { box-shadow: none; }
+
+/* ---------- cartes ---------- */
+html[data-mode="clair"] .carte { background: var(--card); backdrop-filter: none; border-color: var(--line); border-radius: 10px; box-shadow: var(--ombre-douce); }
+html[data-mode="clair"] .carte.creuse { background: var(--card2); }
+html[data-mode="clair"] .carte:hover { box-shadow: var(--ombre-douce), 0 0 0 1px var(--a20); }
+html[data-mode="clair"] .carte::before, html[data-mode="clair"] .carte::after { filter: none; opacity: .4; }
+html[data-mode="clair"] .carte::before { border-top-left-radius: 10px; } html[data-mode="clair"] .carte::after { border-bottom-right-radius: 10px; }
+html[data-mode="clair"] .carte > .halo { box-shadow: none; opacity: .28; animation: none; }
+html[data-mode="clair"] .carte > .tete { color: var(--muted); text-shadow: none; }
+html[data-mode="clair"] .bloc { background: var(--card2); }
+html[data-mode="clair"] .themes button, html[data-mode="clair"] .souv, html[data-mode="clair"] .cs-item, html[data-mode="clair"] .mission, html[data-mode="clair"] .ap-item { background: var(--card2); border-color: var(--line); }
+html[data-mode="clair"] .themes button.actif { background: var(--choisi); border-color: var(--accent); box-shadow: 0 0 0 2px var(--a20); }
+
+/* ---------- boutons et champs ---------- */
+html[data-mode="clair"] .btn { background: var(--card); border: 1px solid var(--cq-ligne2, var(--line)); color: var(--text); box-shadow: 0 1px 1px color-mix(in srgb, var(--text) 5%, transparent); }
+html[data-mode="clair"] .btn:hover { background: var(--choisi); color: var(--accent); border-color: var(--accent); }
+html[data-mode="clair"] .btn.primaire { background: var(--accent); color: var(--sur-accent); border-color: var(--accent); }
+html[data-mode="clair"] .btn.primaire:hover { background: var(--soft); border-color: var(--soft); color: var(--sur-accent); }
+html[data-mode="clair"] .btn.on { background: var(--amber); color: var(--sur-accent); border-color: var(--amber); }
+html[data-mode="clair"] .btn.danger:hover { background: var(--red); border-color: var(--red); color: var(--sur-accent); }
+html[data-mode="clair"] .champ, html[data-mode="clair"] textarea, html[data-mode="clair"] select,
+html[data-mode="clair"] input:is([type="text"], [type="search"], [type="password"], [type="number"], [type="url"], [type="date"], [type="time"], [type="email"]) {
+  background: color-mix(in srgb, var(--card) 60%, var(--card2)); color: var(--text); border-color: var(--trait); }
+html[data-mode="clair"] .champ:focus, html[data-mode="clair"] textarea:focus, html[data-mode="clair"] select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--a20); outline: none; }
+html[data-mode="clair"] #saisie, html[data-mode="clair"] .composeur textarea { background: var(--card); backdrop-filter: none; border-color: var(--trait); box-shadow: var(--ombre-douce); }
+html[data-mode="clair"] #saisie:focus-within, html[data-mode="clair"] .composeur textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--a20); }
+html[data-mode="clair"] #cq-champ, html[data-mode="clair"] #cq-pal-champ { background: none; border-color: var(--line); box-shadow: none; }
+
+/* ---------- Réglages ---------- */
+html[data-mode="clair"] .rg-onglets { border-bottom-color: var(--line); }
+html[data-mode="clair"] .rg-onglets button { color: var(--muted); }
+html[data-mode="clair"] .rg-onglets button:hover { color: var(--text); background: var(--voile); }
+html[data-mode="clair"] .rg-onglets button.actif { color: var(--sur-accent); background: var(--accent); border-color: var(--accent); font-weight: 700; }
+html[data-mode="clair"] #p-reglages h3 { color: var(--accent); font-weight: 700; }
+
+/* ---------- conversation, fenêtres, messages ---------- */
+html[data-mode="clair"] .bulle.toi, html[data-mode="clair"] .cm.user { background: var(--choisi); border-color: var(--cadre); color: var(--text); }
+html[data-mode="clair"] .bulle.jarvis::before, html[data-mode="clair"] .cm.assistant::before { filter: none; }
+html[data-mode="clair"] .bulle.jarvis .nom, html[data-mode="clair"] .cm.assistant .cm-nom { text-shadow: none; color: var(--accent); }
+html[data-mode="clair"] :is(.plan, .modale-boite, #plan-panneau, .toast) { background: var(--card); backdrop-filter: none; border-color: var(--cq-ligne2, var(--line)); box-shadow: var(--ombre-haute); }
+html[data-mode="clair"] .agent-validation { color: var(--text); }
+
+/* ---------- commandes de fenêtre, barres de défilement ---------- */
+html[data-mode="clair"] #fen-ctrl { filter: none; opacity: .9; }
+html[data-mode="clair"] .fen-corps::before { background: var(--card); }
+html[data-mode="clair"] .fen-lib { color: var(--muted); }
+html[data-mode="clair"] #fen-ctrl button { color: var(--text); }
+html[data-mode="clair"] #fen-ctrl button:is(:hover, :focus-visible) { color: var(--accent); box-shadow: 0 0 0 1px var(--a40); }
+html[data-mode="clair"] #fen-ctrl button.danger:is(:hover, :focus-visible) { color: var(--red); background: color-mix(in srgb, var(--red) 10%, var(--card)); box-shadow: 0 0 0 1px var(--red); }
+html[data-mode="clair"] ::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--muted) 38%, transparent); }
+html[data-mode="clair"] #p-mesia > .carte::-webkit-scrollbar-track { background: var(--card2); }
+html[data-mode="clair"] #p-mesia > .carte::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--muted) 50%, transparent); }

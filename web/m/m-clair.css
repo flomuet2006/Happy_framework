@@ -1,0 +1,77 @@
+/* HAPPY 10.2 — téléphone : le THÈME CLAIR, refait dans la même teinte « Brume » que le PC (gris bleuté, sans blanc pur).
+   Tout le clair du téléphone est dans ce fichier, pour l'interface HUD comme pour l'interface classique :
+   l'enlever de index.html rend le téléphone toujours sombre, sans rien casser d'autre.
+   Les autres feuilles écrivent leurs couleurs avec des variables ; ici on change ces variables, puis on éteint ce qui
+   n'a de sens que sur du noir (halos, lignes de balayage). Chaque texte garde au moins 4,5 pour 1 sur son fond. */
+html[data-mode="clair"] {
+  color-scheme: light;
+  --red: #b3261e; --green: #0b6a4c; --sur-accent: #f5f7f9; --sur-or: #f5f7f9;
+  /* interface classique : filets, panneaux et fonds de champ */
+  --hud: color-mix(in srgb, var(--deep) 42%, transparent); --hud2: color-mix(in srgb, var(--deep) 80%, transparent);
+  --hud-fond: linear-gradient(165deg, var(--card), var(--card2));
+  --nuit: 245, 247, 249; --nuit2: 236, 240, 243; --bleu: var(--accent); --bleu-rgb: 16, 104, 132;
+  --verre-fond: linear-gradient(160deg, var(--card), var(--card2)); --verre-ombre: 0 8px 22px -14px rgba(34, 48, 58, .4); --grille: rgba(34, 48, 58, .05);
+  /* écran de démarrage : le même réacteur, dessiné à l'encre sur fond clair */
+  --d-fond: #e1e7eb; --d-encre: #0b4456; --d-titre: #0b4456; --d-blanc: #f5f7f9; --d-vif: #5593a7; --d-allume: #7fb4c4; --d-creux: #cfd9df; --d-bobine: #8aa3b0; --d-gris: #8495a0;
+  --d-eclair: rgba(245, 247, 249, .9); --d-or: #7d590f; --d-or-pale: #a98338;
+}
+html[data-mode="clair"][data-contraste="fort"] { --red: #8c1a14; --green: #064a34; }
+html[data-mode="clair"] body::before { display: none; }                     /* lignes de balayage */
+html[data-mode="clair"] body::after { opacity: .45; }                       /* lueurs du fond : une ombre de couleur, sans vignette noire */
+html[data-mode="clair"]:not(.hud) body::after {
+  background: radial-gradient(60% 36% at 14% 6%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 75%),
+              radial-gradient(60% 30% at 92% 100%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 75%); }
+/* un halo lumineux autour d'un texte foncé ne fait que le rendre flou */
+html[data-mode="clair"] body *, html[data-mode="clair"] body *::before, html[data-mode="clair"] body *::after { text-shadow: none !important; }
+html[data-mode="clair"] #voile { background: rgba(34, 48, 58, .34); }
+html[data-mode="clair"] :is(input, textarea)::placeholder { color: var(--muted); opacity: 1; }
+html:is([data-mode="clair"], [data-contraste="fort"]) :is([data-pc="eteindre"], [data-pc="redemarrer"])::after { opacity: 1; }          /* « maintenir » */
+
+/* ---------- barre d'état de l'iPhone : iOS y écrit l'heure et la batterie en blanc, il lui faut donc un bandeau foncé ---------- */
+html[data-mode="clair"] #vue-app::before, html[data-mode="clair"] #vue-appairage::before {
+  content: ""; position: fixed; z-index: 40; left: 0; right: 0; top: 0; height: var(--haut); background: #22303a; pointer-events: none; }
+
+/* ============================== interface HUD (celle qui s'affiche par défaut) ============================== */
+html.hud[data-mode="clair"] { background: #e1e7eb; }
+html.hud[data-mode="clair"] body { --a10: rgba(var(--hb), .08); --trait: rgba(var(--hb), .42); color-scheme: light; }
+html.hud[data-mode="clair"][data-teinte] body { --hb-voile: rgba(34, 48, 58, .34); --hb-sur-rouge: #f5f7f9; }                /* mode de vie avec ses couleurs : le reste vient de sa palette (m-hud.css) */
+html.hud[data-mode="clair"]:not([data-teinte]) body {
+  --accent: #0f6978; --soft: #0a444d; --deep: #54949f; --gold: #7d540f; --amber: #8c4e11; --red: #b3261e; --green: #0b6a4c;
+  --bg: #e1e7eb; --bg2: #ecf0f3; --card: #f5f7f9; --card2: #eaeff2; --line: #c1ccd4; --text: #22303a; --muted: #4b5b67; --grille: #d7dee3;
+  --hb: 15, 105, 120; --hb-or: 125, 84, 15; --hb-rouge: 179, 38, 30; --hb-vert: 11, 106, 76; --hb-gris: 75, 91, 103;
+  --sur-accent: #f5f7f9; --pale: #4b5b67;
+  --hb-panneau: linear-gradient(160deg, #f5f7f9, #eff3f5); --hb-fond: #f5f7f9; --hb-champ: #eef2f4; --hb-voile: rgba(34, 48, 58, .34);
+  --hb-tete: #ecf0f3; --hb-feuille: linear-gradient(180deg, #ecf0f3, #e4eaed 140px); --hb-tiroir: linear-gradient(90deg, #ecf0f3, #e6ecef);
+  --hb-direct: radial-gradient(80% 50% at 50% 64%, rgba(217, 119, 36, .16) 0%, rgba(225, 231, 235, 0) 72%), #e1e7eb;
+  --hb-alerte: #b3261e; --hb-alerte-pale: #a32119; --hb-vert-pale: #0b6a4c; --hb-sur-rouge: #f5f7f9;
+}
+html.hud[data-mode="clair"][data-contraste="fort"] body { --trait: rgba(var(--hb), .75); }
+html.hud[data-mode="clair"][data-contraste="fort"]:not([data-teinte]) body {
+  --accent: #0a4a55; --soft: #06333b; --gold: #573a09; --amber: #633608; --red: #8c1a14; --green: #064a34; --text: #10181e; --muted: #2b3843; --pale: #2b3843;
+  --line: #8b9ba6; --hb: 10, 74, 85; --hb-or: 87, 58, 9; --hb-rouge: 140, 26, 20; --hb-vert: 6, 74, 52; --hb-gris: 43, 56, 67;
+  --hb-panneau: #f8fafb; --hb-alerte: #8c1a14; --hb-alerte-pale: #8c1a14; --hb-vert-pale: #064a34;
+}
+html.hud[data-mode="clair"] body::after { display: none; }
+/* panneaux : une ombre à peine visible à la place du halo (clip-path coupe box-shadow, l'ombre est donc portée par un filtre) */
+html.hud[data-mode="clair"] :is(.hb-pan, .carte, #page-accueil .tuile, .acc-raccourcis > button, #form-saisie, #bandeau-reveil, #carte-plan)::after { opacity: .75; }
+html.hud:is([data-mode="clair"], [data-vie="nuit"]) :is(#hb-barre .hb-hex svg, #hb-live-ctrl button svg, .hb-jauge u, .telecommande > button, #btn-appairer) { filter: none; }
+html.hud:is([data-mode="clair"], [data-vie="nuit"]) #form-saisie :is(#btn-envoyer, #btn-conv) { filter: none; }
+html.hud:is([data-mode="clair"], [data-vie="nuit"]) :is(#hb-mode span i, .hb-feuille-tete::before, #panneau-chats::after, #conv-titre::before, #hb-courses-form button, #hb-courses-liste button i) { box-shadow: none; }
+html.hud:is([data-mode="clair"], [data-vie="nuit"]) #panneau-chats::after { box-shadow: none; }
+html.hud:is([data-mode="clair"], [data-vie="nuit"]) body .ligne input[type=checkbox]:checked::after, html.hud:is([data-mode="clair"], [data-vie="nuit"]) #hb-modes label.hb-mode input:checked::after { box-shadow: none; }
+/* icônes en émojis : grisées et assombries au lieu d'être éclaircies */
+html.hud[data-mode="clair"] #carte-telecommande .reacteur > button span, html.hud[data-mode="clair"] .tuiles > button span { filter: saturate(.25) brightness(.72); }
+html.hud[data-mode="clair"] .bulle.jarvis .nom { color: var(--soft); }
+html.hud[data-mode="clair"] #hb-live-texte .alire { color: rgba(var(--hb-gris), .62); }
+html.hud[data-mode="clair"] #code::placeholder { color: rgba(var(--hb-gris), .62); }
+html.hud[data-mode="clair"] #hb-courses-liste button.pris { opacity: .72; }
+
+/* ============================== interface classique ============================== */
+html[data-mode="clair"] .carte { box-shadow: 0 4px 18px -8px rgba(34, 48, 58, .22); }
+html[data-mode="clair"]:not(.hud) :is(.carte, #carte-plan, #bandeau-reveil, .bulle.toi, .suggestions button, .acc-raccourcis button) { background: var(--hud-fond); }
+html[data-mode="clair"]:not(.hud) .bulle.jarvis .nom { color: color-mix(in srgb, var(--gold) 78%, var(--text)); }
+html[data-mode="clair"]:not(.hud) #panneau-chats { background: var(--bg2); }
+html[data-mode="clair"]:not(.hud) .saisie textarea::placeholder { color: var(--muted); }
+html[data-mode="clair"]:not(.hud) :is(#onglets.dock .voix, #onglets.dock .voix[data-etat]) { box-shadow: 0 0 0 5px rgb(var(--nuit2)), 0 0 0 6px var(--hud2); }
+html[data-mode="clair"]:not(.hud) :is(#onglets.dock button.actif svg, .arc) { filter: none; }
+html[data-mode="clair"]:not(.hud) .holo canvas:not([hidden]) { background: var(--text); }

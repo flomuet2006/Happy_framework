@@ -1,0 +1,25 @@
+=== 1) premier usage, puis usages suivants
+   prêt | téléchargements : 1 | sur le disque : ['essai.task'] | bon fichier : True | annoncé : 1
+   prêt | téléchargements : 0 | sur le disque : ['essai.task'] | bon fichier : True | annoncé : 1
+=== 2) fichier changé sur le disque : jamais ouvert, retéléchargé
+   un seul octet changé, même taille : prêt | téléchargements : 1 | sur le disque : ['essai.task'] | bon fichier : True
+   coupé en route : prêt | téléchargements : 1 | sur le disque : ['essai.task'] | bon fichier : True
+=== 3) le site donne autre chose : refusé, rien ne reste
+   même taille : refusé (le fichier reçu n'est pas celui attendu (incomplet ou remplacé), il n'a pas été ouvert) | téléchargements : 1 | sur le disque : [] | bon fichier : False
+   trop court : refusé (le fichier reçu n'est pas celui attendu (incomplet ou remplacé), il n'a pas été ouvert) | téléchargements : 1 | sur le disque : [] | bon fichier : False
+   40 fois trop gros : refusé (le fichier reçu n'est pas celui attendu (incomplet ou remplacé), il n'a pas été ouvert) | téléchargements : 1 | sur le disque : [] | bon fichier : False | arrêté tôt : True
+=== 4) sans Internet
+   bon fichier déjà là : prêt | téléchargements : 0 | sur le disque : ['essai.task'] | bon fichier : True
+   fichier abîmé : refusé | rien d'ouvert : True
+=== 5) deux fonctions le demandent en même temps : un seul téléchargement
+   téléchargements : 1 | bon fichier : True
+=== 6) gestes, mains et voix : adresse figée, empreinte et taille connues
+   gestes | https : True | version figée : True | empreinte : True | Mo : 8
+   mains | https : True | version figée : True | empreinte : True | Mo : 7
+   voix | https : True | version figée : True | empreinte : True | Mo : 40
+=== 7) modèle remplacé : la fonction reste éteinte et le dit
+   gestes : Modèle de gestes indisponible : le fichier reçu n'est pas celui attendu (incomplet ou remplacé), il n'a pas été ouvert
+   ouvert malgré tout : []
+   mains : le fichier reçu n'est pas celui attendu (incomplet ou remplacé), il n'a pas été ouvert
+   voix : le fichier reçu n'est pas celui attendu (incomplet ou remplacé), il n'a pas été ouvert | téléchargement affiché en cours : False
+   fichiers gardés : ['essai.task']

@@ -6,6 +6,7 @@ const borne = (v, min = 0, max = 1) => Math.max(min, Math.min(max, v));
 const sortie = v => 1 - Math.pow(1 - borne(v), 3);
 export const COULEUR_NOYAU = [255, 170, 56];
 const COULEUR_ERREUR = [255, 82, 64];
+const ENCRE = new THREE.Color(0.46, 0.27, 0.12);          // sur fond clair : l'or devient un brun orangé
 
 export class NoyauDemarrage {
   constructor(canvas, opts = {}) {
@@ -251,6 +252,21 @@ export class NoyauDemarrage {
     this.cible = 1; this.tPret = performance.now();
     return new Promise(resolve => setTimeout(resolve, this.calme ? 20 : 950));
   }
+  // Fond clair : la lumière ne s'ajoute plus (elle deviendrait blanche), les mêmes formes se dessinent à l'encre.
+  fond() {
+    const clair = !!(this.o.clair && this.o.clair());
+    if (clair === this.fondClair) return;
+    this.fondClair = clair;
+    this.rig.traverse(o => {
+      const m = o.material; if (!m) return;
+      const d = m.userData; d.fusion ??= m.blending; d.teinte ??= m.color.clone(); d.base ??= d.baseOpacity;
+      m.blending = clair ? THREE.NormalBlending : d.fusion;
+      m.color.copy(d.teinte); if (clair) m.color.multiply(ENCRE);
+      if (d.base) d.baseOpacity = clair ? Math.min(1, d.base * 1.9) : d.base;
+      m.needsUpdate = true;
+    });
+    this.appliquerCouleurs();
+  }
   couleurs() {
     const c = this.o.couleurDe && this.o.couleurDe(this.etat);
     if (c) { this.couleurHud = c.slice(); this.appliquerCouleurs(); }
@@ -260,7 +276,9 @@ export class NoyauDemarrage {
     const color = this.enErreur ? COULEUR_ERREUR : [255, 164, 50];
     this.aura.material.color.setRGB(color[0] / 255, color[1] / 255, color[2] / 255);
     this.auraLarge.material.color.setRGB(color[0] / 255, color[1] / 255, color[2] / 255);
+    if (this.fondClair) { this.aura.material.color.multiply(ENCRE); this.auraLarge.material.color.multiply(ENCRE); }
     const rgb = new THREE.Color(`rgb(${this.enErreur ? color.join(",") : this.couleurHud.join(",")})`);
+    if (this.fondClair && !this.o.couleurDe) rgb.multiply(ENCRE);                       // couleurDe donne déjà une couleur du thème clair
     for (const m of this.matieresTheme) m.color.copy(rgb);
   }
   definirEtat(etat) { if (etat === this.etat) return; this.etat = etat; this.tOnde = performance.now(); this.couleurs(); }
@@ -317,6 +335,7 @@ export class NoyauDemarrage {
     this.orbites.forEach((ring, i) => { ring.rotation.z += motion * dt * (i ? -0.11 : 0.16); });
     this.particles.material.opacity = (0.15 + build * 0.65 + this.niveau * 0.18) * err;
     for (const m of this.matieres) if (m !== this.particles.material) m.opacity = (m.userData.baseOpacity || 0.2) * build * err;
+    this.fond();
     this.renderer.render(this.scene, this.camera);
   }
 

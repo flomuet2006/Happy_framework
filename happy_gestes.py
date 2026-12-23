@@ -21,12 +21,13 @@ import re
 import threading
 import time
 import unicodedata
-import urllib.request
+
+import happy_telecharge
 
 _core = None
 _etat = {"thread": None, "arret": None, "message": "", "dernier_geste": "", "actions": 0}
-MODELE_URL = ("https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/"
-              "float16/latest/gesture_recognizer.task")
+MODELE = ("https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task",
+          "97952348cf6a6a4915c2ea1496b4b37ebabc50cbbf80571435643c455f2b0482", 8_373_440)    # adresse, SHA-256, taille
 IMAGES_PAR_SECONDE = 8
 
 ACTIONS = {   # geste MediaPipe -> (action, libellé affiché)
@@ -117,16 +118,8 @@ def executer(action: str) -> str:
 
 
 def _modele() -> str:
-    d = os.path.join(_core.DOSSIER_DONNEES, "modeles")
-    os.makedirs(d, exist_ok=True)
-    chemin = os.path.join(d, "gesture_recognizer.task")
-    if not os.path.isfile(chemin) or os.path.getsize(chemin) < 1_000_000:
-        _etat["message"] = "Téléchargement du modèle de gestes (8 Mo)…"
-        partiel = chemin + ".part"
-        with urllib.request.urlopen(MODELE_URL, timeout=60) as r, open(partiel, "wb") as f:
-            f.write(r.read())
-        os.replace(partiel, chemin)
-    return chemin
+    return happy_telecharge.obtenir(os.path.join(_core.DOSSIER_DONNEES, "modeles", "gesture_recognizer.task"), *MODELE,
+                                 avant=lambda: _etat.update(message="Téléchargement du modèle de gestes (8 Mo)…"))
 
 
 def _boucle(arret: threading.Event):
@@ -143,7 +136,7 @@ def _boucle(arret: threading.Event):
                                                   running_mode=vision.RunningMode.VIDEO, num_hands=1)
         reco = vision.GestureRecognizer.create_from_options(options)
     except Exception as e:
-        _etat["message"] = f"Modèle de gestes indisponible : {str(e)[:100]}"
+        _etat["message"] = f"Modèle de gestes indisponible : {str(e)[:140]}"
         return
     index = int(_core.CONFIG.get("gestes_camera", 0) or 0)
     camera = cv2.VideoCapture(index, cv2.CAP_DSHOW) if os.name == "nt" else cv2.VideoCapture(index)

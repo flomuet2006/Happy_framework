@@ -183,7 +183,8 @@
  },
  "t_reseau": {
   "necessite": [
-   "happy_mobile"
+   "happy_mobile",
+   "cryptography"
   ]
  },
  "t_revision": {
@@ -222,6 +223,30 @@
  "t_explication": {
   "necessite": [
    "imageio_ffmpeg"
+  ]
+ },
+ "t_page": {
+  "necessite": [
+   "playwright"
+  ]
+ },
+ "t_langue_page": {
+  "necessite": [
+   "playwright"
+  ]
+ },
+ "t_theme_clair": {
+  "necessite": [
+   "playwright",
+   "numpy",
+   "PIL"
+  ]
+ },
+ "t_modes_page": {
+  "necessite": [
+   "playwright",
+   "numpy",
+   "PIL"
   ]
  }
 }

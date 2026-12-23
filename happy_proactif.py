@@ -309,6 +309,9 @@ def _taches():
     aujourdhui = datetime.date.today().isoformat()
     faites = [t for t in taches if t.get("fait") and str(t.get("fini", "")).startswith(aujourdhui)]
     restantes = [t for t in taches if not t.get("fait")]
+    modes = getattr(_core, "_modes", None)
+    if modes is not None:                                   # au travail, ce qui presse d'abord
+        restantes = modes.trier_taches(restantes)
     return faites, restantes
 
 
@@ -717,7 +720,8 @@ _RE_COACH = re.compile(r"\b(?:active|desactive|arrete|coupe|enleve|lance|mets)(?
 _RE_SILENCE = re.compile(r"\bne me d[ée]range (?:plus|pas)\b|\bmode (?:silencieux|discret|ne pas d[ée]ranger)\b|"
                          r"\bsois discret\b")
 _RE_FIN_SILENCE = re.compile(r"\b(?:fin du mode (?:silencieux|discret)|tu peux me reparler|"
-                             r"reprends les alertes|sors du mode (?:silencieux|discret))\b")
+                             r"reprends les alertes|sors du mode (?:silencieux|discret)|"
+                             r"(?:d[ée]sactive|arr[êe]te|coupe|enl[èe]ve|annule|quitte|stoppe?) (?:le )?mode (?:silencieux|discret))\b")
 _RE_DUREE = re.compile(r"(\d+(?:[.,]\d+)?)\s*(heures?|h|minutes?|min)\b")
 _RE_SUGGESTIONS = re.compile(r"\b(d[ée]sactive|coupe|arr[êe]te|active|remets?)\s+les\s+suggestions\b")
 _RE_BILAN_AUTO = re.compile(r"\b(d[ée]sactive|coupe|arr[êe]te|active|remets?)\s+le\s+bilan(?:\s+automatique)?\b")
@@ -733,7 +737,8 @@ def traiter_reflexe(t: str, original: str = ""):
     if reponse:
         return reponse
     if _RE_FIN_SILENCE.search(t):
-        return mode_silencieux(0)
+        modes = getattr(_core, "_modes", None)               # « sors du mode silencieux » : le mode de vie Silence, s'il est en cours
+        return None if modes is not None and modes.actuel() == "silence" and "silencieux" in t else mode_silencieux(0)
     if _RE_SILENCE.search(t):
         m = _RE_DUREE.search(t)
         minutes = 60

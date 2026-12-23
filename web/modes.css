@@ -1,0 +1,73 @@
+/* H.A.P.P.Y. 10.2 -- les modes de vie (commun au PC et au téléphone) : caractères, luminosité et passage d'un mode à l'autre.
+   Couleurs et sons : modes.js. Écran d'accueil de chaque mode : coque.css (PC) et m-hud.css (téléphone).
+   <html data-vie="nuit" data-police="mode"> ; polices libres (licence SIL OFL, web/polices), servies par HAPPY lui-même. */
+@font-face { font-family: "IBM Plex Sans"; font-weight: 100 700; font-display: swap; src: url(polices/plex-sans.woff2) format("woff2"); }
+@font-face { font-family: "Atkinson Hyperlegible Next"; font-weight: 200 800; font-display: swap; src: url(polices/atkinson-next.woff2) format("woff2"); }
+@font-face { font-family: "Nunito"; font-weight: 200 1000; font-display: swap; src: url(polices/nunito.woff2) format("woff2"); }
+@font-face { font-family: "Literata"; font-weight: 200 900; font-display: swap; src: url(polices/literata.woff2) format("woff2"); }
+
+/* ---------- Caractères ----------
+   Travail : Plex, net et technique. Concentration : Atkinson, dessinée pour se lire sans effort. Silence : Nunito, ronde.
+   Nuit : Literata, un caractère de livre ; les petites étiquettes restent en Atkinson. */
+html[data-police="mode"][data-vie="travail"], html[data-police="mode"][data-vie="travail"] body {
+  --sans: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; --mono: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; --titre: "IBM Plex Sans", system-ui, sans-serif; }
+html[data-police="mode"][data-vie="concentration"], html[data-police="mode"][data-vie="concentration"] body {
+  --sans: "Atkinson Hyperlegible Next", "Segoe UI", system-ui, sans-serif; --mono: "Atkinson Hyperlegible Next", "Segoe UI", system-ui, sans-serif; --titre: "Atkinson Hyperlegible Next", system-ui, sans-serif; }
+html[data-police="mode"][data-vie="silence"], html[data-police="mode"][data-vie="silence"] body {
+  --sans: "Nunito", "Segoe UI", system-ui, sans-serif; --mono: "Nunito", "Segoe UI", system-ui, sans-serif; --titre: "Nunito", system-ui, sans-serif; }
+html[data-police="mode"][data-vie="nuit"], html[data-police="mode"][data-vie="nuit"] body {
+  --sans: "Literata", Georgia, serif; --mono: "Atkinson Hyperlegible Next", "Segoe UI", system-ui, sans-serif; --titre: "Literata", Georgia, serif; }
+html[data-police="mode"] body { font-family: var(--sans); font-variant-numeric: tabular-nums; }
+/* les capitales très espacées vont aux caractères « machine » de Perso ; ailleurs, on les resserre ou on s'en passe */
+html[data-police="mode"][data-vie="travail"] body :is(*, *::before, *::after) { letter-spacing: .03em !important; }
+html[data-police="mode"][data-calme] body :is(*, *::before, *::after) { letter-spacing: 0 !important; text-transform: none !important; }
+/* le code reste en chasse fixe */
+html[data-police="mode"] :is(pre, code, kbd, samp, .ed, .diff, #console-log-output) { --mono: "Cascadia Mono", Consolas, "SF Mono", Menlo, "DejaVu Sans Mono", monospace; }
+
+/* ---------- Luminosité ----------  un voile noir au-dessus de tout, que la souris traverse */
+html[data-voile]::after { content: ""; position: fixed; inset: 0; z-index: 2147483646; pointer-events: none; background: #000; opacity: var(--vie-voile, 0); }
+/* la nuit, le rouge des alertes et le vert des réussites sont adoucis aussi */
+html[data-vie="nuit"], html.hud[data-vie="nuit"] body { --red: #f08a72; --green: #b5bf7c; }
+/* les lignes de balayage de l'écran ne vont qu'avec Perso */
+html[data-vie]:not([data-vie="perso"]) body::after { display: none; }
+
+/* ---------- Réglages de chaque mode ----------  (dessinés par modes.js, sur le PC et sur le téléphone) */
+.mv-choix { display: grid; grid-template-columns: repeat(auto-fit, minmax(112px, 1fr)); gap: 8px; margin: 12px 0; }
+.mv-choix button { display: grid; justify-items: start; align-content: start; gap: 6px; min-height: 84px; padding: 11px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--f); color: var(--t); cursor: pointer; text-align: left; }
+.mv-choix button i { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--c); background: radial-gradient(circle, var(--d) 34%, transparent 40%); }
+.mv-choix button b { font: 600 14px/1.2 var(--sans); }
+.mv-choix button small { font-size: 11px; color: var(--c); }
+.mv-choix button[aria-pressed="true"] { border-color: var(--c); box-shadow: 0 0 0 1px var(--c); }
+.mv-choix [data-vu="travail"] b { font-family: "IBM Plex Sans", var(--sans); } .mv-choix [data-vu="concentration"] b { font-family: "Atkinson Hyperlegible Next", var(--sans); }
+.mv-choix [data-vu="silence"] b { font-family: "Nunito", var(--sans); } .mv-choix [data-vu="nuit"] b { font-family: "Literata", Georgia, serif; }
+.mv-tete { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 4px; }
+.mv-tete p { margin: 0; font-size: 13px; color: var(--muted); }
+.mv-l { display: flex; align-items: center; gap: 12px; min-height: 46px; margin: 0; padding: 6px 0; border-bottom: 1px solid var(--line); font: 400 13px/1.4 var(--sans); letter-spacing: 0; text-transform: none; color: var(--text); }
+.mv-l > span { flex: 1; min-width: 0; } .mv-l small { display: block; margin-top: 2px; font-size: 11.5px; color: var(--muted); } .mv-l small:empty { display: none; }
+.mv-l > b { font-weight: 400; font-variant-numeric: tabular-nums; color: var(--accent); }
+.mv-l select { max-width: 52%; padding: 7px 10px; border: 1px solid var(--line); border-radius: 7px; background: var(--card2); color: var(--text); font: 13px var(--sans); }
+.mv-l input[type=range] { width: min(210px, 40%); accent-color: var(--accent); }
+.mv-l input[type=checkbox] { appearance: none; -webkit-appearance: none; flex: none; position: relative; width: 44px; height: 25px; margin: 0; border: 1px solid var(--muted); border-radius: 13px; background: none; cursor: pointer; transition: background .2s; }
+.mv-l input[type=checkbox]::before { content: ""; position: absolute; left: 4px; top: 4px; width: 15px; height: 15px; border-radius: 50%; background: var(--muted); transition: transform .2s; }
+.mv-l input[type=checkbox]:checked { border-color: var(--accent); background: var(--accent); }
+.mv-l input[type=checkbox]:checked::before { background: var(--sur-accent, var(--bg)); transform: translateX(19px); }
+.mv-bas { padding: 10px 0 2px; min-height: 46px; }
+.mv-titre { margin: 4px 0 0; padding-bottom: 6px; border-bottom: 1px solid var(--line); font: 600 13px var(--sans); color: var(--soft); }
+.mv :is(.mv-tete, .mv-bas) button { flex: none; padding: 8px 14px; border: 1px solid var(--a40); border-radius: 8px; background: none; color: var(--soft); font: 12.5px var(--sans); cursor: pointer; }
+.mv button:hover { border-color: var(--accent); } .mv :is(button, select, input):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.mv [hidden] { display: none !important; }
+
+/* ---------- Passage d'un mode à l'autre ----------  toute la fenêtre change d'un seul geste, à l'allure du mode où l'on entre */
+::view-transition { pointer-events: none; }
+html[data-passage]::view-transition-old(root), html[data-passage]::view-transition-new(root) { animation-duration: .9s; animation-timing-function: ease; }
+html[data-passage="nuit"]::view-transition-old(root), html[data-passage="nuit"]::view-transition-new(root) { animation-duration: 1.6s; }
+/* Perso : une onde part du noyau */
+html[data-passage="perso"]::view-transition-old(root), html[data-passage="travail"]::view-transition-old(root), html[data-passage="concentration"]::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+html[data-passage="perso"]::view-transition-new(root) { mix-blend-mode: normal; animation: vie-onde .8s cubic-bezier(.45, 0, .25, 1) both; }
+/* Travail : un trait net traverse l'écran */
+html[data-passage="travail"]::view-transition-new(root) { mix-blend-mode: normal; animation: vie-trait .5s cubic-bezier(.65, 0, .25, 1) both; }
+/* Concentration : ce qui entoure se referme autour du noyau */
+html[data-passage="concentration"]::view-transition-old(root) { z-index: 1; mix-blend-mode: normal; animation: vie-iris .8s cubic-bezier(.5, 0, .2, 1) both; }
+@keyframes vie-onde { from { clip-path: circle(0 at 50% 46%); } to { clip-path: circle(125% at 50% 46%); } }
+@keyframes vie-trait { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+@keyframes vie-iris { from { clip-path: circle(125% at 50% 46%); } to { clip-path: circle(0 at 50% 46%); } }

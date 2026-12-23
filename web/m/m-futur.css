@@ -8,17 +8,12 @@
   --rayon: 24px; --dock-h: 66px; --dock-bas: calc(12px + var(--bas));
   --fin: 200; --affiche: -apple-system, "SF Pro Display", system-ui, "Segoe UI", Inter, Roboto, sans-serif;
 }
-html[data-mode="clair"] {
-  --verre-fond: linear-gradient(160deg, rgba(255,255,255,.85), rgba(255,255,255,.55));
-  --verre-ombre: inset 0 1px 0 rgba(255,255,255,.9), 0 14px 30px -18px rgba(30,60,90,.35); --grille: rgba(30,90,140,.05);
-}
 
 /* ---- fond : aurore cyan / violette au-dessus des étoiles du canevas ---- */
 body::after { content: ""; position: fixed; inset: -10%; z-index: 0; pointer-events: none; filter: blur(14px);
   background: radial-gradient(38% 26% at 28% 14%, color-mix(in srgb, var(--accent) 26%, transparent), transparent 70%),
               radial-gradient(34% 26% at 82% 28%, color-mix(in srgb, var(--a2) 24%, transparent), transparent 70%),
               radial-gradient(50% 28% at 50% 98%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%); }
-html[data-mode="clair"] body::after { opacity: .55; }
 #vue-appairage, #vue-app { z-index: 2; }
 
 /* ---- verre + bordure irisée qui tourne ---- */
@@ -114,7 +109,6 @@ body[data-onglet="accueil"] #carte-plan { display: none; }
 /* ---- dock flottant ---- */
 #onglets.dock { position: fixed; z-index: 25; left: 14px; right: 14px; bottom: var(--dock-bas); height: var(--dock-h); padding: 0 6px; border-top: 0;
   border-radius: 33px; display: flex; align-items: center; justify-content: space-around; background: color-mix(in srgb, var(--bg) 55%, transparent); }
-html[data-mode="clair"] #onglets.dock { background: rgba(255,255,255,.72); }
 #onglets.dock button[data-page] { flex: 1; padding: 6px 0; background: none; border: 0; font: 500 10.5px var(--affiche); letter-spacing: 0; text-transform: none; color: var(--muted); }
 #onglets.dock button[data-page].actif { color: var(--accent); background: none; text-shadow: 0 0 12px color-mix(in srgb, var(--accent) 60%, transparent); }
 #onglets.dock button[data-page].actif::before { top: -6px; left: 38%; right: 38%; border-radius: 2px; }
@@ -175,8 +169,6 @@ body::after { filter: none; inset: 0;
 .carte, #carte-plan, #panneau-chats, #bandeau-reveil, .bulle.toi, .suggestions button, .acc-raccourcis button {
   backdrop-filter: none; -webkit-backdrop-filter: none;
   background: linear-gradient(160deg, color-mix(in srgb, var(--card) 70%, rgba(255,255,255,.06)), color-mix(in srgb, var(--card2) 82%, transparent)); }
-html[data-mode="clair"] .carte, html[data-mode="clair"] #carte-plan, html[data-mode="clair"] #panneau-chats, html[data-mode="clair"] #bandeau-reveil,
-html[data-mode="clair"] .bulle.toi, html[data-mode="clair"] .suggestions button, html[data-mode="clair"] .acc-raccourcis button { background: rgba(255,255,255,.82); }
 .bulle.toi { background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 24%, var(--card)), color-mix(in srgb, var(--a2) 20%, var(--card))); }
 .verre::before, .carte::before, #carte-plan::before, .saisie::before, .bulle.toi::before { animation: none; }
 .tuile::before, #onglets.dock::before, .saisie:focus-within::before { animation: irise 14s linear infinite; }

@@ -95,8 +95,8 @@ function inline(t) {
 function bloc(code, lang) {
   const l = normaliserLangage(lang);
   if (String(lang || "").toLowerCase() === "mermaid")                // diagramme : dessiné après la réponse (code.js)
-    return `<div class="bloc diag"><div class="bloc-t"><span>diagramme</span><span><button type="button" data-copier>⧉ Code</button><button type="button" data-diag-svg>⤓ Enregistrer</button></span></div><div class="diag-zone"></div><pre class="diag-code"><code>${esc(code)}</code></pre></div>`;
-  return `<div class="bloc"><div class="bloc-t"><span>${esc(lang || "code")}</span><button type="button" data-copier>⧉ Copier</button></div><pre><code>${colorier(code, l)}</code></pre></div>`;
+    return `<div class="bloc diag"><div class="bloc-t"><span translate="yes">diagramme</span><span><button type="button" data-copier translate="yes">⧉ Code</button><button type="button" data-diag-svg translate="yes">⤓ Enregistrer</button></span></div><div class="diag-zone"></div><pre class="diag-code"><code>${esc(code)}</code></pre></div>`;
+  return `<div class="bloc"><div class="bloc-t"><span>${esc(lang || "code")}</span><button type="button" data-copier translate="yes">⧉ Copier</button></div><pre><code>${colorier(code, l)}</code></pre></div>`;
 }
 
 export function rendreMarkdown(md) {

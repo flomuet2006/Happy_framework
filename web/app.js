@@ -1,11 +1,14 @@
 // H.A.P.P.Y. — interface web. Le « cerveau » est en Python (happy_serveur.py).
 import * as THREE from "./vendor/three.module.min.js";
-import { initCode, evenementIA, evenementPortfolio, ouvrirPage, etatInitialIA, modaleActive, modale } from "./code.js";
+import { initCode, evenementIA, evenementPortfolio, ouvrirPage, modaleActive, modale } from "./code.js";
 import { rendreMarkdown } from "./md.js";
+import { economie, planifier } from "./economie.js";
+import { suivre as nommerReglages } from "./acces.js";
 import { lancerBienvenue } from "./bienvenue.js";
 import { configurerVisage } from "./visage.js";
 import { ouvrirScanner } from "./scanner.js";
 import { indicateur, chargerMesIA } from "./passerelle.js";
+import { initLangue, majLangue } from "./choix-langue.js";
 import { NoyauDemarrage, NoyauVivant } from "./demarrage.js";
 
 const JETON = document.querySelector('meta[name="jarvis-jeton"]').content;
@@ -38,12 +41,22 @@ const ecouteursTheme = [];
 
 function appliquerTheme(nom, sauver = false, apercu = null) {
   if (!apercu) { if (!P.existe(nom)) nom = "stark"; themeActif = nom; }
-  const t = P.palette(nom, S.mode, apercu);
-  document.documentElement.dataset.mode = S.mode;
-  P.appliquer(t);
+  const lumiere = HappyModes.lumiere(S.mode);                       // les modes de vie ont leurs couleurs (modes.js) ; la Nuit reste sombre
+  const t = apercu ? P.palette(nom, lumiere, apercu, S.fort) : HappyModes.palette(nom, S.mode, S.fort);
+  document.documentElement.dataset.mode = lumiere; document.documentElement.dataset.contraste = S.fort ? "fort" : "";
+  HappyModes.appliquer(t, document.documentElement, S.fort);
   ecouteursTheme.forEach(f => f(t));
   $$("#themes button").forEach(b => b.classList.toggle("actif", !apercu && b.dataset.t === themeActif));
-  if (sauver) api("theme", { nom });
+  if (sauver) { api("theme", { nom }); garderMaCouleur(); }
+}
+const jourCourt = iso => new Date(iso + "T00:00:00").toLocaleDateString(HappyLangue.locale(), { day: "numeric", month: "short" });
+/** La page est en clair ? Ton choix (S.mode) ne suffit pas : la Nuit reste sombre. */
+const enClair = () => document.documentElement.dataset.mode === "clair";
+/** Un thème choisi pendant un mode qui a ses propres couleurs : ce mode prend ta couleur, sinon rien ne bougerait à l'écran. */
+async function garderMaCouleur() {
+  const { actuel, nom, valeurs } = HappyModes.etat; if (valeurs.couleur !== "mode") return;
+  const r = await api("modes", { action: "regler", mode: actuel, cle: "couleur", valeur: "mienne" });
+  if (r && r.ok) { HappyModes.recevoir(r); toast(`Le mode ${nom} garde maintenant ta couleur. Ses couleurs d'origine sont dans Réglages › Modes.`, "info"); }
 }
 
 // ---------- Réglages › Thème : grille + atelier de couleurs (6.0) ----------
@@ -85,7 +98,7 @@ async function enregistrerThemePerso() {
   const v = valeursAtelier(), nom = $("#at-nom").value.trim() || "Mon thème";
   const r = await api("theme", { perso: { nom, ...v } });
   if (!r || !r.ok) { toast((r && r.erreur) || "Thème refusé.", "erreur"); return; }
-  P.definirPerso(r.themes_perso); fermerAtelier(false); appliquerTheme(r.nom, false); dessinerThemes();
+  P.definirPerso(r.themes_perso); fermerAtelier(false); appliquerTheme(r.nom, false); garderMaCouleur(); dessinerThemes();
   $("#at-nom").value = "";
   toast(`Thème « ${nom} » enregistré et appliqué.`, "info");
 }
@@ -113,7 +126,7 @@ function initAtelier() {
 // ============================================================
 // ÉTAT GLOBAL
 // ============================================================
-const S = { mode: "sombre", nom: "HAPPY", etat: "veille", veille: false, muet: false, micro: false, vocal: false, traitement: false, stats: {}, niveau: null,
+const S = { mode: document.documentElement.dataset.mode === "clair" ? "clair" : "sombre", nom: "HAPPY", etat: "veille", veille: false, muet: false, micro: false, vocal: false, traitement: false, stats: {}, niveau: null,
             reduit: false, debutSession: Date.now(), page: "chat", pageAvantVocal: "chat", file: [], typage: false };
 
 const ETATS = {
@@ -185,7 +198,7 @@ class Sphere {
   couleurs() {
     if (!this.ok) return;
     // fond clair : le mélange additif ne se verrait pas, on passe en mélange normal
-    const bl = S.mode === "clair" ? THREE.NormalBlending : THREE.AdditiveBlending;
+    const bl = enClair() ? THREE.NormalBlending : THREE.AdditiveBlending;
     for (const m of [this.matPts, this.matLignes, this.matCoeur, ...this.anneaux.map(a => a.material)]) if (m.blending !== bl) { m.blending = bl; m.needsUpdate = true; }
     const c = new THREE.Color(cssVar(ETATS[this.etat === "veille" ? "veille" : this.etat].c) || cssVar("--accent"));
     const veille = this.etat === "veille";
@@ -232,7 +245,7 @@ class Sphere {
     this.matLignes.opacity = (0.16 + L * 0.35) * this.leger;
     this.anneaux.forEach((a, i) => { a.rotation.z += 0.006 * a.userData.vit * (0.5 + vit); a.material.color.copy(this.courant); a.material.opacity = (0.35 + L * 0.5) * this.leger; a.scale.setScalar(1 + L * 0.08 * (i + 1)); });
     const s = 0.55 + L * 1.3 + (this.etat === "veille" ? 0.06 * Math.sin(t * 1.6) : 0);
-    const sc = s * 1.7 * (0.4 + 0.6 * this.leger); this.coeur.scale.set(sc, sc, 1); const clair = S.mode === "clair"; this.matCoeur.color.copy(this.courant).lerp(new THREE.Color("#ffffff"), clair ? 0.1 : 0.45); this.matCoeur.opacity = ((clair ? 0.4 : 0.7) + L * 0.3) * (0.5 + 0.5 * this.leger);
+    const sc = s * 1.7 * (0.4 + 0.6 * this.leger); this.coeur.scale.set(sc, sc, 1); const clair = enClair(); this.matCoeur.color.copy(this.courant).lerp(new THREE.Color("#ffffff"), clair ? 0.1 : 0.45); this.matCoeur.opacity = ((clair ? 0.4 : 0.7) + L * 0.3) * (0.5 + 0.5 * this.leger);
     this.rend.render(this.scene, this.cam);
   }
 }
@@ -308,7 +321,7 @@ class AnneauxJarvis {
     g.clearRect(0, 0, W, H);
     const R = Math.min(W, H) / 2 * 0.96, w = d * Math.max(1, Math.min(2.2, R / (104 * d))), Rs = R * 0.6 * (1 + L * 0.05);
     g.save(); g.translate(W / 2, H / 2); g.lineCap = "round"; g.lineJoin = "round";
-    g.globalCompositeOperation = S.mode === "clair" ? "source-over" : "lighter";
+    g.globalCompositeOperation = enClair() ? "source-over" : "lighter";
     const gain = 0.75 + L * 0.5;
 
     // 4 niveaux de transparence : un seul tracé par niveau (rapide)
@@ -362,22 +375,27 @@ class AnneauxJarvis {
 }
 
 let sphereMini = null, sphereVocale = null;
-let dernierCadre3D = 0;
+/** Vrai si l'élément est réellement à l'écran : la nouvelle interface masque #app sans changer de page (visibility). Relu 3 fois/s au plus. */
+const vus = new WeakMap();
+function seVoit(el, now) {
+  const v = vus.get(el);
+  if (v && now - v.t < 350) return v.oui;
+  const oui = !!el && el.offsetParent !== null && getComputedStyle(el).visibility !== "hidden";
+  vus.set(el, { t: now, oui }); return oui;
+}
 function boucle3D(now) {
-  requestAnimationFrame(boucle3D);
-  if (document.hidden) return;
-  // effets réduits (réglage ou profil « Économie » du Docteur PC) : le noyau reste affiché, mais redessiné seulement 4 fois par seconde
+  const sphere = S.page === "chat" ? sphereMini : S.page === "vocal" ? sphereVocale : null;
+  const visible = !!sphere && !document.hidden && seVoit(sphere.canvas, now);
+  // mode Économie : le noyau reste affiché, mais redessiné seulement 4 fois par seconde
   // (avant, il n'était plus dessiné du tout : le panneau NOYAU restait vide)
-  if (now - dernierCadre3D < (S.reduit ? 250 : 33)) return;
-  dernierCadre3D = now;
-  sphereMini && sphereMini.dessiner(now, S.page === "chat");
-  sphereVocale && sphereVocale.dessiner(now, S.page === "vocal");
+  planifier(boucle3D, !visible || S.reduit ? 250 : 33, visible);
+  if (visible) sphere.dessiner(now, true);
 }
 
 // ============================================================
 // FOND ANIMÉ
 // ============================================================
-const fond = { c: $("#fond"), g: null, parts: [], grille: null, w: 0, h: 0, t0: performance.now(), dernier: 0 };
+const fond = { c: $("#fond"), g: null, parts: [], grille: null, w: 0, h: 0, t0: performance.now(), dernier: 0, couvert: false, depuis: 0, fige: null };
 function initFond() {
   fond.g = fond.c.getContext("2d");
   const redim = () => { fond.w = fond.c.width = innerWidth; fond.h = fond.c.height = innerHeight; fond.grille = null;
@@ -386,24 +404,31 @@ function initFond() {
   ecouteursTheme.push(() => { fond.grille = null; });
 }
 function dessinerFond(now) {
-  requestAnimationFrame(dessinerFond);
-  if (document.hidden || now - fond.dernier < (S.reduit ? 500 : 33)) return;
+  // en Repos et en Conversation, le fond opaque de la nouvelle interface le recouvre (après 0,6 s de fondu)
+  const couvert = document.body.classList.contains("cq") && document.body.dataset.cq !== "travail";
+  if (couvert !== fond.couvert) { fond.couvert = couvert; fond.depuis = now; }
+  const inutile = document.hidden || (couvert && now - fond.depuis > 800)
+    || (S.reduit && fond.grille && fond.fige === fond.grille);                  // Économie : fond fixe, dessiné une seule fois
+  planifier(dessinerFond, inutile ? 250 : 66, !inutile);                        // 15 images/s : le mouvement est très lent
+  if (inutile) return;
+  const pas = Math.min(4, (now - fond.dernier) / 33);                           // même vitesse quel que soit le nombre d'images
   fond.dernier = now;
   const g = fond.g, w = fond.w, h = fond.h, t = (now - fond.t0) / 1000;
   if (!fond.grille) {
     const c = document.createElement("canvas"); c.width = w; c.height = h; const k = c.getContext("2d");
     k.fillStyle = cssVar("--bg"); k.fillRect(0, 0, w, h);
     let r = k.createRadialGradient(w * .78, h * .18, 0, w * .78, h * .18, Math.max(w, h) * .55); r.addColorStop(0, cssVar("--bg2")); r.addColorStop(1, hexA(cssVar("--bg2"), 0)); k.fillStyle = r; k.fillRect(0, 0, w, h);
-    k.strokeStyle = cssVar("--grille"); k.lineWidth = 1; k.globalAlpha = S.mode === "clair" ? .55 : .75;
+    k.strokeStyle = cssVar("--grille"); k.lineWidth = 1; k.globalAlpha = enClair() ? .55 : .75;
     for (let x = 0; x < w; x += 44) { k.beginPath(); k.moveTo(x + .5, 0); k.lineTo(x + .5, h); k.stroke(); }
     for (let y = 0; y < h; y += 44) { k.beginPath(); k.moveTo(0, y + .5); k.lineTo(w, y + .5); k.stroke(); }
     k.globalAlpha = 1; fond.grille = c;
   }
   g.drawImage(fond.grille, 0, 0);
+  fond.fige = S.reduit ? fond.grille : null;
   if (S.reduit) return;
   // nappes de lumière qui dérivent
   const acc = cssVar("--accent");
-  for (const [fx, fy, rr, a] of (S.mode === "clair" ? [[.2, .85, .5, .025], [.8, .15, .45, .03]] : [[.2, .85, .5, .05], [.8, .15, .45, .06]])) {
+  for (const [fx, fy, rr, a] of (enClair() ? [[.2, .85, .5, .025], [.8, .15, .45, .03]] : [[.2, .85, .5, .05], [.8, .15, .45, .06]])) {
     const x = w * (fx + .04 * Math.sin(t * .15 + fx * 9)), y = h * (fy + .04 * Math.cos(t * .12 + fy * 7));
     const r = g.createRadialGradient(x, y, 0, x, y, Math.max(w, h) * rr); r.addColorStop(0, hexA(acc, a)); r.addColorStop(1, hexA(acc, 0));
     g.fillStyle = r; g.fillRect(0, 0, w, h);
@@ -411,7 +436,7 @@ function dessinerFond(now) {
   // particules
   g.fillStyle = acc;
   for (const p of fond.parts) {
-    p.x += p.vx; p.y += p.vy; if (p.y < -5) { p.y = h + 5; p.x = Math.random() * w; } if (p.x < -5) p.x = w + 5; if (p.x > w + 5) p.x = -5;
+    p.x += p.vx * pas; p.y += p.vy * pas; if (p.y < -5) { p.y = h + 5; p.x = Math.random() * w; } if (p.x < -5) p.x = w + 5; if (p.x > w + 5) p.x = -5;
     g.globalAlpha = p.a * (.6 + .4 * Math.sin(t * 1.3 + p.x)); g.beginPath(); g.arc(p.x, p.y, p.r, 0, 6.2832); g.fill();
   }
   g.globalAlpha = 1;
@@ -441,6 +466,7 @@ function creerBulle(role, texte, heure) {
   versLeBas();
   return b.querySelector(".corps");
 }
+const ideesDuMode = () => HappyModes.etat.suggestions || S.suggestions || [];
 function retirerSuggestions() { if (suggestions) { suggestions.remove(); suggestions = null; } }
 function afficherSuggestions(liste) {
   retirerSuggestions();
@@ -449,8 +475,8 @@ function afficherSuggestions(liste) {
   flux.appendChild(suggestions); versLeBas();
 }
 
-function recevoirMessage(m, instantané = false) {
-  S.file.push({ ...m, pos: 0, corps: null, instant: instantané || m.role !== "jarvis" });
+function recevoirMessage(m) {
+  S.file.push({ ...m, pos: 0, corps: null, instant: m.role !== "jarvis" });
   S.typage = S.file.some(x => x.role === "jarvis" && !x.instant) || S.typage;
   majEtatVisuel();
 }
@@ -460,8 +486,8 @@ setInterval(() => {
   if (!item.corps) {
     item.corps = creerBulle(item.role, item.instant ? item.texte : "", item.heure);
     if (item.role === "toi") { retirerSuggestions(); archiverEchange(); sousTitre("q", item.texte); sousTitre("r", ""); allumerPanneaux(item.texte); }
-    if (item.role === "jarvis") { if (!item.instant) sousTitre("r", ""); allumerPanneaux(item.texte); if (!item.instant) definirTon(analyserTon(item.texte), 4000 + Math.min(8000, item.texte.length * 45)); }
-    if (item.instant) { item.pos = item.texte.length; if (item.role === "jarvis") sousTitre("r", item.texte); }
+    if (item.role === "jarvis") { sousTitre("r", ""); allumerPanneaux(item.texte); definirTon(analyserTon(item.texte), 4000 + Math.min(8000, item.texte.length * 45)); }
+    if (item.instant) item.pos = item.texte.length;
   } else {
     item.pos = Math.min(item.pos + 3, item.texte.length);
     item.corps.textContent = item.texte.slice(0, item.pos);
@@ -482,7 +508,7 @@ async function envoyer(texte) {
 // ÉTATS, STATS, PASTILLES
 // ============================================================
 function majEtatVisuel() {
-  const e = etatEffectif(), d = ETATS[e], couleur = cssVar(d.c);
+  const e = etatEffectif(), d = ETATS[e], couleur = `var(${e === "veille" ? "--muted" : d.c})`;
   const pe = $("#p-etat"); pe.textContent = d.lib; pe.style.color = couleur;
   $("#legende").textContent = d.lib; $("#legende").style.color = couleur;
   const act = $("#activite");
@@ -693,7 +719,7 @@ function afficherRapportAgent(texte) {
   const zone = $("#agent-resultat"), rapport = String(texte || "");
   if (zone.dataset.rapport !== rapport) {
     zone.dataset.rapport = rapport;
-    zone.innerHTML = rapport ? rendreMarkdown(rapport) : "Le rapport apparaîtra ici lorsque HAPPY aura terminé sa mission.";
+    zone.innerHTML = rapport ? rendreMarkdown(rapport) : `<span translate="yes">Le rapport apparaîtra ici lorsque HAPPY aura terminé sa mission.</span>`;
   }
   $("#agent-copier").disabled = !rapport;
 }
@@ -719,7 +745,7 @@ function sujetsDepuisTexteAgent(texte) {
     .replace(/^\s*(?:(?:\d{1,2})\s*[.)]|[-*•])\s*/, "")
     .replace(/&#x20;/gi, " ").replace(/&nbsp;/gi, " ").trim())
     .filter(s => s.length >= 2 && s.length <= 180)
-    .filter(s => { const cle = s.toLocaleLowerCase("fr"); if (vus.has(cle)) return false; vus.add(cle); return true; });
+    .filter(s => { const cle = s.toLocaleLowerCase(HappyLangue.code()); if (vus.has(cle)) return false; vus.add(cle); return true; });
 }
 function missionSujetAgent(sujet) {
   return `Recherche le sujet « ${sujet} ». Ouvre une page fiable, vérifie que son titre et son contenu correspondent, puis relève le titre affiché, le lien direct et un fait visible. N’invente rien ; si aucune page ne convient, indique-le.`;
@@ -919,7 +945,7 @@ function majStats(s) {
     const b = document.createElement("span"); b.className = "moteur-cloud"; b.textContent = "☁ " + actifIA + (lg && lg.modele ? " · " + String(lg.modele).split("/").pop() : ""); rail.appendChild(b);
   } else if (ro) { const b = document.createElement("span"); b.className = "moteur-" + ro.moteur; b.textContent = (ro.moteur === "local" ? "⌂ local · " : "☁ groq · ") + String(ro.modele || "").split("/").pop(); b.title = "Dernière réponse : " + ro.raison; rail.appendChild(b); }
   else rail.textContent = (s.modele || "").split("/").pop();
-  $("#b-alertes").classList.toggle("on", false); $("#b-alertes").style.opacity = s.alertes ? 1 : .55;
+  $("#b-alertes").classList.toggle("coupe", !s.alertes); $("#b-alertes .lib").textContent = s.alertes ? "Alertes" : "Alertes coupées";
   $("#hs-cpu").textContent = s.cpu == null ? "—" : s.cpu + " %"; $("#hs-ram").textContent = s.ram == null ? "—" : s.ram + " %"; $("#hs-dsk").textContent = s.disque == null ? "—" : s.disque + " %";
   $("#hs-ram-happy").textContent = s.ram_happy_mb == null ? "—" : `${s.ram_happy_mb} Mo`;
   $("#hb-cpu").style.width = (s.cpu || 0) + "%"; $("#hb-ram").style.width = (s.ram || 0) + "%"; $("#hb-dsk").style.width = (s.disque || 0) + "%";
@@ -937,11 +963,11 @@ function majPuces(p) { PUCES.forEach(([cle, , c]) => { const b = $(`.puce[data-c
 function majHorloge() {
   const d = new Date(), p = n => String(n).padStart(2, "0");
   $("#heure").textContent = `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
-  $("#date").textContent = d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  $("#date").textContent = d.toLocaleDateString(HappyLangue.locale(), { weekday: "long", day: "numeric", month: "long", year: "numeric" });
   const s = Math.floor((Date.now() - S.debutSession) / 1000);
   $("#session").textContent = `${p(Math.floor(s / 3600))}:${p(Math.floor(s / 60) % 60)}:${p(s % 60)}`;
   $("#hh-heure").textContent = `${p(d.getHours())}:${p(d.getMinutes())}`;
-  $("#hh-date").textContent = d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+  $("#hh-date").textContent = d.toLocaleDateString(HappyLangue.locale(), { weekday: "long", day: "numeric", month: "long" });
   const an = new Date(d.getFullYear(), 0, 0), jour = Math.floor((d - an) / 864e5);
   $("#hh-detail").textContent = `Jour ${jour} de l'année`;
 }
@@ -969,18 +995,20 @@ const Sons = {
   charger() { try { this.actif = localStorage.getItem("jarvis_sons") !== "0"; const v = parseFloat(localStorage.getItem("jarvis_sons_vol")); if (!isNaN(v)) this.volume = Math.max(0, Math.min(1, v)); } catch (e) {} },
   sauver() { try { localStorage.setItem("jarvis_sons", this.actif ? "1" : "0"); localStorage.setItem("jarvis_sons_vol", String(this.volume)); } catch (e) {} },
   armer() { try { if (!this.ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; this.ctx = new AC(); } if (this.ctx.state === "suspended") this.ctx.resume(); } catch (e) {} },
-  note(freq, debut, duree, gain) {
-    const c = this.ctx, o = c.createOscillator(), g = c.createGain(); o.type = "sine"; o.frequency.value = freq;
-    const t = c.currentTime + debut, pic = gain * this.volume * 0.25;
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, pic), t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + duree);
-    o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + duree + 0.02);
+  /** `t` : le timbre du mode de vie (modes.js). */
+  note(freq, debut, duree, t) {
+    const c = this.ctx, o = c.createOscillator(), g = c.createGain(); o.type = t.onde; o.frequency.value = freq * t.ton;
+    const x = c.currentTime + debut * t.longueur, fin = x + t.montee + duree * t.longueur, pic = t.force * this.volume * 0.25;
+    g.gain.setValueAtTime(0.0001, x); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, pic), x + t.montee); g.gain.exponentialRampToValueAtTime(0.0001, fin);
+    o.connect(g); g.connect(c.destination); o.start(x); o.stop(fin + 0.02);
   },
-  jouer(nom) {
-    if (!this.actif || this.volume <= 0) return;
+  /** `toujours` : un minuteur ou une urgence, joué dans tous les modes de vie. */
+  jouer(nom, toujours = false) {
+    const t = HappyModes.timbre(nom, toujours); if (!this.actif || this.volume <= 0 || !t) return;
     this.armer(); if (!this.ctx || this.ctx.state !== "running") return;
     const mel = { ecoute: [[660, 0, .11], [880, .09, .14]], fin: [[740, 0, .1], [554, .09, .16]], alerte: [[988, 0, .12], [988, .18, .12], [1318, .36, .2]],
-                  erreur: [[262, 0, .14], [196, .14, .2]], test: [[660, 0, .11], [880, .09, .14]] }[nom];
-    if (mel) for (const [f, d, l] of mel) this.note(f, d, l, 1);
+                  erreur: [[262, 0, .14], [196, .14, .2]], test: [[660, 0, .11], [880, .09, .14]], entree: t.entree }[nom];
+    if (mel) for (const [f, d, l] of mel) this.note(f, d, l, t);
   },
 };
 Sons.charger();
@@ -1009,14 +1037,14 @@ function tonActif() { return tonCourant.nom && performance.now() < tonCourant.ju
 // ============================================================
 // 6.0 : assistant de première installation / « Quoi de neuf » (web/bienvenue.js)
 function bienvenue(etat) { try { lancerBienvenue(etat, { api, P, appliquerTheme, aller, toast }); } catch (e) { console.error(e); } }
-function toast(texte, genre = "info") {
+function toast(texte, genre = "info", urgent = false) {
   const c = { info: "--accent", alerte: "--gold", erreur: "--red", minuteur: "--amber" }[genre] || "--accent";
   const ic = { info: "◈", alerte: "▲", erreur: "✕", minuteur: "⏱" }[genre] || "◈";
   const el = document.createElement("div"); el.className = "toast"; el.style.setProperty("--c", `var(${c})`);
   el.innerHTML = "<b></b><span></span>"; el.querySelector("b").textContent = ic; el.querySelector("span").textContent = texte;
   $("#toasts").appendChild(el); setTimeout(() => el.remove(), 6500);
   noterNotification(texte, genre);
-  if (genre === "alerte" || genre === "minuteur") { Sons.jouer("alerte"); definirTon("alerte", 5000); } else if (genre === "erreur") { Sons.jouer("erreur"); definirTon("erreur", 4000); }
+  if (genre === "alerte" || genre === "minuteur") { Sons.jouer("alerte", urgent || genre === "minuteur"); definirTon("alerte", 5000); } else if (genre === "erreur") { Sons.jouer("erreur"); definirTon("erreur", 4000); }
   while ($("#toasts").children.length > 4) $("#toasts").firstChild.remove();
 }
 
@@ -1040,7 +1068,7 @@ async function actualiserConsoleLogs() {
       return;
     }
     zone.textContent = r.texte || "Aucune ligne dans le journal pour l'instant.";
-    $("#console-log-statut").textContent = `${r.lignes || 0} ligne(s) · actualisé à ${new Date().toLocaleTimeString("fr-FR")}`;
+    $("#console-log-statut").textContent = `${r.lignes || 0} ligne(s) · actualisé à ${new Date().toLocaleTimeString(HappyLangue.locale())}`;
     if (suivait) zone.scrollTop = zone.scrollHeight;
   } finally { consoleLogEnCours = false; }
 }
@@ -1130,7 +1158,7 @@ function noterNotification(texte, genre) {
 function majNotifications() {
   const z = $("#hn-liste"); z.textContent = "";
   $("#hn-entete").textContent = notifications.length ? `${notifications.length} récente${notifications.length > 1 ? "s" : ""}` : "Aucune notification";
-  for (const n of notifications.slice(0, 4)) { const d = document.createElement("div"); d.className = "lig"; const b = document.createElement("b"); b.textContent = n.quand.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }); d.append(b, n.texte); z.appendChild(d); }
+  for (const n of notifications.slice(0, 4)) { const d = document.createElement("div"); d.className = "lig"; const b = document.createElement("b"); b.textContent = n.quand.toLocaleTimeString(HappyLangue.locale(), { hour: "2-digit", minute: "2-digit" }); d.append(b, n.texte); z.appendChild(d); }
 }
 async function chargerPanneauAgenda() {
   const d = await api("agenda"); if (!d || !d.dispo) return;
@@ -1196,7 +1224,7 @@ function dessinerFiltres() {
   z.innerHTML = ""; boutons.forEach(([k, lib]) => { const b = document.createElement("button"); b.textContent = lib; b.classList.toggle("actif", k === filtreCat);
     b.onclick = () => { filtreCat = filtreCat === k ? "" : k; afficherSouvenirs(); }; z.appendChild(b); });
 }
-function jourLisible(iso) { const d = new Date(iso); if (isNaN(d)) return ""; const j = Math.floor((Date.now() - d) / 864e5); return j <= 0 ? "aujourd'hui" : j === 1 ? "hier" : j < 60 ? `il y a ${j} j` : d.toLocaleDateString("fr-FR"); }
+function jourLisible(iso) { const d = new Date(iso); if (isNaN(d)) return ""; const j = Math.floor((Date.now() - d) / 864e5); return j <= 0 ? "aujourd'hui" : j === 1 ? "hier" : j < 60 ? `il y a ${j} j` : d.toLocaleDateString(HappyLangue.locale()); }
 function afficherSouvenirs() {
   const q = $("#m-recherche").value.trim().toLowerCase(), zone = $("#liste-souv");
   dessinerFiltres();
@@ -1246,7 +1274,7 @@ function afficherEchanges(lignes, q, titre) {
   z.innerHTML = `<button class="btn" id="ar-retour">← Toutes les journées</button>` + (titre || "") + (lignes.length ? "" : `<p class="m-intro">Rien de tel dans les conversations archivées.</p>`);
   for (const l of lignes) {
     const el = document.createElement("div"); el.className = "ar-ech";
-    el.innerHTML = `<small>${echapper(l.titre)} · ${new Date(l.t * 1000).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })} · ${echapper(l.source)}</small>
+    el.innerHTML = `<small>${echapper(l.titre)} · ${new Date(l.t * 1000).toLocaleTimeString(HappyLangue.locale(), { hour: "2-digit", minute: "2-digit" })} · ${echapper(l.source)}</small>
       <div class="q">${surligner(l.question.slice(0, 500), q)}</div><div class="r">${surligner(l.reponse.slice(0, 700), q)}</div>`;
     z.appendChild(el);
   }
@@ -1317,7 +1345,7 @@ function ecartPct(a, b) { if (!b || b < 30) return ""; const e = Math.round(100 
 function afficherBilan(b) {
   const z = $("#bs-corps");
   if (!b) { z.innerHTML = `<p class="m-intro">Pas encore de bilan : il arrive tout seul le dimanche soir, ou clique « Faire le point maintenant ».</p>`; $("#bs-periode").textContent = ""; return; }
-  const d = x => new Date(x + "T12:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
+  const d = x => new Date(x + "T12:00").toLocaleDateString(HappyLangue.locale(), { day: "numeric", month: "short" });
   $("#bs-periode").textContent = `${d(b.du)} → ${d(b.au)}`;
   const a = b.activite, c = b.concentration, t = b.taches, max = Math.max(1, ...a.categories.map(x => x.minutes));
   z.innerHTML = `<div class="bs-chiffres">
@@ -1423,7 +1451,6 @@ function majAgenda(d) {
   const RANG = { haute: 0, normale: 1, basse: 2 };
   const tri = [...d.taches].sort((a, b) => (a.fait - b.fait) || (b.en_retard - a.en_retard) || (RANG[a.priorite] - RANG[b.priorite]) || String(a.echeance || "9999").localeCompare(String(b.echeance || "9999")));
   const modifier = async (t, champs) => { const r = await api("agenda", { action: "tache_modifier", id: t.id, ...champs }); if (r && !r.ok) agMsg(r.message); majAgenda(r); };
-  const jourCourt = iso => new Date(iso + "T00:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
   for (const t of tri) {
     const c = document.createElement("button"); c.className = "coche"; c.textContent = t.fait ? "✓" : ""; c.title = t.fait ? "Rouvrir" : "Terminer"; c.setAttribute("aria-label", c.title);
     c.onclick = async () => majAgenda(await api("agenda", { action: "tache_basculer", id: t.id, i: t.i }));
@@ -1535,7 +1562,7 @@ async function chargerSanteIA() {
   let gdet = !g.cle ? "Pas de clé : ajoute-la dans Réglages › Général." :
     `${echapper(g.modele)} · ${g.stats.appels || 0} appels aujourd'hui${g.stats.erreurs ? `, ${g.stats.erreurs} en échec` : ""}`;
   if (gd.ok === false) gdet += `<br>Dernier échec ${ilYa(gd.t, n)} : ${RAISONS_IA[gd.categorie] || "erreur"}.`;
-  if (g.sature_jusqua > n) gdet += `<br>En pause jusqu'à ${new Date(g.sature_jusqua * 1000).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}.`;
+  if (g.sature_jusqua > n) gdet += `<br>En pause jusqu'à ${new Date(g.sature_jusqua * 1000).toLocaleTimeString(HappyLangue.locale(), { hour: "2-digit", minute: "2-digit" })}.`;
   let gj = "";
   if (q.pourcent != null) { gdet += `<br>Quota du jour : ${q.pourcent} % utilisé.`; gj = `<div class="si-jauge"><i class="${q.pourcent >= 90 ? "ko" : q.pourcent >= 70 ? "alerte" : ""}" style="width:${Math.min(100, q.pourcent)}%"></i></div>`; }
   moteurs.push(carte("Groq", ge, g.stats.ms_moyen, (r.actif === "Groq" ? "<b>IA active</b> · " : "") + gdet, gj));
@@ -1551,7 +1578,7 @@ async function chargerSanteIA() {
   $("#si-resume").textContent = `${prets}/${services.length + (g.cle ? 1 : 0)} prêtes`;
   $("#si-resume").title = prets >= 2 ? "Protégé contre les pannes : si un moteur tombe, un autre répond." : prets === 1 ? "Un seul moteur prêt : s'il tombe, HAPPY ne peut plus répondre." : "Aucun moteur prêt.";
   $("#si-bascules").innerHTML = r.bascules.length ? r.bascules.map(b =>
-    `<div><span>${new Date(b.t * 1000).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}</span>${echapper(b.de)} → ${echapper(b.vers)} (${RAISONS_IA[b.raison] || echapper(b.raison)})</div>`).join("")
+    `<div><span>${new Date(b.t * 1000).toLocaleTimeString(HappyLangue.locale(), { hour: "2-digit", minute: "2-digit" })}</span>${echapper(b.de)} → ${echapper(b.vers)} (${RAISONS_IA[b.raison] || echapper(b.raison)})</div>`).join("")
     : "Aucune depuis le démarrage : tout répond normalement.";
   const mesures = r.comparaison?.lignes || [];
   $("#si-comparaison").innerHTML = mesures.length ? mesures.map(m =>
@@ -1593,8 +1620,12 @@ function initReglages() {
   $("#v-bienvenue").onclick = async () => { await api("bienvenue", { action: "revoir" }); const r = await api("etat"); if (r) bienvenue(r.bienvenue); };
   $("#b-reglages").onclick = () => aller("reglages");
   $$(".rg-onglets button").forEach(b => b.onclick = () => ongletReglages(b.dataset.rg));
-  $("#v-reduit").onclick = () => { definirReduit(!S.reduit); localStorage.setItem("jarvis_reduit", S.reduit ? "1" : "0"); };
-  $("#v-mode").onclick = () => definirMode(S.mode === "clair" ? "sombre" : "clair", true);
+  $("#v-contraste").onclick = () => { S.contraste = !S.fort; majContraste(); appliquerTheme(themeActif); api("theme", { contraste: S.contraste }); };
+  $("#v-reduit").onclick = () => economie.basculer();
+  $("#v-mode").onclick = () => {
+    definirMode(S.mode === "clair" ? "sombre" : "clair", true);
+    if (HappyModes.lumiere(S.mode) !== S.mode) toast("Noté. Le mode Nuit reste sombre : tu verras le mode clair en le quittant.", "info");
+  };
   $("#v-quitter-app").onclick = () => api("quitter", {});
   $("#v-cle-ok").onclick = async () => {
     const cle = $("#v-cle").value.trim(); if (!cle) return;
@@ -1605,7 +1636,7 @@ function initReglages() {
     const msg = $("#v-ia-principale-msg"), v = e.target.value; msg.textContent = "Test de " + e.target.selectedOptions[0].textContent + "…";
     const opt = e.target.selectedOptions[0]; let cle = "";
     if (opt.dataset.ok !== "1") {
-      cle = (prompt("Colle ta clé " + opt.textContent.replace(" (clé à ajouter)", "") + " (à créer gratuitement ici : " + opt.dataset.lien + ")") || "").trim();
+      cle = (prompt("Colle ta clé " + opt.dataset.nom + " (à créer gratuitement ici : " + opt.dataset.lien + ")") || "").trim();
       if (!cle) { msg.textContent = "Pas de clé : changement annulé."; chargerModeles(); return; }
     }
     const r = await api("modele_ia", { ia_principale: v, cle });
@@ -1749,11 +1780,11 @@ function majCoutsIA(r) {
 }
 
 // ---- Réglages › Coûts et qualité : l'essentiel en haut, le détail replié ----
-const fmtNb = n => Number(n || 0).toLocaleString("fr-FR");
+const fmtNb = n => Number(n || 0).toLocaleString(HappyLangue.locale());
 const fmtUsd = v => v == null ? "—" : v > 0 && v < 0.0001 ? "< 0,0001 $"
-  : Number(v).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: v > 0 && v < 1 ? 4 : 2 }) + " $";
-const fmtMs = ms => ms == null ? "—" : ms >= 1000 ? (ms / 1000).toLocaleString("fr-FR", { maximumFractionDigits: 1 }) + " s" : ms + " ms";
-const fmtS = s => s == null ? "—" : Number(s).toLocaleString("fr-FR", { maximumFractionDigits: 1 }) + " s";
+  : Number(v).toLocaleString(HappyLangue.locale(), { minimumFractionDigits: 2, maximumFractionDigits: v > 0 && v < 1 ? 4 : 2 }) + " $";
+const fmtMs = ms => ms == null ? "—" : ms >= 1000 ? (ms / 1000).toLocaleString(HappyLangue.locale(), { maximumFractionDigits: 1 }) + " s" : ms + " ms";
+const fmtS = s => s == null ? "—" : Number(s).toLocaleString(HappyLangue.locale(), { maximumFractionDigits: 1 }) + " s";
 const fmtPct = p => String(Math.round(p || 0)) + " %";
 const tuile = (val, lib, note, etat) => `<div class="cq-tuile ${etat || ""}"><b>${val}</b><span>${lib}</span>${note ? `<i>${note}</i>` : ""}</div>`;
 const tableau = (entetes, lignes) => `<div class="cq-ligne cq-entete" style="--cols:${entetes.length}">${entetes.map(e => `<span>${e}</span>`).join("")}</div>`
@@ -1793,7 +1824,7 @@ async function chargerCoutsQualite() {
     : `<p class="sous">Aucun appel aujourd'hui.</p>`;
   const jours = (r.par_jour || []).slice().reverse(), max = Math.max(1, ...jours.map(j => j.jetons));
   $("#cq-jours").innerHTML = jours.map(j => {
-    const lib = j.aujourdhui ? "Auj." : new Date(j.date + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "short" });
+    const lib = j.aujourdhui ? "Auj." : new Date(j.date + "T12:00:00").toLocaleDateString(HappyLangue.locale(), { weekday: "short" });
     const detail = j.fournisseurs.map(f => `${f.nom} : ${fmtNb(f.entree + f.sortie)} jetons`).join("\n") || "Aucun appel";
     return `<div class="cq-jour" title="${echapper(detail)}"><span>${lib}</span><div class="cq-barre"><i style="width:${j.jetons ? Math.max(1.5, 100 * j.jetons / max) : 0}%"></i></div><b>${j.jetons ? fmtNb(j.jetons) : ""}</b></div>`;
   }).join("");
@@ -1815,7 +1846,7 @@ async function chargerCoutsQualite() {
       }))
     : `<p class="sous">Pas encore de mesures.</p>`;
   $("#cq-derniers").innerHTML = (r.derniers || []).length ? tableau(["Heure", "Service", "Temps", ""], r.derniers.slice(0, 6).map(d =>
-      [new Date(d.t * 1000).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }), echapper(d.nom), fmtMs(d.ms),
+      [new Date(d.t * 1000).toLocaleTimeString(HappyLangue.locale(), { hour: "2-digit", minute: "2-digit" }), echapper(d.nom), fmtMs(d.ms),
        d.ok ? "✓" : `<span class="cq-ko">${echapper(RAISONS_IA[d.raison] || "erreur")}</span>`]))
     : `<p class="sous">Aucun appel enregistré.</p>`;
 }
@@ -1834,7 +1865,7 @@ function majLenteurs(r) {
   b.dataset.enCours = p.en_cours ? "1" : "0";
   b.textContent = p.en_cours ? "Arrêter" : "Mesurer 60 s";
   $("#pl-profil-etat").textContent = p.en_cours ? `Mesure en cours, encore ${p.reste_s} s. Utilise HAPPY normalement.`
-    : res ? `Dernière mesure à ${new Date(res.fin * 1000).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}.`
+    : res ? `Dernière mesure à ${new Date(res.fin * 1000).toLocaleTimeString(HappyLangue.locale(), { hour: "2-digit", minute: "2-digit" })}.`
     : "Mesure où part le calcul pendant 60 s.";
   $("#pl-verdict").textContent = res ? res.verdict : "";
   $("#pl-verdict").hidden = !res;
@@ -1860,23 +1891,23 @@ function initMaison() {
 function majFichiers(r) {
   if (!r) return;
   if (r.dispo === false) { $("#fi-etat").textContent = "Module d'index absent de cette version."; return; }
-  $("#fi-actif").textContent = r.actif ? "Activé" : "Désactivé";
-  const quandMaj = r.derniere ? new Date(r.derniere * 1000).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" }) : "jamais";
+  $("#fi-actif").textContent = r.actif ? "Activé" : "Désactivé"; $("#fi-actif").dataset.v = r.actif ? "1" : "";
+  const quandMaj = r.derniere ? new Date(r.derniere * 1000).toLocaleString(HappyLangue.locale(), { dateStyle: "short", timeStyle: "short" }) : "jamais";
   $("#fi-etat").textContent = r.en_cours ? `Indexation en cours… (${r.fichiers} fichiers déjà indexés)`
     : r.erreur ? "Erreur : " + r.erreur : `${r.fichiers} fichiers indexés · dernière mise à jour : ${quandMaj}`;
   clearTimeout(majFichiers.t); if (r.en_cours && S.page === "reglages") majFichiers.t = setTimeout(chargerFichiers, 3000);
 }
 async function chargerFichiers() { majFichiers(await api("fichiers")); }
 function initFichiers() {
-  $("#fi-actif").onclick = async () => majFichiers(await api("fichiers", { action: "activer", valeur: $("#fi-actif").textContent !== "Activé" }));
+  $("#fi-actif").onclick = async () => majFichiers(await api("fichiers", { action: "activer", valeur: !$("#fi-actif").dataset.v }));
   $("#fi-maj").onclick = async () => majFichiers(await api("fichiers", { action: "reindexer" }));
 }
 // ---- Connexions : Google, Telegram, MCP ; mémoire par le sens ----
-const ouiNon = (b, v) => { b.textContent = v ? "Activé" : "Désactivé"; b.dataset.v = v ? "1" : ""; };
+const ouiNon = (b, v) => { b.textContent = v ? "Activé" : "Désactivé"; b.dataset.v = v ? "1" : ""; b.setAttribute("aria-pressed", v ? "true" : "false"); };
 function majGoogle(r) {
   if (!r) return;
   if (r.dispo === false) { $("#go-etat").textContent = "Module Google absent de cette version."; return; }
-  $("#go-etat").textContent = r.message || (r.connecte ? "Connecté" + (r.compte ? " à " + r.compte : "") + "."
+  $("#go-etat").textContent = r.message || (r.connecte ? (r.compte ? `Connecté à ${r.compte}.` : "Connecté.")
     : r.configure ? "Identifiants enregistrés : clique sur « Se connecter à Google »." : "Non configuré : suis l'aide ci-dessous.");
   $("#go-config").hidden = !!r.connecte;
   if (document.activeElement !== $("#go-id")) $("#go-id").value = r.client_id || "";
@@ -2087,10 +2118,10 @@ async function chargerOutilsPermissions() {
 }
 function afficherOutilsPermissions() {
   const zone = $("#outils-catalogue"); if (!zone) return;
-  const role = $("#outils-role").value, q = $("#outils-recherche").value.trim().toLocaleLowerCase("fr");
+  const role = $("#outils-role").value, q = $("#outils-recherche").value.trim().toLocaleLowerCase(HappyLangue.code());
   const permissions = CATALOGUE_OUTILS.permissions || {}, denied = permissions.denied || [];
   const grants = permissions.grants || [], temporaires = permissions.temporary || [];
-  const liste = (CATALOGUE_OUTILS.outils || []).filter(o => !q || `${o.nom} ${o.description} ${RISQUES_OUTILS[o.risque] || o.risque}`.toLocaleLowerCase("fr").includes(q));
+  const liste = (CATALOGUE_OUTILS.outils || []).filter(o => !q || `${o.nom} ${HappyLangue.t(o.description)} ${HappyLangue.t(RISQUES_OUTILS[o.risque] || o.risque)}`.toLocaleLowerCase(HappyLangue.code()).includes(q));
   $("#outils-compteur").textContent = `${liste.length} outil(s) affiché(s) sur ${(CATALOGUE_OUTILS.outils || []).length}.`;
   zone.textContent = "";
   for (const outil of liste) {
@@ -2099,12 +2130,12 @@ function afficherOutilsPermissions() {
     const temporaire = temporaires.find(r => r.role === role && r.tool === outil.nom);
     const ligne = document.createElement("div"); ligne.className = "outil-permission";
     const infos = document.createElement("div"); infos.className = "outil-permission-infos";
-    const titre = document.createElement("b"); titre.textContent = outil.nom;
+    const titre = document.createElement("b"); titre.textContent = outil.nom; titre.setAttribute("translate", "no");
     const risque = document.createElement("span"); risque.className = `outil-risque risque-${outil.risque}`; risque.textContent = RISQUES_OUTILS[outil.risque] || outil.risque;
     const description = document.createElement("small"); description.textContent = outil.description || "Aucune description.";
     const etat = document.createElement("small");
     etat.textContent = refuse ? `Bloqué pour ${ROLES_OUTILS[role]}.` : temporaire
-      ? `Accès temporaire jusqu'au ${new Date(temporaire.expires * 1000).toLocaleString("fr-FR")}.`
+      ? `Accès temporaire jusqu'au ${new Date(temporaire.expires * 1000).toLocaleString(HappyLangue.locale())}.`
       : accorde ? `Règle explicite : ${RISQUES_OUTILS[accorde.access] || accorde.access}.` : "Politique par défaut.";
     infos.append(titre, risque, description, etat);
     const bouton = document.createElement("button"); bouton.className = refuse ? "btn" : "btn danger";
@@ -2131,7 +2162,7 @@ function majModele(r) {
   const lignes = [`Carnet : ${r.carnet} échange(s) gardé(s) · ${r.exemples} exemple(s) utilisables, dont ${r.examen} réservés à l'examen`
     + (r.repartition && r.repartition.length ? `\nCe qu'elle apprend : ${r.repartition.map(([n, c]) => `${n === "aucun" ? "conversation (pas une commande)" : n} ×${c}`).join(", ")}` : "")];
   if (m && r.installation.calcul) lignes.push(`Entraînement sur : ${r.installation.calcul}`);
-  lignes.push(m ? `IA maison en service : version ${m.version} · ${(m.parametres || 0).toLocaleString("fr-FR")} paramètres (${m.taille}, calculé sur ${m.appareil === "cuda" ? "la carte graphique" : "le processeur"})`
+  lignes.push(m ? `IA maison en service : version ${m.version} · ${(m.parametres || 0).toLocaleString(HappyLangue.locale())} paramètres (${m.taille}, calculé sur ${m.appareil === "cuda" ? "la carte graphique" : "le processeur"})`
       + (m.examen ? ` · examen ${m.examen}` : "")
     : (r.installation.prete ? `Entraînement installé (calcul sur : ${r.installation.calcul || "?"}). L'IA maison n'est pas encore née : il faut environ 25 exemples dans le carnet. Utilise HAPPY normalement, elle apprendra la nuit suivante.`
                             : "L'IA maison n'est pas encore née. Clique sur « Installer l'entraînement » (PyTorch, ≈ 3 Go, une seule fois)."));
@@ -2486,7 +2517,7 @@ function progressionDocteur(r) {
     el.hidden = false; tempsDocteur();
   } else if (d && d.fini && Date.now() / 1000 - d.fini < 1800) {
     const ok = (d.entrees || []).filter(e => e.ok && e.id !== "restauration").length, n = (d.entrees || []).filter(e => e.id !== "restauration").length;
-    el.innerHTML = `<div class="dr-prog-tete"><span>✓ Terminé à ${new Date(d.fini * 1000).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })} en ${dureeTexte(d.duree_s || 0)} · ${ok} réparation${ok > 1 ? "s" : ""} réussie${ok > 1 ? "s" : ""} sur ${n}</span></div>
+    el.innerHTML = `<div class="dr-prog-tete"><span>✓ Terminé à ${new Date(d.fini * 1000).toLocaleTimeString(HappyLangue.locale(), { hour: "2-digit", minute: "2-digit" })} en ${dureeTexte(d.duree_s || 0)} · ${ok} réparation${ok > 1 ? "s" : ""} réussie${ok > 1 ? "s" : ""} sur ${n}</span></div>
       <div class="dr-prog-barre"><i class="fait"></i></div>`;
     el.hidden = false;
   } else el.hidden = true;
@@ -2535,17 +2566,14 @@ function afficherDocteur(r) {
   $("#dr-adapt-auto").checked = r.adaptation_auto !== false;
   $("#dr-autopilote").checked = r.autopilote !== false;
   $("#dr-boost-auto").checked = r.boost_auto !== false;
-  $("#dr-auto-dernier").textContent = r.autopilote_dernier ? "Dernier entretien : " + new Date(r.autopilote_dernier * 1000).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" }) : "";
-  if (typeof r.effets_reduits === "boolean" && r.effets_reduits !== S.reduit) {
-    definirReduit(r.effets_reduits);
-    try { localStorage.setItem("jarvis_reduit", r.effets_reduits ? "1" : "0"); } catch {}
-  }
+  $("#dr-auto-dernier").textContent = r.autopilote_dernier ? "Dernier entretien : " + new Date(r.autopilote_dernier * 1000).toLocaleString(HappyLangue.locale(), { dateStyle: "short", timeStyle: "short" }) : "";
+  if (typeof r.effets_reduits === "boolean") economie.recu(r.effets_reduits);
   const page = a && Object.values(a.categories).flatMap(c => c.constats).find(k => k.page);
   $("#dr-fabricant").hidden = !page; if (page) $("#dr-fabricant").textContent = `Page des pilotes ${page.page}`;
   const _dre = $("#dr-etat"), _deja = r.en_cours && _dre.dataset.en === r.en_cours; _dre.dataset.en = r.en_cours || "";
   if (_deja) { /* même opération en cours : on garde l'élément (sinon son animation repart à zéro) */ }
   else if (r.en_cours) _dre.innerHTML = `<span class="dr-analyse">${r.en_cours === "analyse" ? "ANALYSE EN COURS" : r.en_cours === "pilotes" ? "RECHERCHE DE PILOTES (WINDOWS UPDATE, CATALOGUES MICROSOFT ET FABRICANT)" : r.en_cours === "telechargement" ? "TÉLÉCHARGEMENT ET VÉRIFICATION DES PILOTES" : "RÉPARATION EN COURS"}</span>`;
-  else if (a) $("#dr-etat").textContent = `Dernière analyse : ${new Date(a.t * 1000).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })} · ${a.nb_recos} réparation${a.nb_recos > 1 ? "s" : ""} possible${a.nb_recos > 1 ? "s" : ""}` + (a.gain_espace ? ` · jusqu'à ${a.gain_espace_texte} à récupérer` : "") + (r.windows ? "" : " · (hors Windows : mesures partielles)");
+  else if (a) $("#dr-etat").textContent = `Dernière analyse : ${new Date(a.t * 1000).toLocaleTimeString(HappyLangue.locale(), { hour: "2-digit", minute: "2-digit" })} · ${a.nb_recos} réparation${a.nb_recos > 1 ? "s" : ""} possible${a.nb_recos > 1 ? "s" : ""}` + (a.gain_espace ? ` · jusqu'à ${a.gain_espace_texte} à récupérer` : "") + (r.windows ? "" : " · (hors Windows : mesures partielles)");
   progressionDocteur(r);
   $("#dr-note").textContent = a ? a.score : "—"; jaugeDocteur(a ? a.score : null);
   const g = $("#dr-grille");
@@ -2596,7 +2624,7 @@ function afficherDocteur(r) {
   $("#dr-journal").innerHTML = r.journal.length ? "" : `<p class="dr-vide">Aucune réparation pour l'instant.</p>`;
   for (const e of r.journal) {
     const el = document.createElement("div"); el.className = "dr-entree" + (e.ok ? "" : " ko") + (e.annule ? " annulee" : "");
-    el.innerHTML = `<span>${e.ok ? "✓" : "✕"} ${echapper(e.titre)}</span><small>${new Date(e.t * 1000).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })} · ${echapper(e.resultat)}</small>`;
+    el.innerHTML = `<span>${e.ok ? "✓" : "✕"} ${echapper(e.titre)}</span><small>${new Date(e.t * 1000).toLocaleString(HappyLangue.locale(), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })} · ${echapper(e.resultat)}</small>`;
     if (e.annulable && e.ok && !e.annule) { const b = document.createElement("button"); b.textContent = "Annuler";
       b.onclick = async () => { b.disabled = true; const x = await api("docteur", { action: "regler", cle: "annuler", valeur: e.seq }); toast(x ? x.message : "Erreur.", x && x.ok ? "info" : "erreur"); chargerDocteur(); }; el.appendChild(b); }
     $("#dr-journal").appendChild(el);
@@ -2770,7 +2798,7 @@ function majSocial(r) {
   $("#so-insta-etat").textContent = ig.relie ? "Instagram est connecté : @" + (ig.compte || "?") : "Instagram n'est pas encore connecté.";
   $("#so-insta").placeholder = ig.relie ? "Clé enregistrée (colle-en une nouvelle pour la remplacer)" : "Colle ici la clé d'accès Instagram";
   const h = $("#so-historique"); h.textContent = "";
-  (r.historique || []).forEach(x => { const p = document.createElement("p"); p.className = "sous"; p.textContent = `${new Date(x.t * 1000).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })} · ${x.reseau} : ${x.resultat}`; h.appendChild(p); });
+  (r.historique || []).forEach(x => { const p = document.createElement("p"); p.className = "sous"; p.textContent = `${new Date(x.t * 1000).toLocaleString(HappyLangue.locale(), { dateStyle: "short", timeStyle: "short" })} · ${x.reseau} : ${x.resultat}`; h.appendChild(p); });
   afficherPublication(r.attente);
 }
 function initSocial() {
@@ -2863,10 +2891,10 @@ function majEvolution(r) {
   if (!(r.propositions || []).length) zp.innerHTML = '<p class="sous">Aucune proposition en attente.</p>';
   const zl = $("#ev-lecons"); zl.textContent = "";
   (r.lecons || []).forEach(l => { const m = l.mesure && l.mesure.n_apres ? ` · corrections dans ce domaine : ${Math.round(l.mesure.avant * 100)} % avant, ${Math.round(l.mesure.apres * 100)} % depuis` : "";
-    zl.appendChild(ligneEv(l.texte, "Depuis le " + new Date(l.depuis * 1000).toLocaleDateString("fr-FR") + (l.auto ? " (appliquée d'office)" : "") + m, [["Retirer", "danger", () => ev({ action: "desactiver", id: l.id })]])); });
+    zl.appendChild(ligneEv(l.texte, "Depuis le " + new Date(l.depuis * 1000).toLocaleDateString(HappyLangue.locale()) + (l.auto ? " (appliquée d'office)" : "") + m, [["Retirer", "danger", () => ev({ action: "desactiver", id: l.id })]])); });
   if (!(r.lecons || []).length) zl.innerHTML = '<p class="sous">Aucune leçon active.</p>';
   const zh = $("#ev-hist"); zh.textContent = "";
-  (r.historique || []).forEach(h => zh.appendChild(ligneEv(h.detail, new Date(h.t * 1000).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" }) + (h.annule ? " · annulé" : ""),
+  (r.historique || []).forEach(h => zh.appendChild(ligneEv(h.detail, new Date(h.t * 1000).toLocaleString(HappyLangue.locale(), { dateStyle: "short", timeStyle: "short" }) + (h.annule ? " · annulé" : ""),
     h.annulable && !h.annule ? [["Annuler", "", () => ev({ action: "annuler", index: h.index })]] : [])));
   if (!(r.historique || []).length) zh.innerHTML = '<p class="sous">Rien pour l\'instant.</p>';
   const ze = $("#ev-ecartees"); ze.textContent = "";
@@ -2885,14 +2913,25 @@ function definirMode(mode, sauver = false) {
   $("#v-mode").textContent = S.mode === "clair" ? "Clair" : "Sombre";
   if (sauver) api("theme", { mode: S.mode });
 }
-function definirReduit(v) { S.reduit = v; document.body.classList.toggle("reduit", v); $("#v-reduit").textContent = v ? "Activés" : "Désactivés"; fond.grille = null; for (const n of sphères) n.qualite?.(v); }
+/** Contraste renforcé : choisi ici, ou demandé par Windows (Accessibilité › Contraste). */
+function majContraste() {
+  S.fort = S.contraste || !!(window.matchMedia && matchMedia("(prefers-contrast: more)").matches);
+  $("#v-contraste").textContent = S.fort ? "Activé" : "Désactivé"; $("#v-contraste").setAttribute("aria-pressed", S.fort);
+}
+/** Mode Économie allumé ou coupé (economie.js décide ; voir ses raisons). */
+function majReduit(v, pourquoi) {
+  $("#v-reduit").textContent = v ? "Activé" : "Désactivé"; $("#v-reduit").setAttribute("aria-pressed", v);
+  $("#v-reduit-raison").textContent = v ? pourquoi : "";
+  if (v === S.reduit) return;
+  S.reduit = v; fond.grille = null; for (const n of sphères) n.qualite?.(v);
+}
 async function chargerModeles() {
   $("#v-cle-etat").textContent = S.stats.ia ? "Moteur IA en ligne." : "Aucune clé valide : le moteur IA est hors ligne.";
   const r = await api("modeles"); if (!r) return; const sel = $("#v-modele"); sel.innerHTML = "";
   const sp = $("#v-ia-principale");
   if (sp) {
     sp.innerHTML = "";
-    (r.ia_choix || [["groq", "Groq", true, ""]]).forEach(([id, nom, ok, lien]) => { const o = document.createElement("option"); o.value = id; o.dataset.lien = lien || ""; o.dataset.ok = ok ? "1" : ""; o.textContent = ok ? nom : nom + " (clé à ajouter)"; if (id === r.ia_principale) o.selected = true; sp.appendChild(o); });
+    (r.ia_choix || [["groq", "Groq", true, ""]]).forEach(([id, nom, ok, lien]) => { const o = document.createElement("option"); o.value = id; o.dataset.lien = lien || ""; o.dataset.nom = nom; o.dataset.ok = ok ? "1" : ""; o.textContent = ok ? nom : nom + " (clé à ajouter)"; if (id === r.ia_principale) o.selected = true; sp.appendChild(o); });
   }
   const liste = r.liste.length ? r.liste : [r.actuel];
   liste.forEach(m => { const o = document.createElement("option"); o.value = m; o.textContent = m; if (m === r.actuel) o.selected = true; sel.appendChild(o); });
@@ -2905,12 +2944,14 @@ async function chargerModeles() {
   if (r.maj_auto && r.epingle && r.epingle === r.actuel)
     $("#v-modele-msg").textContent = "Tu as choisi cette version à la main : HAPPY ne la change pas tout seul (sauf si Groq la retire).";
 }
+let reglagesModes = null;                                              // Réglages › Modes de vie, dessinés par modes.js
 function ongletReglages(nom) {
   $$(".rg-onglets button").forEach(b => b.classList.toggle("actif", b.dataset.rg === nom));
   $$(".rg-vol").forEach(v => v.classList.toggle("actif", v.dataset.rg === nom));
   try { localStorage.setItem("jarvis_rg", nom); } catch (e) {}
   const c = $(".rg-corps"); if (c) c.scrollTop = 0;
   if (nom === "couts") { chargerCoutsQualite(); chargerLenteurs(); }
+  if (nom === "modes" && reglagesModes) reglagesModes.montrer();
 }
 function ouvrirVolet() { try { ongletReglages(localStorage.getItem("jarvis_rg") || "general"); } catch (e) {} chargerModeles(); chargerCompetences(); chargerSysteme(); chargerRecherche(); chargerRoutines(); chargerSpotify(); chargerAuto(); chargerProfils(); chargerMail(); chargerSauvegarde(); chargerAudio(); chargerTelephone(); chargerMaison(); chargerFichiers(); chargerCerveau(); chargerConnexions(); chargerEvolution(); chargerEmploi(); }
 
@@ -2919,7 +2960,7 @@ function majRecherche(e) {
   $("#v-rech-etat").textContent = !e.dispo ? "Module de recherche absent." : e.cle ? "Recherche web active : HAPPY lit les résultats." : "Pas de clé : la recherche ouvre seulement Google.";
 }
 async function chargerRecherche() { majRecherche(await api("recherche")); }
-// ---- Modes (routines) : liste + éditeur à modèles ----
+// ---- Routines : liste + éditeur à modèles ----
 const TYPES_ETAPE = {
   lancer_application: ["Ouvrir une application", "nom", "ex : Spotify"],
   ouvrir_projet: ["Ouvrir un projet dans VS Code", "dossier", "ex : D:\\Dev Jarvis"],
@@ -2974,16 +3015,16 @@ function initRoutines() {
   $("#rt-clear").onclick = () => rtCharger("", []);
   $("#rt-annuler").onclick = async () => { const r = await api("routines", { action: "annuler", nom: "" }); toast(r ? r.message : "Erreur.", "info"); };
   $("#rt-save").onclick = async () => {
-    const nom = $("#rt-nom").value.trim(); if (!nom) { $("#rt-msg").textContent = "Donne un nom au mode (ex : travail)."; return; }
+    const nom = $("#rt-nom").value.trim(); if (!nom) { $("#rt-msg").textContent = "Donne un nom à la routine (ex : travail)."; return; }
     const r = await api("routines", { action: "creer", nom, etapes: rtEtapes });
     $("#rt-msg").textContent = r ? r.message : "Erreur."; if (r && r.routines) majRoutines(r.routines);
-    if (r && r.ok) toast("Mode enregistré.", "info");
+    if (r && r.ok) toast("Routine enregistrée.", "info");
   };
   rtDessiner();
 }
 function majRoutines(liste) {
   const zone = $("#v-routines"); zone.textContent = "";
-  if (!Array.isArray(liste) || !liste.length) { const p = document.createElement("p"); p.className = "sous"; p.textContent = "Aucun mode pour le moment."; zone.appendChild(p); return; }
+  if (!Array.isArray(liste) || !liste.length) { const p = document.createElement("p"); p.className = "sous"; p.textContent = "Aucune routine pour le moment."; zone.appendChild(p); return; }
   for (const r of liste) {
     const ligne = document.createElement("div"); ligne.className = "bascule"; ligne.style.alignItems = "flex-start";
     const info = document.createElement("span"); const nom = document.createElement("b"); nom.textContent = r.nom;
@@ -2991,7 +3032,7 @@ function majRoutines(liste) {
     info.append(nom, det);
     const act = document.createElement("span"); act.style.cssText = "display:flex;gap:4px;flex:none";
     const go = document.createElement("button"); go.className = "btn primaire"; go.textContent = "Lancer";
-    go.onclick = async () => { await api("routines", { action: "lancer", nom: r.nom }); toast("Mode « " + r.nom + " » lancé.", "info"); };
+    go.onclick = async () => { await api("routines", { action: "lancer", nom: r.nom }); toast("Routine « " + r.nom + " » lancée.", "info"); };
     const ed = document.createElement("button"); ed.className = "btn"; ed.textContent = "✎"; ed.title = "Modifier";
     ed.onclick = () => { rtCharger(r.nom, r.brut || []); $("#rt-nom").scrollIntoView({ block: "center" }); };
     const sup = document.createElement("button"); sup.className = "btn danger"; sup.textContent = "✕"; sup.title = "Supprimer";
@@ -3004,12 +3045,21 @@ async function chargerRoutines() { majRoutines(await api("routines")); }
 function majSauvegarde(e) {
   if (!e || e.dispo === false) { if (e && e.message) $("#sv-msg").textContent = e.message; return; }
   $("#sv-auto").textContent = e.auto ? "Activée" : "Désactivée";
+  $("#sv-cles").textContent = e.chiffre
+    ? "Tes clés et tes connexions y sont chiffrées pour ton compte Windows : sur un autre PC, copie le .zip dans le dossier de sauvegardes, restaure-le, puis reconnecte tes services."
+    : "Tes clés et tes connexions n'y sont pas copiées : sur un autre PC, copie le .zip dans le dossier de sauvegardes, restaure-le, puis reconnecte tes services.";
+  const vieilles = e.a_nettoyer || 0;                    // sauvegardes d'avant la 10.1 : leurs clés se lisent encore
+  $("#sv-nettoyage").hidden = !vieilles;
+  $("#sv-nettoyage-titre").textContent = vieilles > 1 ? `${vieilles} anciennes sauvegardes laissent encore lire tes clés.` : "Une ancienne sauvegarde laisse encore lire tes clés.";
+  $("#sv-nettoyage-texte").textContent = (e.chiffre ? "HAPPY peut les y chiffrer pour ton compte Windows." : "HAPPY peut les en retirer.") + " Le reste de la sauvegarde ne change pas, et tes connexions d'aujourd'hui restent en place.";
+  $("#sv-ancien").hidden = !e.ancien_dossier;
+  $("#sv-ancien-texte").textContent = `Il vient de l'ancienne version (${e.ancien_dossier || ""}). Si tu ne t'en sers plus, tu peux le supprimer : HAPPY n'en a plus besoin.`;
   const zone = $("#sv-liste"); zone.innerHTML = "";
   if (!(e.sauvegardes || []).length) { const p = document.createElement("p"); p.className = "sous"; p.textContent = "Aucune sauvegarde pour l'instant."; zone.appendChild(p); }
   for (const s of (e.sauvegardes || []).slice(0, 12)) {
     const l = document.createElement("div"); l.className = "rangee"; l.style.padding = "3px 0";
     const i = document.createElement("span"); i.style.flex = "1";
-    i.textContent = new Date(s.date * 1000).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" }) + " · " + (s.type === "auto" ? "auto" : s.type === "avant" ? "avant restauration" : "manuelle") + " · " + Math.max(1, Math.round(s.taille / 1024)) + " Ko";
+    i.textContent = new Date(s.date * 1000).toLocaleString(HappyLangue.locale(), { dateStyle: "short", timeStyle: "short" }) + " · " + (s.type === "auto" ? "auto" : s.type === "avant" ? "avant restauration" : "manuelle") + " · " + Math.max(1, Math.round(s.taille / 1024)) + " Ko";
     const r = document.createElement("button"); r.className = "btn"; r.textContent = "Restaurer";
     r.onclick = async () => { if (confirm("Restaurer cette sauvegarde ? Tes données actuelles seront remplacées (une copie de sécurité est faite avant). HAPPY devra être relancé.")) majSauvegarde(await api("sauvegarde", { action: "restaurer", nom: s.nom })); };
     const x = document.createElement("button"); x.className = "btn danger"; x.textContent = "✕";
@@ -3022,6 +3072,13 @@ async function chargerSauvegarde() { majSauvegarde(await api("sauvegarde")); }
 function initSauvegarde() {
   $("#sv-creer").onclick = async () => { $("#sv-msg").textContent = "Sauvegarde en cours…"; majSauvegarde(await api("sauvegarde", { action: "creer" })); };
   $("#sv-dossier").onclick = async () => majSauvegarde(await api("sauvegarde", { action: "dossier" }));
+  $("#sv-ancien-ouvrir").onclick = async () => majSauvegarde(await api("sauvegarde", { action: "ancien_dossier" }));
+  $("#sv-nettoyer").onclick = async () => {
+    if (!confirm("Nettoyer les anciennes sauvegardes ? Elles sont refaites sans clé lisible, puis vérifiées. C'est définitif.")) return;
+    $("#sv-nettoyer").disabled = true; $("#sv-msg").textContent = "Nettoyage en cours…";
+    majSauvegarde(await api("sauvegarde", { action: "nettoyer" }));
+    $("#sv-nettoyer").disabled = false; $("#sv-creer").focus();
+  };
   $("#sv-auto").onclick = async () => { const e = await api("sauvegarde"); majSauvegarde(await api("sauvegarde", { action: "auto", valeur: !(e && e.auto) })); };
 }
 // ---- Mail (boîte aux lettres : lecture + brouillons) ----
@@ -3057,8 +3114,8 @@ function majProfils(e) {
     pn.onclick = async () => { const v = prompt("Comment HAPPY doit-il appeler cette personne ?", p.prenom || ""); if (v !== null) majProfils(await api("profils", { action: "prenom", id: p.id, prenom: v })); };
     ligne.append(info, go, pn);
     if (p.id !== "principal") {
-      const sup = document.createElement("button"); sup.className = "btn danger"; sup.textContent = "✕"; sup.title = "Supprimer (efface sa mémoire)";
-      sup.onclick = async () => { if (confirm("Supprimer le profil « " + p.nom + " » et toute sa mémoire ?")) majProfils(await api("profils", { action: "supprimer", id: p.id })); };
+      const sup = document.createElement("button"); sup.className = "btn danger"; sup.textContent = "✕"; sup.title = "Supprimer (efface sa mémoire, son visage et sa voix)"; sup.setAttribute("aria-label", "Supprimer le profil " + p.nom);
+      sup.onclick = async () => { if (confirm("Supprimer le profil « " + p.nom + " », toute sa mémoire, son visage et sa voix ?")) majProfils(await api("profils", { action: "supprimer", id: p.id })); };
       ligne.appendChild(sup);
     }
     zone.appendChild(ligne);
@@ -3128,7 +3185,7 @@ function initTempsReel() {
 }
 function majDemo(r) {
   if (!r || r.dispo === false) { $("#de-info").textContent = "(absent de cette version)"; return; }
-  const b = $("#de-rec");
+  const b = $("#de-rec"); majDemo.enCours = !!(r.actif || r.fabrication || r.auto);
   b.textContent = r.actif ? "■ Arrêter" : "Enregistrer";
   b.disabled = !!r.fabrication;
   $("#de-info").textContent = r.actif ? `● REC ${Math.floor(r.ecoule_s)} s / ${r.duree_max_s} s`
@@ -3139,7 +3196,7 @@ function majDemo(r) {
   ouiNon($("#de-blancs"), r.couper_blancs);
   ouiNon($("#de-pro"), r.style !== "classique"); $("#de-options-pro").hidden = r.style === "classique";
   for (const k of ["cadrage", "musique", "effets", "miniature", "ouverture"]) if (r[k] != null) ouiNon($("#de-" + k), r[k]);
-  if (r.musique_style) $("#de-style-musique").textContent = r.musique_style === "ambiance" ? "Ambiance" : "Épique";
+  if (r.musique_style) { const s = $("#de-style-musique"); s.textContent = r.musique_style === "ambiance" ? "Ambiance" : "Épique"; s.dataset.v = r.musique_style; }
   for (const [id, cle] of [["#de-accroche", "accroche"], ["#de-fin", "fin"]]) if (document.activeElement !== $(id) && r[cle] != null) $(id).value = r[cle];
   if (r.musique_volume != null && document.activeElement !== $("#de-vol")) { $("#de-vol").value = r.musique_volume; }
   if (r.musique_volume != null) $("#de-vol-val").textContent = r.musique_volume + " %";
@@ -3172,7 +3229,7 @@ function initDemo() {
   $("#ex-lancer").onclick = async () => { const r = await api("explication", { action: "regler", cle: "lancer", valeur: { sujet: $("#ex-sujet").value.trim(), format: $("#ex-format").value, duree: $("#ex-duree").value } });
     if (r) { toast(r.message, r.ok ? "info" : "erreur"); afficherExplication({ en_cours: !!r.ok, progression: 0, message: r.message }); } };
   $("#de-pro").onclick = () => de({ action: "regler", cle: "style", valeur: $("#de-pro").dataset.v ? "classique" : "pro" });
-  $("#de-style-musique").onclick = () => de({ action: "regler", cle: "musique_style", valeur: $("#de-style-musique").textContent === "Épique" ? "ambiance" : "epique" });
+  $("#de-style-musique").onclick = () => de({ action: "regler", cle: "musique_style", valeur: $("#de-style-musique").dataset.v === "ambiance" ? "epique" : "ambiance" });
   for (const k of ["cadrage", "musique", "effets", "miniature", "ouverture"]) $("#de-" + k).onclick = () => de({ action: "regler", cle: k, valeur: !$("#de-" + k).dataset.v });
   $("#de-vol").oninput = e => { $("#de-vol-val").textContent = e.target.value + " %"; };
   $("#de-vol").onchange = e => de({ action: "regler", cle: "musique_volume", valeur: parseInt(e.target.value, 10) });
@@ -3190,7 +3247,7 @@ function initDemo() {
   };
   $("#de-max").oninput = e => { $("#de-max-val").textContent = e.target.value + " s"; };
   $("#de-max").onchange = e => de({ action: "regler", cle: "duree_max_s", valeur: parseInt(e.target.value, 10) });
-  setInterval(async () => { if (S.page === "reglages" && !document.hidden) { const r = await api("demo"); if (r && (r.actif || r.fabrication || r.auto || $("#de-rec").textContent !== "Enregistrer" || $("#de-auto").textContent !== "Lancer")) majDemo(r); } }, 1000);
+  setInterval(async () => { if (S.page === "reglages" && !document.hidden) { const r = await api("demo"); if (r && (r.actif || r.fabrication || r.auto || majDemo.enCours)) majDemo(r); } }, 1000);
 }
 function initVisages() {
   $("#vi-ouverture").onclick = async () => majVisages(await api("visage", { action: "regler", cle: "ouverture", valeur: !$("#vi-ouverture").dataset.v }));
@@ -3205,7 +3262,7 @@ function initLocuteurs() {
 function initProfils() {
   $("#pf-add").onclick = async () => { const n = $("#pf-nom").value.trim(); if (!n) return; const r = await api("profils", { action: "creer", nom: n }); if (r && r.ok) $("#pf-nom").value = ""; majProfils(r); };
 }
-// ---- Automatisations (modes lancés à heure fixe ou selon la présence du téléphone) ----
+// ---- Automatisations (routines lancées à heure fixe ou selon la présence du téléphone) ----
 function majAuto(e) {
   if (!e) return;
   const sel = $("#au-mode"), ancien = sel.value;
@@ -3216,7 +3273,7 @@ function majAuto(e) {
   for (const r of e.regles || []) {
     const ligne = document.createElement("div"); ligne.className = "rangee"; ligne.style.padding = "4px 0";
     const info = document.createElement("span"); info.style.flex = "1"; info.style.opacity = r.actif ? "1" : ".5";
-    info.textContent = r.demande ? "🗓 " + r.texte.replace(/^demande /, "Demande ") : r.rappel ? "Rappel " + r.texte : "Mode « " + r.mode + " » " + r.texte;
+    info.textContent = r.demande ? "🗓 " + r.texte.replace(/^demande /, "Demande ") : r.rappel ? "Rappel " + r.texte : "Routine « " + r.mode + " » " + r.texte;
     if (r.resultat) info.title = `Dernier résultat (${r.resultat.t}) :\n${r.resultat.texte}`;
     const bas = document.createElement("button"); bas.className = "btn"; bas.textContent = r.actif ? "Actif" : "Pause";
     bas.onclick = async () => majAuto(await api("auto", { action: "basculer", id: r.id }));
@@ -3467,8 +3524,8 @@ function initSysteme() {
   });
   const changer = $("#v-rac-changer"), couper = $("#v-rac-off");
   if (changer) changer.onclick = () => {
-    const ancien = changer.textContent; changer.textContent = "Appuie sur la combinaison…"; changer.disabled = true;
-    const fin = () => { document.removeEventListener("keydown", pris, true); changer.textContent = ancien; changer.disabled = false; };
+    changer.textContent = "Appuie sur la combinaison…"; changer.disabled = true;
+    const fin = () => { document.removeEventListener("keydown", pris, true); changer.textContent = "Changer"; changer.disabled = false; };
     const pris = async ev => {
       ev.preventDefault(); ev.stopPropagation();
       if (ev.key === "Escape") return fin();
@@ -3518,21 +3575,25 @@ function connecterFlux() {
     } else if (m.type === "micro") { S.micro = !!m.actif; majBoutonMicro();
     } else if (m.type === "traitement") { S.traitement = !!m.actif; majEtatVisuel();
     } else if (m.type === "vocal") { basculerVocal(!!m.actif);
-    } else if (m.type === "message") { const { type, ...msg } = m.message || m; recevoirMessage(msg, false);
+    } else if (m.type === "message") { const { type, ...msg } = m.message || m; recevoirMessage(msg);
     } else if (m.type === "suggestions") { afficherSuggestions(m.liste);
     } else if (m.type === "niveau") { S.niveau = m.valeur !== undefined ? m.valeur : m.v;
     } else if (m.type === "stats") { majStats(m.stats || m);
     } else if (m.type === "agenda") { majAgenda(m.agenda); chargerPanneauAgenda();
     } else if (m.type === "docteur") { afficherDocteur(m.docteur || m);
+    } else if (m.type === "economie") { economie.recu(m.actif);
     } else if (m.type === "plan" || m.type === "agent") { afficherPlan(m.plan);
     } else if (m.type === "publication") { afficherPublication(m.publication); if (m.publication && m.publication.reseau) toast("Publication prête à valider : " + m.publication.reseau, "alerte");
     } else if (m.type === "maj") { majMaj(m.maj || m);
     } else if (m.type === "explication") { afficherExplication(m.explication || m);
-    } else if (m.type === "toast") { toast(m.texte, m.genre);
+    } else if (m.type === "toast") { toast(m.texte, m.genre, m.urgent);
+    } else if (m.type === "notification") { noterNotification(m.texte, m.genre);      // mise de côté par le mode de vie : gardée, sans bulle ni son
+    } else if (m.type === "mode") { HappyModes.recevoir(m);
     } else if (m.type === "mcp") { afficherAttenteMcp(m.attente); if (m.attente && m.attente.outil) toast(`Action MCP en attente de ton accord : ${m.attente.outil}`, "alerte");
     } else if (m.type === "effacer") { flux.innerHTML = ""; S.file = []; suggestions = null;
     } else if (m.type === "ia") { evenementIA(m);
     } else if (m.type === "portfolio") { evenementPortfolio(m.portfolio || m);
+    } else if (m.type === "langue") { majLangue(m);
     } else if (m.type === "theme") { if (m.mode) definirMode(m.mode, false); if (m.nom) appliquerTheme(m.nom, false); }
   };
   es.onerror = () => { $("#p-ia").textContent = "Reconnexion…"; $("#p-ia").style.color = "var(--amber)"; };
@@ -3631,7 +3692,7 @@ async function demarrer() {
     noyauDemarrage = new NoyauDemarrage($("#demarrage-noyau"), { onProgres: (v, p) => {
       if (barre) barre.style.width = (v * 100).toFixed(1) + "%";
       if (pct) pct.textContent = p + "%";
-    } });
+    }, clair: () => document.documentElement.dataset.mode === "clair" });
     if (!noyauDemarrage.ok) noyauDemarrage = null;
   } catch (e) { console.warn("Noyau de démarrage indisponible", e); noyauDemarrage = null; }
   const terminerDemarrage = () => {
@@ -3654,7 +3715,7 @@ async function demarrer() {
     try {
       const n = new NoyauVivant($(sel), { hud,
         couleurDe: etat => { try { const c = new THREE.Color(cssVar(etat === "veille" ? "--accent" : ETATS[etat].c) || cssVar("--accent")); return [Math.round(c.r * 255), Math.round(c.g * 255), Math.round(c.b * 255)]; } catch (x) { return null; } },
-        niveau: () => S.niveau, clair: () => S.mode === "clair" });
+        niveau: () => S.niveau, clair: enClair });
       if (n.ok) { sphères.push(n); if (S.reduit) n.qualite(true); return n; }
     } catch (e) { console.warn("Noyau vivant indisponible, ancien orbe utilisé", e); }
     return new AnneauxJarvis($(sel));
@@ -3719,30 +3780,47 @@ async function demarrer() {
   afficherEtapeDemarrage("Chargement de votre session…", "CŒUR CONNECTÉ", 0.62);
   if (etat) {
     S.nom = etat.nom || "HAPPY";
+    initLangue({ api, toast }); await majLangue(etat.langue);
     { const v = $("#version"); if (v && etat.version) v.textContent = "v" + etat.version; }
     document.querySelectorAll(".brand b, .noyau-titre").forEach(el => { if (el.textContent === "H.A.P.P.Y.") el.textContent = S.nom.split("").join("."); });
     S.etat = etat.etat; S.veille = etat.veille; S.muet = !!etat.muet; S.micro = !!etat.micro_coupe;
     if (etat.themes_perso) P.definirPerso(etat.themes_perso);
-    themeActif = P.existe(etat.theme) ? etat.theme : "stark";
-    definirMode(etat.mode, false);
+    themeActif = P.existe(etat.theme_couleur) ? etat.theme_couleur : "stark";
+    S.contraste = !!etat.contraste_fort; majContraste();
+    HappyModes.recevoir(etat.mode_vie);
+    definirMode(etat.theme_mode, false);
+    HappyModes.suivre((mode, avant) => {
+      economie.nuit(mode.actuel === "nuit");                         // la nuit, moins d'animations
+      if (avant === null) return;
+      appliquerTheme(themeActif); fond.grille = null;
+      if (suggestions) afficherSuggestions(ideesDuMode());
+      if (avant !== mode.actuel) Sons.jouer("entree");
+    });
+    reglagesModes = HappyModes.reglages($("#mv-zone"), {
+      theme: () => [themeActif, S.mode, S.fort], dire: (texte, ok) => toast(texte, ok ? "info" : "erreur"),
+      envoyer: async corps => { const r = await api("modes", corps); if (r && r.actuel) HappyModes.recevoir(r); return r; } });
     dessinerThemes();
-    definirReduit(localStorage.getItem("jarvis_reduit") === "1");
+    // jusqu'à la 10.0, ce choix n'était gardé que dans la page : il est repris une fois, puis rangé dans HAPPY
+    const ancienChoix = localStorage.getItem("jarvis_reduit") === "1"; localStorage.removeItem("jarvis_reduit");
+    economie.demarrer(etat.effets_reduits, actif => api("economie", { actif }));
+    economie.suivre(majReduit);
+    if (ancienChoix && !etat.effets_reduits) economie.choisir(true);
     majStats(etat.stats); majEtatVisuel();
     $("#b-veille").classList.toggle("on", S.veille);
     $("#b-veille span").textContent = S.veille ? "En veille" : "Écoute";
     majBoutonMuet(); majBoutonMicro();
-    (etat.messages || []).forEach(m => recevoirMessage(m, true));
-    S.prenom = (etat.bienvenue && etat.bienvenue.prenom) || ""; window.HAPPY.messagesInitiaux = etat.messages || [];
-    if (etat.suggestions && etat.suggestions.length) afficherSuggestions(etat.suggestions);
-    etatInitialIA(etat.ia);
+    // page rechargée ou fenêtre rouverte : la conversation en cours revient (au démarrage, il n'y a encore rien à reprendre)
+    const repris = (etat.historique || []).some(m => m.role === "toi") ? etat.historique : [];
+    repris.forEach(m => creerBulle(m.role, m.texte, m.heure)); window.HAPPY.messagesInitiaux = repris;
+    S.prenom = (etat.bienvenue && etat.bienvenue.prenom) || "";
+    S.suggestions = etat.suggestions || [];                      // les habituelles ; un mode de vie peut avoir les siennes
+    if (ideesDuMode().length) afficherSuggestions(ideesDuMode());
     bienvenue(etat.bienvenue);
   }
-  initCode({ api, toast, aller, recevoirMessage, S });
-  ouvrirPage(S.page);
+  nommerReglages("#p-reglages, #p-memoire, #p-mcp, #p-diagnostic, #p-docteur");
+  initCode({ api, toast, aller, recevoirMessage, S, ia: etat.ia_en_cours });      // ouvre aussi la page en cours une fois prête
   connecterFlux();
   window.HAPPY.pret = true; document.dispatchEvent(new Event("happy:pret"));   // la nouvelle interface (coque.js) démarre ici
-  // 7.0 : si l'interface tourne dans l'appli (pywebview), on l'avertit qu'on ferme pour couper le moteur proprement
-  window.addEventListener("beforeunload", () => { try { navigator.sendBeacon("/api/quitter", new Blob(["{}"], { type: "application/json" })); } catch (e) {} });
   afficherEtapeDemarrage("Tout est prêt", "SYSTÈMES EN LIGNE", 1);
   // le noyau a besoin de ~3 s pour se former ; ensuite il s'embrase et l'écran se fond dans l'interface
   const dureeRestante = Math.max(0, 3000 - (performance.now() - debutDemarrage));
@@ -3753,7 +3831,7 @@ async function demarrer() {
 
 // Pont vers la nouvelle interface (coque.js) : elle réutilise ces fonctions au lieu de les dupliquer.
 window.HAPPY = { api, S, aller, toast, envoyer: t => envoyer(t), arreter: () => arreterHappy(), quitterVocal: () => quitterVocal(),
-                 etatEffectif, modaleActive, messagesInitiaux: [], pret: false };
+                 jourCourt, reglages: onglet => { aller("reglages"); ongletReglages(onglet); }, etatEffectif, modaleActive, messagesInitiaux: [], pret: false };
 
 demarrer().catch(erreur => {
   console.error("Démarrage de HAPPY incomplet", erreur);

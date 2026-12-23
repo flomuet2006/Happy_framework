@@ -1,0 +1,17 @@
+=== 1) chaque couleur de texte sur chaque surface : 4,5 pour 1 au moins, 7 en contraste renforcé
+  les 16 thèmes  : ['clair : tous lisibles', 'clair renforcé : tous lisibles', 'sombre : tous lisibles', 'sombre renforcé : tous lisibles'] | thèmes : 16
+  les ambiances des modes et les 16 thèmes, de 100 à 60 % de luminosité : toutes lisibles
+  ni blanc pur, ni noir pur, les mêmes surfaces pour tous : [True, True, 1]
+=== 2) ton choix est gardé
+  après un redémarrage : clair, couleur et contraste renforcé : ['clair', True]
+  l'écran de démarrage est clair dès la première image : True
+  informations lues au démarrage mais jamais envoyées par HAPPY : []
+=== 3) les fichiers des deux pages sont tous là
+  PC        : True []
+  téléphone : True | fichiers absents : [] | liés mais non servis : [] | hors ligne mais non servis : []
+=== 4) chaque page, mesurée sur son image réelle
+  pages du menu : 14
+  clair  : 16 écrans, au moins 30 textes par écran : True | trop pâles : []
+  sombre : 5 écrans, au moins 30 textes par écran : True | trop pâles : []
+  erreurs dans la page : []
+fini

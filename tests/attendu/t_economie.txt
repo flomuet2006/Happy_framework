@@ -1,0 +1,14 @@
+=== 1) le bouton : gardé dans HAPPY et annoncé à toutes les fenêtres
+  départ   : False None
+  allumer  : {'ok': True, 'actif': True} (True, True) [('economie', {'actif': True})]
+  couper   : {'ok': True, 'actif': False} (False, False) [('economie', {'actif': False})]
+  valeur inattendue : {'ok': True, 'actif': False} (False, False)
+=== 2) le Docteur PC décide tant que tu n'as rien choisi
+  petit PC      : eco True (True, None)
+  PC puissant   : ultra False (False, None)
+=== 3) ton choix passe avant l'adaptation automatique du démarrage
+  coupé, petit PC        : eco False (False, False)
+  allumé, PC puissant    : ultra True (True, True)
+=== 4) un profil demandé exprès remplace ce choix
+  performance maximale   : ultra False (False, None)
+  économie               : eco True (True, None)

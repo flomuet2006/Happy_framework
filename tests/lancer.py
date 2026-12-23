@@ -56,7 +56,8 @@ MASQUES_COMMUNS = [
 
 def catalogue() -> dict:
     """{suite: {"masques": [[regex, remplacement]], "reseau": bool, "lignes_ignorees": [regex],
-    "necessite": [module Python facultatif : la suite est ignorée s'il n'est pas installé]}}."""
+    "necessite": [module Python facultatif : la suite est ignorée s'il n'est pas installé]}}.
+    Une suite qui se termine avec le code 77 est ignorée aussi : sa dernière ligne dit pourquoi."""
     try:
         with open(CATALOGUE, encoding="utf-8") as f:
             return json.load(f)
@@ -131,7 +132,9 @@ def lancer_suite(nom: str, regles: dict, racine: str = RACINE, python: str = sys
             attendu = [l for l in f.read().split("\n") if l]
     ecarts = list(difflib.unified_diff(attendu or [], obtenu, "attendu", "obtenu", lineterm="", n=1)) if attendu is not None else []
     tracebacks = sortie.count("Traceback (most recent call last)")
-    if code != 0:
+    if code == 77:                                   # la suite dit elle-même qu'elle ne peut pas tourner sur ce PC
+        statut, raison, ecarts = "ignorée", (obtenu[-1] if obtenu else ""), []
+    elif code != 0:
         statut, raison = "échec", f"code de sortie {code}"
     elif tracebacks:
         statut, raison = "échec", f"{tracebacks} erreur(s) Python (Traceback)"

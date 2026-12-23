@@ -1,0 +1,17 @@
+=== 1) page du PC
+  refus sans jeton, puis style.css   : [403] fermée proprement
+  mauvais jeton, puis style.css      : [403] fermée proprement
+  corps trop gros, puis style.css    : [413] fermée proprement
+  corps illisible, puis style.css    : [400, 200] fermée proprement
+  demande acceptée, puis style.css   : [200, 200] fermée proprement
+  sans corps, puis style.css         : [200, 200] fermée proprement
+=== 2) page du téléphone
+  partage reçu, puis m.css           : [303] fermée proprement
+  autre site, puis m.css             : [403] fermée proprement
+  hôte inconnu, puis m.css           : [403] fermée proprement
+  groupe absent, puis m.css          : [404] fermée proprement
+  sans appareil, puis m.css          : [401] fermée proprement
+  corps trop gros, puis m.css        : [413] fermée proprement
+  code faux, puis m.css              : [403, 200] fermée proprement
+=== 3) la page ne demande plus la fermeture de HAPPY à chaque rechargement
+  envoi à la fermeture de la page    : False

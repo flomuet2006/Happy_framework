@@ -159,6 +159,11 @@ def _importer_semantique():
     return happy_semantique
 
 
+def _importer_langue():
+    import happy_langue
+    return happy_langue
+
+
 def _importer_modes():
     import happy_modes
     return happy_modes

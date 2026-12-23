@@ -14,7 +14,7 @@ Fournisseurs proposés (tous ont une offre gratuite et une API « compatible Ope
 Aucune dépendance en plus : un petit client HTTP (requests) qui parle le format OpenAI et renvoie des objets
 qui se lisent exactement comme ceux du SDK Groq (choices[0].message.content, tool_calls, flux delta...).
 Le modèle de secours s'écrit « secours:<modèle> » partout dans HAPPY (traces, tableau de santé).
-Sécurité : la clé reste dans config.json sur le PC ; rien n'est appelé tant que tu n'as pas mis de clé ; le contenu
+Sécurité : la clé reste au coffre de ce PC ; rien n'est appelé tant que tu n'as pas mis de clé ; le contenu
 des réponses est traité exactement comme celui de Groq (mêmes outils, mêmes contrôles).
 """
 import json

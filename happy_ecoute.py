@@ -10,8 +10,9 @@ reste chez toi.
     * carte graphique NVIDIA (CUDA) : modèle « small » (bon en français, ~0,5 Go) ;
     * sinon, processeur : modèle « base » (plus léger) ;
     * le modèle est téléchargé une seule fois (Hugging Face) dans ~/.happy/whisper ;
-    * en cas de souci (bibliothèque absente, modèle pas téléchargé...), HAPPY
-      revient tout seul à la reconnaissance en ligne.
+    * en cas de souci (modèle pas téléchargé, carte graphique capricieuse...), HAPPY le dit et
+      n'envoie rien en ligne. La reconnaissance en ligne sert seulement sans la bibliothèque,
+      ou si tu l'autorises (Réglages : « Transcrire ma voix sur le PC » sur Désactivé).
 
 Installation : pip install faster-whisper
 Carte graphique (facultatif) : pip install nvidia-cublas-cu12 "nvidia-cudnn-cu12==9.*"

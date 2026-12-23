@@ -751,6 +751,11 @@ def controle_media(action: str) -> str:
 
 def _endpoint_volume():
     """Contrôle exact du volume via pycaw (optionnel : pip install pycaw)."""
+    try:                                                       # Windows le demande dans chaque fil d'exécution
+        import comtypes
+        comtypes.CoInitialize()
+    except Exception:
+        pass
     from pycaw.pycaw import AudioUtilities
     peripherique = AudioUtilities.GetSpeakers()
     direct = getattr(peripherique, "EndpointVolume", None)    # pycaw récent
@@ -761,6 +766,16 @@ def _endpoint_volume():
     from pycaw.pycaw import IAudioEndpointVolume
     interface = peripherique.Activate(IAudioEndpointVolume._iid_, CLSCTX_ALL, None)
     return cast(interface, POINTER(IAudioEndpointVolume))
+
+
+def volume_lire():
+    """Volume du PC (0-100), ou None s'il est inconnu (Windows sans pycaw)."""
+    if not WINDOWS:
+        return happy_os.volume_lire()
+    try:
+        return round(_endpoint_volume().GetMasterVolumeLevelScalar() * 100)
+    except Exception:
+        return None
 
 
 def regler_volume(action: str = "regler", niveau=None) -> str:
@@ -849,6 +864,25 @@ def _regler_volume_autre_os(action: str, niveau=None) -> str:
         if _log():
             _log().exception("Réglage du volume impossible")
         return f"Réglage du volume impossible : {e}"
+
+
+def luminosite_lire():
+    """Luminosité de l'écran (0-100), ou None si elle est inconnue (écran externe sans réglage, bureau à distance…)."""
+    try:
+        import screen_brightness_control as sbc
+        courant = sbc.get_brightness()
+        courant = courant[0] if isinstance(courant, list) else courant
+        if courant is not None:
+            return int(courant)
+    except Exception:
+        pass
+    if not WINDOWS:
+        return happy_os.luminosite_lire()
+    try:
+        return _entier(_powershell("(Get-CimInstance -Namespace root/WMI -ClassName "
+                                   "WmiMonitorBrightness).CurrentBrightness").strip())
+    except Exception:
+        return None
 
 
 def regler_luminosite(niveau=None, relatif=None) -> str:

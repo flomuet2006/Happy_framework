@@ -12,9 +12,9 @@ consigne au modèle : True
 === 5. Retour en Perso : tout est remis comme avant
 perso : voix=oui discret=non proactif_actif=non conversation_continue=oui | mémoire effacée : True
 consigne au modèle : ''
-=== 6. Durée : retour automatique au mode précédent
+=== 6. Durée : retour automatique au mode précédent, annoncé comme un minuteur
 pendant : silence | fin prévue : True
-après : travail
+après : travail | ['alerte : ⏰ Fin du mode Silence, retour en mode Travail.', 'voix : ⏰ Fin du mode Silence, retour en mode Travail.']
 === 7. À la voix
 'passe en mode nuit' -> 'Mode Nuit. Tout est calme : réponses écrites, aucune alerte, écran assombri.' | actuel : nuit | fin : non
 'quel mode ?' -> 'Tu es en mode Nuit. Tout est calme : réponses écrites, aucune alerte, écran assombri.' | actuel : nuit | fin : non
@@ -24,9 +24,25 @@ après : travail
 'le mode nuit de mon téléphone ne marche plus' -> None | actuel : perso | fin : non
 'mode inconnu' -> None | actuel : perso | fin : non
 'active le mode focus' -> 'Mode Concentration. Je me tais, je réponds par écrit et je ne propose rien.' | actuel : concentration | fin : non
+-- dans HAPPY, où le Pomodoro, les routines et le mode silencieux des alertes écoutent aussi
+'mode concentration pendant 50 minutes' -> 'Mode Concentration pendant 50 minutes. Je me tais, je réponds par écrit et je ne propose rien.' | concentration, 50 min | séance : False
+'arrête le mode concentration' -> 'Mode Perso : je reprends tes réglages habituels.' | perso, 0 min | séance : False
+'mode concentration pour une heure et demie' -> 'Mode Concentration pendant 1 h 30. Je me tais, je réponds par écrit et je ne propose rien.' | concentration, 90 min | séance : False
+'sors du mode concentration' -> 'Mode Perso : je reprends tes réglages habituels.' | perso, 0 min | séance : False
+'mode concentration de 50 minutes sur la révision UML' -> "C'est parti : 4 cycles de 50 minutes sur « révision UML », avec 5 minutes de pause entre chaque. Je me fais discret pendant le travail." | perso, 0 min | séance : True
+'arrête le mode concentration' -> 'Séance arrêtée. 0 minute de concentration sur « révision UML ».' | perso, 0 min | séance : False
+'arrête le mode nuit' -> "Tu n'es pas en mode Nuit, tu es en mode Perso." | perso, 0 min | séance : False
+'mode silence' -> 'Mode Silence. Je réponds par écrit, sans alertes vocales.' | silence, 0 min | séance : False
+'désactive le mode silencieux' -> 'Mode Perso : je reprends tes réglages habituels.' | perso, 0 min | séance : False
+'mode silencieux pendant 2 heures' -> "Compris, je me fais discret pendant 2 heures. Ce qui ne peut pas attendre s'affichera, sans voix." | perso, 0 min | séance : False
+'désactive le mode silencieux' -> 'Très bien, je reprends les alertes normalement.' | perso, 0 min | séance : False
+Routine « travail » enregistrée : volume à 30 %.
+'mode travail pendant 2 h' -> 'Mode Travail pendant 2 heures. Réponses brèves et concrètes, suggestions utiles, pas de bavardage. Routine « travail » lancée : 1 action.' | travail, 120 min | séance : False
+'mode perso' -> 'Mode Perso : je reprends tes réglages habituels.' | perso, 0 min | séance : False
+'lance la routine travail' -> 'Routine « travail » lancée : 1 action.' | perso, 0 min | séance : False
 === 8. Mode inconnu refusé, interface prévenue
 False
-publié : [('mode', 'perso'), ('mode', 'concentration'), ('mode', 'perso')]
+publié : [('mode', 'travail'), ('mode', 'perso'), ('mode', 'perso')]
 === 9. Reprise au démarrage
 nuit reprise : voix=non discret=oui proactif_actif=non conversation_continue=non
 perso : voix=oui discret=non proactif_actif=non conversation_continue=oui
@@ -53,3 +69,73 @@ geste ILoveYou : ('mode', '🤟 Mode suivant')
 🤟 Mode Silence | actuel : silence
 🤟 Mode Nuit | actuel : nuit
 🤟 Mode Perso | actuel : perso
+=== 14. Réglages d'origine de chaque mode
+Perso          volume=100 luminosite=100 notifications=toutes detail=normal couleur=mienne police=mienne sons=oui
+Travail        volume=80 luminosite=100 notifications=importantes detail=court couleur=mode police=mode sons=oui voix=oui proactif_actif=oui
+Concentration  volume=50 luminosite=90 notifications=urgentes detail=tres_court couleur=mode police=mode sons=oui voix=non proactif_actif=non
+Silence        volume=40 luminosite=90 notifications=importantes detail=court couleur=mode police=mode sons=non voix=non
+Nuit           volume=30 luminosite=70 notifications=urgentes detail=tres_court couleur=mode police=mode sons=non voix=non proactif_actif=non
+=== 15. Changer un réglage, puis revenir à l'origine
+travail à 60 % : True 60 | signalé comme changé : ['travail']
+refusé, travail volume=140 : Valeur refusée.
+refusé, travail volume='fort' : Valeur refusée.
+refusé, travail luminosite=5 : Valeur refusée.
+refusé, travail detail='roman' : Valeur refusée.
+refusé, travail couleur='<script>' : Valeur refusée.
+refusé, travail discret=False : Réglage de mode inconnu.
+refusé, perso voix=False : Réglage de mode inconnu.
+refusé, vacances volume=50 : Réglage de mode inconnu.
+la voix coupée dans Travail agit tout de suite : True
+Mode Travail : réglages d'origine remis. | voix : True | gardé : {}
+=== 16. Longueur des réponses et ton, dits au modèle
+perso : (rien)
+travail : MODE TRAVAIL : ton professionnel et concret ; va droit au but, propose la prochaine action utile, pas de digression ni de plaisanterie. Si tu parles de ses tâches, commence par celles en retard et les priorités hautes. Réponses courtes : deux ou trois phrases, sauf s'il demande un texte long.
+concentration : MODE CONCENTRATION : l'utilisateur se concentre. Donne uniquement ce qui est demandé ; ne propose rien d'autre, ne pose pas de question. Si tu parles de ses tâches, n'en cite qu'une : la plus importante. Réponses très courtes : une phrase, deux au plus, sauf s'il demande un texte long.
+silence : MODE SILENCE : l'utilisateur lit tes réponses et ne les entend pas ; il ne peut sans doute pas parler. Réponses courtes : deux ou trois phrases, sauf s'il demande un texte long.
+nuit : MODE NUIT : il est tard. Reste calme, sans relance ni suggestion. Si tu parles de ses tâches, ne cite que celles de demain. Réponses très courtes : une phrase, deux au plus, sauf s'il demande un texte long.
+perso détaillé : Réponses détaillées : explique le pourquoi et donne un exemple quand il aide.
+=== 17. Notifications mises de côté
+perso : affichées ['info', 'alerte', 'erreur', 'minuteur', 'urgent'] | de côté []
+travail : affichées ['alerte', 'erreur', 'minuteur', 'urgent'] | de côté ['info']
+concentration : affichées ['minuteur', 'urgent'] | de côté ['info', 'alerte', 'erreur']
+silence : affichées ['alerte', 'erreur', 'minuteur', 'urgent'] | de côté ['info']
+nuit : affichées ['minuteur', 'urgent'] | de côté ['info', 'alerte', 'erreur']
+en revenant : [('toast', 'info', 'Pendant le mode Nuit, 4 notifications mises de côté : tu les retrouves dans Activité.')]
+toutes gardées dans la liste : True
+juste après ton clic, affichée : ['Réponse à ton clic']
+la nuit : [('toast', 'Batterie critique'), ('notification', 'Nouveau fichier détecté dans Téléchargements : x.pdf.')]
+=== 18. Tâches : ce qui passe devant dans chaque mode
+perso : ordre Ranger Exposé Facture Dossier Oral | en avant []
+travail : ordre Oral Dossier Facture Exposé Ranger | en avant ['Oral', 'Dossier', 'Facture']
+concentration : ordre Oral Dossier Facture Exposé Ranger | en avant ['Oral']
+silence : ordre Ranger Exposé Facture Dossier Oral | en avant []
+nuit : ordre Oral Facture Exposé Dossier Ranger | en avant ['Oral', 'Exposé']
+tâches de fond à la fois (réglage : 3) : {'perso': 3, 'travail': 3, 'concentration': 1, 'silence': 3, 'nuit': 1}
+4 tâche(s) à faire :
+1. Ranger
+2. Facture (priorité haute, en retard)
+3. Exposé (demain)
+4. Dossier (priorité haute)
+écran d'accueil en Travail : ['Facture', 'Dossier', 'Exposé', 'Ranger'] | montrées : 3
+idées de commandes : {'perso': None, 'travail': ['Mes tâches', 'Mon agenda', 'Mes mails non lus', 'Regarde mon écran'], 'concentration': [], 'silence': None, 'nuit': ['Mon agenda de demain', 'Réveille-moi à 7h']}
+=== 19. Volume de la voix : une copie plus douce, l'original intact
+perso : 100%, niveau 100 sur 100, fichier d'origine : True
+travail : 80%, niveau 80 sur 100, fichier d'origine : False
+concentration : 50%, niveau 50 sur 100, fichier d'origine : False
+silence : 40%, niveau 40 sur 100, fichier d'origine : False
+nuit : 30%, niveau 30 sur 100, fichier d'origine : False
+original intact : 100
+volume à zéro : rien n'est joué : '' True
+=== 20. Le PC suit aussi (option) : volume et luminosité remis en place
+sans l'option, le PC ne bouge pas : {'volume': 60, 'luminosite': 80} | HAPPY s'en charge : {'volume': 30, 'luminosite': 70}
+Le volume et la luminosité du PC suivent maintenant le mode, puis reviennent.
+nuit : {'volume': 18, 'luminosite': 56} | HAPPY ne le fait pas deux fois : {'volume': 100, 'luminosite': 100}
+travail : {'volume': 48, 'luminosite': 80}
+tu baisses le son à 25 toi-même, puis concentration : {'volume': 12, 'luminosite': 72}
+tu montes l'écran à 100, puis perso : {'volume': 25, 'luminosite': 100} | rien ne reste en mémoire : True
+nuit : {'volume': 8, 'luminosite': 70}
+Les modes ne touchent plus au volume ni à la luminosité du PC. {'volume': 25, 'luminosite': 100}
+PC sans réglage possible : HAPPY s'en charge {'volume': 30, 'luminosite': 70}
+=== 21. Mode limité dans le temps : il continue après un redémarrage
+après le redémarrage : concentration | temps restant gardé : True | durée totale : 50 min | retour prévu : travail
+terminé pendant l'arrêt : travail | rien ne reste : True

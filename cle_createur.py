@@ -30,6 +30,7 @@ import re
 import sys
 import time
 
+import happy_coffre
 import happy_createur as C
 
 ICI = os.path.dirname(os.path.abspath(__file__))
@@ -182,17 +183,22 @@ def phrase(_args):
     print("Si tu avais une copie de secours de cle_privee.pem, remplace-la par le nouveau fichier.")
 
 
+def _visages() -> dict:
+    """Les visages enregistrés dans HAPPY, {profil: …} (fichier chiffré par ton compte Windows depuis la 10.1)."""
+    try:
+        d = happy_coffre.lire_json(os.path.join(DONNEES, "visages.json"))
+        return d if isinstance(d, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
 def voir(_args):
     print("\n".join(C.diagnostic(DONNEES)))
     profil, raison = C.lire(DONNEES)
     if not profil:
         return
     # le visage qui ouvre l'accès doit être enregistré sur CE profil
-    try:
-        with open(os.path.join(DONNEES, "visages.json"), encoding="utf-8") as f:
-            visages = json.load(f)
-    except (OSError, ValueError):
-        visages = {}
+    visages = _visages()
     try:
         with open(os.path.join(DONNEES, "profils.json"), encoding="utf-8") as f:
             noms = {p["id"]: p.get("prenom") or p.get("nom") or p["id"] for p in json.load(f).get("liste", []) if isinstance(p, dict) and p.get("id")}
@@ -214,11 +220,7 @@ def voir(_args):
 
 def _profil_du_visage():
     """Profil à lier à la clé : celui qui porte ton visage s'il n'y en a qu'un, sinon on demande."""
-    try:
-        with open(os.path.join(DONNEES, "visages.json"), encoding="utf-8") as f:
-            visages = list(json.load(f))
-    except (OSError, ValueError, TypeError):
-        visages = []
+    visages = list(_visages())
     if not visages or "principal" in visages and len(visages) == 1:
         return "principal"
     if len(visages) == 1:
