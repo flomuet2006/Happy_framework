@@ -186,11 +186,17 @@ def lancer_matin(maintenant=None, dire=True) -> str:
     with _verrou:
         _core.CONFIG["matin_dernier"] = now.date().isoformat()
         _core.sauvegarder_config()
+    pro = sys.modules.get("happy_proactif")
+    niveau = pro.niveau() if pro and hasattr(pro, "niveau") else "normal"
+    scene = getattr(_core, "_point", None)
+    if dire and niveau == "normal" and scene is not None:
+        joue = scene.jouer(now)                      # le point mis en scène, si la page est ouverte et assez grande
+        if joue:
+            _core.parler(joue)                       # déjà dit : écrit dans la conversation
+            return joue
     texte = point_du_matin(now)
     _montrer(now)
     if dire:
-        pro = sys.modules.get("happy_proactif")
-        niveau = pro.niveau() if pro and hasattr(pro, "niveau") else "normal"
         if niveau != "normal" and pro is not None:
             pro.differer(texte)
         else:

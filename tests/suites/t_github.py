@@ -271,7 +271,7 @@ def tour(phrase):
     return None
 
 
-_TEMP = re.compile(r"(?:/tmp|/var/folders|[A-Za-z]:\\(?:Users\\[^\s'\"]+?\\AppData|[^\s'\"]*?\\Temp))[^\s'\"]*")
+_TEMP = re.compile(r"(?:(?:/private)?(?:/tmp|/var/folders)|[A-Za-z]:\\(?:Users\\[^\s'\"]+?\\AppData|[^\s'\"]*?\\Temp))[^\s'\"]*")
 
 
 def court(t, n=150):
@@ -1139,4 +1139,44 @@ for d in ("flo-dev/happy-pc", "flo-dev/autre-projet"):
     G.preparation().pop(d, None)
 shutil.rmtree(HAPPY_PC, ignore_errors=True)
 shutil.rmtree(PROJ, ignore_errors=True)
+print("17. Les tests échouent sur GitHub, mais pas ici")
+_api_vrai, _infos_vrai, _plateforme = G._api, G._infos, sys.platform
+G._infos = lambda d: {"default_branch": "main"}
+def essai_github(plateforme, *rates):
+    G._api = lambda m, c, **k: ({"jobs": [{"name": f"Tests ({s})", "conclusion": "failure" if s in rates else "success"} for s in ("Windows", "Linux", "macOS")]}
+                                if c.endswith("/runs/7/jobs") else {"workflow_runs": [{"id": 7, "html_url": "https://github.com/x/y/actions/runs/7"}]})
+    sys.platform = plateforme
+    try:
+        return G._echecs_ailleurs("flo-dev/happy")
+    finally:
+        sys.platform = _plateforme
+print("   PC Windows, Linux en échec :", essai_github("win32", "Linux"))
+print("   PC Windows, Linux et macOS en échec :", essai_github("win32", "Linux", "macOS")[0])
+print("   PC Windows, Windows aussi en échec :", essai_github("win32", "Windows", "Linux"), "| aucun échec :", essai_github("win32"))
+print("   PC Linux, Windows en échec :", essai_github("linux", "Windows")[0])
+G._api, G._infos = _api_vrai, _infos_vrai
+print("18. Un jeton sans le droit « Workflows » : le reste part, et HAPPY dit quoi ajouter")
+CI = ".github/workflows/tests.yml"
+def sans_droit(methode, url, json=None, **k):               # comme GitHub : 403 dès que l'envoi touche aux tests automatiques
+    if methode == "POST" and url.endswith("/git/trees") and any(x["path"] == CI for x in json["tree"]):
+        return GH.rep(403, {"message": "Resource not accessible by personal access token"})
+    return GH(methode, url, json=json, **k)
+def publier_ci(*fichiers):
+    G._oublier_cache()
+    for c in fichiers:
+        G.github_modifier_fichier("site-bts", c, "name: Tests\n")
+    p = G.preparation()["flo-dev/site-bts"]
+    G._approbations["flo-dev/site-bts"] = (G._empreinte("flo-dev/site-bts", p), time.time())
+    avant = set(GH.depots["flo-dev/site-bts"]["branches"])
+    r = G.github_publier("site-bts", "Tests partout")
+    b = [x for x in GH.depots["flo-dev/site-bts"]["branches"] if x not in avant]
+    en_ligne = GH.depots["flo-dev/site-bts"]["commits"][GH.depots["flo-dev/site-bts"]["branches"][b[0]]]["fichiers"] if b else {}
+    G.github_retirer_modification("site-bts")
+    for x in b: GH.depots["flo-dev/site-bts"]["branches"].pop(x)
+    return r, [c for c in fichiers if c in en_ligne]
+G._transport = sans_droit
+r, partis = publier_ci(CI, "docs/ci.md"); print("   partis :", partis, "|", r[r.find("Le reste"):][:120])
+r, partis = publier_ci(CI); print("   rien d'autre à envoyer :", partis, "|", r[:60])
+G._transport = GH
+r, partis = publier_ci(CI, "docs/ci.md"); print("   avec le droit :", partis, "| rien à signaler :", "Workflows" not in r)
 print("=== fin")

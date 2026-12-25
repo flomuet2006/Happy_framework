@@ -1,0 +1,23 @@
+=== 1) la scène s'ouvre
+HAPPY le sait : ['prete'] | la saisie reste : True
+panneaux : 3 à gauche, 2 à droite
+=== 2) chaque sujet a sa forme, son panneau, son trait
+['journee', ['Ta journée'], False, True] | ['2', 'cours'] | Phrase 0 du point.
+['devoirs', ['Tes devoirs'], False, True] | ['0', 'devoir'] | Phrase 1 du point.
+['meteo', ['Météo'], False, True] | ['7', '°C'] | Phrase 2 du point.
+['pc', ['Ton PC'], False, True] | ['18', '%'] | Phrase 3 du point.
+['github', ['Ton GitHub'], False, True] | ['9', 'modifications'] | Phrase 4 du point.
+aucun code dans les données : True
+les points bougent vraiment d'une forme à l'autre : [True, True, True]
+=== 3) un souci : tout passe à l'orange
+['alerte', ['Ton GitHub'], True, True] | Tests en échec | ['Corrige', "Montre l'erreur", 'Plus tard']
+orange jusque dans le noyau : True
+le bouton envoie ta réponse, une fois : 1
+puis le point s'efface, le noyau revient : True
+=== 4) fermer, et les fenêtres trop petites
+Échap : ['prete', 'fermer']
+coupé par la voix : fermé
+940 x 560 : les boutons restent au-dessus de la saisie : True | rien ne dépasse : True
+1920 x 1080 : les boutons restent au-dessus de la saisie : True | rien ne dépasse : True
+trop petite : ['impossible'] 0
+erreurs de la page : []

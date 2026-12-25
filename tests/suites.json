@@ -269,5 +269,5 @@
   "necessite": [
    "happy_mobile"
   ]
- }
+ }, "t_point_page": {"necessite": ["playwright"]}
 }

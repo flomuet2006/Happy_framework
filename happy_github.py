@@ -47,6 +47,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import threading
 import time
 import unicodedata
@@ -161,7 +162,7 @@ def _api(methode: str, chemin: str, *, json_=None, params=None, jeton=None, acce
                                   "GitHub en donne 5 000)"))
         if code == 403:
             raise ErreurGitHub(f"accès refusé par GitHub ({masquer(message) or 'droits du jeton insuffisants'}) : "
-                               "le jeton doit avoir les droits Contents, Pull requests et Administration (lecture/écriture) "
+                               "le jeton doit avoir les droits Contents, Pull requests, Administration et Workflows (lecture/écriture) "
                                "sur tes dépôts")
         if code == 404:
             raise ErreurGitHub(f"introuvable sur GitHub : {chemin.split('?')[0]}")
@@ -2497,11 +2498,12 @@ def _copie_a_tester(depot: str, e: dict) -> dict:
     return sortie
 
 
-def _essayer(depot: str, titre: str = "") -> str:
-    """"" si l'envoi peut être proposé. Sinon ce qu'il faut dire : tests lancés, en cours, ou en échec (rien ne part)."""
+def _essayer(depot: str, titre: str = "", en_ligne: bool = False) -> str:
+    """"" si l'envoi peut être proposé. Sinon ce qu'il faut dire : tests lancés, en cours, ou en échec (rien ne part).
+    `en_ligne` : rien de nouveau sur le PC, c'est la version déjà sur GitHub qui échoue et qu'il faut corriger."""
     depot = _depot(depot)
-    e = preparation().get(depot) or {}
-    if not any(f.get("depuis_pc") for f in (e.get("fichiers") or {}).values()):
+    e = {"fichiers": {}, **(preparation().get(depot) or {})}
+    if not en_ligne and not any(f.get("depuis_pc") for f in e["fichiers"].values()):
         return ""
     fautes = happy_essais.erreurs_de_syntaxe({c: _texte_prepare(f) for c, f in e["fichiers"].items() if "contenu" in f and not f.get("supprimer")})
     if fautes:
@@ -2509,7 +2511,7 @@ def _essayer(depot: str, titre: str = "") -> str:
     cle = _cle_essais(e)
     with _verrou:
         deja = _essais.get(depot.lower()) or {}
-        if deja.get("cle") == cle:
+        if deja.get("cle") == cle and (not en_ligne or deja["etat"] == "en_cours"):
             if deja["etat"] in ("ok", "force"):
                 return ""
             if deja["etat"] == "en_cours":
@@ -2519,7 +2521,7 @@ def _essayer(depot: str, titre: str = "") -> str:
         if happy_essais.LANCEUR not in e["fichiers"] and not any(x["chemin"] == happy_essais.LANCEUR for x in _arbre(depot)):
             return ""                                          # ce projet n'a pas de tests que HAPPY sait lancer
         suivi = _essais[depot.lower()] = {"cle": cle, "etat": "en_cours", "texte": "", "fait": 0, "total": 0,
-                                           "etape": "", "avant": (_core.historique_conversation or [None])[-1]}
+                                           "etape": "", "en_ligne": en_ligne, "avant": (_core.historique_conversation or [None])[-1]}
     threading.Thread(target=_fil_essais, args=(depot, dict(e), suivi, titre), daemon=True, name="happy-essais").start()
     return ("Je lance d'abord les mêmes tests que GitHub, ici, sur une copie du code. Ça prend 5 à 10 minutes, un peu plus la première "
             "fois. Tu n'as rien à répondre pour l'instant : quand ils sont réussis, je te demande ton « oui ».")
@@ -2574,6 +2576,62 @@ def _apres_un_echec(question: str):
     if _QUELLES_ERREURS.search(question):
         return suivi.get("annonce")
     return None
+
+
+def corriger(depot: str) -> str:
+    """« Corrige » : relance l'envoi bloqué ; si le PC n'a rien de nouveau à envoyer, corrige la version en ligne. Rien ne part sans « oui »."""
+    depot = _depot(depot)
+    r = _mettre_a_jour(depot)
+    if "déjà à jour" not in r:
+        return "Je m'en occupe : je relance les tests et je corrige ce qui échoue.\n\n" + r
+    return _essayer(depot, "Tests corrigés", en_ligne=True) or f"Je ne sais pas lancer les tests de {depot.split('/')[-1]}. Ouvre l'erreur sur GitHub."
+
+
+def pour_le_point(maintenant: float = None):
+    """Ce que montre « fais-moi un point » : les dépôts travaillés récemment, leurs tests, les modifications de la semaine, les demandes
+    de fusion ouvertes. None si HAPPY ne connaît pas ton compte. Les dépôts privés n'y sont que si tu as autorisé leur lecture."""
+    if not connecte() and not str(_core.CONFIG.get("github_pseudo", "") or "").strip():
+        return None
+    return _memo("point", 180, lambda: _lire_pour_le_point(maintenant or time.time()))
+
+
+def _lire_pour_le_point(maintenant: float) -> dict:
+    prives = _core.CONFIG.get("github_depots_prives", False)
+    recents = sorted((d for d in _mes_depots() if not d.get("fork") and not d.get("archived") and (prives or not d.get("private"))),
+                     key=lambda d: d.get("pushed_at") or "", reverse=True)[:3]
+    minuit = datetime.datetime.fromtimestamp(maintenant).replace(hour=0, minute=0, second=0, microsecond=0)
+    debut = (minuit - datetime.timedelta(days=6)).astimezone(datetime.timezone.utc)
+    envoyes, depots, jours, demandes = _lire_json(_chemin_envoyes(), {}), [], [], 0
+    for d in recents:
+        depot, branche = d["full_name"], d.get("default_branch") or "main"
+        try:
+            commits = []
+            for page in range(1, 6):                          # une grosse semaine tient sur plusieurs pages
+                lot = _api("GET", f"/repos/{depot}/commits", params={"sha": branche, "since": debut.strftime("%Y-%m-%dT%H:%M:%SZ"), "per_page": "100", "page": str(page)}, essais=1)
+                commits += lot if isinstance(lot, list) else []
+                if not isinstance(lot, list) or len(lot) < 100:
+                    break
+        except ErreurGitHub:
+            commits = []                                       # dépôt vide
+        semaine = [0] * 7
+        for c in commits:
+            quand = datetime.datetime.fromisoformat(c["commit"]["author"]["date"].replace("Z", "+00:00")).astimezone().replace(tzinfo=None)
+            semaine[max(0, min(6, 6 - (minuit.date() - quand.date()).days))] += 1
+        try:
+            passages = (_api("GET", f"/repos/{depot}/actions/runs", params={"branch": branche, "per_page": "10"}, essais=1) or {}).get("workflow_runs") or []
+            ouvertes = _api("GET", f"/repos/{depot}/pulls", params={"state": "open", "per_page": "100"}, essais=1) or []
+        except ErreurGitHub:
+            passages, ouvertes = [], []
+        dernier = passages[0] if passages else {}
+        tests = ("" if not dernier else "en_cours" if dernier.get("status") != "completed" else "ok" if dernier.get("conclusion") == "success"
+                 else "echec" if dernier.get("conclusion") in ("failure", "timed_out", "startup_failure") else "")
+        demandes += len(ouvertes)
+        jours.append(semaine)
+        depots.append({"depot": depot, "nom": d["name"], "commits": sum(semaine), "tests": tests, "lien": str(dernier.get("html_url") or ""),
+                       "corrigeable": tests == "echec" and depot in envoyes and any(x["chemin"] == happy_essais.LANCEUR for x in _arbre(depot))})
+    bloque = next((k for k, s in list(_essais.items()) if s["etat"] == "echec" and time.time() - s.get("fin", 0) < APRES_ECHEC_S), "")
+    bloque = next((k for k in [*preparation(), *(d["full_name"] for d in _mes_depots())] if k.lower() == bloque), "")      # le nom exact du dépôt
+    return {"depots": depots, "jours": jours, "commits": sum(x["commits"] for x in depots), "demandes": demandes, "bloque": bloque}
 
 
 # Le parcours d'un envoi, étape par étape, pour la barre de la conversation et « Activité ».
@@ -2634,7 +2692,7 @@ def _fil_essais(depot: str, e: dict, suivi: dict, titre: str):
     try:
         r = happy_essais.essayer(_copie_a_tester(depot, e), _dossier_du_depot(depot), os.path.join(_dossier_github(), "essais"), avance,
                                  dire, lambda consigne, contenu: _ia(consigne, contenu, "correction du code", 2500),
-                                 lambda: _copie_a_tester(depot, {}))
+                                 None if suivi.get("en_ligne") else lambda: _copie_a_tester(depot, {}))      # rien à comparer : c'est la version en ligne qui échoue
         if r["ok"]:
             if r["corrections"]:
                 _garder_corrections(depot, r["corrections"], suivi["cle"])
@@ -2664,11 +2722,35 @@ def _fil_essais(depot: str, e: dict, suivi: dict, titre: str):
         _core.logger.exception("Tests avant l'envoi : annonce impossible.")
 
 
+def _echecs_ailleurs(depot: str) -> tuple:
+    """(« Linux et macOS », lien) si GitHub n'échoue que sur d'autres systèmes que celui de ce PC : le rejouer ici ne dirait rien. Sinon ("", "")."""
+    ici = {"win32": "Windows", "darwin": "macOS"}.get(sys.platform, "Linux")
+    try:
+        branche = _infos(depot).get("default_branch") or "main"
+        passages = (_api("GET", f"/repos/{depot}/actions/runs", params={"branch": branche, "per_page": "1"}, essais=1) or {}).get("workflow_runs") or []
+        if not passages:
+            return "", ""
+        jobs = (_api("GET", f"/repos/{depot}/actions/runs/{passages[0]['id']}/jobs", params={"per_page": "100"}, essais=1) or {}).get("jobs") or []
+    except ErreurGitHub:
+        return "", ""
+    rates = [m.group(1) for x in jobs if x.get("conclusion") in ("failure", "timed_out")
+             for m in [re.search(r"\((Windows|Linux|macOS)\)", x.get("name") or "")] if m]
+    return ("", "") if not rates or ici in rates else (" et ".join(dict.fromkeys(rates)), str(passages[0].get("html_url") or ""))
+
+
 def _dire_essais(depot: str, suivi: dict, titre: str):
     """La fin des tests : la demande de « oui », ou pourquoi rien n'est parti. Dans la conversation, en notification et à voix haute."""
     nom = depot.split("/")[-1]
     if _cle_essais(preparation().get(depot) or {}) != suivi["cle"]:
         court_, long_ = f"Les tests de {nom} sont finis, mais l'envoi préparé a changé entre-temps. Redis « mets à jour le dépôt {nom} ».", ""
+    elif suivi["etat"] == "ok" and not (preparation().get(depot) or {}).get("fichiers"):      # la version en ligne, testée ici
+        ailleurs, lien = _echecs_ailleurs(depot)
+        if ailleurs:                                               # réussis ici, rouges là-bas : ce n'est ni GitHub, ni réparable sur ce PC
+            court_ = f"{suivi['texte']} sur ce PC, mais les tests de {nom} échouent sur GitHub sous {ailleurs}. Je ne peux pas les refaire ici."
+            long_ = f"{court_} Le détail : {lien}"
+        else:
+            court_, long_ = f"{suivi['texte']} sur ce PC, avec la version en ligne de {nom} : l'échec vient de GitHub, pas du code. Relance les tests là-bas.", ""
+        _suivre_envoi(depot, etat="fini", detail="Tests réussis ici : rien à corriger.")
     elif suivi["etat"] == "ok":
         court_ = f"{suivi['texte']} : le code de {nom} est prêt. Réponds « oui » pour publier."
         long_ = suivi["texte"] + ". " + _demander_publication(depot, titre or _titre_prepare(depot))
@@ -2717,7 +2799,7 @@ def _garder_corrections(depot: str, corrections: dict, cle: str):
         p = preparation()
         if _cle_essais(p.get(depot) or {}) != cle:
             return                                             # l'envoi préparé a changé pendant les tests : rien n'est mélangé
-        fichiers = p[depot]["fichiers"]
+        fichiers = p.setdefault(depot, {}).setdefault("fichiers", {})
         for chemin, (texte_, raison) in corrections.items():
             if secrets_dans(texte_) or (not _sans_controle_perso(chemin) and donnees_perso_dans(texte_)):
                 raise ErreurGitHub(f"la correction de {chemin} contient un secret ou une information personnelle possible")
@@ -2771,6 +2853,49 @@ def github_publier(depot: str, titre: str = "") -> str:
     return r + _corriger_le_pc(depot, corriges) if corriges and r.startswith("Publié sur GitHub") else r
 
 
+def _pousser(depot: str, fichiers: dict, base: str, arbre_base: str, titre: str) -> tuple:
+    """Le commit de ces fichiers sur une nouvelle branche « happy/… ». (branche, arbre envoyé)"""
+    arbre, elements, poids = {"sha": arbre_base}, [], 0
+    for chemin, f in sorted(fichiers.items()):
+        if f.get("supprimer"):
+            elements.append({"path": chemin, "mode": "100644", "type": "blob", "sha": None})
+        elif "binaire" in f:                              # images : blob en base64
+            blob = _api("POST", f"/repos/{depot}/git/blobs", json_={"content": f["binaire"], "encoding": "base64"})
+            elements.append({"path": chemin, "mode": "100644", "type": "blob", "sha": blob["sha"]})
+            time.sleep(0.8 if _transport is None else 0)    # limite d'écritures de GitHub : ~80 par minute
+        else:                                           # texte : directement dans l'arbre
+            elements.append({"path": chemin, "mode": "100644", "type": "blob", "content": f["contenu"]})
+            poids += len(f["contenu"].encode("utf-8"))
+        if poids >= PAQUET_ARBRE or len(elements) >= 400:   # gros envoi : en paquets, chacun posé sur le précédent
+            arbre = _api("POST", f"/repos/{depot}/git/trees", json_={"base_tree": arbre["sha"], "tree": elements})
+            elements, poids = [], 0
+    if elements:
+        arbre = _api("POST", f"/repos/{depot}/git/trees", json_={"base_tree": arbre["sha"], "tree": elements})
+    message = titre + "\n\n" + _liste_publiee(fichiers, "") + "\n\nPréparé par HAPPY (GitHub Manager), publié après validation."
+    commit = _api("POST", f"/repos/{depot}/git/commits", json_={"message": message, "tree": arbre["sha"], "parents": [base]})
+    branche = f"happy/{_slug(titre)}-{datetime.datetime.now().strftime('%Y%m%d-%H%M')}"
+    _api("POST", f"/repos/{depot}/git/refs", json_={"ref": f"refs/heads/{branche}", "sha": commit["sha"]})
+    return branche, arbre
+
+
+def _pousser_ou_sans_tests(depot: str, fichiers: dict, base: str, arbre_base: str, titre: str) -> tuple:
+    """(branche, arbre, fichiers partis, fichiers refusés). GitHub refuse tout l'envoi s'il touche à .github/workflows sans le droit
+    « Workflows », que les jetons créés avant la 10.2 n'ont pas : le reste part quand même, et HAPPY dit ce qui manque."""
+    try:
+        return *_pousser(depot, fichiers, base, arbre_base, titre), fichiers, []
+    except ErreurGitHub as ex:
+        refuses = sorted(c for c in fichiers if c.startswith(".github/workflows/"))
+        if not refuses or not re.match(r"accès refusé|introuvable", str(ex)):
+            raise
+        reste = {c: f for c, f in fichiers.items() if c not in refuses}
+        return *(_pousser(depot, reste, base, arbre_base, titre) if reste else ("", {})), reste, refuses
+
+
+def _droit_workflows(refuses: list) -> str:
+    return (f"GitHub a refusé {', '.join(refuses)} : ton jeton n'a pas le droit « Workflows ». Ajoute-le (lecture et écriture) sur "
+            "https://github.com/settings/personal-access-tokens, puis redis « mets à jour le dépôt ».")
+
+
 def _publier_prepare(depot: str, titre: str = "") -> str:
     """PUBLIE ce qui est préparé pour un dépôt : branche « happy/… » + commit + demande de fusion. Exige le « oui »."""
     depot = _depot(depot)
@@ -2819,7 +2944,7 @@ def _publier_prepare(depot: str, titre: str = "") -> str:
                     time.sleep(1 if _transport is None else 0)
     info = _api("GET", f"/repos/{depot}")
     principale = info.get("default_branch") or "main"
-    branche = ""
+    branche, refuses = "", []
     if fichiers:
         base = _api("GET", f"/repos/{depot}/git/ref/heads/{principale}")["object"]["sha"]
         arbre_base = _api("GET", f"/repos/{depot}/git/commits/{base}")["tree"]["sha"]
@@ -2831,26 +2956,10 @@ def _publier_prepare(depot: str, titre: str = "") -> str:
             conflits = conflits[:8] + ["…"] * (len(conflits) > 8)
             return ("Non publié : " + ", ".join(conflits) + " a changé sur GitHub depuis la préparation. "
                     "Prépare-le de nouveau (pour partir de la version en ligne), puis republie.")
-        arbre, elements, poids = {"sha": arbre_base}, [], 0
-        for chemin, f in sorted(fichiers.items()):
-            if f.get("supprimer"):
-                elements.append({"path": chemin, "mode": "100644", "type": "blob", "sha": None})
-            elif "binaire" in f:                              # images : blob en base64
-                blob = _api("POST", f"/repos/{depot}/git/blobs", json_={"content": f["binaire"], "encoding": "base64"})
-                elements.append({"path": chemin, "mode": "100644", "type": "blob", "sha": blob["sha"]})
-                time.sleep(0.8 if _transport is None else 0)    # limite d'écritures de GitHub : ~80 par minute
-            else:                                           # texte : directement dans l'arbre
-                elements.append({"path": chemin, "mode": "100644", "type": "blob", "content": f["contenu"]})
-                poids += len(f["contenu"].encode("utf-8"))
-            if poids >= PAQUET_ARBRE or len(elements) >= 400:   # gros envoi : en paquets, chacun posé sur le précédent
-                arbre = _api("POST", f"/repos/{depot}/git/trees", json_={"base_tree": arbre["sha"], "tree": elements})
-                elements, poids = [], 0
-        if elements:
-            arbre = _api("POST", f"/repos/{depot}/git/trees", json_={"base_tree": arbre["sha"], "tree": elements})
-        message = titre + "\n\n" + _liste_publiee(fichiers, "") + "\n\nPréparé par HAPPY (GitHub Manager), publié après validation."
-        commit = _api("POST", f"/repos/{depot}/git/commits", json_={"message": message, "tree": arbre["sha"], "parents": [base]})
-        branche = f"happy/{_slug(titre)}-{datetime.datetime.now().strftime('%Y%m%d-%H%M')}"
-        _api("POST", f"/repos/{depot}/git/refs", json_={"ref": f"refs/heads/{branche}", "sha": commit["sha"]})
+        branche, arbre, fichiers, refuses = _pousser_ou_sans_tests(depot, fichiers, base, arbre_base, titre)
+        if not branche:
+            return "Non publié : " + _droit_workflows(refuses)
+        entree["fichiers"] = sorted(fichiers)
         entree["branche"] = branche
         # vérification : chaque fichier relu sur la branche doit être exactement celui qui a été préparé
         ecarts = []
@@ -2907,6 +3016,8 @@ def _publier_prepare(depot: str, titre: str = "") -> str:
         morceaux.append(f"Branche « {branche} » : {len(fichiers)} fichier(s) vérifiés un par un.")
         morceaux.append(f"Demande de fusion à relire : {entree['pr_url']}" if entree.get("pr_url") else
                         f"La demande de fusion n'a pas pu être ouverte ({entree.get('erreur_pr')}) : ouvre-la depuis la branche sur GitHub.")
+    if refuses:
+        morceaux.append("Le reste est parti, mais " + _droit_workflows(refuses))
     if meta:
         morceaux.append("Description/sujets : " + (entree.get("erreur_meta") or "appliqués et vérifiés") + ".")
     if cree:
@@ -3067,7 +3178,8 @@ def lancer_depuis_atelier(v: dict) -> dict:
 # HAPPY ouvre SA fenêtre sur cette page ; tu te connectes toi-même (mot de passe, double authentification), il coche
 # « All repositories », clique « Generate token », lit le jeton, le teste (GET /user) et le chiffre. Le jeton ne passe
 # jamais par la page de HAPPY ni par l'IA.
-DROITS_JETON = (("contents", "write"), ("pull_requests", "write"), ("administration", "write"))
+DROITS_JETON = (("contents", "write"), ("pull_requests", "write"), ("administration", "write"),
+                ("workflows", "write"))          # sans lui, GitHub refuse tout envoi qui change ses tests automatiques
 DUREE_JETON_J = 180
 URL_JETON = ("https://github.com/settings/personal-access-tokens/new?name=HAPPY%20GitHub%20Manager"
              "&description=Jeton%20cr%C3%A9%C3%A9%20par%20HAPPY%20pour%20pr%C3%A9parer%20et%20publier%20tes%20d%C3%A9p%C3%B4ts"
@@ -3377,7 +3489,7 @@ def _connexion_reflexe(m, texte_):
                     "le jeton tout seul, je le teste et je le chiffre. Je te dis quand c'est fait.")
     return ("Sans connexion, je peux déjà lire, auditer et préparer tes dépôts publics (dis-moi ton pseudo si je ne le "
             "trouve pas). Pour PUBLIER, connecte-moi : Outils › GitHub Manager › « Connecter GitHub » (dans l'application HAPPY), ou crée un jeton sur github.com (Settings › "
-            "Developer settings › Fine-grained tokens, droits Contents, Pull requests et Administration en "
+            "Developer settings › Fine-grained tokens, droits Contents, Pull requests, Administration et Workflows en "
             "lecture/écriture sur tes dépôts) et colle-le. Il est chiffré par Windows et je ne le montre jamais à l'IA. "
             "Ou bien, si tu as GitHub CLI : « gh auth login » et je l'utilise directement.")
 

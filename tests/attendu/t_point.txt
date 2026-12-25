@@ -1,0 +1,57 @@
+=== 1) les sujets, avec les vraies données
+[journee] 2 cours · aujourd'hui | souci : False
+   2 cours aujourd'hui : tu commences à HH:MM, Maths, et tu finis à HH:MM. À l'agenda : Dentiste à 18h. Annulé : Anglais.
+   [['HH:MM', 'Maths · B204'], ['HH:MM', 'NSI'], ['18h', 'Dentiste']]
+   {"debut": 420, "fin": 1200, "maintenant": 450, "blocs": [[490, 545, "cours"], [810, 920, "cours"], [1080, 1080, "agenda"]]}
+[devoirs] 2 devoirs · dans les sept jours | souci : False
+   2 devoirs à rendre dans les sept jours. Le prochain : Maths, pour demain. Nouvelle note : NSI JJ/MM.
+   [['demain', 'Maths · interro'], ['vendredi', 'NSI']]
+   {"feuilles": [true, false]}
+[meteo] 7 °C · Lyon | souci : False
+   Il fait 7 degrés à Lyon. Partiellement nuageux. Aujourd'hui, de 3 à 9 degrés. Prends un parapluie, la pluie est probable.
+   [['Ciel', 'Partiellement nuageux'], ['Mini / maxi', '3 / 9 °C'], ['Risque de pluie', '80 %'], ['Vent', '14 km/h']]
+   {"lat": 45.76, "lon": 4.84}
+[pc] 18 % · processeur | souci : False
+   Ton PC est tranquille. Processeur à 18 pour cent, 138 gigas libres sur le disque.
+   [['Processeur', '18 %'], ['Mémoire', '54 %'], ['Disque', '72 %'], ['Place libre', '138 Go']]
+   {"niveaux": [18, 54, 72]}
+[github] 9 modifications · en sept jours | souci : False
+   Sur GitHub, 9 modifications en sept jours. Les derniers tests sont réussis. 1 demande de fusion à relire.
+   [['carnet', 'tests réussis']]
+   {"jours": [[0, 2, 0, 4, 3, 0, 0]]}
+le soir : ["Tes cours sont finis pour aujourd'hui. Annulé : Anglais."] Mais tu as encore 1 devoir à rendre demain : Maths.
+=== 2) rien d'inventé : une source muette ou cassée n'a pas de panneau
+['pc']
+trop lente : ['pc'] | en moins de deux secondes : True
+=== 3) la scène, sans souci
+['ouvrir', 'dire', 'sujets', 'sujet 0', 'sujet 1', 'sujet 2', 'sujet 3', 'sujet 4', 'calme -1', 'fin']
+tout est dit : Bonjour Flo. Voici où tu en es. 2 cours aujourd'hui : tu commences à HH:MM, Maths, et tu finis à HH:MM. À l'agenda : Dentiste à 18h. Annulé : Anglais. 2 devoirs à rendre dans les sept jours. Le prochain : Maths, pour demain. Nouvelle note : NSI JJ/MM. Il fait 7 degrés à Lyon. Partiellement nuageux. Aujourd'hui, de 3 à 9 degrés. Prends un parapluie, la pluie est probable. Ton PC est tranquille. Processeur à 18 pour cent, 138 gigas libres sur le disque. Sur GitHub, 9 modifications en sept jours. Les derniers tests sont réussis. 1 demande de fusion à relire. Tout va bien de mon côté.
+déjà entendu, affiché seulement : True | une seule fois : False
+fin : {'fini': True, 'question': False}
+envoyé à la page : ['chiffre', 'cle', 'forme', 'lignes', 'souci', 'sous', 'titre', 'unite']
+comprises : [True, True, True, True, True, True, True]
+laissées aux autres : [False, False, False, False]
+=== 4) un souci : il passe en dernier, avec ses boutons
+['ouvrir', 'dire', 'sujets', 'sujet 0', 'sujet 1', 'sujet 2', 'sujet 3', 'alerte 4', 'fin'] | Je corrige ?
+['Corrige', "Montre l'erreur"] True
+rien n'est fait avant ta réponse : []
+« oui » : Je corrige flo-dev/carnet. [('corrige', 'flo-dev/carnet')] | la page se ferme : fermer
+une seule fois : None
+« montre-moi l'erreur » : Voilà. ('voir', 'https://github.com/flo-dev/carnet/actions/runs/1')
+« non » : Très bien, on verra ça plus tard. 2
+autre chose efface la question : None None
+trop tard : None 2
+envoi bloqué : Mais ton envoi de HAPPY est bloqué : des tests ont échoué.
+pas corrigeable d'ici : ["Montre l'erreur"]
+disque : Mais ton disque est presque plein : il reste 5 gigas.
+mémoire : Mais la mémoire de ton PC est saturée, à 95 pour cent.
+batterie : Mais ta batterie est à 9 pour cent. Pense à brancher ton PC. []
+=== 5) couper la parole, et la page qui ne peut pas
+fermé en route : True | fini : False | seulement ce qui a été dit : Bonjour Flo. Voici où tu en es.
+un bouton pendant la question : Je corrige flo-dev/carnet.
+trop petite : True | laissé au briefing : None
+aucune page : True | en cours : False
+depuis le téléphone : None []
+=== 6) les mots tombent quand la voix les dit
+['un', 'deux', 'trois', 'quatre'] | croissants : True | rien dans le silence : True
+en japonais, par petits groupes : ['今日の授', '業は五コ', 'マありま', 'す。'] ''

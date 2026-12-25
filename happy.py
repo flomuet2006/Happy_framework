@@ -994,7 +994,7 @@ _m_commandes._core = sys.modules[__name__]
 from happy_commandes import (
     ouvrir_application, rechercher_web, fermer_application, ouvrir_dossier, _appuyer_touche_volume,
     monter_volume, baisser_volume, couper_son, verrouiller_session, capture_ecran, _cache_externe,
-    meteo_texte, obtenir_meteo, _valeur_wttr, _index_jour, prevision_meteo, _nombre_fr, _code_devise,
+    meteo_texte, obtenir_meteo, _valeur_wttr, _index_jour, previsions_brutes, prevision_meteo, _nombre_fr, _code_devise,
     convertir_devise, duree_lisible_s, _nombres_en_chiffres, analyser_duree, _fin_minuteur, lancer_minuteur,
     minuteurs_actifs, lister_minuteurs, annuler_minuteur, annuler_minuteur_id, etat_batterie, donner_heure,
     donner_date,
@@ -1230,7 +1230,7 @@ from happy_conversation import (
     _importer_vigie, _importer_archives, _importer_competences, _importer_docteur, _importer_agent,
     _importer_fournisseurs, _importer_passerelle, _importer_quotidien, _importer_reseau, _importer_serveur_mcp, _importer_visage, _importer_partage, _importer_emploi, _importer_poste, _importer_temps_reel, _importer_images,
     _importer_kokoro, _importer_pocket, _importer_hud, _importer_copilote, _importer_bureau, _importer_connaissances, _importer_whatsapp, _importer_focus,
-    _importer_accueil, _importer_registre, _importer_journal, _importer_projets, _importer_scene, _importer_modele, _importer_taches_fond, _importer_github, _brancher, contextes_memoire, contexte_memoire,
+    _importer_accueil, _importer_registre, _importer_journal, _importer_projets, _importer_scene, _importer_point, _importer_modele, _importer_taches_fond, _importer_github, _brancher, contextes_memoire, contexte_memoire,
     _contextes_voix, _apres_echange, effacer_memoire, voix_piper_disponible, voix_wav, transcrire_audio,
     repondre_a_distance, _limiter_resultat, _executer_appel_outil, _executer_outils, _cle_appel,
     _reponse_finale_sans_outils, _tour_en_flux, demander_a_lia, _calcul_direct,
@@ -1317,6 +1317,7 @@ _explication = _brancher("happy_explication", _importer_explication)   # 6.6 : v
 _portfolio = _brancher("happy_portfolio", _importer_portfolio)   # portfolio BTS SIO complet (mode Atelier, voix, chat)
 _projets = _brancher("happy_projets", _importer_projets)         # la liste de tes projets (Projets et Atelier)
 _scene = _brancher("happy_scene", _importer_scene)               # 10.2 : la scène de l'atelier (« t'es là ? ») et « présente-toi »
+_point = _brancher("happy_point", _importer_point)               # 10.2 : « fais-moi un point », mis en scène autour du noyau
 _journal = _brancher("happy_journal", _importer_journal)         # journal des actions : ce que HAPPY a fait, refusé ou manqué
 _registre = _brancher("happy_registre", _importer_registre)      # registre unique : niveau de risque + confirmation par outil
 _copilote = _brancher("happy_copilote", _importer_copilote)      # HAPPY voit ton écran et agit avec la souris et le clavier (« oui » avant tout envoi)

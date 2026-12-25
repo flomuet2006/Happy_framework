@@ -241,21 +241,24 @@ def _index_jour(jour: str, dates: list) -> int:
     return -1
 
 
+def previsions_brutes(ville: str):
+    """Ce que répond le service météo (maintenant, trois jours heure par heure, coordonnées), gardé 30 min. None : pas de réponse."""
+    def charger():
+        rep = _core._appel_avec_retries(
+            lambda: requests.get(f"https://wttr.in/{quote_plus(ville)}?format=j1&lang=fr", timeout=8),
+            tentatives=2, delai_initial=1.0, description="Prévisions météo")
+        donnees = rep.json() if rep.status_code == 200 else None
+        return donnees if isinstance(donnees, dict) and donnees.get("weather") else None
+
+    return _core._cache_externe(_core._CACHE_PREVISIONS, _core._VERROU_CACHE_PREVISIONS, ville.casefold(), 1800, charger)
+
+
 def prevision_meteo(ville: str = None, jour: str = "") -> str:
     """Prévision d'un jour (aujourd'hui, demain, après-demain ou un jour de la
     semaine dans les 3 prochains jours) ; sans `jour` : résumé des 3 jours."""
     ville = (ville or _core.CONFIG["ville_par_defaut"]).strip() or _core.CONFIG["ville_par_defaut"]
     try:
-        cle = ville.casefold()
-
-        def charger():
-            rep = _core._appel_avec_retries(
-                lambda: requests.get(f"https://wttr.in/{quote_plus(ville)}?format=j1&lang=fr", timeout=8),
-                tentatives=2, delai_initial=1.0, description="Prévisions météo")
-            donnees = rep.json() if rep.status_code == 200 else None
-            return donnees if isinstance(donnees, dict) and donnees.get("weather") else None
-
-        donnees = _core._cache_externe(_core._CACHE_PREVISIONS, _core._VERROU_CACHE_PREVISIONS, cle, 1800, charger)
+        donnees = previsions_brutes(ville)
         if donnees is None:
             return "Le service de prévisions météo ne répond pas pour le moment."
         jours = donnees.get("weather") or []

@@ -159,6 +159,7 @@ python -m PyInstaller --noconfirm --clean --onedir --windowed --name HappyWeb %I
     --hidden-import happy_accueil ^
     --hidden-import happy_journal ^
     --hidden-import happy_scene ^
+    --hidden-import happy_point ^
     --hidden-import happy_musique ^
     --hidden-import happy_film ^
     --hidden-import happy_projets ^

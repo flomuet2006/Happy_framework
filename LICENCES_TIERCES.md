@@ -61,6 +61,10 @@ Le chargeur KTX2 et ses utilitaires (`KTX2Loader.js`, `WorkerPool.js`, `ktx-pars
 - **Images satellite** : service Esri World Imagery, gratuit pour un usage personnel non commercial, à condition d'afficher la source. L'hologramme affiche en permanence : « Images satellite : Esri, Maxar, Earthstar Geographics et la communauté des utilisateurs SIG · Powered by Esri ». Les tuiles ne sont gardées qu'en mémoire, pendant que HAPPY tourne, et ne sont pas exportées.
 - **Recherche de lieux** : API de géocodage d'Open-Meteo (gratuite, sans clé ; données GeoNames, licence CC BY 4.0).
 
+## Le point mis en scène : le globe
+
+`web/terre.js` contient les terres émergées, un point par degré, tirées de **Natural Earth** 1:110m (domaine public) par **world-atlas** 2.0.2 (© 2013-2019 Michael Bostock, licence ISC).
+
 ## Reconnaissance de la voix
 
 `happy_locuteurs.py` utilise **sherpa-onnx** (k2-fsa, licence Apache 2.0) et le modèle **TitaNet small** de NVIDIA NeMo (licence CC BY 4.0), converti par le projet sherpa-onnx et téléchargé au premier usage dans ~/.happy/modeles.
