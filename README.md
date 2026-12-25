@@ -124,7 +124,7 @@ I'm Florian Muet, a student in **BTS SIO, SLAM track** (a two-year French diplom
 
 ## What HAPPY can do
 
-103 capabilities, sorted by area. Click an area to open it. You speak normally, there are no commands to learn.
+104 capabilities, sorted by area. Click an area to open it. You speak normally, there are no commands to learn.
 
 <sub><sup>10.1</sup> and <sup>10.2</sup>: needs at least that version. The [releases page](https://github.com/flomuet2006/happy_release/releases) shows the one the installer gives you today. <sup>installer only</sup>: not in this repository, see [what differs](#installer-and-source-what-differs).</sub>
 
@@ -160,6 +160,7 @@ I'm Florian Muet, a student in **BTS SIO, SLAM track** (a two-year French diplom
 | **Timers and Pomodoro** | Work and break cycles; HAPPY keeps quiet while you work. |
 | **Weather, news, currencies** | A direct answer. |
 | **Weekly review** | Time spent, focus sessions, finished tasks and the ones dragging on. |
+| **Make a point** <sup>10.2</sup> <!-- cap:970fe4b8 --> | The core reshapes itself according to what HAPPY tells you. |
 
 </details>
 
@@ -401,7 +402,7 @@ The source can be ahead of the installer. For example, the GitHub features arriv
 - From version 10.2, the interface, listening and answers are available in French, English, Spanish, German and Japanese. The last three are machine-translated and partly reviewed. Speech depends on the voices installed on your PC.
 - Free AI services have daily quotas. HAPPY switches to another connected service when one is exhausted, but answers can slow down or fail.
 - Like any AI assistant, it can misunderstand or be wrong. Check anything important.
-- macOS and Linux support is recent. It is tested with simulated systems, not yet on a real Mac.
+- macOS and Linux support is recent. GitHub runs the tests on Linux and macOS at every push, but voice, camera and display are not checked there.
 - EcoleDirecte (French school platform): two-factor login is not supported yet, so homework and grades will not load on accounts that require it.
 - The phone app goes through your PC, which must stay on.
 - PC diagnosis and repairs, drivers and Windows Hello are Windows only.
@@ -416,7 +417,7 @@ Python core with one module per feature, each loaded independently so that one f
 python tests/lancer.py
 ```
 
-The repository has more than 90 test suites. About 70 run here with simulated AI services, and the others are skipped because they need a private module or the Internet. GitHub Actions runs them on Windows at every push.
+The repository has more than 90 test suites. About 70 run here with simulated AI services, and the others are skipped because they need a private module or the Internet. GitHub Actions runs them on Windows, Linux and macOS at every push. The macOS run is still optional: a failure shows but does not block.
 
 Version history: [`CHANGELOG.md`](CHANGELOG.md) (French).
 
@@ -430,4 +431,4 @@ Third-party code and credits: [`LICENCES_TIERCES.md`](LICENCES_TIERCES.md).
 
 Copyright (C) 2026 Florian Muet
 
-<!-- capacites:vues 01004941 016c3e52 08c7567b 0d2522eb 11e7008e 147b4032 1bf7817f 1f0c59b6 206fa7a9 21038c8f 23bc3f52 241f372b 2c67b4d2 3042b4e5 35a5e9d4 42ae4314 4aeaa2d2 4fa20fec 54f4f25c 5642f219 5ce3af30 648ed55a 6d6ed67c 7488eb02 7621dcfd 7d8b5bae 7e618ac6 7f898b17 7fca1e94 84ac714d 8660816b 8c057b6a 9f65d95a a308779f a3206706 a6851912 b2857c85 b36dff1b b86a76d3 bb25959c bc84d481 c17af329 c7e92d90 c87cfd5b cfe8c2f2 d4ae6cf0 de8f8346 e11c6b2d e643f638 e6efd898 e6fa4472 f81d7947 fb1e15bb -->
+<!-- capacites:vues 01004941 016c3e52 08c7567b 0d2522eb 11e7008e 147b4032 1bf7817f 1f0c59b6 206fa7a9 21038c8f 23bc3f52 241f372b 2c67b4d2 3042b4e5 35a5e9d4 42ae4314 4aeaa2d2 4fa20fec 54f4f25c 5642f219 5ce3af30 648ed55a 6d6ed67c 7488eb02 7621dcfd 7d8b5bae 7e618ac6 7f898b17 7fca1e94 84ac714d 8660816b 8c057b6a 970fe4b8 9f65d95a a308779f a3206706 a6851912 b2857c85 b36dff1b b86a76d3 bb25959c bc84d481 c17af329 c7e92d90 c87cfd5b cfe8c2f2 d4ae6cf0 de8f8346 e11c6b2d e643f638 e6efd898 e6fa4472 f81d7947 fb1e15bb -->

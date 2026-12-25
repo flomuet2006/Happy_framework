@@ -54,7 +54,7 @@ Je suis Florian Muet, étudiant en **BTS SIO, option SLAM**. HAPPY est mon proje
 <!-- nouveautes:debut -->
 ## Nouveautés
 
-<!-- nouveautes:v 10.2 140761961a -->
+<!-- nouveautes:v 10.2 269768523e -->
 ### 10.2 · Hologrammes 3D, HAPPY agit dans tes applis, cinq modes de vie et cinq langues
 
 - L'hologramme devient un vrai module : « Hologramme » dans le menu, avec ta collection de modèles 3D, un aperçu qui tourne et une seule barre pour demander ce que tu veux.
@@ -64,10 +64,11 @@ Je suis Florian Muet, étudiant en **BTS SIO, option SLAM**. HAPPY est mon proje
 - HAPPY peut agir dans tes fenêtres, avec la souris et le clavier : « prends la main et corrige l'arrondi dans ce code », « clique sur Suivant », « écris bonjour dans cette fenêtre ».
 - « Ouvre Word et explique-moi le modèle OSI » : HAPPY ouvre Word et y écrit l'explication sous tes yeux, avec de vrais titres, listes et tableaux.
 - « Happy, présente-toi » : HAPPY se présente en plein écran, comme dans un film.
+- « Fais-moi un point » : le noyau se transforme selon ce que HAPPY te dit.
+
+<details><summary>Et 41 de plus</summary>
+
 - HAPPY parle partout avec une nouvelle voix d'homme naturelle (Pocket TTS), générée sur ton PC : un vrai narrateur français en français, une voix britannique en anglais.
-
-<details><summary>Et 40 de plus</summary>
-
 - « Sors-moi tout ce que tu as sur Iron Man » réunit tes modèles du sujet au présentoir, puis fouille Internet pour en ajouter jusqu'à huit, gratuits, qui arrivent un par un.
 - Avec un compte Sketchfab gratuit, HAPPY cherche aussi en direct parmi les modèles les plus récents : colle ta clé dans Hologramme › Sketchfab, caméras, dossier et fluidité.
 - HAPPY analyse vraiment un personnage ou une armure avant de le découper : il repère la tête, les bras, chaque doigt, le torse et les jambes par le calcul, sans ton IA, et donne à chaque pièce son vrai nom.
@@ -124,7 +125,7 @@ Je suis Florian Muet, étudiant en **BTS SIO, option SLAM**. HAPPY est mon proje
 
 ## Ce que HAPPY sait faire
 
-103 capacités, rangées par domaine. Clique sur un domaine pour l'ouvrir. Tu parles normalement : les phrases sont des exemples, pas des commandes à apprendre.
+104 capacités, rangées par domaine. Clique sur un domaine pour l'ouvrir. Tu parles normalement : les phrases sont des exemples, pas des commandes à apprendre.
 
 <sub><sup>10.1</sup> et <sup>10.2</sup> : il faut au moins cette version. La [page des versions](https://github.com/flomuet2006/happy_release/releases) montre celle que l'installeur te donne aujourd'hui. <sup>installeur seulement</sup> : absent de ce dépôt, voir [les différences](#installeur-et-code-source--les-différences).</sub>
 
@@ -160,6 +161,7 @@ Je suis Florian Muet, étudiant en **BTS SIO, option SLAM**. HAPPY est mon proje
 | **Minuteurs et Pomodoro** | Des cycles de travail et de pause, avec HAPPY qui se tait pendant que tu bosses. | « Lance un pomodoro » |
 | **Météo, actualités, devises** | Une réponse directe, sans ouvrir dix onglets. | « Il va pleuvoir demain à Nantes ? » |
 | **Bilan de la semaine** | Temps passé, concentration, tâches finies et tâches qui traînent. | « Fais le bilan de ma semaine » |
+| **Faire un point** <sup>10.2</sup> <!-- cap:970fe4b8 --> | Le noyau se transforme selon ce que HAPPY te dit. |  |
 
 </details>
 
@@ -401,7 +403,7 @@ Le code peut être en avance sur l'installeur. Par exemple, les fonctions GitHub
 - À partir de la version 10.2, l'interface, l'écoute et les réponses existent en français, anglais, espagnol, allemand et japonais. Les trois dernières langues sont traduites automatiquement et relues en partie. La voix dépend des voix installées sur ton PC.
 - Les services d'IA gratuits ont des quotas par jour. HAPPY passe à un autre service connecté quand l'un est épuisé, mais les réponses peuvent ralentir ou échouer.
 - Comme tout assistant IA, il peut mal comprendre ou se tromper. Vérifie ce qui est important.
-- La prise en charge de macOS et Linux est récente. Elle est testée sur des systèmes simulés, pas encore sur un vrai Mac.
+- La prise en charge de macOS et Linux est récente. GitHub lance les tests sous Linux et macOS à chaque envoi, mais la voix, la caméra et l'affichage n'y sont pas vérifiés.
 - EcoleDirecte : la double authentification n'est pas encore gérée. Si ton compte l'exige, les devoirs et les notes ne se chargent pas.
 - L'appli téléphone passe par ton PC : il doit rester allumé.
 - Le diagnostic et les réparations du PC, les pilotes et Windows Hello n'existent que sous Windows.
@@ -416,7 +418,7 @@ Un cœur en Python et un module par fonction, chargé séparément : une panne n
 python tests/lancer.py
 ```
 
-Le dépôt compte plus de 90 suites de tests. Environ 70 tournent ici avec des services d'IA simulés ; les autres sont ignorées car elles demandent un module privé ou Internet. GitHub Actions les lance sous Windows à chaque envoi.
+Le dépôt compte plus de 90 suites de tests. Environ 70 tournent ici avec des services d'IA simulés ; les autres sont ignorées car elles demandent un module privé ou Internet. GitHub Actions les lance sous Windows, Linux et macOS à chaque envoi. L'essai sous macOS est encore facultatif : son échec se voit, mais ne bloque pas.
 
 Historique des versions : [`CHANGELOG.md`](CHANGELOG.md).
 
@@ -430,4 +432,4 @@ Code tiers et crédits : [`LICENCES_TIERCES.md`](LICENCES_TIERCES.md).
 
 Copyright (C) 2026 Florian Muet
 
-<!-- capacites:vues 01004941 016c3e52 08c7567b 0d2522eb 11e7008e 147b4032 1bf7817f 1f0c59b6 206fa7a9 21038c8f 23bc3f52 241f372b 2c67b4d2 3042b4e5 35a5e9d4 42ae4314 4aeaa2d2 4fa20fec 54f4f25c 5642f219 5ce3af30 648ed55a 6d6ed67c 7488eb02 7621dcfd 7d8b5bae 7e618ac6 7f898b17 7fca1e94 84ac714d 8660816b 8c057b6a 9f65d95a a308779f a3206706 a6851912 b2857c85 b36dff1b b86a76d3 bb25959c bc84d481 c17af329 c7e92d90 c87cfd5b cfe8c2f2 d4ae6cf0 de8f8346 e11c6b2d e643f638 e6efd898 e6fa4472 f81d7947 fb1e15bb -->
+<!-- capacites:vues 01004941 016c3e52 08c7567b 0d2522eb 11e7008e 147b4032 1bf7817f 1f0c59b6 206fa7a9 21038c8f 23bc3f52 241f372b 2c67b4d2 3042b4e5 35a5e9d4 42ae4314 4aeaa2d2 4fa20fec 54f4f25c 5642f219 5ce3af30 648ed55a 6d6ed67c 7488eb02 7621dcfd 7d8b5bae 7e618ac6 7f898b17 7fca1e94 84ac714d 8660816b 8c057b6a 970fe4b8 9f65d95a a308779f a3206706 a6851912 b2857c85 b36dff1b b86a76d3 bb25959c bc84d481 c17af329 c7e92d90 c87cfd5b cfe8c2f2 d4ae6cf0 de8f8346 e11c6b2d e643f638 e6efd898 e6fa4472 f81d7947 fb1e15bb -->

@@ -115,7 +115,7 @@ _MODULES_CONNEXION = {"/api/google": "_google", "/api/telegram": "_telegram", "/
                       "/api/archives": "_archives", "/api/vigie": "_vigie",
                       "/api/revision": "_revision", "/api/conseil": "_conseil", "/api/applis": "_applis",
                       "/api/explication": "_explication", "/api/portfolio": "_portfolio",
-                      "/api/github": "_github", "/api/journal": "_journal", "/api/projets": "_projets", "/api/copilote": "_copilote"}
+                      "/api/github": "_github", "/api/journal": "_journal", "/api/projets": "_projets", "/api/copilote": "_copilote", "/api/point": "_point"}
 
 
 def _etat_connexion(chemin: str) -> dict:
@@ -188,7 +188,7 @@ def _regler_connexion(chemin: str, c: dict) -> dict:
         elif chemin in ("/api/secours", "/api/passerelle"):
             if action == "regler":
                 r = m.regler(str(c.get("cle", "")), c.get("valeur")) or {}
-        elif chemin in ("/api/allumage", "/api/reseau", "/api/visage", "/api/emploi", "/api/serveur_mcp", "/api/github", "/api/journal", "/api/projets", "/api/copilote"):
+        elif chemin in ("/api/allumage", "/api/reseau", "/api/visage", "/api/emploi", "/api/serveur_mcp", "/api/github", "/api/journal", "/api/projets", "/api/copilote", "/api/point"):
             if action == "regler":
                 r = m.regler(str(c.get("cle", "")), c.get("valeur")) or {}
         elif chemin == "/api/temps_reel":

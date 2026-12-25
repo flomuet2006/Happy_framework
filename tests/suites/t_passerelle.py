@@ -9,6 +9,7 @@ os.environ["HOME"] = os.path.abspath("home_passerelle_%d" % int(time.time())); o
 for v in ("JARVIS_SANS_MCP", "JARVIS_SANS_TELEGRAM", "JARVIS_SANS_VECTEURS", "JARVIS_SANS_EVOLUTION", "JARVIS_SANS_MODELE"):
     os.environ[v] = "1"
 sys.path.insert(0, RACINE)
+import faux_trousseau; faux_trousseau.installer()      # tests/outils : macOS et Linux
 
 CLES = {"gemini": "cle-gemini-secrete-1", "mistral": "cle-mistral-secrete-3", "openrouter": "cle-openrouter-secrete-4"}
 SCENARIO = {k: "ok" for k in CLES}
@@ -107,7 +108,8 @@ fichier_cfg = os.path.join(os.environ["HOME"], ".happy", "config.json")
 print("  clé jamais dans config.json :", (CLES["gemini"] not in open(fichier_cfg, encoding="utf-8").read()) if os.path.exists(fichier_cfg) else True)
 if os.name != "nt":
     mode = os.stat(os.path.join(os.environ["HOME"], ".happy", "coffre.dat")).st_mode & 0o777
-    print("  coffre réservé à l'utilisateur (0600) :", mode == 0o600)
+    if mode != 0o600:                                    # dit seulement s'il y a un souci : la sortie attendue est la même partout
+        print("  coffre lisible par d'autres :", oct(mode))
 print("  la clé se relit depuis le coffre :", P.coffre_lire("gemini") == CLES["gemini"])
 print("  services non connectés ignorés sans bruit (aucune notification) :", NOTIFS == [])
 

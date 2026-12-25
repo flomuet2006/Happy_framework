@@ -399,6 +399,11 @@ def _importer_accueil():
     return happy_accueil
 
 
+def _importer_point():
+    import happy_point
+    return happy_point
+
+
 def _importer_scene():
     import happy_scene
     return happy_scene

@@ -57,6 +57,8 @@ while IFS= read -r ligne || [ -n "$ligne" ]; do
 done < requirements-options.txt
 echo "  pynput (raccourci clavier global) ..."
 "$VPY" -m pip install pynput >/dev/null 2>&1 || ECHECS="$ECHECS pynput"
+echo "  keyring (clés des IA rangées dans le trousseau du système) ..."
+"$VPY" -m pip install keyring >/dev/null 2>&1 || ECHECS="$ECHECS keyring"
 
 # Raccourci dans le menu des applications
 if [ "$SYSTEME" = "Linux" ]; then

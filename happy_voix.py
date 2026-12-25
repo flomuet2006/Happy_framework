@@ -210,7 +210,7 @@ def parler(texte: str):
     _core._sortie(f"{_core.NOM_ASSISTANT} > {texte}")          # l'interface traduit elle-même ce qu'elle affiche
     if not texte:
         return
-    texte = _core._dans_ma_langue(texte)
+    texte_ecrit, texte = texte, _core._dans_ma_langue(texte)
     # Demande venue du téléphone : la réponse part vers le téléphone, le PC se tait.
     capture = getattr(_core._local_lecteur, "capture", None)
     if capture is not None:
@@ -223,8 +223,10 @@ def parler(texte: str):
     if lecteur is not None and lecteur.actif():
         lecteur.ajouter(texte)
         return
-    scene = vars(_core).get("_scene")
-    if scene is not None and scene.en_cours():          # « présente-toi » : une alerte s'affiche, elle ne coupe pas la présentation
+    scene, point = vars(_core).get("_scene"), vars(_core).get("_point")
+    if scene is not None and scene.en_cours() or point is not None and point.en_cours():      # « présente-toi », « fais-moi un point » : une alerte s'affiche, elle ne les coupe pas
+        return
+    if point is not None and point.deja_dite(texte_ecrit):          # le point vient d'être dit en entier, avec ses images
         return
     if _core.ARRET_TOUR.is_set() or _core.VOIX_COUPEE.is_set():     # bouton Stop / Mute : le texte reste affiché, mais plus de voix
         return

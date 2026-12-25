@@ -127,7 +127,7 @@
    historique gardé tel quel : demain matin
 === 13) « Connecter GitHub » : HAPPY crée le jeton dans sa fenêtre
    Jeton GitHub effacé de HAPPY.  | connecté : False
-   page pré-remplie : github.com/settings/personal-access-tokens/new | {'administration': 'write', 'contents': 'write', 'description': 'Jeton créé par HAPPY pour préparer et publier tes dépôts', 'expires_in': '180', 'name': 'HAPPY GitHub Manager', 'pull_requests': 'write'}
+   page pré-remplie : github.com/settings/personal-access-tokens/new | {'administration': 'write', 'contents': 'write', 'description': 'Jeton créé par HAPPY pour préparer et publier tes dépôts', 'expires_in': '180', 'name': 'HAPPY GitHub Manager', 'pull_requests': 'write', 'workflows': 'write'}
    sans fenêtre HAPPY : La connexion automatique marche seulement dans la fenêtre de l'application HAPPY.
    lancé : Je m'en occupe… | déjà en cours : Connexion déjà en cours.
    fenêtre : titre GitHub | sur la page du jeton : True | montrée pour la connexion : True | fermée : True
@@ -311,4 +311,13 @@ Le détail est dans DOSSIER/essais/resultat-tests.json. Dis « corrige les erreu
    autre projet : pas de captures : True
    réglage coupé : pas de captures : True
    sans fenêtre, l'envoi continue : Préparé (pas encore en ligne) : nouveau dépôt public flo-dev/happy-pc.
+17. Les tests échouent sur GitHub, mais pas ici
+   PC Windows, Linux en échec : ('Linux', 'https://github.com/x/y/actions/runs/7')
+   PC Windows, Linux et macOS en échec : Linux et macOS
+   PC Windows, Windows aussi en échec : ('', '') | aucun échec : ('', '')
+   PC Linux, Windows en échec : Windows
+18. Un jeton sans le droit « Workflows » : le reste part, et HAPPY dit quoi ajouter
+   partis : ['docs/ci.md'] | Le reste est parti, mais GitHub a refusé .github/workflows/tests.yml : ton jeton n'a pas le droit « Workflows ». Ajoute-
+   rien d'autre à envoyer : [] | Non publié : GitHub a refusé .github/workflows/tests.yml : t
+   avec le droit : ['.github/workflows/tests.yml', 'docs/ci.md'] | rien à signaler : True
 === fin

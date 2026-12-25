@@ -22,7 +22,7 @@ Utilisation :
     python tests/lancer.py --reprise          # relance seule, une fois, une suite en échec (toujours sur GitHub)
     python tests/lancer.py --maj-attendus     # (HUMAIN seulement) enregistrer les sorties actuelles comme attendues
 
-Sans dépendance hors de celles de HAPPY. Fonctionne sous Windows et Linux.
+Sans dépendance hors de celles de HAPPY. Fonctionne sous Windows, Linux et macOS.
 """
 import argparse
 import difflib
@@ -47,7 +47,7 @@ DUREE_MAX_S = 240
 MASQUES_COMMUNS = [
     (r"0x[0-9a-fA-F]{6,}", "0xADR"),
     (r"127\.0\.0\.1:\d+", "127.0.0.1:PORT"),
-    (r"(?:/tmp|/var/folders|[A-Za-z]:\\\\?Users\\\\?[^\s'\"]+\\\\?AppData)[^\s'\"]*", "TEMP"),
+    (r"(?:(?:/private)?(?:/tmp|/var/folders)|[A-Za-z]:\\\\?Users\\\\?[^\s'\"]+\\\\?AppData)[^\s'\"]*", "TEMP"),
     (r"home_[A-Za-z0-9_]+", "HOME"),
     (r"\b\d+(?:[.,]\d+)?\s?(?:ms|s|Ko|Mo|jetons/s|tok/s)\b", "N_UNITE"),
     (r"\b\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2})?(?:[.,]\d+)?(?:Z|[+-]\d{2}:\d{2})?)?", "DATE"),
@@ -108,7 +108,7 @@ def lancer_suite(nom: str, regles: dict, racine: str = RACINE, python: str = sys
            "HOME": dossier, "USERPROFILE": dossier,
            "APPDATA": os.path.join(dossier, "AppData", "Roaming"),
            "LOCALAPPDATA": os.path.join(dossier, "AppData", "Local"),
-           "TEMP": dossier, "TMP": dossier,
+           "TEMP": dossier, "TMP": dossier, "TMPDIR": dossier,       # TMPDIR : macOS et Linux
            "PYTHONDONTWRITEBYTECODE": "1", "PYTHONUNBUFFERED": "1",   # une suite qui finit par os._exit garde sa sortie
            "JARVIS_SANS_MCP": "1", "JARVIS_SANS_TELEGRAM": "1",
            "JARVIS_SANS_VECTEURS": "1", "JARVIS_SANS_EVOLUTION": "1", "JARVIS_TEST": "1",
@@ -183,6 +183,19 @@ def lancer(noms=None, racine: str = RACINE, paralleles: int = 1, reprise: bool =
             "duree_s": round(time.time() - debut, 1), "resultats": resultats, "python": sys.version.split()[0]}
 
 
+def resume_github(resultat: dict):
+    """Sur GitHub : le bilan de ce système en tête de la page des tests, sans ouvrir le journal."""
+    chemin = os.environ.get("GITHUB_STEP_SUMMARY")
+    if not chemin:
+        return
+    b, rates = resultat["bilan"], [r for r in resultat["resultats"] if r["statut"] in ("échec", "sans_reference")]
+    lignes = [f"### {'✅' if resultat['reussi'] else '❌'} {os.environ.get('RUNNER_OS') or sys.platform} : {b['ok']} réussis, "
+              f"{len(rates)} en échec, {b['ignorée']} ignorés", ""]
+    lignes += [f"- `{r['suite']}` : {r['raison']}" for r in rates]
+    with open(chemin, "a", encoding="utf-8") as f:
+        f.write("\n".join(lignes) + "\n")
+
+
 def main():
     for flux in (sys.stdout, sys.stderr):            # console Windows (cp1252) : « ✓ » ne doit pas faire planter le lanceur
         try:
@@ -223,6 +236,7 @@ def main():
             brut = r.get("brut") or ""
             if "Traceback" in brut:
                 print(brut[brut.rfind("Traceback"):][-2500:])
+    resume_github(resultat)
     b = resultat["bilan"]
     print(f"\n{b['ok']} réussie(s), {b['échec']} en échec, {b['ignorée']} ignorée(s), "
           f"{b['sans_reference']} sans référence -- {resultat['duree_s']} s")

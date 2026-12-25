@@ -237,14 +237,14 @@ DUREE_MINI = {"intro": 5.0, "mark2": 9.0, "fin": 6.5}           # le temps que l
 _RE_PRESENTE = re.compile(r"^(?:presente[ -]toi|(?:tu peux|peux[ -]tu|vas y) (?:te )?presente[rz]?(?:[ -]toi)?|fais ta presentation|montre (?:moi |nous |leur )?(?:tout )?ce que tu sais faire|presente[ -]toi (?:a|aux|pour) .{2,30})$")
 
 
-def _fabriquer_voix(texte: str) -> str:
+def _fabriquer_voix(texte: str, dossier: str = "") -> str:
     """Le fichier WAV de cette phrase : sa voix d'homme si elle est installée, sinon ta voix habituelle. Gardé pour la prochaine fois."""
     langue = (_core._voix_langue() or {}).get("langue") or "fr"
     st = vars(_core).get("_pocket")
     homme = st is not None and st.parle(langue)
     if not homme and (_core._sans_voix() or not _core._piper_utilisable()):
         return ""
-    d = os.path.join(_core.DOSSIER_DONNEES, "voix", "presentation")
+    d = dossier or os.path.join(_core.DOSSIER_DONNEES, "voix", "presentation")
     chemin = os.path.join(d, hashlib.sha1(f"{langue}|{st.signature(langue) if homme else 'piper'}|{texte}".encode()).hexdigest()[:20] + ".wav")
     if os.path.isfile(chemin) and os.path.getsize(chemin) > 1000:
         return chemin

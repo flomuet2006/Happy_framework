@@ -8,6 +8,7 @@ os.environ["HOME"] = os.path.abspath("home_assistee_%d" % int(time.time())); os.
 for v in ("JARVIS_SANS_MCP", "JARVIS_SANS_TELEGRAM", "JARVIS_SANS_VECTEURS", "JARVIS_SANS_EVOLUTION", "JARVIS_SANS_MODELE"):
     os.environ[v] = "1"
 sys.path.insert(0, RACINE)
+import faux_trousseau; faux_trousseau.installer()      # tests/outils : macOS et Linux
 
 CLES = {"gemini": "AIza" + "g" * 30, "mistral": "mistral-secret-key-0123456789abcdef", "openrouter": "sk-or-v1-" + "a" * 40}
 MODELES = {"gemini": ["gemini-flash-latest"], "mistral": ["mistral-small-latest"], "openrouter": ["x/y:free"]}

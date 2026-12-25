@@ -13,6 +13,7 @@ import { ouvrirScan, finScan, scanOuvert, configurerVisage, proposerProfil } fro
 import { brancherPanneaux } from "./panneaux.js";
 import { svgAnneau, apercu } from "./anneau.js";
 import { ouvrirBriefing, fermerBriefing, briefingOuvert, peutFermerSurQuestion, sousTitre, preparer, htmlFrise, htmlListe, htmlVide, htmlSuite, brancherRelier, majTemps, LARGEUR_MIN, HAUTEUR_MIN } from "./briefing.js";
+import { brancherPoint, recevoirPoint, pointOuvert, quitterPoint, fermer as fermerPoint } from "./point.js";
 import { ouvrirScanner } from "./scanner.js";
 import { choisirLangue, languesPretes } from "./choix-langue.js";
 
@@ -119,7 +120,7 @@ function demarrer() {
 
   /* ================= États ================= */
   function allerA(etat) {
-    if (etat !== "conversation") fermerBriefing(true);
+    if (etat !== "conversation") { fermerBriefing(true); if (pointOuvert()) quitterPoint(); }
     if (app.etat === etat) return;
     const avant = app.etat;
     app.etat = etat; document.body.dataset.cq = etat;
@@ -133,6 +134,8 @@ function demarrer() {
     activite();
   }
   const activite = () => { app.derniere = performance.now(); };
+  brancherPoint({ api: H.api, envoyer: H.envoyer, occupe: () => H.S.traitement, conteneur: $("#cq-conversation"), avant: () => { fermerBriefing(true); allerA("conversation"); },
+    niveau: () => app.voix === "reponse" || H.S.traitement ? Math.min(1, (H.S.niveau || 0) * 1.4) : 0 });
   H.coque = { allerA, etat: () => app.etat };      // pour les captures de GitHub Manager (HAPPY se photographie)
 
   /* ================= Anneau du jour autour du noyau (Conversation, au repos) ================= */
@@ -886,10 +889,12 @@ function demarrer() {
       const { type, ...msg } = m.message || m;
       ajouter(msg.role, msg.texte || "", msg.role !== "jarvis");
       if (msg.role === "toi" && app.etat === "repos") allerA("conversation");
+      if (msg.role === "toi") fermerPoint();
       if (msg.role === "toi" && peutFermerSurQuestion()) fermerBriefing();
       else if (msg.role === "jarvis" && briefingOuvert()) sousTitre(msg.texte);
     } else if (m.type === "suggestions") suggestions(m.liste);
-    else if (m.type === "effacer") { fil.innerHTML = ""; sugg = null; frises.clear(); fermerBriefing(); }
+    else if (m.type === "effacer") { fil.innerHTML = ""; sugg = null; frises.clear(); fermerBriefing(); fermerPoint(); }
+    else if (m.type === "point") recevoirPoint(m);
     else if (m.type === "visage") { if (m.nouveau) proposerProfil(H); else if (m.ouvrir && !scanOuvert()) ouvrirScan(H, { titre: m.apprendre ? "J'apprends ton visage" : "Qui est là ?" }); else if (m.fin) { finScan(m.ok, m.message); setTimeout(chargerReseauWidget, 400); } }
     else if (m.type === "reseau") { if (m.ouvrir) reseau(); else { rafraichirReseau(); chargerReseauWidget(); } }
     else if (m.type === "stats") {
@@ -941,6 +946,7 @@ function demarrer() {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); $("#cq-palette").hidden ? ouvrirPalette() : fermerPalette(); return; }
     if (e.key === "Escape") {
       if (!$("#cq-palette").hidden) { fermerPalette(); return; }
+      if (pointOuvert()) { quitterPoint(); return; }
       if (briefingOuvert()) { fermerBriefing(); return; }
       if (!$("#cq-modes").hidden) { $("#cq-modes").hidden = true; return; }
       if (!$("#cq-centre").hidden) { basculerCentre(false); return; }

@@ -1,4 +1,5 @@
-# Lance les suites de tests de HAPPY à chaque push et à chaque pull request.
+# Lance les suites de tests de HAPPY sous Windows, Linux et macOS, à chaque push et à chaque pull request.
+# HAPPY lit ce fichier avant un envoi : il installe sur le PC les bibliothèques des lignes « pip install » (happy_essais.py).
 name: Tests
 
 on:
@@ -7,8 +8,24 @@ on:
 
 jobs:
   tests:
-    runs-on: windows-latest
-    timeout-minutes: 30
+    name: Tests (${{ matrix.nom }})
+    runs-on: ${{ matrix.machine }}
+    timeout-minutes: 45
+    # Un essai facultatif en échec reste rouge et détaillé, mais ne fait pas échouer l'ensemble.
+    continue-on-error: ${{ matrix.facultatif }}
+    strategy:
+      fail-fast: false                # un système en échec n'arrête pas les autres
+      matrix:
+        include:
+          - nom: Windows
+            machine: windows-latest
+            facultatif: false
+          - nom: Linux
+            machine: ubuntu-latest
+            facultatif: false
+          - nom: macOS
+            machine: macos-latest
+            facultatif: true          # jamais essayé sur un vrai Mac : passer à false dès le premier passage au vert
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -20,7 +37,11 @@ jobs:
           pip install -r requirements.txt
           pip install SpeechRecognition pypdf pillow cryptography pyflakes pandas matplotlib
       - name: Fuseau horaire de Paris (comme le PC de l'utilisateur)
+        if: runner.os == 'Windows'
         run: tzutil /s "Romance Standard Time"
+      - name: Fuseau horaire de Paris (Linux et macOS)
+        if: runner.os != 'Windows'
+        run: echo "TZ=Europe/Paris" >> "$GITHUB_ENV"
       - name: Suites de tests (sans réseau)
         env:
           JARVIS_SANS_RESEAU: "1"
@@ -31,5 +52,5 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: resultat-tests
+          name: resultat-tests-${{ matrix.nom }}
           path: resultat-tests.json

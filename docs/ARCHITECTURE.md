@@ -94,8 +94,8 @@ Les modules sont tous au premier niveau du dépôt, avec un nom qui dit leur rô
 
 ## Les tests
 
-`python tests/lancer.py` lance les suites avec des services d'IA simulés et compare chaque résultat à celui attendu. GitHub Actions les lance sous Windows à chaque envoi.
+`python tests/lancer.py` lance les suites avec des services d'IA simulés et compare chaque résultat à celui attendu. GitHub Actions les lance sous Windows, Linux et macOS à chaque envoi ; l'essai sous macOS est encore facultatif : son échec se voit, mais ne bloque pas.
 
-HAPPY les lance aussi avant l'envoi (`happy_essais.py`), sur une copie de ce que GitHub recevra. En cas d'échec, une IA peut proposer une correction du code, gardée seulement si tous les tests passent. Elle n'a pas le droit de modifier les tests.
+HAPPY les lance aussi avant l'envoi (`happy_essais.py`), sur une copie de ce que GitHub recevra et sur le seul système du PC. En cas d'échec, une IA peut proposer une correction du code, gardée seulement si tous les tests passent. Elle n'a pas le droit de modifier les tests.
 
 Le code repris d'autres projets est cité dans [`LICENCES_TIERCES.md`](../LICENCES_TIERCES.md).

@@ -1525,6 +1525,26 @@ def docteur_pc(question: str = "") -> str:
     return "\n".join(lignes)
 
 
+def analyser_et_proposer():
+    """Analyse demandée depuis le point (happy_point) : le résultat est dit et écrit, et les réparations sûres attendent un « oui »."""
+    r = analyser_maintenant()
+    if not r.get("ok"):
+        texte = r.get("message", "Analyse impossible.")
+    else:
+        recos = [x for c in r["categories"].values() for x in c["recos"] if x["coche"]]
+        soucis = [k["texte"].rstrip(".") for c in r["categories"].values() for k in c["constats"] if k["niveau"] in ("alerte", "ko")]
+        texte = f"Bilan de santé du PC : {r['score']}/100."
+        if soucis:
+            texte += " " + ". ".join(soucis[:3]) + "."
+        if recos:
+            _etat["attente"] = {"ids": [x["id"] for x in recos], "t": time.time(), "tour": _tour[0]}
+            texte += " Je peux faire ceci : " + " ; ".join(x["titre"] + (f" ({x['gain']})" if x["gain"] else "") for x in recos[:5]) + ". Je m'en occupe ?"
+        else:
+            texte += " Rien d'important à réparer."
+    _core.historique_conversation.append({"role": "assistant", "content": texte})
+    _core.parler(texte)
+
+
 def nouveau_tour():
     _tour[0] += 1
 

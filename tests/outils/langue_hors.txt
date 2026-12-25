@@ -969,6 +969,7 @@ un telephone se connecte
 Que sais-tu sur moi
 
 [technique] Jamais affiché : en-têtes, requêtes, chemins de Windows, code, mots-clés, valeurs comparées.
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA…
 découpe
 seulement {0} pièces nommées sur {1}
 noms incohérents : {0}
