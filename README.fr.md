@@ -54,7 +54,7 @@ Je suis Florian Muet, étudiant en **BTS SIO, option SLAM**. HAPPY est mon proje
 <!-- nouveautes:debut -->
 ## Nouveautés
 
-<!-- nouveautes:v 10.2 3dd5016cde -->
+<!-- nouveautes:v 10.2 140761961a -->
 ### 10.2 · Hologrammes 3D, HAPPY agit dans tes applis, cinq modes de vie et cinq langues
 
 - L'hologramme devient un vrai module : « Hologramme » dans le menu, avec ta collection de modèles 3D, un aperçu qui tourne et une seule barre pour demander ce que tu veux.
@@ -66,7 +66,7 @@ Je suis Florian Muet, étudiant en **BTS SIO, option SLAM**. HAPPY est mon proje
 - « Happy, présente-toi » : HAPPY se présente en plein écran, comme dans un film.
 - HAPPY parle partout avec une nouvelle voix d'homme naturelle (Pocket TTS), générée sur ton PC : un vrai narrateur français en français, une voix britannique en anglais.
 
-<details><summary>Et 39 de plus</summary>
+<details><summary>Et 40 de plus</summary>
 
 - « Sors-moi tout ce que tu as sur Iron Man » réunit tes modèles du sujet au présentoir, puis fouille Internet pour en ajouter jusqu'à huit, gratuits, qui arrivent un par un.
 - Avec un compte Sketchfab gratuit, HAPPY cherche aussi en direct parmi les modèles les plus récents : colle ta clé dans Hologramme › Sketchfab, caméras, dossier et fluidité.
@@ -87,6 +87,7 @@ Je suis Florian Muet, étudiant en **BTS SIO, option SLAM**. HAPPY est mon proje
 - Projets : tous tes projets au même endroit, en cartes, en liste, en tableau par état ou en chronologie, avec une échéance et une note.
 - Projets et l'Atelier ont la même barre : tous les projets, fichiers, éditeur, projet ouvert.
 - « Mets à jour le dépôt sur GitHub » ajoute aussi les nouveautés dans le README, en français et en anglais.
+- Avant un envoi sur GitHub, HAPPY lance lui-même les tests du projet, sur une copie de ce qui va partir.
 - Un visage inconnu se voit proposer son propre profil.
 - « HAPPY crée la clé » ouvre la page du service, crée la clé, la teste et la range (Groq, Gemini, OpenRouter, NVIDIA, DeepSeek).
 - Un voyant « Caméra active » s'allume dès que HAPPY utilise la webcam (gestes, visage, hologramme, protection du PC) et s'éteint quand il la rend.
@@ -123,7 +124,7 @@ Je suis Florian Muet, étudiant en **BTS SIO, option SLAM**. HAPPY est mon proje
 
 ## Ce que HAPPY sait faire
 
-102 capacités, rangées par domaine. Clique sur un domaine pour l'ouvrir. Tu parles normalement : les phrases sont des exemples, pas des commandes à apprendre.
+103 capacités, rangées par domaine. Clique sur un domaine pour l'ouvrir. Tu parles normalement : les phrases sont des exemples, pas des commandes à apprendre.
 
 <sub><sup>10.1</sup> et <sup>10.2</sup> : il faut au moins cette version. La [page des versions](https://github.com/flomuet2006/happy_release/releases) montre celle que l'installeur te donne aujourd'hui. <sup>installeur seulement</sup> : absent de ce dépôt, voir [les différences](#installeur-et-code-source--les-différences).</sub>
 
@@ -239,6 +240,7 @@ Je suis Florian Muet, étudiant en **BTS SIO, option SLAM**. HAPPY est mon proje
 | **Images** | Un logo, une affiche, une illustration, rangés dans tes documents. | « Dessine-moi un logo rond bleu avec un éclair » |
 | **Calculs et graphiques** | Un petit programme Python isolé analyse ton tableau et trace la courbe. | « Fais un graphique de ce fichier » |
 | **GitHub** <sup>10.1</sup> | Analyse, README et mise en ligne de tes projets, toujours après ton oui. | « Prépare ce projet pour un recruteur » |
+| **Tests avant l'envoi** <sup>10.2</sup> | Il teste ton code avant GitHub, corrige ce qui échoue et n'envoie rien qui reste en erreur. | « Mets à jour le dépôt Happy_framework » |
 | **Tous tes projets** <sup>10.2</sup> | En cartes, en tableau ou en chronologie, avec une échéance. | « Crée un projet appelé Site du lycée » |
 
 </details>
@@ -428,4 +430,4 @@ Code tiers et crédits : [`LICENCES_TIERCES.md`](LICENCES_TIERCES.md).
 
 Copyright (C) 2026 Florian Muet
 
-<!-- capacites:vues 01004941 016c3e52 08c7567b 0d2522eb 11e7008e 147b4032 1bf7817f 1f0c59b6 206fa7a9 21038c8f 23bc3f52 241f372b 2c67b4d2 3042b4e5 35a5e9d4 42ae4314 4aeaa2d2 4fa20fec 54f4f25c 5642f219 5ce3af30 648ed55a 6d6ed67c 7488eb02 7621dcfd 7d8b5bae 7e618ac6 7f898b17 7fca1e94 84ac714d 8660816b 8c057b6a 9f65d95a a308779f a6851912 b2857c85 b36dff1b b86a76d3 bb25959c bc84d481 c17af329 c7e92d90 c87cfd5b cfe8c2f2 d4ae6cf0 de8f8346 e11c6b2d e643f638 e6efd898 e6fa4472 f81d7947 fb1e15bb -->
+<!-- capacites:vues 01004941 016c3e52 08c7567b 0d2522eb 11e7008e 147b4032 1bf7817f 1f0c59b6 206fa7a9 21038c8f 23bc3f52 241f372b 2c67b4d2 3042b4e5 35a5e9d4 42ae4314 4aeaa2d2 4fa20fec 54f4f25c 5642f219 5ce3af30 648ed55a 6d6ed67c 7488eb02 7621dcfd 7d8b5bae 7e618ac6 7f898b17 7fca1e94 84ac714d 8660816b 8c057b6a 9f65d95a a308779f a3206706 a6851912 b2857c85 b36dff1b b86a76d3 bb25959c bc84d481 c17af329 c7e92d90 c87cfd5b cfe8c2f2 d4ae6cf0 de8f8346 e11c6b2d e643f638 e6efd898 e6fa4472 f81d7947 fb1e15bb -->

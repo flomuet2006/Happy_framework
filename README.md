@@ -54,7 +54,7 @@ I'm Florian Muet, a student in **BTS SIO, SLAM track** (a two-year French diplom
 <!-- nouveautes:debut -->
 ## What is new
 
-<!-- nouveautes:v 10.2 3dd5016cde -->
+<!-- nouveautes:v 10.2 140761961a -->
 ### 10.2 · 3D holograms, HAPPY acts in your apps, five life modes and five languages
 
 - Holograms are now a real module: "Hologram" in the menu, with your collection of 3D models, a rotating preview and a single bar to ask for what you want.
@@ -66,7 +66,7 @@ I'm Florian Muet, a student in **BTS SIO, SLAM track** (a two-year French diplom
 - "Happy, introduce yourself": HAPPY introduces itself in full screen, like in a film.
 - HAPPY speaks everywhere with a new natural male voice (Pocket TTS), generated on your PC: a real French narrator in French, a British voice in English.
 
-<details><summary>And 39 more</summary>
+<details><summary>And 40 more</summary>
 
 - "Show me everything you have on Iron Man" gathers your models on that subject in the showcase, then searches the Internet for up to eight more, free, arriving one by one.
 - With a free Sketchfab account, HAPPY also searches the most recent models live: paste your key in Hologram › Sketchfab, cameras, folder and smoothness.
@@ -87,6 +87,7 @@ I'm Florian Muet, a student in **BTS SIO, SLAM track** (a two-year French diplom
 - Projects: all your projects in one place, as cards, a list, a status board or a timeline, with a due date and a note.
 - Projects and the Workshop share the same bar: all projects, files, editor, open project.
 - Saying "update the repository on GitHub" also adds the new features to the README, in French and in English.
+- Before sending code to GitHub, HAPPY runs the project's tests itself, on a copy of what is about to be sent.
 - An unknown face is offered its own profile.
 - "HAPPY creates the key" opens the service's page, creates the key, tests it and stores it (Groq, Gemini, OpenRouter, NVIDIA, DeepSeek).
 - A "Camera active" light comes on whenever HAPPY uses the webcam (gestures, face, hologram, PC protection) and goes off when it releases it.
@@ -123,7 +124,7 @@ I'm Florian Muet, a student in **BTS SIO, SLAM track** (a two-year French diplom
 
 ## What HAPPY can do
 
-102 capabilities, sorted by area. Click an area to open it. You speak normally, there are no commands to learn.
+103 capabilities, sorted by area. Click an area to open it. You speak normally, there are no commands to learn.
 
 <sub><sup>10.1</sup> and <sup>10.2</sup>: needs at least that version. The [releases page](https://github.com/flomuet2006/happy_release/releases) shows the one the installer gives you today. <sup>installer only</sup>: not in this repository, see [what differs](#installer-and-source-what-differs).</sub>
 
@@ -239,6 +240,7 @@ I'm Florian Muet, a student in **BTS SIO, SLAM track** (a two-year French diplom
 | **Images** | A logo, a poster, an illustration, saved in your documents. |
 | **Calculations and charts** | A small isolated Python program analyses your spreadsheet and draws the chart. |
 | **GitHub** <sup>10.1</sup> | Reviews, documents and publishes your projects, always after your yes. |
+| **Tests before sending** <sup>10.2</sup> | It tests your code before GitHub does, fixes what fails and sends nothing that is still broken. |
 | **All your projects** <sup>10.2</sup> | As cards, a board or a timeline, with due dates. |
 
 </details>
@@ -428,4 +430,4 @@ Third-party code and credits: [`LICENCES_TIERCES.md`](LICENCES_TIERCES.md).
 
 Copyright (C) 2026 Florian Muet
 
-<!-- capacites:vues 01004941 016c3e52 08c7567b 0d2522eb 11e7008e 147b4032 1bf7817f 1f0c59b6 206fa7a9 21038c8f 23bc3f52 241f372b 2c67b4d2 3042b4e5 35a5e9d4 42ae4314 4aeaa2d2 4fa20fec 54f4f25c 5642f219 5ce3af30 648ed55a 6d6ed67c 7488eb02 7621dcfd 7d8b5bae 7e618ac6 7f898b17 7fca1e94 84ac714d 8660816b 8c057b6a 9f65d95a a308779f a6851912 b2857c85 b36dff1b b86a76d3 bb25959c bc84d481 c17af329 c7e92d90 c87cfd5b cfe8c2f2 d4ae6cf0 de8f8346 e11c6b2d e643f638 e6efd898 e6fa4472 f81d7947 fb1e15bb -->
+<!-- capacites:vues 01004941 016c3e52 08c7567b 0d2522eb 11e7008e 147b4032 1bf7817f 1f0c59b6 206fa7a9 21038c8f 23bc3f52 241f372b 2c67b4d2 3042b4e5 35a5e9d4 42ae4314 4aeaa2d2 4fa20fec 54f4f25c 5642f219 5ce3af30 648ed55a 6d6ed67c 7488eb02 7621dcfd 7d8b5bae 7e618ac6 7f898b17 7fca1e94 84ac714d 8660816b 8c057b6a 9f65d95a a308779f a3206706 a6851912 b2857c85 b36dff1b b86a76d3 bb25959c bc84d481 c17af329 c7e92d90 c87cfd5b cfe8c2f2 d4ae6cf0 de8f8346 e11c6b2d e643f638 e6efd898 e6fa4472 f81d7947 fb1e15bb -->

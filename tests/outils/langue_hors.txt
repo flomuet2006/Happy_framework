@@ -393,6 +393,16 @@ FICHIER {0} ({1}) {2}
 nouveautés du README
 Tu nommes un envoi de code pour l'historique GitHub du projet. Réponds en français par UNE ligne de 70 caractères…
 titre de l'envoi
+Un test automatique échoue. Avec son résultat, son code et la liste des fonctions du projet…
+Un test automatique échoue. Corrige la cause dans le code du projet avec le plus petit remplacement possible…
+TEST {0} : {1} {2} ERREUR {3} EXTRAIT DU TEST {4}
+{0} FONCTIONS {1}
+{0} CODE {1}{2}
+TA RÉPONSE PRÉCÉDENTE : fichier ou lignes inconnus
+TA RÉPONSE PRÉCÉDENTE : les lignes ne sont pas recopiées exactement, ne sont pas uniques, ou le code ne se lit plus
+TA CORRECTION PRÉCÉDENTE N'A PAS SUFFI : {0} NOUVEAU RÉSULTAT {1}{2}
+correction du code
+ignorée
 Met à jour
 Retire
 et 1 autre fichier

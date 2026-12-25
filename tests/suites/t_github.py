@@ -147,6 +147,11 @@ class FauxGitHub:
         mcm = re.match(r"^/git/commits/(.+)$", reste)
         if mcm and m == "GET":
             return self.rep(200, {"tree": {"sha": d["commits"][mcm.group(1)]["tree"]}})
+        mb = re.match(r"^/git/blobs/(.+)$", reste)
+        if mb and m == "GET":
+            for v in d["commits"][d["branches"]["main"]]["fichiers"].values():
+                if sha_blob(v) == mb.group(1):
+                    return self.rep(200, {"content": base64.b64encode(v if isinstance(v, bytes) else v.encode()).decode()})
         if reste == "/git/blobs" and m == "POST":
             s = self.sha()
             if corps.get("encoding") == "base64":
@@ -846,6 +851,114 @@ ecrire_carnet("carnet.py", "def exporter():\n    pass\n")
 r = outil("github_synchroniser_projet", depot="carnet")
 print("   annoncé :", "Nom de l'envoi : « Ajoute l'export PDF des notes »" in r, "| utilisé pour la demande de fusion :", G._titre_prepare("flo-dev/carnet"))
 outil("github_retirer_modification", depot="carnet")
+print("=== 15g) les tests passent avant l'envoi")
+import happy_essais
+ESSAI = {"ok": True, "reussis": 12, "ignores": 1, "echecs": [], "reprises": [], "corrections": {}, "avis": []}
+EN_LIGNE = []
+_vrai_essayer, VUS, SUIVANT, ANNONCES = happy_essais.essayer, [], [], []
+
+
+def faux_essayer(fichiers, racine, garde, avance, dire, ia, en_ligne):
+    EN_LIGNE[:] = [en_ligne().get('carnet.py')]
+    VUS.append({c: v if isinstance(v, bytes) else open(v, "rb").read() for c, v in fichiers.items()})
+    avance(3, 12)
+    r = SUIVANT.pop(0)
+    if isinstance(r, Exception):
+        raise r
+    return dict(ESSAI, **r)
+
+
+def finir_essais():
+    fin = time.time() + 10
+    while (G._essais.get("flo-dev/carnet") or {}).get("etat") == "en_cours" or len(ANNONCES) < finir_essais.n:
+        if time.time() > fin:
+            return "trop long"
+        time.sleep(0.01)
+    finir_essais.n += 1
+    return ANNONCES[-1]
+
+
+finir_essais.n = 1
+happy_essais.essayer = faux_essayer
+import happy_taches_fond as _TF
+_dire_vrai, _TF._dire = _TF._dire, lambda t, **k: ANNONCES.append(G._essais["flo-dev/carnet"]["annonce"])
+os.makedirs(os.path.join(CARNET, "tests"), exist_ok=True)
+ecrire_carnet("carnet.py", "def compter():\n    return 1\n")
+ecrire_carnet("tests/lancer.py", "print('tests')\n")
+en_ligne_carnet(**{"vieux__txt": "seulement en ligne\n"})
+SUIVANT.append({"reprises": ["t_lent"], "deja": ["t_du_pc"]})
+r = tour("mets à jour le dépôt carnet")
+print("   d'abord les tests :", court(r.split("\n\n")[-1], 90))
+r = finir_essais()
+print("   ensuite :", court(r, 100), "| question :", r.endswith("Réponds « oui » pour publier, ou « non »."), "| dit dans la demande :", "tests : 12 tests réussis" in r)
+_e = G.envoi_pour_interface()
+print("   la barre :", _e["etape"], _e["etat"], _e["fait"], _e["total"], G._envoi["vues"])
+v = VUS[-1]
+print("   testé : ce que GitHub aura :", v["carnet.py"] == b"def compter():\n    return 1\n", v["vieux.txt"] == b"seulement en ligne\n", sorted(v))
+print("   « non » :", court(tour("non"), 40), "| la barre :", G.envoi_pour_interface()["etat"])
+r = tour("mets à jour le dépôt carnet")
+print("   rien n'a changé, pas de second essai :", len(VUS), "Réponds « oui »" in r)
+tour("non")
+ecrire_carnet("carnet.py", "def compter():\n    return 2\n")
+PANNE = {"ok": False, "reussis": 11, "echecs": [{"suite": "t_compter", "raison": "la sortie a changé", "ecarts": ["--- attendu", "+++ obtenu", "-un", "+deux"], "brut": ""}], "avis": ["t_compter : le test attend 1"]}
+print("   pas de tests en cours, « oui » ne nous regarde pas :", G._pendant_les_essais("oui"))
+_suivi = G._essais["flo-dev/carnet"]
+_garde_suivi = dict(_suivi)
+_suivi.update(etat="en_cours", fait=0, total=0, etape="", avant=(j.historique_conversation or [None])[-1])
+print("   « oui » pendant la préparation :", G._pendant_les_essais("oui"))
+_suivi.update(fait=34, total=91)
+print("   « oui » trop tôt :", G._pendant_les_essais("Oui, vas-y !"))
+print("   « où en sont les tests ? » :", G._pendant_les_essais("où en sont les tests ?") == G._pendant_les_essais("oui"),
+      "| autre demande :", G._pendant_les_essais("ouvre mes documents"))
+j.historique_conversation.append({"role": "assistant", "content": "Je mets de la musique ?"})
+print("   « oui » à une autre question :", G._pendant_les_essais("oui"))
+j.historique_conversation.pop()
+print("   avant l'IA :", G._pendant_les_essais in j.INTERCEPTEURS_QUESTION, "| rien envoyé :", len(GH.pulls))
+_suivi.clear()
+_suivi.update(_garde_suivi)
+SUIVANT.append(PANNE)
+tour("mets à jour le dépôt carnet")
+n = len(GH.pulls)
+print("   un test échoue :", finir_essais().replace(G._dossier_github(), "DOSSIER").replace("\\", "/"))
+print("   comparé à la version en ligne :", EN_LIGNE)
+for phrase in ("les erreurs sur github", "pourquoi ça bloque ?", "répare mon wifi", "corrige l'orthographe de ce texte", "quel temps fait-il ?"):
+    print(f"   « {phrase} » :", court(str(tour(phrase) or G._pendant_les_essais(phrase)), 60))
+for phrase in ("tu peux y régler ?", "corrige les erreurs", "règle ça", "répare-le toi-même"):
+    SUIVANT.append(PANNE)
+    print(f"   « {phrase} » :", court(str(tour(phrase) or G._pendant_les_essais(phrase)), 60), "| tests relancés :", finir_essais() == ANNONCES[0] or len(VUS))
+print("   « oui » n'envoie rien :", "Publié" not in str(tour("oui")), len(GH.pulls) == n)
+SUIVANT.append(PANNE)
+outil("github_publier", depot="carnet", titre="En douce")
+r = str(tour("oui"))
+print("   l'IA ne passe pas à côté :", court(r, 60), "| envoyé :", len(GH.pulls) - n)
+finir_essais()
+r = tour("publie sans les tests")
+print("   ta décision, écrite dans la demande :", "ATTENTION, à ta demande, SANS tests réussis : 1 test(s) en échec" in r)
+tour("non")
+ecrire_carnet("carnet.py", "def compter():\n    return 3\n")
+SUIVANT.append({"corrections": {"carnet.py": ("def compter():\n    return 1\n", "le compte repart de un")}})
+tour("mets à jour le dépôt carnet")
+r = finir_essais()
+print("   corrigé par HAPPY :", "J'ai corrigé carnet.py (le compte repart de un), aussi sur ton PC après ton « oui »" in r, "| PC pas encore changé :", "return 3" in lire_carnet("carnet.py"))
+r = str(tour("oui"))
+_e = G.envoi_pour_interface()
+print("   la barre à la fin :", _e["etape"], _e["etat"], "/pull/" in _e["lien"], G._envoi["vues"])
+print("   après le « oui » :", r.startswith("Publié sur GitHub"), "Corrigé aussi sur ton PC : carnet.py" in r, "return 1" in lire_carnet("carnet.py"))
+gardes = [open(os.path.join(d_, f_), encoding="utf-8").read() for d_, _s, fs_ in os.walk(os.path.join(G._dossier_github(), "essais", "avant_correction")) for f_ in fs_]
+print("   ancienne version gardée :", gardes)
+ecrire_carnet("carnet.py", "def compter(:\n")
+r = tour("mets à jour le dépôt carnet")
+print("   code illisible, tout de suite :", court(r.split("\n\n")[-1], 130))
+ecrire_carnet("carnet.py", "def compter():\n    return 4\n")
+SUIVANT.append(happy_essais.Impossible("il faut Python"))
+tour("mets à jour le dépôt carnet")
+print("   tests impossibles :", court(finir_essais(), 110))
+print("   conversation :", j.historique_conversation[-1]["content"] == ANNONCES[-1])
+outil("github_retirer_modification", depot="carnet")
+os.remove(os.path.join(CARNET, "tests", "lancer.py"))
+en_ligne_carnet(**{"README__md": TABLE_EN, "README__fr__md": TABLE_FR})
+G._noter_envoyes("flo-dev/carnet", {"README.md": sha_blob(TABLE_EN), "README.fr.md": sha_blob(TABLE_FR)})
+happy_essais.essayer, _TF._dire = _vrai_essayer, _dire_vrai
 print("=== 15e) un fichier abandonné quitte GitHub, pas le PC")
 en_ligne_carnet(vieux__py="x = 1\n", ailleurs__py="y = 2\n")
 G._noter_envoyes("flo-dev/carnet", {"vieux.py": sha_blob("x = 1\n")})

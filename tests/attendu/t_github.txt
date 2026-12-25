@@ -208,12 +208,49 @@ Le carnet range les notes.
    réponse inutilisable : Met à jour carnet.py, t.py et 1 autre fichier
    sans IA : Met à jour carnet.py | Retire vieux.py
    annoncé : True | utilisé pour la demande de fusion : Ajoute l'export PDF des notes
+=== 15g) les tests passent avant l'envoi
+   d'abord les tests : Je lance d'abord les mêmes tests que GitHub, ici, sur une copie du code. Ça prend 5 à 10 m
+   ensuite : 12 tests réussis (réussi au second essai : t_lent). Échouent aussi avec la version déjà en ligne, do | question : True | dit dans la demande : True
+   la barre : accord en_cours 3 12 ['preparation', 'outils', 'tests', 'accord']
+   testé : ce que GitHub aura : True True ['CHANGELOG.md', 'README.fr.md', 'README.md', 'carnet.py', 'tests/lancer.py', 'vieux.txt']
+   « non » : D'accord, je ne fais rien. | la barre : echec
+   rien n'a changé, pas de second essai : 1 True
+   pas de tests en cours, « oui » ne nous regarde pas : None
+   « oui » pendant la préparation : Pas encore : je prépare les tests. Rien n'est parti. Je te demande ton « oui » dès qu'ils sont réussis.
+   « oui » trop tôt : Pas encore : les tests sont en cours (34 sur 91). Rien n'est parti. Je te demande ton « oui » dès qu'ils sont réussis.
+   « où en sont les tests ? » : True | autre demande : None
+   « oui » à une autre question : None
+   avant l'IA : True | rien envoyé : 4
+   un test échoue : Rien n'est parti sur GitHub : des tests de carnet échouent. 1 test(s) en échec, 11 réussi(s) :
+• t_compter : attendu « un », obtenu « deux »
+Mon avis : t_compter : le test attend 1.
+Le détail est dans DOSSIER/essais/resultat-tests.json. Dis « corrige les erreurs » pour que je réessaie. Pour envoyer quand même : « publie sans les tests ».
+   comparé à la version en ligne : [b'def ranger_par_matiere():\n    pass\n']
+   « les erreurs sur github » : Rien n'est parti sur GitHub : des tests de carnet échouent.
+   « pourquoi ça bloque ? » : Rien n'est parti sur GitHub : des tests de carnet échouent.
+   « répare mon wifi » : None
+   « corrige l'orthographe de ce texte » : None
+   « quel temps fait-il ? » : None
+   « tu peux y régler ? » : Je m'en occupe : je relance les tests et je corrige ce qui é | tests relancés : 3
+   « corrige les erreurs » : Je m'en occupe : je relance les tests et je corrige ce qui é | tests relancés : 4
+   « règle ça » : Je m'en occupe : je relance les tests et je corrige ce qui é | tests relancés : 5
+   « répare-le toi-même » : Je m'en occupe : je relance les tests et je corrige ce qui é | tests relancés : 6
+   « oui » n'envoie rien : True True
+   l'IA ne passe pas à côté : Non publié pour l'instant. Je lance d'abord les mêmes tests  | envoyé : 0
+   ta décision, écrite dans la demande : True
+   corrigé par HAPPY : True | PC pas encore changé : True
+   la barre à la fin : envoi fini True ['preparation', 'outils', 'tests', 'accord', 'envoi']
+   après le « oui » : True True True
+   ancienne version gardée : ['def compter():\n    return 3\n']
+   code illisible, tout de suite : Rien n'est parti : ce code ne peut pas démarrer. carnet.py, ligne 1 : invalid syntax.
+   tests impossibles : Rien n'est parti sur GitHub : je n'ai pas pu lancer les tests de carnet. il faut Python. Dis « corrige les err
+   conversation : True
 === 15e) un fichier abandonné quitte GitHub, pas le PC
    annoncé : True | dans le « oui » : True
    retiré en ligne : True | encore sur le PC : True | jamais envoyé par le PC, gardé : True | motifs ignorés : True
 === 15d) un gros envoi passe, un mauvais dossier non
-   nombre annoncé dans la demande de « oui » : 183
-   Publié sur GitHub (flo-dev/carnet, publication n°8). Branche | tous là : 180 | le reste gardé : True
+   nombre annoncé dans la demande de « oui » : 185
+   Publié sur GitHub (flo-dev/carnet, publication n°9). Branche | tous là : 180 | le reste gardé : True
    autre dossier : True
    identifiant Windows pris pour un téléphone : [] | vrai numéro : ['téléphone']
    versions du PC reconnues : True

@@ -223,6 +223,11 @@
    "PIL"
   ]
  },
+ "t_envoi_page": {
+  "necessite": [
+   "playwright"
+  ]
+ },
  "t_modes_page": {
   "necessite": [
    "playwright",

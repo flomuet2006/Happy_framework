@@ -61,7 +61,7 @@ print("   calmer une appli fermée :", d.calmer("appli-qui-n-existe-pas.exe"))
 
 print("\n=== 4) mesures en direct (forme seulement : les valeurs sont celles de cette machine)")
 a = d.instantane(); time.sleep(0.4); b = d.instantane()
-print("   clés :", sorted(k for k in b if k not in ("t", "freq_base", "freq_mhz", "gpu", "gpu_memoire", "gpu_moteurs")))   # + GPU/fréquences sous Windows
+print("   clés :", sorted(k for k in b if k not in ("t", "batterie", "chaleur", "chaleur_zone", "freq_base", "freq_mhz", "gpu", "gpu_memoire", "gpu_moteurs")))   # selon le PC
 print("   cpu entre 0 et 100 :", 0 <= b["cpu"] <= 100, "| un chiffre par cœur :", len(b["cpu_coeurs"]) == b["coeurs"])
 print("   débits disque/réseau calculés au 2e passage :", "reseau" in b and b["reseau"]["recu"] >= 0)
 print("   radar : programmes regroupés par nom :", isinstance(b["programmes"], list) and all({"nom", "cpu", "ram", "disque", "gpu", "nb", "protege"} <= set(p) for p in b["programmes"]))

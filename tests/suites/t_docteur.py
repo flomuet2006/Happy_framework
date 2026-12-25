@@ -82,7 +82,11 @@ open(os.path.join(garde, "important.txt"), "w").write("ne pas toucher")
 for i in range(3):
     p = os.path.join(base, "sous", f"vieux{i}.tmp"); open(p, "wb").write(b"x" * 1000); os.utime(p, (time.time() - 3 * 86400,) * 2)
 open(os.path.join(base, "recent.tmp"), "wb").write(b"y" * 500)
-os.symlink(garde, os.path.join(base, "lien_vers_documents"))
+if os.name == "nt":                                  # sous Windows un lien demande un droit spécial ; une jonction, non
+    import _winapi
+    _winapi.CreateJunction(garde, os.path.join(base, "lien_vers_documents"))
+else:
+    os.symlink(garde, os.path.join(base, "lien_vers_documents"))
 DR._racines_cache = lambda: {"vider_temp": [base], "vider_dumps": [], "vider_cache_edge": [], "vider_cache_chrome": []}
 print("   résultat :", DR.reparer_sans_admin({"id": "vider_temp"}, {}))
 print("   restent :", sorted(os.listdir(base)), "| documents intacts :", os.path.exists(os.path.join(garde, "important.txt")))
