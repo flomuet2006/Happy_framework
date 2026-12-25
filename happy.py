@@ -23,6 +23,10 @@ VERSION_JARVIS = "10.1.0"
 VERSION_AFFICHEE = ".".join(VERSION_JARVIS.split(".")[:2])
 
 
+# Date de cette livraison : affichée en bas du menu, et comparée au lancement pour remplacer un HAPPY plus ancien resté ouvert.
+LIVRAISON = "2026-12-23T22:55"
+
+
 def version_lisible(v: str) -> str:
     """« 7.5 »"""
     p = str(v or "").split(".")
@@ -67,7 +71,7 @@ def _charger_module_piper() -> bool:
             import wave as _wave
             from piper_tts import PiperVoice as _PiperVoice
             try:
-                from piper_tss import SynthesisConfig as _SynthesisConfig
+                from piper_tts import SynthesisConfig as _SynthesisConfig
             except ImportError:      # anciennes versions de piper-tts
                 _SynthesisConfig = None
             wave, PiperVoice, SynthesisConfig = _wave, _PiperVoice, _SynthesisConfig
@@ -278,7 +282,11 @@ CONFIG_PAR_DEFAUT = {
     "raccourci_global_actif": True,
     # "piper" = voix locale .onnx (hors-ligne) ; repli automatique sur la voix Windows.
     # "windows" = voix SAPI5 via pyttsx3.
-    "voix_moteur": "piper",
+    "voix_moteur": "homme",                # homme (la voix naturelle, happy_pocket), piper, kokoro ou windows
+    "voix_effet": "aucun",                 # la présence de la voix d'homme, sans écho (happy_timbre) : aucun, leger ou marque
+    "voix_grave_proposee": False,          # True : la voix d'homme est devenue celle de HAPPY une fois ; ensuite, ton choix reste
+    "voix_homme_telechargement_auto": True,
+    "presentation_musique": "auto",        # auto (ton fichier « Back in Black », sinon le rock original), originale ou aucune
     # Interrupteur dédié : si True (défaut), Piper passe AVANT tout autre moteur
     # dès que le modèle est trouvé, même si un ancien config.json contient
     # encore un ancien moteur.
@@ -430,6 +438,11 @@ for _cle in [k for k in CONFIG if k.startswith("voix_edge_")]:
 if CONFIG.get("voix_moteur") == "edge":
     CONFIG["voix_moteur"], CONFIG["utiliser_piper"] = "piper", True
     sauvegarder_config()
+# 10.2 : HAPPY parle partout avec la voix grave de ses vidéos. Appliqué UNE fois ; Réglages › Audio permet d'en changer.
+if not CONFIG.get("voix_grave_proposee"):
+    CONFIG["voix_moteur"], CONFIG["voix_grave_proposee"] = "homme", True
+if str(CONFIG.get("voix_moteur")).startswith("homme_"):      # les anciennes voix d'homme sont remplacées par la voix naturelle, sans retouche
+    CONFIG["voix_moteur"], CONFIG["voix_effet"] = "homme", "aucun"
 # Migration : les installations existantes ont l'ancien lien "raw" (ou un
 # champ vide) dans config.json. On les bascule sur le dépôt GitHub : Happy
 # lit alors la dernière Release, avec repli automatique sur version.json.
@@ -794,7 +807,7 @@ sortie_callback = None
 import happy_voix as _m_voix                # 9.6 : voix : parler, écouter, niveaux audio, lecture en flux, déplacé dans happy_voix.py
 _m_voix._core = sys.modules[__name__]
 from happy_voix import (
-    _sortie, _voix_langue, _sans_voix, _texte_pour_voix, arreter_parole, _avertir_une_fois, _dans_ma_langue, parler, _mots, je_parle, parle_pendant,
+    _sortie, _voix_langue, _sans_voix, _voix_systeme, _synthese_systeme, _langue_ecoute, _texte_pour_voix, arreter_parole, _avertir_une_fois, _dans_ma_langue, parler, _mots, je_parle, parle_pendant,
     attendre_fin_parole, _ma_voix, _noter_parole, est_echo, decider_interruption, prendre_interruption,
     _prononcer, _prononcer_sans_suivi, _trouver_modele_piper, voix_piper_presente, telecharger_voix_piper,
     _verifier_voix_piper_au_demarrage, _charger_voix_piper, _niveau_depuis_pcm16, _mesurer_micro,
@@ -888,10 +901,10 @@ _enveloppe_parole = None          # (heure_debut, [niveaux], pas_en_secondes)
 
 
 # Fonctions f(chemin_wav, texte) prévenues juste AVANT que HAPPY ne prononce un WAV, et
-# f(audio, texte) quand ta phrase vient d'être comprise (mode démo vidéo : voix propres + sous-titres).
+# f(audio, texte) quand ta phrase vient d'être comprise.
 CROCHETS_VOIX = []
 CROCHETS_ECOUTE = []
-# Démo automatique en cours : le mot de réveil est ignoré (sinon HAPPY s'entendrait dire « Happy »).
+# Posé pendant que HAPPY pourrait s'entendre dire « Happy » : le mot de réveil est ignoré.
 SOURDINE_REVEIL = threading.Event()
 # Bouton MUTE : micro coupé. Tant qu'il est posé, HAPPY n'écoute plus rien (ni mot de réveil, ni conversation,
 # ni « stop » à la voix) ; il continue de répondre aux messages écrits. Posé/levé par happy_serveur.
@@ -902,11 +915,6 @@ ARRET_TOUR = threading.Event()
 VOIX_COUPEE = threading.Event()
 
 
-# Démo vidéo en cours : HAPPY ne prend pas la parole de lui-même (alertes, bilan du soir, pomodoro, veille…) :
-# ce serait enregistré dans la vidéo. Ces messages deviennent des notifications, mis de côté pour après.
-DEMO_EN_COURS = threading.Event()
-_FILS_SPONTANES = ("jarvis-proactif", "jarvis-veille", "jarvis-pomodoro", "jarvis-claquements", "jarvis-surveillance",
-                   "jarvis-annonce")
 _TEXTE_WAV = {}          # chemin WAV -> texte qu'il contient (renseigné par la synthèse)
 
 
@@ -1217,12 +1225,12 @@ from happy_conversation import (
     _importer_orchestrateur, _importer_missions, _importer_domotique, _importer_fichiers, _importer_google,
     _importer_telegram, _importer_mcp, _importer_evolution, _importer_semantique, _importer_gestes, _importer_langue, _importer_modes,
     _importer_social, _importer_notes, _importer_securite, _importer_veille, _importer_navigateur,
-    _importer_hologramme, _importer_locuteurs, _importer_allumage, _importer_consignes, _importer_bilan,
+    _importer_pieces, _importer_modeles3d, _importer_hologramme, _importer_locuteurs, _importer_allumage, _importer_consignes, _importer_bilan,
     _importer_explication, _importer_portfolio, _importer_applis, _importer_conseil, _importer_python_isole, _importer_revision,
     _importer_vigie, _importer_archives, _importer_competences, _importer_docteur, _importer_agent,
-    _importer_fournisseurs, _importer_passerelle, _importer_demo, _importer_quotidien, _importer_reseau, _importer_serveur_mcp, _importer_visage, _importer_partage, _importer_emploi, _importer_poste, _importer_temps_reel, _importer_images,
-    _importer_kokoro, _importer_hud, _importer_connaissances, _importer_whatsapp, _importer_focus,
-    _importer_accueil, _importer_registre, _importer_modele, _importer_taches_fond, _importer_github, _brancher, contextes_memoire, contexte_memoire,
+    _importer_fournisseurs, _importer_passerelle, _importer_quotidien, _importer_reseau, _importer_serveur_mcp, _importer_visage, _importer_partage, _importer_emploi, _importer_poste, _importer_temps_reel, _importer_images,
+    _importer_kokoro, _importer_pocket, _importer_hud, _importer_copilote, _importer_bureau, _importer_connaissances, _importer_whatsapp, _importer_focus,
+    _importer_accueil, _importer_registre, _importer_journal, _importer_projets, _importer_scene, _importer_modele, _importer_taches_fond, _importer_github, _brancher, contextes_memoire, contexte_memoire,
     _contextes_voix, _apres_echange, effacer_memoire, voix_piper_disponible, voix_wav, transcrire_audio,
     repondre_a_distance, _limiter_resultat, _executer_appel_outil, _executer_outils, _cle_appel,
     _reponse_finale_sans_outils, _tour_en_flux, demander_a_lia, _calcul_direct,
@@ -1279,6 +1287,7 @@ _whatsapp = _brancher("happy_whatsapp", _importer_whatsapp)        # messages Wh
 _connaissances = _brancher("happy_connaissances", _importer_connaissances)   # dossier « À retenir »
 _hud = _brancher("happy_hud", _importer_hud)                       # HUD holographique (petit panneau au premier plan)
 _kokoro = _brancher("happy_kokoro", _importer_kokoro)              # voix Kokoro (locale, plus naturelle)
+_pocket = _brancher("happy_pocket", _importer_pocket)      # la voix naturelle de HAPPY et de ses vidéos (locale)
 _images = _brancher("happy_images", _importer_images)              # génération d'images (« dessine-moi… »)
 _gestes = _brancher("happy_gestes", _importer_gestes)              # contrôle par gestes (webcam)
 _langue = _brancher("happy_langue", _importer_langue)              # langue de l'interface et des réponses (français par défaut)
@@ -1288,6 +1297,8 @@ _notes = _brancher("happy_notes", _importer_notes)                 # notes de co
 _securite = _brancher("happy_securite", _importer_securite)        # protocole sécurité (PC surveillé en ton absence)
 _veille = _brancher("happy_veille", _importer_veille)              # veille et alertes (prix, pages, sorties)
 _navigateur = _brancher("happy_navigateur", _importer_navigateur)  # agent navigateur (s'arrête avant tout paiement)
+_pieces = _brancher("happy_pieces", _importer_pieces)     # les pièces des modèles 3D : les nommer, les appeler à la voix
+_modeles3d = _brancher("happy_modeles3d", _importer_modeles3d)     # modèles 3D : chercher, installer, créer, collection
 _hologramme = _brancher("happy_hologramme", _importer_hologramme)  # hologramme 3D (globe, objets, fenêtres, mains)
 _locuteurs = _brancher("happy_locuteurs", _importer_locuteurs)    # reconnaître qui parle (empreinte vocale locale)
 _temps_reel = _brancher("happy_temps_reel", _importer_temps_reel)  # réglages de la conversation en temps réel
@@ -1304,7 +1315,12 @@ _python_isole = _brancher("happy_python_isole", _importer_python_isole)
 _conseil = _brancher("happy_conseil", _importer_conseil)
 _explication = _brancher("happy_explication", _importer_explication)   # 6.6 : vidéos explicatives animées (motion design)
 _portfolio = _brancher("happy_portfolio", _importer_portfolio)   # portfolio BTS SIO complet (mode Atelier, voix, chat)
+_projets = _brancher("happy_projets", _importer_projets)         # la liste de tes projets (Projets et Atelier)
+_scene = _brancher("happy_scene", _importer_scene)               # 10.2 : la scène de l'atelier (« t'es là ? ») et « présente-toi »
+_journal = _brancher("happy_journal", _importer_journal)         # journal des actions : ce que HAPPY a fait, refusé ou manqué
 _registre = _brancher("happy_registre", _importer_registre)      # registre unique : niveau de risque + confirmation par outil
+_copilote = _brancher("happy_copilote", _importer_copilote)      # HAPPY voit ton écran et agit avec la souris et le clavier (« oui » avant tout envoi)
+_bureau = _brancher("happy_bureau", _importer_bureau)            # « ouvre Word et explique-moi… » : Word, PowerPoint, Excel, Bloc-notes
 _taches_fond = _brancher("happy_taches_fond", _importer_taches_fond)   # tâches de fond : HAPPY travaille seul, « oui » avant tout geste irréversible
 _github = _brancher("happy_github", _importer_github)            # GitHub Manager : dépôts analysés, documentés, publiés après ton « oui »
 _applis = _brancher("happy_applis", _importer_applis)              # 6.0 : mini-applis à la demande (isolées)           # 6.0 : rédiger, faire critiquer par un autre modèle, corriger  # 6.0 : Python isolé + dossier de travail        # 6.0 : quiz + cartes mémoire (répétition espacée)                 # 6.0 : « surveille pour moi » (toutes les 30 min)       # 6.0 : mémoire des conversations (recherche, résumés)  # 6.0 : plans réussis -> recettes réutilisables
@@ -1318,7 +1334,6 @@ _partage = _brancher("happy_partage", _importer_partage)        # mêmes souveni
 _poste = _brancher("happy_poste", _importer_poste)              # mode PC : reprendre son poste, « préviens-moi quand », remarques
 _reseau = _brancher("happy_reseau", _importer_reseau)            # 10.1 : appareils du réseau de la maison, alerte si inconnu
 _serveur_mcp = _brancher("happy_serveur_mcp", _importer_serveur_mcp)   # HAPPY lu par Claude, ChatGPT… (MCP, lecture seule)
-_demo = _brancher("happy_demo", _importer_demo)                    # mode démo vidéo (MP4 vertical pour Reels/TikTok)
 
 
 CATEGORIES_MEMOIRE = ("faits", "consignes", "documents", "conversations")
@@ -1574,10 +1589,13 @@ def traiter_commande(texte: str, vocal: bool = False) -> bool:
     que HAPPY répond)."""
     if not texte:
         return True
+    if _langue is not None:
+        texte = _langue.commande(texte)      # HAPPY en anglais, en espagnol... : la commande dite devient celle que les réflexes connaissent
     texte_original = texte
     texte = appel_vers_kairo(texte)          # 6.2 : le nom choisi par l'utilisateur vaut « Kairo » pour les réflexes
 
     t = texte.lower().strip()
+    _local_lecteur.vocal = vocal
     if _extras:
         _extras.nouveau_tour()
     for module in MODULES:
@@ -1613,6 +1631,8 @@ def traiter_commande(texte: str, vocal: bool = False) -> bool:
             logger.exception("Réflexe en échec dans %s", module.__name__)
             continue
         if reponse:
+            if _journal is not None:
+                _journal.noter_reflexe(module.__name__, texte, reponse)
             parler(reponse)
             return True
 

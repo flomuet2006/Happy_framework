@@ -29,9 +29,94 @@ header button:hover, .fenetre button:hover { border-color: var(--accent); }
 header .espace { flex: 1; }
 #chercher { background: rgba(8, 28, 44, .6); border: 1px solid var(--ligne); color: #e8f3fb; padding: 7px 10px; font: 12px var(--mono); width: 160px; }
 header { flex-wrap: nowrap !important; } header button { padding: 7px 9px; white-space: nowrap; }
+@media (max-width: 1500px) { header { gap: 6px !important; padding-inline: 12px !important; } header h1 { letter-spacing: .12em !important; margin-right: 4px !important; } header button { padding: 7px 7px !important; letter-spacing: .02em !important; } }
 #etat { position: fixed; left: 16px; bottom: 12px; z-index: 20; font: 11px var(--mono); color: rgba(205, 243, 255, .7); }
 #date-images { position: fixed; right: 72px; bottom: 30px; z-index: 20; font: 11px var(--mono); color: rgba(205, 243, 255, .75); }
 #date-images.vieille { color: #ffb347; }
+#presence { --n: 0; position: fixed; left: 50%; top: 74px; transform: translate(-50%, -14px); z-index: 21; display: flex; align-items: center; gap: 14px; max-width: min(620px, 60vw);
+  padding: 9px 18px 9px 12px; background: rgba(3, 12, 20, .86); border: 1px solid var(--ligne); border-radius: 30px; opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s; }
+#presence.la { opacity: 1; transform: translate(-50%, 0); }
+#presence i { flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--accent); transform: scale(calc(.45 + .55 * var(--n))); transition: transform .08s linear, background .3s; }
+#presence[data-etat="ecoute"] i { background: #3fe0b0; } #presence[data-etat="parle"] i { background: #ffc247; }
+#presence b { display: block; font: 600 12px var(--mono); color: #cdf3ff; } #presence span { font: 14px/1.35 "Segoe UI", system-ui, sans-serif; color: #fff;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+body.cinema #presence { top: 40px; }
+/* la scène de l'atelier : l'interface s'efface, elle revient quand la souris touche un bord de l'écran */
+#noir { position: fixed; inset: 0; background: #000; opacity: 0; transition: opacity 2.6s ease-in .3s; pointer-events: none; }
+#armure-mk, #telemetrie, #etagere, .coin { transition: opacity .6s; }
+body.scene header, body.scene #aide, body.scene #perf, body.scene #etat, body.scene #telemetrie, body.scene #etagere, body.scene #armure-mk, body.scene #piece-survol, body.scene #menu-objets { opacity: 0; pointer-events: none; }
+body.scene .coin.hg, body.scene .coin.hd { top: 14px; } body.scene #presence { top: 30px; }
+#projet { position: fixed; right: 5vw; top: 24vh; z-index: 8; width: min(330px, 30vw); padding: 4px 18px 8px 20px; border-left: 2px solid var(--accent); background: linear-gradient(90deg, rgba(1, 8, 16, .78), rgba(1, 8, 16, .5)); opacity: 0; transform: translateX(26px); transition: opacity .5s, transform .6s cubic-bezier(.2, .8, .2, 1); pointer-events: none; }
+#projet.la { opacity: 1; transform: none; }
+#projet small { font: 600 12px var(--mono); color: var(--accent); }
+#projet h2 { margin: 4px 0 18px; min-height: 1.15em; font: 600 clamp(30px, 3.4vw, 52px)/1.1 "Segoe UI", system-ui, sans-serif; color: #fff; overflow-wrap: anywhere; }
+#projet .ligne { display: grid; grid-template-columns: 74px 1fr; gap: 12px; padding: 7px 0; border-top: 1px solid rgba(90, 216, 255, .16); font: 13px/1.4 var(--mono); animation: arrive .5s both; }
+#projet .ligne span { color: rgba(205, 243, 255, .6); } #projet .ligne b { font-weight: 400; color: #e8f3fb; overflow-wrap: anywhere; }
+#projet .ligne b.secret { color: #3fe0b0; } #projet .ligne b.attente { color: var(--gold); }
+@keyframes arrive { from { opacity: 0; transform: translateY(8px); } }
+/* « Présente-toi » */
+#presentation { position: fixed; inset: 0; z-index: 40; overflow: hidden; }
+#presentation::before, #presentation::after { content: ""; position: absolute; inset: 0; transition: opacity 1s ease-in-out; }       /* le noir s'ouvre sur l'atelier, puis se referme */
+#presentation::before { background: radial-gradient(ellipse at 62% 46%, #1a0f05 0%, #07080b 48%, #020304 100%); }
+#presentation[hidden] { display: none; }
+#presentation::after { opacity: 0; background: linear-gradient(90deg, rgba(1, 4, 9, .8), transparent 42%), linear-gradient(0deg, rgba(1, 4, 9, .85), transparent 16%); }
+#presentation.vue::before { opacity: 0; } #presentation.vue::after { opacity: 1; } #presentation.nu::before, #presentation.nu > div:not(.pz-scene), #presentation.nu > #pz-poussieres { display: none; }
+#pz-atelier { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 1s ease-in-out; } #presentation.vue #pz-atelier { opacity: 1; } body.atelier-copie #scene { visibility: hidden; }
+#pz-braise { position: absolute; left: 50%; top: 44%; width: 10px; height: 10px; margin: -5px; border-radius: 50%; background: #ffb964; box-shadow: 0 0 26px 7px rgba(255, 140, 40, .55); opacity: 0; transition: opacity .8s; }      /* une braise, le temps de tout préparer */
+#presentation.attend #pz-braise { opacity: 1; animation: braise 2.2s ease-in-out infinite; } @keyframes braise { 50% { transform: scale(.55); opacity: .45; } }
+#presentation > * { z-index: 1; }
+.pz-dit[data-cle="intro"] { bottom: 9vh; font-size: clamp(22px, 2.3vw, 42px); color: #fff7e8; }
+body.presente #presence, body.presente header, body.presente #etagere, body.presente #armure-mk, body.presente #telemetrie, body.presente #etat, body.presente #perf, body.presente #aide, body.presente #geste, body.presente .coin { opacity: 0 !important; pointer-events: none; }
+#pz-noyau { position: absolute; left: 0; top: 0; width: 88vmin; height: 88vmin; opacity: 0; will-change: transform, opacity; } #pz-noyau canvas { display: block; width: 100%; height: 100%; } #pz-noyau[hidden] { display: none; }
+#pz-poussieres { position: absolute; inset: 0; pointer-events: none; }
+.pz-scene { position: absolute; left: 7vw; top: 47%; width: min(46vw, 760px); transform: translateY(-50%); }
+.pz-scene[data-cle="intro"], .pz-scene[data-cle="fin"] { left: 10vw; width: 80vw; top: auto; bottom: 15vh; transform: none; text-align: center; }
+.pz-scene h2 { margin: 0; font: 650 clamp(38px, 5.6vw, 104px)/1.02 "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; letter-spacing: -.025em; color: #fff7e8; text-wrap: balance; }
+.pz-scene[data-cle="mark2"] { top: 40%; width: 34vw; }
+.pz-scene .phrase { margin: 16px 0 0; font: 400 clamp(18px, 1.9vw, 34px)/1.3 "Segoe UI", system-ui, sans-serif; color: #ffc247; text-wrap: balance; }
+.pz-scene .sous { margin: 14px 0 0; font: 400 clamp(16px, 1.5vw, 26px)/1.4 "Segoe UI", system-ui, sans-serif; color: rgba(255, 240, 214, .72); font-variant-numeric: tabular-nums; }
+.pz-dit::before { content: ""; position: absolute; z-index: -1; inset: -90px -30vw -8vh; background: linear-gradient(0deg, rgba(2, 3, 4, .9) 25%, transparent); }   /* la phrase reste lisible devant le noyau */
+.pz-dit { position: absolute; left: 12vw; right: 12vw; bottom: 5.5vh; margin: 0; text-align: center; font: 400 clamp(17px, 1.5vw, 28px)/1.4 "Segoe UI", system-ui, sans-serif; color: rgba(255, 246, 230, .88); text-wrap: balance; }
+@keyframes remplit { to { transform: none; } }
+.vient { animation: vient 1s cubic-bezier(.16, .84, .24, 1) var(--quand, 0s) both; }
+@keyframes vient { from { opacity: 0; transform: translateY(26px); } }
+/* le plan glisse un peu pendant qu'on le regarde, puis s'en va vers la gauche pendant que le suivant arrive */
+.pz-scene.plan { animation: derive var(--duree, 5s) linear both; } @keyframes derive { from { translate: 10px 0; } to { translate: -10px 0; } }
+#presentation .part { animation: derive var(--duree, 5s) linear both, part .6s cubic-bezier(.5, 0, .8, .4) both; pointer-events: none; } @keyframes part { to { opacity: 0; translate: -46px 0; } }
+#presentation.sort { opacity: 0; transition: opacity .9s ease-in; }
+.vignette { position: relative; margin-top: 34px; width: min(max(430px, 33vw), 100%); padding: 20px; background: rgba(255, 194, 71, .05); border: 1px solid rgba(255, 194, 71, .26); font: clamp(15px, 1.2vw, 22px)/1.4 "Segoe UI", system-ui, sans-serif; color: #fff3dc; }
+.vignette > small { position: absolute; right: 12px; top: -9px; padding: 0 7px; background: #0b0a09; color: rgba(255, 240, 214, .62); font-size: 12px; }
+.vignette .rang { display: flex; justify-content: space-between; gap: 14px; padding: 8px 0; border-bottom: 1px solid rgba(255, 194, 71, .14); } .vignette .rang b { font-weight: 600; } .vignette .rang span { color: rgba(255, 240, 214, .7); }
+.vignette .rang.trouve { background: rgba(255, 194, 71, .16); padding-inline: 10px; } .vignette .rang.pale { opacity: .6; padding-inline: 10px; }
+.sceau { margin-top: 14px; padding: 9px 13px; width: fit-content; background: #ffc247; color: #1b1002; font-weight: 600; } .sceau.rouge { background: #ff6a57; color: #1f0502; }
+.carte-mem { display: grid; perspective: 900px; height: 96px; } .carte-mem .face { grid-area: 1/1; display: grid; place-items: center; padding: 10px; text-align: center; background: #1c140a; border: 1px solid rgba(255, 194, 71, .4); font-size: 18px; backface-visibility: hidden; animation: retourne .7s 1.7s both; }
+.carte-mem .dos { background: #ffc247; color: #1b1002; animation-name: retourne-dos; } @keyframes retourne { to { transform: rotateY(-180deg); } } @keyframes retourne-dos { from { transform: rotateY(180deg); } to { transform: none; } }
+.points { display: flex; gap: 8px; margin-top: 14px; } .points i { flex: 1; height: 6px; background: rgba(255, 194, 71, .18); } .points .ok { background: #ffc247; }
+.tuiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; } .tuile { padding: 26px 4px 8px; text-align: center; font-size: 12.5px; background: linear-gradient(#ffc247 0 0) 50% 10px/12px 12px no-repeat, rgba(255, 194, 71, .1); }
+.rail { height: 6px; background: rgba(255, 194, 71, .18); overflow: hidden; } .rail i { display: block; height: 100%; background: #ffc247; transform-origin: left; }
+.glissiere { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: center; margin-top: 16px; } .glissiere .rail i { animation: baisse 1s 1.6s cubic-bezier(.5, 0, .2, 1) both; } @keyframes baisse { from { transform: scaleX(.86); } to { transform: scaleX(.3); } }
+.recherche { padding: 10px 12px; margin-bottom: 10px; border: 1px solid rgba(255, 194, 71, .5); } .tape { display: inline-block; clip-path: inset(0 100% 0 0); animation: tape .7s .5s steps(20) both; } @keyframes tape { to { clip-path: inset(0); } }
+.code i { display: block; height: 7px; margin: 9px 0; background: rgba(255, 194, 71, .3); } .code i:nth-child(3n) { background: rgba(255, 240, 214, .25); }
+.mini { position: absolute; right: -28px; bottom: -22px; display: grid; gap: 3px; padding: 14px 18px; background: #ffc247; color: #1b1002; } .mini b { font-size: 18px; } .mini em { font-style: normal; font-size: 13px; }
+.ecran { display: grid; place-items: center; gap: 12px; aspect-ratio: 16/8; background: #120d06; padding: 14px 0 0; } .ecran b { font-size: 19px; } .feuille { display: flex; gap: 12px; } .feuille i { width: 34px; height: 34px; border-radius: 0 60% 0 60%; background: #3fe0b0; animation: pousse 1s calc(.7s + var(--k, 0s)) cubic-bezier(.2, 1.4, .4, 1) both; } .feuille i:nth-child(2) { --k: .25s; } .feuille i:nth-child(3) { --k: .5s; }
+@keyframes pousse { from { transform: scale(0) rotate(-40deg); } } .lecture { width: 100%; height: 4px; background: rgba(255, 194, 71, .2); } .lecture i { display: block; height: 100%; background: #ffc247; transform-origin: left; animation: remplit 4s .6s linear both; transform: scaleX(0); }
+.toile { position: relative; height: 170px; } .toile b { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px; background: #ffc247; border-radius: 50%; }
+.toile i { position: absolute; left: 50%; top: 50%; width: 0; height: 0; animation-name: allume; } .toile i::before { content: ""; position: absolute; width: 66px; height: 1px; background: rgba(255, 194, 71, .45); transform-origin: 0 0; rotate: var(--a); } .toile i::after { content: ""; position: absolute; width: 14px; height: 14px; margin: -7px; border-radius: 50%; background: #ffe2a8; transform: rotate(var(--a)) translateX(70px); }
+.toile .inconnu::after { background: #ff6a57; width: 18px; height: 18px; margin: -9px; } @keyframes allume { from { opacity: 0; } }
+.mesure { display: grid; grid-template-columns: 96px 1fr; gap: 14px; align-items: center; padding: 8px 0; } .mesure .rail i { animation: mesure 1s .7s cubic-bezier(.2, .8, .2, 1) both; transform: scaleX(var(--v)); } @keyframes mesure { from { transform: scaleX(0); } }
+.tel { display: grid; gap: 10px; width: 250px; padding: 26px 14px 30px; border: 2px solid rgba(255, 194, 71, .5); border-radius: 26px; } .tel span { padding: 9px 12px; border-radius: 13px; width: fit-content; max-width: 90%; } .tel .toi { justify-self: end; background: #ffc247; color: #1b1002; } .tel .lui { background: rgba(255, 240, 214, .14); }
+.v-telephone { width: fit-content; }
+.ondes { position: relative; display: grid; place-items: center; height: 130px; } .ondes b { font-size: 54px; } .ondes i { position: absolute; width: 74px; height: 74px; border: 2px solid #ffc247; border-radius: 50%; animation: onde 1.8s calc(.4s + var(--k, 0s)) ease-out infinite both; } .ondes i:nth-child(2) { --k: .22s; } .ondes i:nth-child(3) { --k: .9s; } @keyframes onde { from { opacity: .9; transform: scale(.5); } to { opacity: 0; transform: scale(2.3); } }
+.signes { display: flex; gap: 10px; justify-content: center; } .signes span { padding: 6px 12px; background: rgba(255, 194, 71, .14); }
+@media (max-aspect-ratio: 1/1) { .pz-scene { left: 7vw; width: 86vw; top: 62%; } .pz-scene[data-cle="mark2"] { top: 14%; width: 86vw; } #projet { right: 6vw; top: 8vh; width: 60vw; } }
+#geste { position: fixed; left: 50%; bottom: 150px; transform: translate(-50%, 8px); z-index: 31; display: flex; align-items: baseline; gap: 12px; padding: 8px 18px; border: 1px solid rgba(255, 194, 71, .55);
+  background: rgba(12, 9, 3, .82); opacity: 0; pointer-events: none; transition: opacity .18s, transform .18s; }
+#gestes-aide { position: fixed; right: 40px; bottom: 96px; z-index: 30; display: grid; gap: 10px; opacity: 0; pointer-events: none; transition: opacity .4s; }
+#gestes-aide.la { opacity: 1; } #gestes-aide span { display: flex; align-items: center; gap: 10px; color: rgba(205, 243, 255, .62); font: 12px var(--mono); transition: color .15s; }
+#gestes-aide i { width: 46px; text-align: right; font-style: normal; font-size: 18px; opacity: .7; } #gestes-aide b { font-weight: 500; } #gestes-aide .on { color: var(--gold); } #gestes-aide .on i { opacity: 1; } #gestes-aide .on b { font-weight: 700; }
+body.presente #gestes-aide { opacity: 0; }
+#geste.la { opacity: 1; transform: translate(-50%, 0); }
+#geste b { font: 700 14px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--gold); } #geste span { font: 13px var(--mono); color: #fff3c9; }
 #attribution { position: fixed; right: 72px; bottom: 12px; z-index: 20; font: 10px "Segoe UI", sans-serif; color: rgba(205, 243, 255, .65); text-align: right; }
 #aide { position: fixed; left: 50%; bottom: 40px; transform: translateX(-50%); z-index: 20; font: 12px var(--mono); color: rgba(205, 243, 255, .75);
   padding: 8px 14px; border: 1px solid rgba(90, 216, 255, .2); background: rgba(1, 8, 16, .6); transition: opacity 1s; text-align: center; }
@@ -98,6 +183,19 @@ header { flex-wrap: nowrap !important; } header button { padding: 7px 9px; white
 #etagere button.toggle { border-color: rgba(90, 216, 255, .42); color: var(--accent); }
 #etagere button.toggle.on { background: rgba(90, 216, 255, .16); color: #b7eeff; border-color: var(--accent); }
 body.atelier #etagere { display: flex; }
+/* le présentoir : le rayon en haut, le nom sous le socle du milieu, rien d'autre */
+body.presentoir #etagere, body.presentoir #aide, body.presentoir #telemetrie, body.presentoir #armure-mk, body.presentoir #piece-survol, body.presentoir #piece-focus, body.presentoir #notes, body.presentoir #fils, body.presentoir #gestes-aide, body.presentoir #etat { display: none !important; }
+#presentoir { position: fixed; inset: 0; z-index: 18; pointer-events: none; } #presentoir[hidden] { display: none; }
+#pt-rayons { position: absolute; top: 76px; left: 0; right: 0; display: flex; justify-content: center; gap: clamp(16px, 3vw, 46px); }
+#presentoir button { pointer-events: auto; cursor: pointer; font: 600 13px var(--mono); letter-spacing: .08em; color: rgba(205, 243, 255, .55); background: none; border: 0; padding: 8px 4px; transition: color .25s; }
+#pt-rayons button.on { color: #fff; font-size: clamp(20px, 2vw, 30px); text-shadow: 0 0 22px rgba(90, 216, 255, .75); } #pt-rayons { align-items: baseline; }
+#presentoir button:hover, #presentoir button:focus-visible { color: #fff; }
+#pt-fiche { position: absolute; bottom: 26px; left: 50%; transform: translateX(-50%); width: min(760px, 92vw); text-align: center; }
+#pt-nom { font: 600 clamp(24px, 2.6vw, 42px)/1.15 "Segoe UI", system-ui, sans-serif; color: #fff; text-shadow: 0 0 26px rgba(90, 216, 255, .6); padding: 26px 30px; margin: -26px 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#pt-fiche p { margin: 6px 0 12px; min-height: 18px; font: 13px var(--mono); color: rgba(205, 243, 255, .75); display: flex; justify-content: center; gap: 18px; } #pt-compte { color: var(--gold); }
+#pt-fiche .actions { display: flex; justify-content: center; gap: 10px; }
+#pt-fiche .actions button { border: 1px solid var(--ligne); background: rgba(8, 28, 44, .8); color: var(--soft); padding: 9px 16px; } #pt-fiche .actions .fort { background: var(--accent); color: #02121c; border-color: var(--accent); }
+body.cinema #pt-fiche .actions, body.cinema #pt-rayons, body.presente #presentoir { opacity: 0; pointer-events: none; }
 body.atelier #chercher, body.atelier #b-source, body.atelier #date-images, body.atelier #attribution, body.atelier #reticule { display: none; }
 body.atelier #aide { bottom: 78px; }
 body.atelier #telemetrie { bottom: 70px; }
@@ -112,6 +210,9 @@ body.atelier { background: radial-gradient(ellipse at 50% 70%, #082338 0%, #020a
 #piece-focus { position: fixed; z-index: 19; top: 62px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; max-width: min(94vw, 760px); padding: 8px 11px; border: 1px solid rgba(90,216,255,.55); background: rgba(2,12,20,.9); box-shadow: 0 0 18px rgba(90,216,255,.16); color: #d7f6ff; font: 10px var(--mono); letter-spacing: .08em; }
 #piece-focus[hidden] { display: none; }
 #piece-focus b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+#piece-focus-texte { min-width: 0; display: grid; gap: 2px; } #piece-focus-role { color: var(--soft); font-size: 11px; } #piece-focus-role:empty { display: none; }
+#piece-focus-saisie { background: rgba(2,12,20,.9); color: inherit; border: 1px solid var(--gold); padding: 3px 6px; font: inherit; }
+#piece-focus-texte [hidden], #piece-focus button[hidden] { display: none; }
 #piece-focus button { flex: none; border: 1px solid rgba(90,216,255,.4); background: transparent; color: var(--accent); padding: 5px 7px; font: inherit; cursor: pointer; }
 #armure-mk { position: fixed; z-index: 18; left: 18px; top: 76px; width: min(292px, 30vw); max-height: calc(100vh - 190px); overflow: auto; padding: 10px; border: 1px solid rgba(90,216,255,.42); background: rgba(2,12,20,.88); box-shadow: 0 0 22px rgba(90,216,255,.12); font: 10px var(--mono); }
 #armure-mk[hidden] { display: none; } #armure-mk h2 { margin: 0 0 8px; color: var(--accent); font: 700 11px var(--mono); letter-spacing: .16em; }
@@ -160,13 +261,14 @@ body.ar #reticule, body.ar #telemetrie { display: none; }
 #lieux-osm { margin-top: 6px; color: rgba(205, 243, 255, .4); font-size: 9px; }
 </style>
 </head>
-<body>
+<body class="scene">
 <!-- mode Réalité : le noir devient transparent, la lumière devient dorée (visible même sur un mur blanc) -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="dore" color-interpolation-filters="sRGB">
   <feColorMatrix type="matrix" values="0.03 0.10 0.01 0 0.90   0.12 0.42 0.04 0 0.18   0.04 0.14 0.02 0 0   0.32 1.07 0.11 0 -0.04"/>
 </filter></svg>
 <img id="fond-ar" alt="" hidden>
 <canvas id="fond-ar-page" hidden></canvas>
+<div id="noir"></div>
 <canvas id="scene"></canvas>
 <div id="etiquettes"></div>
 <canvas id="mains"></canvas>
@@ -181,6 +283,7 @@ body.ar #reticule, body.ar #telemetrie { display: none; }
   <button data-fen="systeme">Système</button>
   <button data-fen="minuteurs">Minuteurs</button>
   <button id="b-mode" title="Atelier (table holographique) ou Terre (globe) — touche T">Vue : Atelier</button>
+  <button id="b-presentoir" title="Toute ta collection sur des socles (touche P)">Présentoir</button>
   <button id="b-objets">Objets ▾</button>
   <button id="b-rendu" title="Rendu holographique ou réaliste">Rendu : holo</button>
   <button id="b-source" title="Source des images satellite">Images : détaillées</button>
@@ -188,21 +291,32 @@ body.ar #reticule, body.ar #telemetrie { display: none; }
   <button id="b-fermer" title="Fermer l'hologramme">✕</button>
 </header>
 <div id="menu-objets"></div>
-<div id="aide">Souris : glisser pour tourner · Pièce éclatée : glisser pour la déplacer · Molette : zoomer · T : Atelier / Terre · E : vue éclatée · ✋ Mains : pincer pour saisir, deux mains pour zoomer · Voix : « montre-moi Lyon » · C : mode cinéma · Maj + glisser ou clic droit : incliner la vue · V : vue verticale · B : inclinaison auto</div>
+<div id="aide">Souris : glisser pour tourner · Pièce éclatée : glisser pour la déplacer · Molette : zoomer · T : Atelier / Terre · E : vue éclatée · ✋ Mains : pincer pour tourner, deux pinces pour agrandir, poing fermé pour déplacer, deux poings pour séparer les pièces · Voix : « montre-moi Lyon » · C : mode cinéma · Maj + glisser ou clic droit : incliner la vue · V : vue verticale · B : inclinaison auto</div>
 <div id="etat"></div>
 <div id="date-images"></div>
+<div id="presence" role="status"><i aria-hidden="true"></i><div><b id="pr-etat"></b><span id="pr-texte"></span></div></div>
 <div class="coin hg"></div><div class="coin hd"></div><div class="coin bg"></div><div class="coin bd"></div>
 <svg id="reticule" viewBox="0 0 84 84" aria-hidden="true">
   <g class="tour" fill="none" stroke="#5ad8ff" stroke-width="1"><circle cx="42" cy="42" r="30" stroke-dasharray="4 7"/></g>
   <g fill="none" stroke="#5ad8ff" stroke-width="1.2"><circle cx="42" cy="42" r="3"/><path d="M42 4v14M42 66v14M4 42h14M66 42h14"/></g>
 </svg>
+<div id="gestes-aide" aria-hidden="true"><span data-geste="Tourner"><i>🤏</i><b>Tourner</b></span><span data-geste="Agrandir"><i>🤏🤏</i><b>Agrandir</b></span><span data-geste="Déplacer"><i>✊</i><b>Déplacer</b></span><span data-geste="Séparer les pièces"><i>✊✊</i><b>Séparer les pièces</b></span><span><i>✋</i><b>Lâcher</b></span></div>
+<div id="geste" aria-hidden="true"><b id="geste-nom"></b><span id="geste-detail"></span></div>
 <div id="telemetrie"><span id="tm-k1">LAT</span><span id="tm-lat">—</span><span id="tm-k2">LON</span><span id="tm-lon">—</span><span id="tm-k3">ALT</span><span id="tm-alt">—</span></div>
 <div id="etagere"></div>
-<aside id="armure-mk" hidden><h2>ARMURE · PIÈCES</h2><div id="armure-zones"></div><div id="armure-actions"></div><div id="armure-liste"></div></aside>
+<section id="presentoir" aria-label="Présentoir" hidden>
+  <nav id="pt-rayons"></nav>
+  <div id="pt-fiche" aria-live="polite"><h2 id="pt-nom" translate="no"></h2><p><span id="pt-detail"></span><span id="pt-compte"></span></p>
+    <div class="actions"><button id="pt-avant" type="button" aria-label="Précédent">◀</button><button id="pt-ouvrir" type="button" class="fort">Ouvrir</button>
+      <button id="pt-stl" type="button" title="Enregistre un fichier STL de 10 cm">Imprimer en 3D</button><button id="pt-fermer" type="button">Atelier</button><button id="pt-apres" type="button" aria-label="Suivant">▶</button></div></div>
+</section>
+<aside id="armure-mk" hidden><h2 id="armure-titre">ARMURE · PIÈCES</h2><div id="armure-zones"></div><div id="armure-actions"></div><div id="armure-liste"></div></aside>
 <div id="piece-survol"></div>
-<div id="piece-focus" hidden><span id="piece-focus-etat">PIÈCE ISOLÉE</span><b id="piece-focus-nom"></b><button id="piece-focus-retirer" type="button">RETIRER CETTE PIÈCE</button><button id="piece-focus-retablir" type="button">TOUT RÉTABLIR</button></div>
+<div id="piece-focus" hidden><span id="piece-focus-etat">PIÈCE ISOLÉE</span><div id="piece-focus-texte"><b id="piece-focus-nom"></b><input id="piece-focus-saisie" maxlength="48" aria-label="Nouveau nom de la pièce" hidden><small id="piece-focus-role"></small></div><button id="piece-focus-detailler" title="Séparer cette pièce en morceaux plus fins">DÉTAILLER</button><button id="piece-focus-renommer" type="button" hidden>RENOMMER</button><button id="piece-focus-retirer" type="button">RETIRER CETTE PIÈCE</button><button id="piece-focus-retablir" type="button">TOUT RÉTABLIR</button></div>
 <svg id="fils"></svg><div id="notes"></div>
 <div id="perf"></div>
+<aside id="projet" aria-live="polite"><small id="projet-titre"></small><h2 id="projet-nom" translate="no"></h2><div id="projet-lignes"></div></aside>
+<section id="presentation" data-cle="" hidden><canvas id="pz-atelier"></canvas><canvas id="pz-poussieres"></canvas><div id="pz-braise"></div><div id="pz-noyau"></div><div id="pz-scene" class="pz-scene"></div><p id="pz-dit" class="pz-dit"></p></section>
 <aside id="lieux" hidden><header><h2 id="lieux-titre">LIEUX</h2><button id="lieux-fermer" type="button" title="Effacer les résultats">✕</button></header>
   <div id="lieux-sous"></div><div id="lieux-liste"></div><div id="lieux-osm">Données © les contributeurs d'OpenStreetMap</div></aside>
 <div id="viseur"><i></i><i></i><i></i><i></i><b></b></div>

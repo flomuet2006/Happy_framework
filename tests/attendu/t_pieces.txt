@@ -1,0 +1,46 @@
+=== 1. Ce que dit l'IA
+  0 | Casque | Haut | Protège la tête
+  1 | Main · côté gauche | Haut |
+  2 | Main · côté droit | Haut |
+  5 | Plastron | Haut |
+  3 | Roue · côté gauche | Bas |
+  4 | Roue · côté droit | Bas |
+soudées : [[0, 7], [5, 6]] | gros plans : [1, 0, 2] | éclat oublié rangé avec le casque : True
+gros plan : {'2000': 'Pouce · côté gauche', '2001': 'Index · côté gauche', '2002': 'Paume · côté gauche'}
+refusé : réponse illisible
+refusé : seulement 0 pièces nommées sur 8
+refusé : seulement 0 pièces nommées sur 8
+tête et cou se touchent, soudés : True | torse et pied éloignés, pas soudés : True
+noms au hasard refusés : noms incohérents : Genou, Semelle, Casque, Masque, Réacteur arc, Épaulière
+=== 2. À la voix
+  isole la main gauche -> Voici : Main. [('piece', 'isoler', [2, 3, 4])]
+  Happy, isole l'index gauche s'il te plaît -> Voici : Index. [('piece', 'isoler', [3])]
+  retire le casque -> Retiré : Casque. [('piece', 'retirer', [0, 1])]
+  où sont les roues ? -> Voici : Roue avant. [('piece', 'montrer', [5, 6])]
+  montre la roue avant droite -> Voici : Roue avant. [('piece', 'montrer', [6])]
+  à quoi sert le masque ? -> Masque. Cache le visage. []
+  détaille le masque -> Je regarde de plus près : Masque. [('piece', 'detailler', [0])]
+  remets tout -> Tout est remis en place. [('piece', 'tout', None)]
+  annote le modèle -> Je regarde les pièces. [('piece', 'nommer', None)]
+  retire la moutarde -> None []
+  montre-moi la météo -> None []
+=== 3. Dans la page
+un cube et sa barre, sans rien savoir du modèle : les deux masses n'ont aucune pièce commune : true | toujours le même résultat : true
+nommées : ['Bloc A', 'Bloc B', 'Bloc C', 'Bloc D', 'Bloc E', 'Bloc F'] | demandes à l'IA : ['data:image/jpeg;base64,']
+étiquettes : ['BLOC A', 'BLOC B', 'BLOC C', 'BLOC D', 'BLOC E', 'BLOC F']
+isolée : Bloc B | Fait partie de l'essai
+retirée : ['Boulon']
+rouvert : noms gardés, demandes de plus : 0
+=== 4. Un corps se reconnaît sans IA
+reconnu : True | ['Masque', 'Coque du casque', 'Réacteur ARC', 'Plastron', 'Coque dorsale', 'Ceinture du bassin'] | réacteurs dorsaux : True
+doigts : {'Pouce': 2, 'Index': 2, 'Majeur': 2, 'Annulaire': 2, 'Auriculaire': 2} | avant-bras : 2 | genouillères : 2 | tous différents : True
+chaque pièce à sa place : True
+main gauche isolée : ['Annulaire', 'Auriculaire', 'Dos de la main', 'Index', 'Majeur', 'Paume', 'Pouce'] | demandes à l'IA : 0
+=== 5. Les armures et les modèles livrés
+mark2 175 pièces, toutes différentes : True | doigts : 10 | ['Masque', 'Visière', 'Mentonnière', "Coque de l'avant-bras · côté gauche"]
+  la main gauche est bien à la gauche de l'armure, tournée vers nous : True
+mark7 175 pièces, toutes différentes : True | doigts : 10 | ['Masque', 'Visière', 'Mentonnière', "Coque de l'avant-bras · côté gauche"]
+  la main gauche est bien à la gauche de l'armure, tournée vers nous : True
+drone 38 pièces | sans vrai nom : []
+bras 22 pièces | sans vrai nom : []
+demandes de plus : 0 | erreurs de la page : []

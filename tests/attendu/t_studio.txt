@@ -13,6 +13,7 @@
 === 3) si la révision ne règle rien, le code répare quand même (raccourcit, varie les visuels)
    voix scène 1 : 24 mots | visuels : ['titre', 'jauge', 'titre']
 === 4) le studio est bien appelé par « fais une vidéo explicative sur … » ; échec -> présentation de HAPPY
+   rien de fabriqué avant le « oui » : True
    vidéo faite avec la présentation de HAPPY : True | rapport : None
 === 5) vidéo LONGUE : plan, puis chaque chapitre écrit / critiqué / corrigé ; un chapitre raté ne fait pas de trou
    appels : ['plan', 'chapitre:Lui parler', 'critique', 'chapitre:Il agit', 'critique', 'chapitre:Ton PC', 'chapitre:Partout', 'critique']

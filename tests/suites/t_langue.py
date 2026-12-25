@@ -121,7 +121,7 @@ L.choisir("auto")
 print("automatique, sur un Windows en anglais :", L.choix(), "->", L.active())
 L._systeme = lambda: "fr"
 print("automatique, sur un Windows en français :", L.active())
-for phrase in ("Mets l'interface en anglais", "repasse en français", "switch to English", "traduis ce texte en anglais", "Happy, passe en japonais"):
+for phrase in ("Mets l'interface en anglais", "repasse en français", "Happy, passe en japonais", "switch to English", "traduis ce texte en anglais"):
     print(f"  {phrase!r} -> {L.traiter_reflexe(phrase)!r} | {L.active()}")
 print("la page dit sa langue dès l'ouverture :", L.page(b'<!doctype html><html lang="fr" data-mode="clair">'), L.choisir("fr")["ok"], L.page(b'<html lang="fr">'))
 

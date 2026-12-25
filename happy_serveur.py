@@ -37,6 +37,10 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
 import happy as core
+import happy_film
+import happy_musique
+import happy_reacteur
+import happy_timbre
 
 try:
     import psutil
@@ -104,14 +108,14 @@ _MODULES_CONNEXION = {"/api/google": "_google", "/api/telegram": "_telegram", "/
                       "/api/social": "_social", "/api/notes": "_notes",
                       "/api/securite": "_securite", "/api/veille": "_veille",
                       "/api/navigateur": "_navigateur", "/api/hologramme": "_hologramme",
-                      "/api/locuteurs": "_locuteurs", "/api/temps_reel": "_temps_reel", "/api/demo": "_demo",
+                      "/api/locuteurs": "_locuteurs", "/api/temps_reel": "_temps_reel",
                       "/api/allumage": "_allumage", "/api/reseau": "_reseau", "/api/visage": "_visage", "/api/emploi": "_emploi", "/api/secours": "_secours", "/api/passerelle": "_passerelle",
                       "/api/consignes": "_consignes", "/api/bilan": "_bilan", "/api/agent": "_agent",
                       "/api/docteur": "_docteur", "/api/competences": "_competences",
                       "/api/archives": "_archives", "/api/vigie": "_vigie",
                       "/api/revision": "_revision", "/api/conseil": "_conseil", "/api/applis": "_applis",
                       "/api/explication": "_explication", "/api/portfolio": "_portfolio",
-                      "/api/github": "_github"}
+                      "/api/github": "_github", "/api/journal": "_journal", "/api/projets": "_projets", "/api/copilote": "_copilote"}
 
 
 def _etat_connexion(chemin: str) -> dict:
@@ -184,10 +188,7 @@ def _regler_connexion(chemin: str, c: dict) -> dict:
         elif chemin in ("/api/secours", "/api/passerelle"):
             if action == "regler":
                 r = m.regler(str(c.get("cle", "")), c.get("valeur")) or {}
-        elif chemin in ("/api/allumage", "/api/reseau", "/api/visage", "/api/emploi", "/api/serveur_mcp", "/api/github"):
-            if action == "regler":
-                r = m.regler(str(c.get("cle", "")), c.get("valeur")) or {}
-        elif chemin == "/api/demo":
+        elif chemin in ("/api/allumage", "/api/reseau", "/api/visage", "/api/emploi", "/api/serveur_mcp", "/api/github", "/api/journal", "/api/projets", "/api/copilote"):
             if action == "regler":
                 r = m.regler(str(c.get("cle", "")), c.get("valeur")) or {}
         elif chemin == "/api/temps_reel":
@@ -334,7 +335,7 @@ class Controleur:
                 core.logger.exception("Annonce de démarrage impossible")
             finally:
                 self._pret.set()
-        threading.Thread(target=travail, daemon=True, name="jarvis-annonce").start()   # (se tait pendant une démo vidéo)
+        threading.Thread(target=travail, daemon=True, name="jarvis-annonce").start()
 
     def montrer(self):
         """Affiche HAPPY (raccourci global, icône de la barre, 2e lancement)."""
@@ -390,6 +391,7 @@ class Controleur:
             self._abonnes.discard(q)
 
     def publier(self, type_, **donnees):
+        happy_reacteur.suivre(type_, donnees)
         paquet = json.dumps({"type": type_, **donnees}, ensure_ascii=False)
         with self._verrou:
             abonnes = list(self._abonnes)
@@ -480,7 +482,7 @@ class Controleur:
              "ram_happy_mb": None, "ram_disponible_mb": None,
              "souvenirs": None, "activite": "Désactivée", "discretion": "—",
              "ia": bool(core.ia_disponible()) if hasattr(core, "ia_disponible") else bool(getattr(core, "client_ia", None)),
-             "modele": str(core.MODELE_IA),
+             "modele": str(core.MODELE_IA), "livraison": core.LIVRAISON, "dossier": os.path.dirname(os.path.abspath(core.__file__)),
              "alertes": bool(core.alertes_actives), "veille": self.veille_active,
              "safe": bool(core.SAFE_MODE_ACTIF), "voix": bool(core.TTS_DISPONIBLE),
              "micro": bool(core.VOIX_DISPONIBLE and not core.SAFE_MODE_ACTIF),
@@ -798,6 +800,9 @@ class Controleur:
                 message = agent.annuler() or ""
             except Exception:
                 core.logger.exception("Stop : impossible d'annuler le plan en cours.")
+        copilote = getattr(core, "_copilote", None)
+        if copilote is not None and copilote.etat()["en_cours"]:
+            message = copilote.arreter()
         if self.etat in ("ecoute", "parle"):
             self.definir_etat("veille")
         self.publier("stop")
@@ -1266,6 +1271,9 @@ class Controleur:
     # -- audio : voix, micro, mot de réveil ---------------------------
     def _moteur_voix(self) -> str:
         cfg = core.CONFIG
+        st = getattr(core, "_pocket", None)
+        if st is not None and cfg.get("voix_moteur") in st.VOIX:
+            return cfg["voix_moteur"]
         if cfg.get("voix_moteur") == "kokoro":
             return "kokoro"
         if cfg.get("utiliser_piper", True) or cfg.get("voix_moteur") == "piper":
@@ -1287,8 +1295,11 @@ class Controleur:
             "piper": bool(getattr(core, "PIPER_DISPONIBLE", False)),
             "piper_voix": os.path.basename(core.voix_piper_presente()) if hasattr(core, "voix_piper_presente") else "",
             "piper_telechargement": dict(getattr(core, "_telechargement_piper", {})),
-            "voix_vitesse": float(cfg.get("voix_vitesse", 1.0)),
+            "voix_vitesse": float(cfg.get("voix_vitesse", 1.0)), "voix_effet": cfg.get("voix_effet", "aucun"),
             "kokoro": core._kokoro.etat() if getattr(core, "_kokoro", None) else None,
+            "musique": happy_musique.etat(),
+            "film": happy_film.etat(),
+            "homme": core._pocket.etat() if getattr(core, "_pocket", None) else None,
             "voix_ok": bool(core.VOIX_DISPONIBLE),
             "ecoute": ecoute,
             "reveil_local": bool(cfg.get("reveil_local", False)),
@@ -1387,8 +1398,30 @@ class Controleur:
                     return {"ok": False, "message": "Coupe d'abord la veille ou l'écoute : le micro est occupé.", **self.audio_etat()}
                 r = core.tester_reveil_local(6.0)
                 return {**self.audio_etat(), **r}
+            elif cle == "voix_effet":
+                if valeur not in happy_timbre.CHOIX:
+                    return {"ok": False, "message": "Réglage inconnu.", **self.audio_etat()}
+                cfg["voix_effet"], msg = valeur, "Présence de la voix enregistrée. Clique sur « Écouter un exemple » pour l'entendre."
+            elif cle == "presentation_musique":
+                if valeur not in happy_musique.CHOIX:
+                    return {"ok": False, "message": "Réglage inconnu.", **self.audio_etat()}
+                cfg["presentation_musique"], msg = valeur, "Musique de la présentation enregistrée."
+            elif cle in ("film_lancer", "film_annuler", "film_montrer"):          # la vidéo de la présentation
+                r = getattr(happy_film, cle.split("_")[1])()
+                return {**self.audio_etat(), **r}
+            elif cle == "homme_telecharger":
+                r = core._pocket.telecharger() if getattr(core, "_pocket", None) else {"ok": False, "message": "Voix indisponible."}
+                return {**self.audio_etat(), **r}
             elif cle == "moteur_voix":
-                if valeur == "auto":
+                st = getattr(core, "_pocket", None)
+                if st is not None and valeur in st.VOIX:
+                    cfg["voix_moteur"] = valeur                                     # la voix d'avant reste le repli
+                    if not st.modele_present():
+                        st.telecharger()
+                        core.sauvegarder_config()
+                        return {"ok": True, "message": "Voix naturelle choisie : téléchargement (≈ 220 Mo, 130 une fois installée) ; Piper parle en attendant.", **self.audio_etat()}
+                    threading.Thread(target=st._charger, daemon=True, name="jarvis-voix-homme").start()
+                elif valeur == "auto":
                     cfg["utiliser_piper"], cfg["voix_moteur"] = True, "piper"
                 elif valeur == "windows":
                     cfg["utiliser_piper"], cfg["voix_moteur"] = False, "windows"
@@ -2057,6 +2090,10 @@ class Code:
         chemin = str(chemin or "").strip().strip('"')
         if not chemin or not os.path.isdir(chemin):
             return {"ok": False, "erreur": "Ce dossier n'existe pas."}
+        projets = getattr(core, "_projets", None)
+        if projets is not None:                      # le dossier entre aussi dans la liste des projets
+            r = projets.ajouter(chemin)
+            return {"ok": True, "dossier": r["dossier"]} if r["ok"] else {"ok": False, "erreur": r["message"]}
         codeur.definir_dossier_projet(os.path.abspath(chemin))
         codeur.reinitialiser_discussion()
         return {"ok": True, "dossier": os.path.abspath(chemin)}
@@ -2350,6 +2387,10 @@ class Gestionnaire(BaseHTTPRequestHandler):
         self.wfile.write(octets)
 
     def _json(self, donnees, code=200):
+        demande, self._demande = getattr(self, "_demande", None), None
+        journal = getattr(core, "_journal", None)
+        if demande and journal is not None:
+            journal.noter_api(*demande, donnees)
         self._repondre(code, json.dumps(donnees, ensure_ascii=False))
 
     def _vider_corps(self, maxi: int):
@@ -2412,7 +2453,7 @@ class Gestionnaire(BaseHTTPRequestHandler):
             type_ += "; charset=utf-8"
         with open(complet, "rb") as f:
             donnees = f.read()
-        if relatif in ("index.html", "hud.html", "hologramme.html"):  # le jeton est injecté dans la page (jamais dans l'URL)
+        if relatif in ("index.html", "hud.html", "bulle.html", "hologramme.html"):  # le jeton est injecté dans la page (jamais dans l'URL)
             donnees = donnees.replace(b"__JETON__", self.server.jeton.encode())
             modes = getattr(core, "_modes", None)
             if relatif == "index.html" and str(core.CONFIG.get("theme_mode")) == "clair" \
@@ -2574,7 +2615,7 @@ class Gestionnaire(BaseHTTPRequestHandler):
             return self._json({"erreur": "interdit"}, 403)
         try:
             taille = int(self.headers.get("Content-Length") or 0)
-            if taille > ({"/api/chat/piece": 36_000_000, "/api/chat/diagramme": 6_000_000}.get(url.path, 200_000)):
+            if taille > ({"/api/chat/piece": 36_000_000, "/api/audio/musique": 36_000_000, "/api/chat/diagramme": 6_000_000, "/api/hologramme": 1_800_000}.get(url.path, 200_000)):
                 self._vider_corps(80_000_000)
                 return self._json({"erreur": "trop gros"}, 413)
             brut = self.rfile.read(taille) if taille else b""
@@ -2584,11 +2625,14 @@ class Gestionnaire(BaseHTTPRequestHandler):
                 raise ValueError("corps invalide")
         except Exception:
             return self._json({"erreur": "requête invalide"}, 400)
+        self._demande = (url.path, corps)            # lue par _json : le journal des actions note l'issue
         try:
             self._api_post(url.path, corps)
         except Exception:
             core.logger.exception("Erreur API %s", url.path)
             self._json({"erreur": "erreur interne"}, 500)
+        finally:
+            self._demande = None
 
     def _api_post(self, chemin, c):
         if chemin not in ("/api/annonce", "/api/lenteurs"):              # le reste vient d'un clic ou d'une touche
@@ -2610,6 +2654,9 @@ class Gestionnaire(BaseHTTPRequestHandler):
             except (TypeError, ValueError):
                 minutes = 0.0
             return self._json(m.action(c, minutes))
+        if chemin == "/api/audio/musique":                # la musique de la présentation, choisie dans Réglages › Audio
+            r = happy_musique.garder(str(c.get("nom", "")), base64.b64decode(str(c.get("donnees", "")).split(",")[-1]))
+            return self._json({**CTRL.audio_etat(), **r})
         if chemin == "/api/envoyer":
             return self._json({"ok": CTRL.envoyer_texte(str(c.get("texte", "")))})
         if chemin == "/api/ecouter":
@@ -2877,6 +2924,7 @@ def lancer_serveur():
     CTRL.demarrer()
     serveur = ServeurJarvis(("127.0.0.1", 0), Gestionnaire)
     serveur.jeton = secrets.token_urlsafe(24)
+    happy_film.adresse = f"http://127.0.0.1:{serveur.server_address[1]}"
     threading.Thread(target=serveur.serve_forever, daemon=True, name="jarvis-http").start()
     if SYS is not None:
         SYS.demarrer()

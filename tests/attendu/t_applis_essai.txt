@@ -1,0 +1,43 @@
+=== 1) « async » oublié, sans IA
+   f=()=>{await x()} -> f=async ()=>{await x()}
+   async function f(){await x()} -> async function f(){await x()}
+   b.onclick=async()=>{await 1} -> b.onclick=async()=>{await 1}
+   function f(){if(a){await 1}} -> async function f(){if(a){await 1}}
+   class A{m(){await 1}} -> class A{async m(){await 1}}
+   f=()=>{x('await {')} -> f=()=>{x('await {')}
+=== 2) sans page ouverte : l'appli est livrée sans essai
+   Appli « T » créée et ouverte (page Applis, écrite avec Groq). Pour la modifier : « ajoute … à mon appli T ».
+=== 3) création : essai, correction, nouvel essai
+   bon jeu | demandes à l'IA : 1
+      Appli « T » créée et ouverte (page Applis, écrite avec Groq). Pour la modifier : « ajoute … à mon appli T ».
+   dessin libre, toile vide au départ | demandes à l'IA : 1
+      Appli « T » créée et ouverte (page Applis, écrite avec Groq). Pour la modifier : « ajoute … à mon appli T ».
+   cube en 3D | demandes à l'IA : 1
+      Appli « T » créée et ouverte (page Applis, écrite avec Groq). Pour la modifier : « ajoute … à mon appli T ».
+   « await » hors d'une fonction async | demandes à l'IA : 1
+      Appli « T » créée et ouverte (page Applis, écrite avec Groq). Pour la modifier : « ajoute … à mon appli T ».
+   « var » inattendu | demandes à l'IA : 2
+      constaté : Erreur JavaScript : « Uncaught SyntaxError: Unexpected token 'var' ». Ligne 7 du fichier :
+      Appli « T » créée et ouverte (page Applis, écrite avec Groq). Pour la modifier : « ajoute … à mon appli T ».
+   toile jamais dessinée | demandes à l'IA : 2
+      constaté : Le <canvas> reste d'une seule couleur après un clic sur « Jouer », même après les flèches et un glissement de souris : dessine la première image dès l
+      Appli « T » créée et ouverte (page Applis, écrite avec Groq). Pour la modifier : « ajoute … à mon appli T ».
+   écran vide sans erreur, réécrit | demandes à l'IA : 3
+      constaté : L'écran est entièrement vide à l'ouverture : ni texte lisible, ni bouton, ni dessin. Vérifie que le script s'exécute, que les éléments ont une taille
+      Appli « T » créée et ouverte (page Applis, écrite avec Groq). Pour la modifier : « ajoute … à mon appli T ».
+   jeu de serpent jamais effacé | demandes à l'IA : 2
+      constaté : Pendant la partie, rien n'est jamais effacé à l'écran : ce qui bouge laisse une traînée. À CHAQUE pas, repeins d'abord TOUTE la zone de jeu avec la co
+      Appli « T » créée et ouverte (page Applis, écrite avec Groq). Pour la modifier : « ajoute … à mon appli T ».
+   jeu de serpent immobile | demandes à l'IA : 2
+      constaté : Après un clic sur le bouton de départ et les flèches, rien ne bouge : vérifie que la boucle de jeu démarre et que les touches (event.key === 'ArrowRig
+      Appli « T » créée et ouverte (page Applis, écrite avec Groq). Pour la modifier : « ajoute … à mon appli T ».
+   jeu du morpion, rien ne bouge tout seul | demandes à l'IA : 1
+      Appli « T » créée et ouverte (page Applis, écrite avec Groq). Pour la modifier : « ajoute … à mon appli T ».
+   clic qui plante, jamais corrigé | demandes à l'IA : 5
+      constaté : Erreur JavaScript : « Uncaught ReferenceError: zut is not defined ». Ligne 6 du fichier :
+      J'ai écrit l'appli « T », mais elle a encore un défaut après mes corrections : Uncaught ReferenceError: zut is not defined. Clique « Réparer » dans un
+   page Applis ouverte toute seule : True | titre : T
+=== 4) appli déjà là qui n'affiche rien : bandeau, puis « Réparer »
+   ⚠ L'appli s'ouvre, mais n'affiche rien. RÉPARER
+   « T » est réparée : je l'ai essayée, elle marche.
+   bandeau encore affiché : False | cadre d'essai retiré : True

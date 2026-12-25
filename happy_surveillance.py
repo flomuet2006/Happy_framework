@@ -28,11 +28,6 @@ def _alerter(texte: str, urgent: bool = False, differable: bool = True, pousser:
     genre = "urgent" if urgent else genre
     if urgent:                          # (pousser=False : le module a déjà envoyé sa notification à boutons au téléphone)
         _core.pousser_alerte(texte, sauf_push=not pousser)
-    if _core.DEMO_EN_COURS.is_set():                         # démo vidéo en cours : pas à voix haute
-        _core.notifier(texte, genre)
-        if differable and _core._proactif is not None:
-            _core._proactif.differer(texte, urgent)
-        return
     niveau = "normal"
     if _core._proactif is not None:
         try:
@@ -162,7 +157,7 @@ def cycle_surveillance():
 
 def demarrer_surveillance(arret: threading.Event):
     """Boucle de surveillance en arrière-plan (à lancer dans un thread dédié)."""
-    threading.current_thread().name = "jarvis-surveillance"   # (reconnue : se tait pendant une démo vidéo)
+    threading.current_thread().name = "jarvis-surveillance"
     while not arret.is_set():
         try:
             _core.cycle_surveillance()

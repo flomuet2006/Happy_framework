@@ -1,0 +1,16 @@
+=== 1) les phrases
+   Fais la vidéo de ta présentation                 je filme
+   Happy, télécharge ta présentation en vidéo       je filme
+   Tu peux me filmer ta présentation en vidéo       je filme
+   Enregistre-moi la vidéo de la présentation       je filme
+   Fais une vidéo de présentation sur Mars          None
+   Fais-moi une vidéo sur la photosynthèse          None
+   sans interface : False
+=== 2) la bande-son
+   sans musique : le silence avant sa voix True | sa voix True | stéréo True
+   la musique joue avant sa voix : True | le son ne sature pas : True | elle s'éteint à la fin : True
+=== 3) un vrai petit film
+   True | une seconde demande : False
+   prête : True | dans Téléchargements : True | taille : True
+   secondes : 4.4 | jamais noire une fois lancée : True | finit au noir : True | ça bouge : True
+   annulée : Vidéo annulée. | rien de plus dans Téléchargements : True

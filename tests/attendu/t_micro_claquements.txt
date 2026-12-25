@@ -1,0 +1,13 @@
+=== 1) micro très peu amplifié, réglage d'origine
+   double claquement reconnu : True | Reconnu : deux claquements. L'accueil n'est pas lancé pendant l'essai.
+=== 2) « Régler sur mes claquements » avec ce micro
+   réglage enregistré : True | C'est réglé sur tes claquements. Essaie : claque deux fois des mains.
+   reconnu ensuite : True
+=== 3) changement de micro en cours d'écoute
+   nouveau micro ouvert : True | très fort sans arrêt : True | jauge : True
+   micro muet : la jauge redescend à 0
+   Ce micro n'envoie presque aucun son, rien n'a changé. Choisis-en un autre dans « Micro », en haut de cette page.
+   micro qui ne s'ouvre pas : True | Micro indisponible pour les claquements (ce micro ne s'ouvre pas). Choisis-en un autre, ou attends : nouvel essai dans N_UNITE. | page prévenue : {'muet': True}
+   bon micro repris sans attendre N_UNITE : True
+=== 4) micro qui se fige : HAPPY le rouvre tout seul
+   rouvert : True

@@ -17,13 +17,16 @@ export function indicateur(etat, enLigne) {
 // ---------------------------------------------------------------- connexion d'un service (même geste partout)
 // Un clic sur « Connecter » ouvre la page du service ; on y crée la clé (1 minute), on la colle ici, c'est fini.
 function panneauConnexion(l, zone, o, apres) {
-  zone.innerHTML = `<div class="mia-pas">
+  zone.innerHTML = `<div class="mia-pas">${l.creation && l.creation.possible ? `
+      <div class="rangee bv-rangee"><button class="btn primaire" type="button" data-a="creer">HAPPY crée la clé</button>
+        <span class="mia-texte">Une fenêtre s'ouvre sur ${esc(l.nom)}. Tu te connectes si besoin, HAPPY crée la clé, la teste et la range.</span></div>
+      <p class="bv-msg creation" role="status"></p><p class="mia-texte">Ou fais-le toi-même :</p>` : ""}
       <p class="bv-intro">① Ouvre la page du service et connecte-toi (compte gratuit).<br>② Crée ta clé, copie-la.<br>③ Colle-la ici.</p>
       <div class="rangee bv-rangee"><a class="btn" href="${esc(l.cle_url)}" target="_blank" rel="noopener">Ouvrir ${esc(l.nom)}</a>
-        <input class="champ" type="password" placeholder="Colle ici" aria-label="Clé de ${esc(l.nom)}" autocomplete="off" spellcheck="false"><button class="btn primaire" type="button">Valider</button></div>
-      <p class="bv-msg" role="status"></p></div>`;
-  const champ = zone.querySelector("input"), msg = zone.querySelector(".bv-msg"), bouton = zone.querySelector("button");
-  const dire = (t, ok) => { msg.textContent = t || ""; msg.className = "bv-msg " + (ok === false ? "ko" : ok ? "ok" : ""); };
+        <input class="champ" type="password" placeholder="Colle ici" aria-label="Clé de ${esc(l.nom)}" autocomplete="off" spellcheck="false"><button class="btn${l.creation && l.creation.possible ? "" : " primaire"}" type="button" data-a="valider">Valider</button></div>
+      <p class="bv-msg saisie" role="status"></p></div>`;
+  const champ = zone.querySelector("input"), msg = zone.querySelector(".bv-msg.saisie"), bouton = zone.querySelector('[data-a="valider"]');
+  const dire = (t, ok) => { msg.textContent = t || ""; msg.className = "bv-msg saisie " + (ok === false ? "ko" : ok ? "ok" : ""); };
   const valider = async () => {
     const cle = champ.value.trim(); if (!cle) return; dire("Vérification…"); bouton.disabled = true;
     const r = l.id === "groq" ? await o.api("cle", { cle }) : await o.api("passerelle", { action: "regler", cle: "connecter", valeur: { fournisseur: l.id, cle } });
@@ -34,7 +37,56 @@ function panneauConnexion(l, zone, o, apres) {
   };
   bouton.onclick = valider;
   champ.onkeydown = e => { if (e.key === "Enter") valider(); };
-  champ.focus();
+  const creer = zone.querySelector('[data-a="creer"]');
+  if (!creer) { champ.focus(); return; }
+  creer.focus();
+  creer.onclick = async () => {
+    const m = zone.querySelector(".creation"), noter = (t, ok) => { m.textContent = t || ""; m.className = "bv-msg creation " + (ok === false ? "ko" : ok ? "ok" : ""); };
+    creer.disabled = true;
+    const r = await o.api("passerelle", { action: "regler", cle: "creer_cle", valeur: l.id });
+    noter(r && r.message, r && r.ok ? undefined : false);
+    while (r && r.ok && zone.isConnected && creer.isConnected) {           // suivi jusqu'à la fin, ou jusqu'à ce que la page soit quittée
+      await new Promise(f => setTimeout(f, 1500));
+      const e = await o.api("passerelle");
+      const c = e && [e.groq, ...e.fournisseurs].find(x => x.id === l.id)?.creation;
+      if (!c) continue;
+      noter(c.message, c.actif ? undefined : c.ok);
+      if (!c.actif) { if (c.ok && apres) apres(); break; }
+    }
+    creer.disabled = false;
+  };
+}
+
+// ---------------------------------------------------------------- modèle d'un service connecté
+async function choisirModele(l, o, zone, apres) {
+  if (zone.querySelector(".mia-modele")) { zone.innerHTML = ""; return; }
+  zone.innerHTML = `<p class="bv-msg" role="status">Je demande la liste à ${esc(l.nom)}…</p>`;
+  const r = await o.api("passerelle", { action: "regler", cle: "modeles", valeur: l.id });
+  if (!r || !r.ok || !r.modeles.length) { zone.innerHTML = `<p class="bv-msg ko" role="status">${esc((r && r.message) || "Aucun modèle proposé.")}</p>`; return; }
+  const liste = r.modeles.includes(l.modele) || !l.modele ? r.modeles : [l.modele, ...r.modeles];
+  zone.innerHTML = `<div class="mia-pas mia-modele"><div class="rangee bv-rangee"><select class="champ" aria-label="Modèle de ${esc(l.nom)}">${liste.map(m => `<option translate="no"${m === l.modele ? " selected" : ""}>${esc(m)}</option>`).join("")}</select>
+      <button class="btn primaire" type="button">Utiliser</button></div><p class="bv-msg" role="status">Les plus adaptés à HAPPY sont en haut. Le modèle est essayé avant d'être gardé.</p></div>`;
+  const bouton = zone.querySelector("button"), msg = zone.querySelector(".bv-msg");
+  bouton.onclick = async () => {
+    bouton.disabled = true; msg.textContent = "Essai en cours…"; msg.className = "bv-msg";
+    const x = await o.api("passerelle", { action: "regler", cle: "modele", valeur: { fournisseur: l.id, modele: zone.querySelector("select").value } });
+    bouton.disabled = false;
+    if (x && x.ok) { dire(x.message); if (apres) apres(); return; }
+    msg.className = "bv-msg ko"; msg.textContent = (x && x.message) || "Le changement n'a pas marché. Réessaie.";
+  };
+}
+
+// Ce qui a été utilisé depuis minuit, et ce qu'il reste chez Groq (le seul qui l'annonce).
+function usage(l) {
+  const u = l.aujourdhui; if (!u) return "";
+  const n = x => Number(x || 0).toLocaleString(window.HappyLangue ? window.HappyLangue.locale() : "fr-FR");
+  const morceaux = [u.appels ? `${n(u.appels)} demande${u.appels > 1 ? "s" : ""} aujourd'hui` : "Pas encore utilisée aujourd'hui"];
+  if (u.jetons) morceaux.push(`${n(u.jetons)} jetons`);
+  if (u.echecs) morceaux.push(`${n(u.echecs)} échec${u.echecs > 1 ? "s" : ""}`);
+  const q = l.quota || {};
+  if (q.restantes != null && q.limite) morceaux.push(`${n(q.restantes)} demandes restantes sur ${n(q.limite)}`);
+  const jauge = q.pourcent == null ? "" : `<span class="mia-quota" role="meter" aria-label="Part de la limite du jour utilisée" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${q.pourcent}" title="${q.pourcent} % de la limite du jour"><i style="width:${q.pourcent}%"></i></span>`;
+  return `<small class="mia-usage">${morceaux.map(m => `<span>${m}</span>`).join(" · ")}</small>${jauge}`;
 }
 
 // `grand` : l'assistant de démarrage (gros boutons, rien d'autre que « Connecter »). `seule` : c'est la seule IA connectée.
@@ -43,7 +95,7 @@ function ligneService(l, o, apres, grand, seule) {
   const etat = `<span style="color:${COULEUR[l.etat]}">${LIBELLE[l.etat]}${l.etat === "pause" ? ` · revient dans ${minutes(l.restant_s)}` : ""}</span>`;
   const detail = l.etat === "absent" ? (grand ? etat : esc(l.aide)) : etat + (l.modele && !grand ? ` · ${esc(l.modele)}` : "");
   d.innerHTML = `<div class="mia-tete"><i class="mia-point" style="background:${COULEUR[l.etat]}"></i>
-      <div class="mia-nom"><b>${esc(l.nom)}</b><small>${detail}</small></div>
+      <div class="mia-nom"><b>${esc(l.nom)}${l.premier && !grand ? ' <span class="mia-premier">répond en premier</span>' : ""}</b><small>${detail}</small>${grand ? "" : usage(l)}</div>
       <div class="mia-actions"></div></div><div class="mia-zone"></div>`;
   const zone = d.querySelector(".mia-zone");
   const bouton = (texte, classe, action, clic) => {
@@ -56,6 +108,13 @@ function ligneService(l, o, apres, grand, seule) {
       () => l.cle_facultative ? connecter9(l, o, zone, apres) : panneauConnexion(l, zone, o, apres));
   } else if (l.etat === "pause") {
     bouton("Réessayer", "", "reprendre", async () => { await o.api("passerelle", { action: "regler", cle: "reprendre", valeur: l.id }); if (apres) apres(); });
+  }
+  if (l.etat === "ok" && !grand) {
+    if (!l.premier && !l.avance) bouton("Répondre en premier", "", "premier", async e => {
+      e.target.disabled = true; dire("Essai en cours…");
+      const r = await o.api("modele_ia", { ia_principale: l.id }); dire(r && r.ok ? "C'est elle qui répond en premier." : (r && r.message) || "Le changement n'a pas marché. Réessaie."); if (apres) apres();
+    });
+    if (!l.avance) bouton("Modèle", "", "modele", () => choisirModele(l, o, zone, apres));
   }
   if (l.etat !== "absent" && !grand) bouton("Déconnecter", "", "deconnecter", () => confirmerDeconnexion(l, zone, o, apres, seule));
   return d;

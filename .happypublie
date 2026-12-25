@@ -18,6 +18,7 @@ LICENSE
 .gitignore
 .happyprive
 .happypublie
+.happyretires
 .github/
 .githooks/
 docs/

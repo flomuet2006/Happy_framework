@@ -136,7 +136,7 @@ def main():
 
     # Instance unique : relancer HAPPY ramène la fenêtre existante au premier plan.
     existante = sysm.instance_existante()
-    if existante:
+    if existante and not sysm.ceder_la_place():
         sysm.montrer_instance(*existante)
         return
 
@@ -153,6 +153,10 @@ def main():
     try:
         import webview
     except Exception:
+        webview = None
+    if webview is not None and not fenetre_possible():
+        core.logger.warning("Fenêtre impossible : la bibliothèque libxcb-cursor0 manque. HAPPY s'ouvre dans le navigateur. "
+                            "Pour avoir la fenêtre : sudo apt install libxcb-cursor0")
         webview = None
 
     if webview is not None:
@@ -215,24 +219,68 @@ def main():
         hud = {"fenetre": None}
 
         def style_hud():
-            """Windows : pas de bouton dans la barre des tâches ; translucide si demandé (expérimental)."""
+            """Windows : à l'écran quoi qu'il arrive, pas de bouton dans la barre des tâches, et l'opacité choisie."""
+            opacite_hud(hud_module.opacite())
+            f = hud["fenetre"]
+            if sys.platform != "win32" or f is None:
+                return
+            try:
+                import ctypes
+                from ctypes import wintypes
+                u32 = ctypes.windll.user32
+
+                class Ecran(ctypes.Structure):
+                    _fields_ = [("taille", wintypes.DWORD), ("tout", wintypes.RECT), ("utile", wintypes.RECT), ("drapeaux", wintypes.DWORD)]
+                hwnd = ctypes.c_void_p(int(f.native.Handle.ToInt64()))
+                r, e = wintypes.RECT(), Ecran(taille=ctypes.sizeof(Ecran))
+                u32.GetWindowRect(hwnd, ctypes.byref(r))
+                u32.MonitorFromWindow.restype = ctypes.c_void_p
+                u32.GetMonitorInfoW(ctypes.c_void_p(u32.MonitorFromWindow(hwnd, 2)), ctypes.byref(e))       # 2 : l'écran le plus proche
+                z = e.utile
+                x, y = hud_module.ramener((r.left, r.top, r.right, r.bottom), (z.left, z.top, z.right, z.bottom))
+                u32.SetWindowPos(hwnd, ctypes.c_void_p(-1), x, y, 0, 0, 0x0051)      # toujours devant, même taille, visible, sans prendre le clavier
+                core.logger.info("HUD affiché en %s, %s (écran %s x %s).", x, y, z.right - z.left, z.bottom - z.top)
+            except Exception:
+                core.logger.exception("HUD : position impossible à vérifier.")
+
+        def echelle_windows():
+            """L'agrandissement choisi dans Windows (1,25 pour 125 %). pywebview donne la taille des écrans en pixels réels, mais
+            place les fenêtres en pixels agrandis : sans cette division, le HUD s'ouvrait à droite de l'écran, invisible."""
             if sys.platform != "win32":
+                return 1.0
+            try:
+                import ctypes
+                return max(1.0, ctypes.windll.user32.GetDpiForSystem() / 96)
+            except Exception:
+                return 1.0
+
+        def opacite_hud(pour_cent):
+            f = hud["fenetre"]
+            if sys.platform != "win32" or f is None:
                 return
             try:
                 import ctypes
                 u32 = ctypes.windll.user32
-                hwnd = u32.FindWindowW(None, "HAPPY HUD")
+                try:
+                    hwnd = int(f.native.Handle.ToInt64())         # cette fenêtre-ci, même si l'ancienne finit de se fermer
+                except Exception:
+                    hwnd = u32.FindWindowW(None, "HAPPY HUD")
                 if not hwnd:
                     return
+                hwnd = ctypes.c_void_p(hwnd)
                 ex = u32.GetWindowLongW(hwnd, -20)
                 ex = (ex | 0x80) & ~0x40000                      # WS_EX_TOOLWINDOW, sans WS_EX_APPWINDOW
-                if core.CONFIG.get("hud_transparent"):
-                    ex |= 0x80000                                 # WS_EX_LAYERED
+                ex = ex | 0x80000 if pour_cent < 100 or ex & 0x80000 else ex     # WS_EX_LAYERED, seulement s'il sert
                 u32.SetWindowLongW(hwnd, -20, ex)
-                if core.CONFIG.get("hud_transparent"):
-                    u32.SetLayeredWindowAttributes(hwnd, 0, 222, 2)     # LWA_ALPHA : ~87 % d'opacité
+                if ex & 0x80000:
+                    u32.SetLayeredWindowAttributes(hwnd, 0, round(255 * pour_cent / 100), 2)      # LWA_ALPHA
             except Exception:
                 core.logger.exception("HUD : style de fenêtre impossible.")
+
+        def hud_ferme(f):
+            if hud["fenetre"] is f and not etat["quitter"]:      # fermé par Alt+F4, pas par HAPPY
+                hud["fenetre"] = None
+                hud_module.ferme_a_la_main()
 
         def basculer_hud(afficher):
             if not afficher:
@@ -246,14 +294,13 @@ def main():
                 return
             if hud["fenetre"] is not None:
                 return
-            larg, haut = 330, 372
-            x, y = core.CONFIG.get("hud_x"), core.CONFIG.get("hud_y")
-            if not isinstance(x, int) or not isinstance(y, int):
-                try:
-                    ecran = webview.screens[0]
-                    x, y = int(ecran.width) - larg - 24, 24
-                except Exception:
-                    x, y = 40, 40
+            larg, haut = hud_module.taille()
+            try:
+                k = echelle_windows()
+                ecrans = [(int(e.x / k), int(e.y / k), int(e.width / k), int(e.height / k)) for e in webview.screens]
+            except Exception:
+                ecrans = []
+            x, y = hud_module.position(ecrans, core.CONFIG.get("hud_x"), core.CONFIG.get("hud_y"))
             f = webview.create_window("HAPPY HUD", url.rstrip("/") + "/hud.html", width=larg, height=haut, x=x, y=y,
                                       frameless=True, on_top=True, easy_drag=True, resizable=False,
                                       background_color="#03080f")
@@ -261,6 +308,7 @@ def main():
             try:
                 f.events.shown += style_hud
                 f.events.moved += lambda nx, ny: core.CONFIG.update(hud_x=int(nx), hud_y=int(ny))
+                f.events.closed += lambda: hud_ferme(f)
             except Exception:
                 pass
 
@@ -270,11 +318,59 @@ def main():
                 quitter()
         pont._fermer = fermer_comme_la_croix
 
+        # --- La bulle du réacteur Ark : un clic dessus (ou Ctrl+Alt+H) pour écrire à HAPPY sans ouvrir l'application ---
+        bulle = {"fenetre": None, "rect": None}
+
+        def placer_bulle():
+            """À côté du réacteur, en pixels réels, avec le clavier dedans."""
+            f = bulle["fenetre"]
+            if sys.platform != "win32" or f is None:
+                return
+            try:
+                import ctypes
+                import happy_mains
+                import happy_reacteur
+                happy_mains.pixels_reels()
+                u32, hwnd = happy_mains._U, int(f.native.Handle.ToInt64())
+                ex = (u32.GetWindowLongW(hwnd, -20) | 0x80) & ~0x40000       # pas de bouton dans la barre des tâches
+                u32.SetWindowLongW(hwnd, -20, ex)
+                g, h, d, b = happy_mains.fenetre(hwnd)["rect"]
+                r = bulle["rect"]
+                x, y = happy_reacteur.placer_carte(r, (d - g, b - h), happy_mains.zone_utile(r))
+                u32.SetWindowPos(ctypes.c_void_p(hwnd), ctypes.c_void_p(-1), x, y, 0, 0, 0x0041)
+                happy_mains.activer(hwnd)
+                f.evaluate_js("window.prete && window.prete()")
+            except Exception:
+                core.logger.exception("Bulle du réacteur : position impossible.")
+
+        def ouvrir_bulle(rect):
+            f = bulle["fenetre"]
+            if rect is None:
+                if f is not None:
+                    f.hide()
+                return
+            bulle["rect"] = tuple(rect)
+            if f is not None:
+                f.show()
+                placer_bulle()
+                return
+            f = webview.create_window("HAPPY Bulle", url.rstrip("/") + "/bulle.html", width=380, height=230, frameless=True, on_top=True,
+                                      easy_drag=False, resizable=False, background_color="#071522")
+            bulle["fenetre"] = f
+            f.events.loaded += placer_bulle
+            f.events.closed += lambda: bulle.update(fenetre=None)
+
         hud_module = getattr(core, "_hud", None)
         if hud_module is not None:
-            hud_module.definir_fenetre(basculer_hud)
+            hud_module.definir_fenetre(basculer_hud, opacite_hud)
+            hud_module.definir_bulle(ouvrir_bulle)
             if core.CONFIG.get("hud_actif"):
-                basculer_hud(True)
+                hud_module.afficher(True)
+            combo = core.CONFIG.get("hud_bulle_raccourci")
+            if combo:
+                bulle["raccourci"] = sysm.RaccourciGlobal(hud_module.ouvrir_bulle)
+                if not bulle["raccourci"].definir(combo):
+                    core.logger.warning("Raccourci de la bulle %s : %s", combo, bulle["raccourci"].erreur)
 
         # --- Hologramme : fenêtre plein écran (happy_hologramme.py) ---
         holo = {"fenetre": None}
@@ -308,7 +404,21 @@ def main():
             happy_serveur.SYS.barre = barre
         barre.demarrer()
         fenetre.events.closing += a_la_fermeture
-        fenetre.events.closed += lambda: ctrl.arreter()
+
+        def tout_fermer():
+            """La fenêtre principale est fermée : le HUD, la bulle et l'hologramme ne restent pas seuls à l'écran."""
+            etat["quitter"] = True
+            import happy_reacteur
+            happy_reacteur.afficher(False)
+            for autre in (hud, holo, bulle):
+                f, autre["fenetre"] = autre["fenetre"], None
+                if f is not None:
+                    try:
+                        f.destroy()
+                    except Exception:
+                        pass
+            ctrl.arreter()
+        fenetre.events.closed += tout_fermer
         webview.start()                       # bloque jusqu'à la fermeture de la fenêtre
         ctrl.arreter()
         barre.arreter()
@@ -339,6 +449,14 @@ def main():
 def threading_event():
     import threading
     return threading.Event()
+
+
+def fenetre_possible() -> bool:
+    """Linux sous X11 : sans libxcb-cursor0, Qt arrête tout le programme au lieu de lever une erreur. On le sait donc avant."""
+    if not sys.platform.startswith("linux") or os.environ.get("WAYLAND_DISPLAY") or os.environ.get("QT_QPA_PLATFORM"):
+        return True
+    import ctypes.util
+    return bool(ctypes.util.find_library("xcb-cursor"))
 
 
 def lancer():

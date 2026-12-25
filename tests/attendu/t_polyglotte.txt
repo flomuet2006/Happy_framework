@@ -1,0 +1,101 @@
+=== en
+  What time is it? -> quelle heure est-il
+  Happy, remind me to call Mum at 6pm -> rappelle-moi de call Mum à 18h
+  remind me tomorrow at HH:MM am to take my bag -> rappelle-moi de take my bag demain à HH:MM
+  set a timer for ten minutes -> mets un minuteur de 10 minutes
+  start a 5 minute timer -> mets un minuteur de 5 minutes
+  turn the volume up -> monte le son
+  set the volume to 30 -> mets le volume à 30 %
+  open Spotify -> ouvre Spotify
+  night mode -> mode nuit
+  what's the weather like in Rome tomorrow? -> quel temps fait-il à Rome demain
+  what do I have tomorrow -> qu'est-ce que j'ai de prévu demain
+  shut down the PC in half an hour -> éteins le PC dans 30 minutes
+  yes -> oui
+  please show the hologram -> affiche l'hologramme
+  tell me about Rome -> None
+  open the project Site du lycée -> ouvre le projet Site du lycée
+  search the web for cheap flights -> cherche cheap flights sur internet
+  remind me to breathe -> None
+  close the window blinds in the living room and then sing -> None
+  pause -> mets la musique en pause
+  in an hour remind me to eat -> rappelle-moi de eat dans 1 heure
+  speak french -> mets l'interface en français
+  add milk to my to-do list -> ajoute milk à ma liste de tâches
+  what have you done today -> montre le journal des actions
+  close it -> ferme it
+  don't open Spotify -> None
+=== es
+  ¿Qué hora es? -> quelle heure est-il
+  Recuérdame llamar a mamá a las 6 de la tarde -> rappelle-moi de llamar a mamá à 18h
+  pon un temporizador de diez minutos -> mets un minuteur de 10 minutes
+  sube el volumen -> monte le son
+  pon el volumen al 30 -> mets le volume à 30 %
+  abre Spotify -> ouvre Spotify
+  modo noche -> mode nuit
+  ¿Qué tiempo hará en Roma mañana? -> quel temps fait-il à Roma demain
+  qué tengo mañana -> qu'est-ce que j'ai de prévu demain
+  apaga el ordenador en 30 minutos -> éteins le PC dans 30 minutes
+  sí -> oui
+  muestra el holograma -> affiche l'hologramme
+  háblame de Roma -> None
+  recuérdame mañana a las 8 y media coger la mochila -> rappelle-moi de coger la mochila demain à HH:MM
+  busca vuelos baratos en internet -> cherche vuelos baratos sur internet
+  recuérdame sacar la basura dentro de una hora -> rappelle-moi de sacar la basura dans 1 heure
+  cambia a francés -> mets l'interface en français
+  añade leche a mi lista de tareas -> ajoute leche à ma liste de tâches
+  cierra Spotify -> ferme Spotify
+=== de
+  Wie spät ist es? -> quelle heure est-il
+  Erinnere mich um 18 Uhr daran, Mama anzurufen -> rappelle-moi de Mama anzurufen à 18h
+  stell einen Timer auf zehn Minuten -> mets un minuteur de 10 minutes
+  mach lauter -> monte le son
+  Stelle die Lautstärke auf 30 Prozent -> mets le volume à 30 %
+  öffne Spotify -> ouvre Spotify
+  Nachtmodus -> mode nuit
+  Wie wird das Wetter morgen in Rom? -> quel temps fait-il à Rom demain
+  was habe ich morgen vor -> qu'est-ce que j'ai de prévu demain
+  fahre den PC in 30 Minuten herunter -> éteins le PC dans 30 minutes
+  ja -> oui
+  zeige das Hologramm -> affiche l'hologramme
+  Erzähl mir von Rom -> None
+  Erinnere mich morgen um halb acht an den Zahnarzt -> rappelle-moi de den Zahnarzt demain à HH:MM
+  schließe Spotify -> ferme Spotify
+  Konzentrationsmodus -> mode concentration
+  sprich Französisch -> mets l'interface en français
+  füge Milch zu meiner Aufgabenliste hinzu -> ajoute Milch à ma liste de tâches
+  suche im Internet nach billigen Flügen -> cherche billigen Flügen sur internet
+=== ja
+  今何時ですか？ -> quelle heure est-il
+  ハッピー、午後6時にお母さんに電話するのをリマインドして -> rappelle-moi de お母さんに電話する à 18h
+  10分のタイマーをセットして -> mets un minuteur de 10 minutes
+  十分のタイマー -> mets un minuteur de 10 minutes
+  音量を上げて -> monte le son
+  音量を30にして -> mets le volume à 30 %
+  Spotifyを開いて -> ouvre Spotify
+  夜モードにして -> mode nuit
+  明日のローマの天気は？ -> quel temps fait-il à ローマ demain
+  明日の予定は？ -> qu'est-ce que j'ai de prévu demain
+  30分後にパソコンをシャットダウンして -> éteins le PC dans 30 minutes
+  はい -> oui
+  ホログラムを表示して -> affiche l'hologramme
+  ローマについて教えて -> None
+  スクリーンショットを撮って -> prends une capture d'écran
+  集中モード -> mode concentration
+  フランス語にして -> mets l'interface en français
+  牛乳をタスクに追加して -> ajoute 牛乳 à ma liste de tâches
+  次の曲 -> musique suivante
+  Spotifyを閉じて -> ferme Spotify
+  明日の朝8時に起きるのをリマインドして -> rappelle-moi de 起きる demain à 8h
+=== le français n'est jamais touché : None | vide : None | trop long : None
+=== une phrase de bout en bout, dans chaque langue
+  fr quelle heure est-il ? -> ["(l'heure)"] | écoute en fr-FR fr | amorce de Whisper : Happy. hologramme, mode
+  en What time is it? -> ["(l'heure)"] | écoute en en-GB en | amorce de Whisper : Happy.
+  es ¿Qué hora es? -> ["(l'heure)"] | écoute en es-ES es | amorce de Whisper : Happy.
+  de Wie spät ist es? -> ["(l'heure)"] | écoute en de-DE de | amorce de Whisper : Happy.
+  ja 今何時ですか？ -> ["(l'heure)"] | écoute en ja-JP ja | amorce de Whisper : Happy.
+  le reste part à l'IA dans sa langue : ['ローマについて教えて'] ['']
+  « stop » coupe la parole : True ;  « cállate » coupe la parole : True ;  « sei still » coupe la parole : True ;  « 止めて » coupe la parole : True ;  « erzähl weiter » coupe la parole : False ;
+  réveil en japonais : (True, '、今何時？')
+=== la voix de Windows quand il n'y en a pas d'autre
+   {'ja': 'JA-JP_HARUKA', 'de': '', 'es': ''}

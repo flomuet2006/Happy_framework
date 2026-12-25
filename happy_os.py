@@ -132,6 +132,14 @@ def ouvrir(chemin: str) -> bool:
     return True
 
 
+def ouvrir_reduit(chemin: str) -> bool:
+    """Comme ouvrir(), en demandant à l'application de démarrer réduite (Windows)."""
+    if windows():
+        os.startfile(chemin, show_cmd=7)       # noqa: S606 -- adresse fixée par HAPPY
+        return True
+    return ouvrir(chemin)
+
+
 _XDG = {"Desktop": "XDG_DESKTOP_DIR", "Documents": "XDG_DOCUMENTS_DIR", "Downloads": "XDG_DOWNLOAD_DIR",
         "Pictures": "XDG_PICTURES_DIR", "Music": "XDG_MUSIC_DIR", "Videos": "XDG_VIDEOS_DIR"}
 

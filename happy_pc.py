@@ -30,6 +30,7 @@ Branchement : happy.py appelle `enregistrer(core)`.
 """
 
 import ctypes
+import datetime
 import difflib
 import fnmatch
 import inspect
@@ -50,6 +51,7 @@ try:
 except ImportError:
     psutil = None
 
+import happy_inventaire
 import happy_os
 
 WINDOWS = sys.platform.startswith("win")
@@ -529,6 +531,8 @@ _ALIAS = {
     "tableur": ["excel", "libreoffice calc"],
     "editeur de code": ["visual studio code", "pycharm", "sublime text", "notepad++"],
     "code": ["visual studio code", "pycharm", "cursor"],
+    "vs code": ["visual studio code"], "vscode": ["visual studio code"],
+    "vlc": ["vlc", "vlc media player"], "mes fichiers": ["explorateur de fichiers", "file explorer"],
 }
 _REPLI_APPS = {
     "spotify": [("exe", r"%APPDATA%\Spotify\Spotify.exe"), ("exe", r"%LOCALAPPDATA%\Microsoft\WindowsApps\Spotify.exe"),
@@ -542,7 +546,7 @@ _DUREE_INDEX = 600     # secondes avant de reconstruire la liste des applis
 def _construire_index():
     """Liste des applications installées : (nom, nom_normalisé, type, cible).
     Source principale : Get-StartApps (programmes classiques ET applis du
-    Store) ; repli : raccourcis .lnk du menu Démarrer."""
+    Store) ; happy_inventaire ajoute ce que le menu Démarrer ne montre pas."""
     if not WINDOWS:
         return happy_os.applications_installees()
     apps, vus = [], set()
@@ -559,20 +563,7 @@ def _construire_index():
     except Exception:
         if _log():
             _log().exception("Get-StartApps indisponible : repli sur les raccourcis.")
-    if not apps:
-        bases = [os.path.join(os.environ.get("ProgramData", ""), "Microsoft", "Windows",
-                              "Start Menu", "Programs"),
-                 os.path.join(os.environ.get("APPDATA", ""), "Microsoft", "Windows",
-                              "Start Menu", "Programs")]
-        for base in bases:
-            for dossier, _, fichiers in os.walk(base):
-                for f in fichiers:
-                    if f.lower().endswith(".lnk"):
-                        nom = f[:-4]
-                        if _norm(nom) not in vus:
-                            vus.add(_norm(nom))
-                            apps.append((nom, _norm(nom), "lnk", os.path.join(dossier, f)))
-    return apps
+    return apps + happy_inventaire.autres_applications(_norm, vus, _log())
 
 
 def _apps_installees(forcer=False):
@@ -583,23 +574,31 @@ def _apps_installees(forcer=False):
         return list(_index_apps["apps"])
 
 
+_FLOU = 0.7
+
+
 def _scorer(requete_norm: str, nom_norm: str) -> float:
     if requete_norm == nom_norm:
         return 1.0
+    if len(requete_norm) > 3 and re.sub(r"\W", "", requete_norm) == re.sub(r"\W", "", nom_norm):
+        return 0.97                                    # « one note » / OneNote, « power point » / PowerPoint
     if nom_norm.startswith(requete_norm):
         return 0.9 - min(0.05, (len(nom_norm) - len(requete_norm)) / 400)
-    mots = requete_norm.split()
+    mots, mots_nom = requete_norm.split(), re.findall(r"\w+", nom_norm)
+    if mots and all(m in mots_nom for m in mots):
+        return 0.85                                    # mots entiers : « teams » -> Microsoft Teams, avant « ms-teamsupdate »
     if mots and all(m in nom_norm for m in mots):
         return 0.8
     if requete_norm in nom_norm:
         return 0.75
     r = difflib.SequenceMatcher(None, requete_norm, nom_norm).ratio()
-    return r if r >= 0.72 else 0.0
+    return r * _FLOU if r >= 0.72 else 0.0             # simple ressemblance (« teams » / « steam ») : après toutes les autres
 
 
 def _meilleures_apps(requete: str, apps=None, n=3):
     q = re.sub(r"^(?:l'|la |le |les |mon |ma |mes |l |application |appli |programme |logiciel )+",
                "", _norm(requete)).strip()
+    q = re.sub(r"[\s,]+(?:s il te plait|stp|svp|sur (?:mon|le|ce) (?:pc|ordinateur|ordi))$", "", q).strip()
     if not q:
         return []
     apps = apps if apps is not None else _apps_installees()
@@ -607,6 +606,8 @@ def _meilleures_apps(requete: str, apps=None, n=3):
     notes = []
     for rq in requetes:
         for nom, nn, kind, cible in apps:
+            if happy_inventaire.pas_une_appli(nn) and not happy_inventaire.pas_une_appli(rq):
+                continue                               # « ouvre Discord » n'ouvre jamais « Désinstaller Discord »
             s = _scorer(rq, nn)
             if s:
                 notes.append((s, nom, kind, cible))
@@ -614,6 +615,15 @@ def _meilleures_apps(requete: str, apps=None, n=3):
             break          # un alias plus prioritaire a déjà donné un résultat
     notes.sort(key=lambda x: (-x[0], len(x[1])))
     return notes[:n]
+
+
+def _ouvrir_cible(kind: str, cible: str):
+    if kind == "appid":
+        subprocess.Popen(["explorer.exe", f"shell:AppsFolder\\{cible}"], creationflags=_sans_fenetre())
+    elif kind == "exe":
+        os.startfile(cible, cwd=os.path.dirname(cible))   # certains jeux et portables cherchent leurs fichiers à côté d'eux
+    else:
+        os.startfile(cible)
 
 
 def lancer_application(nom: str) -> str:
@@ -636,15 +646,14 @@ def lancer_application(nom: str) -> str:
             if cle == q and cible:
                 os.startfile(cible)
                 return f"{brut} ouvert."
-        # 3) applications installées
+        # 3) applications installées (liste relue si le nom n'y est pas : elle vient peut-être d'être installée)
         meilleures = _meilleures_apps(brut)
-        if meilleures:
+        if not meilleures and time.time() - _index_apps["t"] > 30:
+            meilleures = _meilleures_apps(brut, _apps_installees(forcer=True))
+        ressemblance = meilleures[0] if meilleures and meilleures[0][0] <= _FLOU else None
+        if meilleures and not ressemblance:            # une simple ressemblance passe d'abord par l'IA (étape 5)
             score, nom_app, kind, cible = meilleures[0]
-            if kind == "appid":
-                subprocess.Popen(["explorer.exe", f"shell:AppsFolder\\{cible}"],
-                                 creationflags=_sans_fenetre())
-            else:
-                os.startfile(cible)
+            _ouvrir_cible(kind, cible)
             autres = [m[1] for m in meilleures[1:] if m[0] >= score - 0.05]
             suite = f" (j'ai aussi trouvé : {', '.join(autres)})" if autres else ""
             return f"{nom_app} lancé.{suite}"
@@ -666,6 +675,23 @@ def lancer_application(nom: str) -> str:
             if chemin:
                 subprocess.Popen([chemin], creationflags=_sans_fenetre())
                 return f"{brut} lancé."
+        # 5) nom mal entendu ou description (« mon logiciel de montage ») : l'IA choisit dans la liste, jamais en dehors
+        try:
+            sans_ia = not _core.ia_disponible()
+            choix, proches = (None, []) if sans_ia else happy_inventaire.choisir_par_ia(_core, brut, _apps_installees())
+        except Exception as e:
+            sans_ia = True
+            if _log():
+                _log().warning("Choix d'une application par l'IA impossible (%s).", str(e)[:160])
+            choix, proches = None, []
+        if sans_ia and ressemblance:
+            choix = (ressemblance[1], "", *ressemblance[2:])
+        if choix:
+            _ouvrir_cible(choix[2], choix[3])
+            return f"{choix[0]} lancé."
+        if proches:
+            return (f"Aucune application installée ne correspond à « {brut} ». "
+                    f"Pour faire la même chose, ce PC a : {', '.join(proches)}. Je peux l'ouvrir, ou chercher une version web.")
     except Exception as e:
         if _log():
             _log().exception(f"Lancement de « {brut} » impossible")
@@ -747,6 +773,54 @@ def controle_media(action: str) -> str:
         _touche(_VK[cle])
     return {"play_pause": "Lecture / pause basculée.", "suivant": "Morceau suivant.",
             "precedent": "Morceau précédent.", "stop": "Lecture arrêtée."}[cle]
+
+
+def commande_media(hwnd, commande: int):
+    """Une touche média envoyée à UNE fenêtre (WM_APPCOMMAND) : les autres lecteurs ne bougent pas. 14 = lecture / pause."""
+    _U.PostMessageW(hwnd, 0x319, hwnd, commande << 16)
+
+
+def reduire_fenetre(hwnd):
+    """La fenêtre va dans la barre des tâches, sans prendre la main sur ce que tu fais."""
+    if not _U.IsIconic(hwnd):
+        _U.ShowWindow(hwnd, 7)                                 # SW_SHOWMINNOACTIVE
+
+
+def garder_premier_plan(oui: bool):
+    """Empêche (ou permet de nouveau) les autres applis de passer devant. Windows l'oublie tout seul au premier clic."""
+    _U.LockSetForegroundWindow(1 if oui else 2)
+
+
+def volumes_application(processus: str) -> list:
+    """Les réglages de volume de cette application dans le mélangeur de Windows (pycaw) ; [] si elle ne joue rien."""
+    try:
+        import comtypes
+        comtypes.CoInitialize()                                # Windows le demande dans chaque fil d'exécution
+        from pycaw.pycaw import AudioUtilities
+        return [s.SimpleAudioVolume for s in AudioUtilities.GetAllSessions()
+                if s.Process and s.Process.name().lower() == processus.lower()]
+    except Exception:
+        _core.logger.exception("Volume de l'application.")
+        return []
+
+
+def presser_bouton(hwnd, voulu) -> bool:
+    """Appuie sur le premier bouton de cette fenêtre dont le nom convient à voulu(nom), comme un lecteur d'écran : ni souris, ni clavier."""
+    try:
+        import comtypes
+        import comtypes.client
+        comtypes.CoInitialize()
+        uia = comtypes.client.GetModule("UIAutomationCore.dll")
+        automate = comtypes.client.CreateObject("{ff48dba4-60ef-4201-aa87-54103eef594e}", interface=uia.IUIAutomation)
+        boutons = automate.ElementFromHandle(hwnd).FindAll(4, automate.CreatePropertyCondition(30003, 50000))   # tous les boutons
+        for i in range(boutons.Length):
+            b = boutons.GetElement(i)
+            if voulu(b.CurrentName or ""):
+                b.GetCurrentPattern(10000).QueryInterface(uia.IUIAutomationInvokePattern).Invoke()
+                return True
+    except Exception:
+        _core.logger.exception("Bouton d'une fenêtre.")
+    return False
 
 
 def _endpoint_volume():
@@ -963,18 +1037,64 @@ def _cle_alimentation(action: str):
     return None
 
 
-def demander_alimentation(action: str) -> str:
+_RE_MOMENT = re.compile(r"\b(?:dans|d'ici)\s+.+|\b(?:demain|ce soir|cette nuit|apr[eè]s[- ]?demain)\b.*|\b(?:à|a|vers|pour)\s+(?:\d{1,2}\s*(?:h|:|heures?)|midi|minuit).*", re.I)
+_RE_CONDITION = re.compile(r"\b(?:quand|lorsque|d[eè]s que|apr[eè]s|une fois|tout à l'heure|plus tard|tard)\b", re.I)
+ALIM_MAX_S = 24 * 3600
+_alim_minuteur = {"t": None}              # veille, hibernation et déconnexion programmées (Windows ne sait pas les différer)
+
+
+def _delai_demande(texte: str):
+    """« dans 30 minutes », « à 23h » -> (secondes, ""). Sans moment : (0, ""). Moment incompris : (None, question à poser)."""
+    m = _RE_MOMENT.search(texte or "")
+    if not m:
+        return (None, "Je ne sais pas attendre cela. Dis-moi plutôt « dans 30 minutes » ou « à 23h ».") if _RE_CONDITION.search(texte or "") else (0, "")
+    brut = m.group(0)
+    if re.search(r"\b(?:jours?|semaines?|mois|ans?|apr[eè]s[- ]?demain)\b", brut, re.I):
+        return None, "Je peux le programmer dans les 24 heures qui viennent, pas au-delà."
+    if re.match(r"(?:dans|d'ici)\b", brut, re.I) and not re.search(r"\b(?:heures?|minutes?|mins?|mn|secondes?)\b|\dh|\d\s*(?:min|h|s)\b", brut, re.I):
+        return None, "Dans combien de temps ? Dis-moi par exemple « dans 30 minutes » ou « à 23h »."
+    secondes = _core.analyser_duree(brut) if re.match(r"(?:dans|d'ici)\b", brut, re.I) else None
+    if secondes is None:
+        outils = getattr(_core, "_extras", None)
+        quand = outils.analyser_quand(brut) if outils is not None and re.search(r"\d|midi|minuit", brut) else None
+        if quand is None:
+            return None, "À quelle heure ? Dis-moi par exemple « dans 30 minutes » ou « à 23h »."
+        secondes = (quand - datetime.datetime.now()).total_seconds()
+    if not 0 < secondes <= ALIM_MAX_S:
+        return None, "Je peux le programmer dans les 24 heures qui viennent, pas au-delà."
+    return max(30, int(secondes)), ""
+
+
+def _dans(secondes: int) -> str:
+    """« dans 30 minutes (à 23 h 05) »"""
+    a = datetime.datetime.now() + datetime.timedelta(seconds=secondes + 30)
+    if secondes < 90:
+        return f"dans {secondes} secondes"
+    minutes = round(secondes / 60)
+    heure = f"{a.hour} h {a.minute:02d}"
+    if minutes < 60:
+        return f"dans {minutes} minutes, à {heure}"
+    return f"dans {minutes // 60} h {minutes % 60:02d}, à {heure}"
+
+
+def demander_alimentation(action: str, quand: str = "") -> str:
     """Prépare l'action. RIEN n'est exécuté ici : l'utilisateur doit
-    répondre « oui » dans un message suivant (voir confirmer_alimentation)."""
+    répondre « oui » dans un message suivant (voir confirmer_alimentation).
+    `quand` : « dans 30 minutes », « à 23h » (vide = tout de suite)."""
     global _attente_alim, _attente_force
+    delai, probleme = _delai_demande(quand)
+    if quand and delai == 0:
+        probleme = "À quelle heure ? Dis-moi par exemple « dans 30 minutes » ou « à 23h »."
+    if probleme:
+        return probleme
     cle = _cle_alimentation(action)
     if not cle:
         return "Action inconnue (éteindre, redémarrer, veille, hibernation, déconnexion)."
     if not WINDOWS and not happy_os.alimentation_possible(cle):
         return happy_os.pourquoi_pas_alimentation(cle, _ALIM[cle][0])
     _attente_force = None
-    _attente_alim = {"cle": cle, "tour": _tour, "heure": time.time()}
-    return (f"Action préparée, NON EXÉCUTÉE : {_ALIM[cle][0]}. Demande à l'utilisateur de "
+    _attente_alim = {"cle": cle, "tour": _tour, "heure": time.time(), "delai": delai}
+    return (f"Action préparée, NON EXÉCUTÉE : {_ALIM[cle][0]}{' ' + _dans(delai) if delai else ''}. Demande à l'utilisateur de "
             "confirmer. N'appelle aucun autre outil pour l'exécuter : elle partira quand "
             "il répondra « oui ».")
 
@@ -992,22 +1112,61 @@ def confirmer_alimentation() -> str:
     if _tour <= attente["tour"]:
         return "Confirmation absente : j'attends ta réponse."
     _attente_alim = None
-    _, commande, message = _ALIM[attente["cle"]]
+    libelle, commande, message = _ALIM[attente["cle"]]
+    programme = attente.get("delai") or 0
+    if programme:
+        message = f"C'est programmé : {libelle} {_dans(programme)}. Dis « annule l'extinction » pour l'arrêter."
+        if WINDOWS and attente["cle"] in ("eteindre", "redemarrer"):
+            _annuler_windows()         # un seul départ programmé à la fois : le nouveau remplace l'ancien
+            commande = [*commande[:-1], str(programme)]
+        elif WINDOWS:
+            _programmer_alim(attente["cle"], commande, programme)
+            return message
     if not WINDOWS:                    # même délai de 30 s, tenu par HAPPY (annulable de la même façon)
-        delai = 30 if attente["cle"] in ("eteindre", "redemarrer") else 0
+        delai = programme or (30 if attente["cle"] in ("eteindre", "redemarrer") else 0)
         ok, pourquoi = happy_os.alimentation(attente["cle"], delai)
         return message if ok else f"Impossible d'exécuter l'action : {pourquoi}"
     try:
-        if commande is None:
-            _powershell("Add-Type -AssemblyName System.Windows.Forms; "
-                        "[System.Windows.Forms.Application]::SetSuspendState('Suspend',$false,$false)")
-        else:
-            subprocess.Popen(commande, creationflags=_sans_fenetre())
+        _partir_alim(commande)
     except Exception as e:
         if _log():
             _log().exception("Action d'alimentation impossible")
         return f"Impossible d'exécuter l'action : {e}"
     return message
+
+
+def _partir_alim(commande):
+    if commande is None:
+        _powershell("Add-Type -AssemblyName System.Windows.Forms; "
+                    "[System.Windows.Forms.Application]::SetSuspendState('Suspend',$false,$false)")
+    else:
+        subprocess.Popen(commande, creationflags=_sans_fenetre())
+
+
+def _programmer_alim(cle: str, commande, secondes: int):
+    def partir():
+        _alim_minuteur["t"] = None
+        try:
+            _partir_alim(commande)
+        except Exception:
+            if _log():
+                _log().exception("Action d'alimentation programmée impossible")
+    _annuler_windows()
+    _alim_minuteur["t"] = threading.Timer(secondes, partir)
+    _alim_minuteur["t"].daemon = True
+    _alim_minuteur["t"].start()
+
+
+def _annuler_windows() -> bool:
+    """Annule tout départ programmé, par Windows ou par HAPPY. True s'il y en avait un."""
+    minuteur, _alim_minuteur["t"] = _alim_minuteur["t"], None
+    if minuteur is not None:
+        minuteur.cancel()
+        return True
+    try:
+        return subprocess.run(["shutdown", "/a"], capture_output=True, creationflags=_sans_fenetre()).returncode == 0
+    except Exception:
+        return False
 
 
 def annuler_alimentation() -> str:
@@ -1021,14 +1180,7 @@ def annuler_alimentation() -> str:
         return "D'accord, j'annule."
     if not WINDOWS:
         return "Extinction annulée." if happy_os.annuler_alimentation() else "Aucune extinction en cours."
-    try:
-        r = subprocess.run(["shutdown", "/a"], capture_output=True,
-                           creationflags=_sans_fenetre())
-        if r.returncode == 0:
-            return "Extinction annulée."
-    except Exception:
-        pass
-    return "Aucune extinction en cours."
+    return "Extinction annulée." if _annuler_windows() else "Aucune extinction en cours."
 
 
 def confirmer_fermeture_force() -> str:
@@ -1248,6 +1400,22 @@ _RE_VEILLE = re.compile(rf"\bmets?\s+{_PC}\s+en\s+veille\b|\bmise en veille\b")
 _RE_ANNULER_ALIM = re.compile(r"\bannule\s+(?:l'|la\s+)?(?:extinction|arr[êe]t|red[ée]marrage)\b")
 
 
+def _demande_directe(cle: str, t: str) -> str:
+    """« éteins le PC dans 30 minutes » : le moment est compris AVANT la confirmation, et répété dans la question."""
+    delai, probleme = _delai_demande(t)
+    if probleme:
+        return probleme
+    r = demander_alimentation(cle)
+    if _attente_alim is None:
+        return r
+    _attente_alim["delai"] = delai
+    if delai:
+        return f"Tu veux vraiment {_ALIM[cle][0]} {_dans(delai)} ? Dis oui pour confirmer."
+    if cle == "veille":
+        return "Mise en veille de l'ordinateur : dis oui pour confirmer."
+    return f"Tu veux vraiment {_ALIM[cle][0]} ? Dis oui pour confirmer."
+
+
 def nouveau_tour():
     """Appelé à chaque message de l'utilisateur."""
     global _tour
@@ -1275,15 +1443,9 @@ def traiter_reflexe(t: str, original: str = ""):
             return annuler_alimentation()
     if _RE_ANNULER_ALIM.search(t):
         return annuler_alimentation()
-    if _RE_ETEINDRE.search(t):
-        demander_alimentation("eteindre")
-        return "Tu veux vraiment éteindre l'ordinateur ? Dis oui pour confirmer."
-    if _RE_REDEMARRER.search(t):
-        demander_alimentation("redemarrer")
-        return "Tu veux vraiment redémarrer l'ordinateur ? Dis oui pour confirmer."
-    if _RE_VEILLE.search(t):
-        demander_alimentation("veille")
-        return "Mise en veille de l'ordinateur : dis oui pour confirmer."
+    for motif, cle in ((_RE_ETEINDRE, "eteindre"), (_RE_REDEMARRER, "redemarrer"), (_RE_VEILLE, "veille")):
+        if motif.search(t):
+            return _demande_directe(cle, t)
     if _RE_PAUSE.search(t):
         return controle_media("pause")
     if _RE_SUIVANT.search(t):
@@ -1360,7 +1522,8 @@ _DEFINITIONS = [
      "Ouvre directement le projet HAPPY (D:\\HAPPY) dans Visual Studio Code.", None, []),
     (lancer_application,
      "Ouvre n'importe quelle application installée sur l'ordinateur (navigateur, Spotify, "
-     "Word, Discord, jeux, calculatrice...). Le nom peut être approximatif.",
+     "Word, Discord, jeux, calculatrice...). Le nom peut être approximatif ou décrire l'application. "
+     "Si elle n'est pas installée, adapte-toi : ouvre l'équivalent installé ou sa version web (ouvrir_site).",
      {"nom": {"type": _S, "description": "Nom de l'application, ex: 'chrome', 'spotify', 'word'."}},
      ["nom"]),
     (fermer_programme,
@@ -1396,7 +1559,8 @@ _DEFINITIONS = [
     (demander_alimentation,
      "Prépare l'extinction, le redémarrage, la veille, l'hibernation ou la déconnexion. "
      "N'exécute RIEN : demande ensuite à l'utilisateur de confirmer.",
-     {"action": {"type": _S, "description": "eteindre, redemarrer, veille, hibernation ou deconnexion."}},
+     {"action": {"type": _S, "description": "eteindre, redemarrer, veille, hibernation ou deconnexion."},
+      "quand": {"type": _S, "description": "Seulement si l'utilisateur donne un moment : « dans 30 minutes », « à 23h »."}},
      ["action"]),
     (annuler_alimentation, "Annule une extinction/un redémarrage en attente ou programmé, ou une fermeture forcée en attente.", None, []),
     (fenetre_active, "Dit quelle fenêtre / application est actuellement au premier plan.", None, []),

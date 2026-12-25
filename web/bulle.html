@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HAPPY Bulle</title>
+<meta name="jarvis-jeton" content="__JETON__">
+<script src="langue.js"></script>
+<style>
+:root{--verre:#071522;--trait:#1a3a52;--accent:#5ad8ff;--doux:#e2f7ff;--muet:#a9c1d2;--or:#ffc247;--vert:#3fe0b0;--orange:#ff963c;
+  --mono:"Cascadia Mono","Cascadia Code",Consolas,"Courier New",monospace;--sans:"Segoe UI Variable Text","Segoe UI",system-ui,Arial,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--verre);color:var(--doux);font:14px/1.45 var(--sans);overflow:hidden}
+body{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto;gap:8px;padding:12px;border:1px solid rgba(90,216,255,.45);
+  background:radial-gradient(120% 90% at 100% 0%,rgba(90,216,255,.14),transparent 60%),var(--verre)}
+.tete{display:flex;align-items:center;gap:8px;color:var(--muet);font-size:12px}
+.tete::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px var(--accent)}
+body[data-etat="ecoute"] .tete::before{background:var(--vert);box-shadow:0 0 8px var(--vert)}
+body[data-etat="parle"] .tete::before{background:var(--or);box-shadow:0 0 8px var(--or)}
+body[data-etat="attente"] .tete::before{background:var(--orange);box-shadow:0 0 8px var(--orange)}
+#etat{flex:1}
+button{font:600 13px var(--sans);color:var(--doux);background:#11243a;border:1px solid var(--trait);border-radius:9px;min-height:34px;padding:0 12px;cursor:pointer}
+button:hover{border-color:var(--accent)} button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+#fermer{min-height:26px;padding:0 9px;background:none;border-color:transparent;color:var(--muet)}
+#fil{overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--trait) transparent;overflow-wrap:anywhere;white-space:pre-wrap}
+#fil .toi{color:var(--or);margin-bottom:4px} #fil .vide{color:var(--muet)}
+#choix{display:flex;gap:8px} #choix[hidden]{display:none}
+#oui{background:var(--orange);border-color:var(--orange);color:#14100a}
+form{display:flex;gap:8px}
+input{flex:1;min-width:0;height:38px;padding:0 12px;font:14px var(--sans);color:var(--doux);background:#03080f;border:1px solid var(--trait);border-radius:9px}
+input::placeholder{color:#86a2b5}
+form button{min-height:38px} #envoyer{background:var(--accent);border-color:var(--accent);color:#04121c}
+</style>
+</head>
+<body data-etat="veille">
+<div class="tete"><span id="etat">Prêt</span><button id="fermer" type="button" aria-label="Fermer la bulle" title="Fermer la bulle">✕</button></div>
+<div id="fil" aria-live="polite"><p class="vide">Demande-moi quelque chose, ou dis-moi quoi faire dans la fenêtre ouverte.</p></div>
+<div id="choix" hidden><button id="oui" type="button">Oui</button><button id="non" type="button">Non</button></div>
+<form id="f"><input id="q" autocomplete="off" aria-label="Écrire à HAPPY" placeholder="Écrire à HAPPY…"><button id="parler" type="button">Parler</button><button id="envoyer" type="submit">Envoyer</button><button id="stop" type="button" hidden>Arrêter</button></form>
+<script>
+"use strict";
+const JETON = document.querySelector('meta[name="jarvis-jeton"]').content, $ = s => document.querySelector(s);
+const ETATS = { veille: "Prêt", ecoute: "Je t'écoute", parle: "Je te réponds", reflexion: "Je réfléchis…" };
+let pilote = null, etat = "veille";
+async function api(chemin, corps) {
+  try { const r = await fetch("/api/" + chemin, corps ? { method: "POST", headers: { "Content-Type": "application/json", "X-Jarvis-Token": JETON }, body: JSON.stringify(corps) } : { headers: { "X-Jarvis-Token": JETON } }); return r.ok ? r.json() : null; } catch { return null; }
+}
+const fermer = () => api("hud_reglages", { action: "regler", cle: "bulle_fermer" });
+function dire(texte, classe) {
+  if (classe === "toi") $("#fil").textContent = "";
+  const vide = $("#fil .vide"); if (vide) vide.remove();
+  const p = document.createElement("p"); p.className = classe; p.textContent = (classe === "toi" ? "› " : "") + texte; $("#fil").appendChild(p); $("#fil").scrollTop = 1e6;
+}
+function peindre() {
+  const a = pilote && pilote.en_cours && pilote.attente;
+  $("#choix").hidden = !(a && a.genre === "accord"); $("#stop").hidden = !(pilote && pilote.en_cours); $("#parler").hidden = !!(pilote && pilote.en_cours);
+  document.body.dataset.etat = a ? "attente" : etat;
+  $("#etat").textContent = a ? (a.genre === "accord" ? "J'attends ton « oui »" : "J'ai besoin de toi") : pilote && pilote.en_cours ? pilote.texte || "J'agis sur ton PC" : ETATS[etat] || "Prêt";
+}
+async function envoyer(texte) {
+  if (!texte) return;
+  const r = await api("envoyer", { texte });
+  if (r && r.ok) $("#q").value = ""; else $("#etat").textContent = "Je finis ma réponse, réessaie dans un instant.";
+}
+let derniereQuestion = "";
+function suivre(m) {
+  if (m.type === "etat") { etat = m.etat; peindre(); }
+  else if (m.type === "copilote") { pilote = m; const a = m.attente; if (a && a.texte !== derniereQuestion) dire(a.texte, "moi"); derniereQuestion = a ? a.texte : ""; peindre(); }
+  else if (m.type === "message" && m.role === "toi") dire(m.texte, "toi");
+  else if (m.type === "message" && m.role === "jarvis" && !$("#fil").textContent.includes(m.texte)) dire(m.texte, "moi");
+}
+function connecter() {
+  const es = new EventSource("/events?t=" + encodeURIComponent(JETON));
+  es.onmessage = e => { try { suivre(JSON.parse(e.data)); } catch { } };
+  es.onerror = () => { es.close(); setTimeout(connecter, 3000); };
+}
+$("#f").onsubmit = e => { e.preventDefault(); envoyer($("#q").value.trim()); };
+$("#oui").onclick = () => envoyer("oui"); $("#non").onclick = () => envoyer("non"); $("#stop").onclick = () => api("copilote", { action: "regler", cle: "arreter" });
+$("#parler").onclick = () => api("ecouter", {}); $("#fermer").onclick = fermer;
+addEventListener("keydown", e => { if (e.key === "Escape") fermer(); });
+addEventListener("blur", () => setTimeout(() => { if (!document.hasFocus()) fermer(); }, 250));      // tu cliques ailleurs : la bulle s'efface, HAPPY aussi peut travailler dessous
+window.prete = () => { $("#q").focus(); $("#q").select(); };
+api("copilote").then(r => { pilote = r; peindre(); }); connecter(); window.prete();
+</script>
+</body>
+</html>

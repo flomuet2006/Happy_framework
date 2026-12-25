@@ -7,7 +7,7 @@ H.A.P.P.Y. -- RECONNAISSANCE DU VISAGE (calculée sur le PC)
 
 À l'ouverture de HAPPY : si au moins un visage est enregistré, un scan de quelques secondes reconnaît la
 personne devant le PC et passe sur SON profil (sa mémoire, son prénom). Un visage inconnu garde le profil en
-cours et HAPPY le signale. Sans webcam, ou si personne n'a enregistré de visage, HAPPY s'ouvre normalement.
+cours, et HAPPY lui propose de créer le sien : rien n'est enregistré sans son « oui ». Sans webcam, ou si personne n'a enregistré de visage, HAPPY s'ouvre normalement.
 
 Sur le PC qui porte la clé créateur, le scan de l'ouverture demande aussi un petit mouvement de tête (une photo posée
 devant la caméra ne bouge pas) : s'il reconnaît le créateur, l'analyse du réseau s'ouvre pour la session (happy_reseau,
@@ -58,6 +58,7 @@ MODELES = {
 _etat = {"en_cours": "", "consigne": "", "progres": 0.0, "image": "", "resultat": None, "message": "",
          "annuler": False, "demande": 0, "reponse": None,
          "dernier": {"profil": "", "score": 0.0, "t": 0.0, "inconnu": False}}
+_webcams = [0]           # webcams ouvertes en ce moment par ce module
 OUVERTURE_S = 7.0       # par mode d'ouverture : délai max pour ouvrir la webcam ET recevoir une 1re image
 SANS_IMAGE_S = 4.0      # la webcam n'envoie plus d'image depuis ce temps : on arrête le scan
 MSG_CAMERA = ("La webcam ne répond pas. Vérifie la touche caméra du clavier (souvent F10 sur un ASUS), le cache "
@@ -195,6 +196,7 @@ class _Flux:
 
     def __init__(self, camera):
         self.camera, self.image, self.n, self.t, self.fini = camera, None, 0, time.monotonic(), False
+        _voyant(1)
         threading.Thread(target=self._lire, daemon=True, name="happy-visage-camera").start()
 
     def _lire(self):
@@ -211,6 +213,8 @@ class _Flux:
             self.camera.release()
         except Exception:
             pass
+        finally:
+            _voyant(-1)                                   # éteint seulement quand la webcam est vraiment rendue
 
     def fermer(self):
         self.fini = True
@@ -254,6 +258,16 @@ def _essayer_camera(cv2, index, api, delai):
         flux.fermer()
         return None
     return flux
+
+
+def _voyant(sens: int):
+    """Le voyant « Caméra active » de la page. Un compteur : une webcam lente peut être rendue après la suivante."""
+    with _verrou:
+        _webcams[0] = max(0, _webcams[0] + sens)
+        allume = _webcams[0] > 0
+    gestes = getattr(_core, "_gestes", None)
+    if gestes is not None:
+        gestes.signaler_camera("visage", allume)
 
 
 def _ouvrir_camera(cv2):
@@ -370,6 +384,33 @@ def _scan(nom: str, travail):
 
 
 # ------------------------------------------------------------------ ce que HAPPY en fait
+def nouveau_profil(nom: str) -> dict:
+    """La personne inconnue a donné son nom et dit oui : un nouveau scan guidé, puis seulement alors le profil et
+    l'empreinte sont écrits. Un scan raté ou annulé ne laisse rien, ni profil ni visage."""
+    profils = getattr(_core, "_profils", None)
+    nom = re.sub(r"\s+", " ", str(nom or "")).strip()[:30]
+    if profils is None or not nom:
+        return {"ok": False, "message": "Donne un nom au profil."}
+    if profils.trouver_par_nom(nom):
+        return {"ok": False, "message": "Un profil porte déjà ce nom : choisis-en un autre."}
+
+    def creer():
+        ok, message = profils.creer(nom)
+        return ((profils.trouver_par_nom(nom) or {}).get("id") if ok else None), message
+    r = _inscrire(None, nom, creer)
+    if r.get("ok"):
+        profils.activer(r["profil"])
+        r["message"] = f"Bienvenue {nom}. Ton profil est créé, avec sa propre mémoire."
+    return r
+
+
+def _peut_proposer(r: dict) -> bool:
+    """Proposer un profil : un seul visage, bien vu, inconnu de tous, et l'option allumée."""
+    profils = getattr(_core, "_profils", None)
+    return bool(str(r.get("message", "")).startswith("Visage non reconnu") and not r.get("plusieurs") and profils is not None
+                and _core.CONFIG.get("visage_nouveaux", True) and len(profils.tous()) < profils.MAX_PROFILS)
+
+
 def apprendre(profil: str = "") -> dict:
     """« Apprends mon visage » (profil actif) ou « apprends le visage de Léa »."""
     profils = getattr(_core, "_profils", None)
@@ -379,9 +420,13 @@ def apprendre(profil: str = "") -> dict:
             return {"ok": False, "message": f"Je ne connais pas de profil « {profil} ». Crée-le d'abord dans Réglages › Profils."}
     else:
         p = profils.trouver(profils.actif_id()) if profils is not None else {"id": "principal", "nom": "toi"}
-    qui = p.get("prenom") or p.get("nom") or p["id"]
+    return _inscrire(p["id"], p.get("prenom") or p.get("nom") or p["id"])
 
+
+def _inscrire(ident, qui: str, creer=None) -> dict:
+    """Scan guidé, contrôles, puis enregistrement de l'empreinte. `creer` : crée le profil au dernier moment."""
     def travail():
+        nonlocal ident
         c = capturer(5.0, mouvement=True, inscription=True)        # comme un téléphone : de face, puis on tourne la tête
         if c["erreur"]:
             return {"ok": False, "message": c["erreur"]}
@@ -391,17 +436,21 @@ def apprendre(profil: str = "") -> dict:
             return {"ok": False, "message": "Je n'ai pas bien vu ton visage : recommence, de face, bien éclairé."}
         d = _lire()
         e = moyenne(c["empreintes"])
-        autre = identifier(e, {k: v for k, v in d.items() if k != p["id"]})
+        autre = identifier(e, {k: v for k, v in d.items() if k != ident})
         if not autre["inconnu"]:
             return {"ok": False, "message": "Ce visage ressemble déjà à un autre profil : je ne l'enregistre pas."}
         pas = max(1, len(c["empreintes"]) // 12)
         echantillons = [[round(x, 5) for x in moyenne([v])] for v in c["empreintes"][::pas][:12]]
-        d[p["id"]] = {"emb": [round(x, 6) for x in e], "embs": echantillons, "n": len(c["empreintes"]), "t": int(time.time()),
+        if creer is not None:
+            ident, message = creer()
+            if not ident:
+                return {"ok": False, "message": message}
+        d[ident] = {"emb": [round(x, 6) for x in e], "embs": echantillons, "n": len(c["empreintes"]), "t": int(time.time()),
                       "mouvement": vivant(c["lacets"])}
         _ecrire(d)
         _core.CONFIG["visage_propose"] = True
         _core.sauvegarder_config()
-        return {"ok": True, "profil": p["id"], "message": f"Visage de {qui} enregistré. Je te reconnaîtrai à l'ouverture de HAPPY."}
+        return {"ok": True, "profil": ident, "message": f"Visage de {qui} enregistré. Je te reconnaîtrai à l'ouverture de HAPPY."}
     return _scan("apprendre", travail)
 
 
@@ -531,6 +580,7 @@ def etat() -> dict:
         p = (profils.trouver(ident) if profils is not None else None) or {}
         noms[ident] = p.get("prenom") or p.get("nom") or ident
     return {"bibliotheque": bibliotheque(), "ouverture": bool(_core.CONFIG.get("visage_ouverture", True)),
+            "nouveaux": bool(_core.CONFIG.get("visage_nouveaux", True)),
             "proposer": bool(bibliotheque() and not d and not _core.CONFIG.get("visage_propose")),
             "visages": [{"profil": k, "nom": noms[k], "t": v.get("t", 0)} for k, v in d.items()],
             "en_cours": _etat["en_cours"], "consigne": _etat["consigne"], "progres": round(_etat["progres"], 2),
@@ -547,12 +597,14 @@ def _inconnu(r: dict) -> bool:
 def _avec_ecran(fonction, *args, accueil: bool = False, **kw):
     """Lance un scan en montrant l'écran de scan du PC, puis sa vraie réponse. `accueil` (ouverture de HAPPY) : une
     personne inconnue voit juste « Bienvenue. », sans pourcentage de ressemblance ni conseil technique."""
-    _interface(ouvrir=True, apprendre=fonction is apprendre)
+    _interface(ouvrir=True, apprendre=fonction in (apprendre, nouveau_profil))
     r = fonction(*args, **kw)
     if accueil and _inconnu(r):
         _interface(fin=True, ok=True, message="Bienvenue.")
     else:
         _interface(fin=True, ok=bool(r.get("ok")), message=r.get("message", ""))
+    if fonction is reconnaitre and _peut_proposer(r):
+        _interface(nouveau=True)                          # la page demande ; rien n'est gardé de ce scan
     return r
 
 
@@ -587,6 +639,14 @@ def regler(cle: str, valeur=None) -> dict:
         _etat["message"] = oublier(str(valeur or ""))
     elif cle == "plus_tard":                           # « Plus tard » sur la proposition de configuration
         _core.CONFIG["visage_propose"] = True
+        _core.sauvegarder_config()
+    elif cle == "nouveau_profil":
+        v = valeur if isinstance(valeur, dict) else {}
+        if v.get("oui") is not True:
+            return {**etat(), "ok": False, "message": "Rien n'est enregistré sans ton accord."}
+        _lancer(nouveau_profil, str(v.get("nom") or ""))
+    elif cle == "nouveaux":
+        _core.CONFIG["visage_nouveaux"] = bool(valeur)
         _core.sauvegarder_config()
     elif cle == "ouverture":
         _core.CONFIG["visage_ouverture"] = bool(valeur)

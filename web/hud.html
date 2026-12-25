@@ -7,7 +7,7 @@
 <meta name="jarvis-jeton" content="__JETON__">
 <script src="langue.js"></script>
 <style>
-:root{--fond:#03080f;--verre:rgba(8,22,36,.94);--trait:#1a3a52;--cadre:rgba(90,216,255,.38);--accent:#5ad8ff;--doux:#cdf3ff;--muet:#7d98ad;--or:#ffc247;--vert:#3fe0b0;--rouge:#ff5a4d;
+:root{--fond:#03080f;--verre:#071522;--trait:#1a3a52;--cadre:rgba(90,216,255,.38);--accent:#5ad8ff;--doux:#cdf3ff;--muet:#a9c1d2;--or:#ffc247;--vert:#3fe0b0;--rouge:#ff5a4d;
   --mono:"Cascadia Mono","Cascadia Code",Consolas,"Courier New",monospace;--sans:"Segoe UI Variable Text","Segoe UI",system-ui,Arial,sans-serif}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;background:var(--fond);color:var(--doux);font:13px/1.35 var(--sans);overflow:hidden;user-select:none}
@@ -15,32 +15,38 @@ body{position:relative;border:1px solid var(--cadre);
   background:radial-gradient(120% 90% at 85% 0%,rgba(90,216,255,.13),transparent 60%),linear-gradient(180deg,rgba(90,216,255,.05),transparent 90px),var(--verre);
   box-shadow:inset 0 0 40px -22px var(--accent),inset 0 0 0 1px rgba(90,216,255,.08)}
 /* lignes de balayage + équerres d'angle, comme la console */
-body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:9;mix-blend-mode:screen;
-  background:repeating-linear-gradient(0deg,transparent 0 2px,rgba(90,216,255,.035) 2px 3px)}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:9;background:repeating-linear-gradient(0deg,transparent 0 2px,rgba(90,216,255,.03) 2px 3px)}
 .hud::before,.hud::after{content:"";position:absolute;width:10px;height:10px;pointer-events:none;filter:drop-shadow(0 0 3px var(--accent))}
 .hud::before{top:-1px;left:-1px;border-top:2px solid var(--accent);border-left:2px solid var(--accent)}
 .hud::after{bottom:-1px;right:-1px;border-bottom:2px solid var(--accent);border-right:2px solid var(--accent)}
-.hud{position:relative;display:grid;grid-template-columns:64px 1fr;gap:6px 12px;padding:12px 14px 9px;height:100%;grid-template-rows:auto auto auto 1fr auto}
-.kicker{grid-column:1/3;font:600 8px/1 var(--mono);letter-spacing:.24em;color:var(--or);text-transform:uppercase;margin-bottom:-2px}
+.hud{position:relative;display:grid;grid-template-columns:64px minmax(0,1fr);gap:6px 12px;padding:12px 14px 9px;height:100%;grid-template-rows:auto auto auto auto 1fr auto auto}
+.kicker{grid-column:1/3;font:600 10px/1 var(--mono);letter-spacing:.18em;color:var(--or);text-transform:uppercase;margin-bottom:-2px}
 .anneau{grid-row:2/4;width:64px;height:64px;position:relative}
-.anneau svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 0 6px rgba(90,216,255,.45))}
-.anneau .r1{transform-origin:50% 50%;animation:tourne 14s linear infinite}
-.anneau .r2{transform-origin:50% 50%;animation:tourne 9s linear infinite reverse}
+.anneau svg{width:100%;height:100%;overflow:visible}
+/* rien ne bouge au repos : les anneaux tournent, à 15 images par seconde, seulement quand HAPPY travaille pour toi */
+.anneau g{transform-origin:50% 50%}
+body:not([data-etat="veille"]) .r1{animation:tourne 12s steps(180) infinite}
+body[data-etat="reflechit"] .r1{animation-duration:4s;animation-timing-function:steps(60)}
 @keyframes tourne{to{transform:rotate(360deg)}}
-.coeur{transition:fill .3s,opacity .3s}
-body[data-etat="ecoute"] .coeur{fill:var(--vert)} body[data-etat="parle"] .coeur{fill:var(--or)} body[data-etat="reflechit"] .coeur{fill:var(--accent);animation:pulse 1s ease-in-out infinite}
-@keyframes pulse{50%{opacity:.35}}
-.heure{font:700 28px/1 var(--mono);letter-spacing:.1em;color:#fff;text-shadow:0 0 10px rgba(90,216,255,.55)}
+.voix{fill:none;stroke:var(--accent);stroke-width:3;opacity:0}
+body[data-etat="ecoute"] .voix{stroke:var(--vert);opacity:.9} body[data-etat="parle"] .voix{stroke:var(--or);opacity:.9}
+.tenu{fill:none;stroke:#fff;stroke-width:5;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100}
+.signe{font-size:30px;text-anchor:middle;dominant-baseline:central}
+.coeur{transition:fill .3s}
+body.geste .coeur{fill:#0c2a3d}
+body[data-etat="ecoute"] .coeur{fill:var(--vert)} body[data-etat="parle"] .coeur{fill:var(--or)} body[data-etat="reflechit"] .coeur{fill:var(--accent)}
+@media (prefers-reduced-motion:reduce){body .r1{animation:none!important}}
+.heure{font:700 28px/1 var(--mono);letter-spacing:.06em;color:#fff}
 .ligne1{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.etat{display:inline-flex;align-items:center;gap:6px;font:700 8.5px/1 var(--mono);letter-spacing:.2em;color:var(--accent);text-transform:uppercase;white-space:nowrap;
+.etat{font:700 11px/1 var(--mono);letter-spacing:.08em;color:var(--accent);text-transform:uppercase;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis;
   padding:5px 9px;border:1px solid var(--cadre);border-radius:999px;background:rgba(7,15,25,.7)}
-.etat::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 6px var(--accent)}
+.etat::before{content:"";display:inline-block;margin:0 6px 1px 0;width:6px;height:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 6px var(--accent)}
 body[data-etat="ecoute"] .etat::before{background:var(--vert);box-shadow:0 0 6px var(--vert)}
 body[data-etat="parle"] .etat::before{background:var(--or);box-shadow:0 0 6px var(--or)}
-.sous{font-size:11px;color:var(--muet);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sous{font-size:12.5px;color:var(--muet);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #meteo,#prochain{text-transform:none}
 .bloc{grid-column:1/3;padding-top:7px;min-height:0;overflow:hidden}
-.titre{display:flex;align-items:center;gap:8px;font:700 8.5px/1 var(--mono);letter-spacing:.24em;color:var(--soft,#9fd6ea);margin-bottom:6px;text-transform:uppercase;text-shadow:0 0 8px rgba(90,216,255,.4)}
+.titre{display:flex;align-items:center;gap:8px;font:700 10.5px/1 var(--mono);letter-spacing:.14em;color:#9fd6ea;margin-bottom:6px;text-transform:uppercase}
 .titre::before{content:"";width:3px;height:11px;background:var(--accent);box-shadow:0 0 6px var(--accent)}
 .titre::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--trait),transparent)}
 /* télémétrie : deux anneaux comme la console */
@@ -48,30 +54,35 @@ body[data-etat="parle"] .etat::before{background:var(--or);box-shadow:0 0 6px va
 .jauge{display:flex;flex-direction:column;align-items:center;gap:3px}
 .cercle{--p:0;position:relative;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;
   background:conic-gradient(var(--accent) calc(var(--p)*1%),rgba(90,216,255,.14) 0);
-  -webkit-mask:radial-gradient(circle,transparent 17px,#000 18px);mask:radial-gradient(circle,transparent 17px,#000 18px);filter:drop-shadow(0 0 4px rgba(90,216,255,.5))}
+  -webkit-mask:radial-gradient(circle,transparent 17px,#000 18px);mask:radial-gradient(circle,transparent 17px,#000 18px)}
 .jauge .val{position:absolute;inset:0;display:grid;place-items:center;font:700 12px var(--mono);color:#fff}
 .jauge .wrap{position:relative;width:46px;height:46px}
-.jauge small{font:600 7.5px/1 var(--mono);letter-spacing:.2em;color:var(--muet);text-transform:uppercase}
-.echange p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:2px 0}
-.echange .toi{color:var(--or)} .echange .moi{color:var(--doux);white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.jauge small{font:600 10px/1 var(--mono);letter-spacing:.1em;color:var(--muet);text-transform:uppercase}
+.echange p{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:2px 0}
+.echange .toi{color:var(--or)} .echange .moi{color:var(--doux);white-space:normal;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical}
 .mn{display:grid;grid-template-columns:1fr auto;gap:2px 8px;font-size:12px;margin:3px 0}
 .mn .barre{grid-column:1/3;height:2px;background:rgba(90,216,255,.15)} .mn .barre i{display:block;height:100%;background:var(--accent);box-shadow:0 0 6px var(--accent)}
 .mn b{font:700 12px var(--mono);color:#fff}
-.pied{grid-column:1/3;display:flex;justify-content:space-between;align-items:center;font:700 8.5px/1 var(--mono);letter-spacing:.2em;color:var(--muet);border-top:1px solid var(--trait);padding-top:7px}
+.pied{grid-column:1/3;display:flex;justify-content:space-between;align-items:center;font:700 10px/1 var(--mono);letter-spacing:.12em;color:var(--muet);border-top:1px solid var(--trait);padding-top:7px}
 .pied #ia{display:inline-flex;align-items:center;gap:6px;color:var(--vert)}
 .pied #ia::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;box-shadow:0 0 6px currentColor}
-.pied .off{color:var(--rouge)}
-.vide{color:var(--muet);font-style:italic;font-size:11.5px}
+.pied #ia.off{color:var(--rouge)}
+.vide{color:var(--muet);font-style:italic;font-size:12.5px}
+/* HUD compact : l'heure, l'état et le dernier échange */
+@media (max-height:220px){.tele,#bloc-mn,.pied,.kicker,.echange .titre{display:none}.echange .moi{-webkit-line-clamp:2}.hud{padding:10px 14px;gap:3px 12px;grid-template-rows:auto auto 1fr}
+  .anneau{grid-row:1/3}.bloc{padding-top:4px}}
 </style>
 </head>
 <body data-etat="veille" class="pywebview-drag-region">
 <div class="hud">
   <div class="kicker">Centre de commande · HUD</div>
   <div class="anneau" aria-hidden="true"><svg viewBox="0 0 100 100">
-    <circle class="r1" cx="50" cy="50" r="46" fill="none" stroke="#5ad8ff" stroke-width="1.2" stroke-dasharray="60 12 8 12"/>
-    <circle class="r2" cx="50" cy="50" r="37" fill="none" stroke="#2c8db3" stroke-width="2" stroke-dasharray="3 5"/>
-    <circle cx="50" cy="50" r="27" fill="none" stroke="#5ad8ff" stroke-opacity=".5" stroke-width="1"/>
-    <circle class="coeur" cx="50" cy="50" r="16" fill="#cdf3ff" fill-opacity=".85"/>
+    <g class="r1"><circle cx="50" cy="50" r="46" fill="none" stroke="#5ad8ff" stroke-width="1.6" stroke-dasharray="60 12 8 12"/></g>
+    <circle cx="50" cy="50" r="38" fill="none" stroke="#2c8db3" stroke-width="2" stroke-dasharray="3 5"/>
+    <circle class="tenu" id="tenu" cx="50" cy="50" r="38" pathLength="100" transform="rotate(-90 50 50)"/>
+    <circle class="voix" id="voix" cx="50" cy="50" r="20"/>
+    <circle class="coeur" cx="50" cy="50" r="17" fill="#cdf3ff"/>
+    <text class="signe" id="signe" x="50" y="51"></text>
   </svg></div>
   <div><div class="ligne1"><span class="heure" id="heure">--:--</span><span class="etat" id="etat">VEILLE</span></div>
     <div class="sous" id="date"></div></div>
@@ -119,16 +130,41 @@ async function donnees() {
   $("#ia").textContent = d.ia ? "IA EN LIGNE" : "IA HORS LIGNE"; $("#ia").className = d.ia ? "" : "off";
   concentration = d.concentration; recuConc = Date.now();
 }
+// ---- état, voix et gestes : ce que HAPPY fait en ce moment, visible d'un coup d'œil ----
+let afficheGeste = 0;
+function ecrireEtat() { if (!afficheGeste) $("#etat").textContent = ETATS[document.body.dataset.etat] || document.body.dataset.etat; }
+function majEtat(m) {
+  const e = m.traitement && m.etat === "veille" ? "reflechit" : ETATS[m.etat] ? m.etat : "veille", avant = document.body.dataset.etat;
+  document.body.dataset.etat = e === "traitement" ? "reflechit" : e; ecrireEtat(); majVoix(null);
+  // translucide au repos, opaque dès que HAPPY s'adresse à toi
+  if ((avant === "veille") !== (e === "veille")) fetch("/api/hud_reglages", { method: "POST", headers: { "Content-Type": "application/json", "X-Jarvis-Token": JETON },
+    body: JSON.stringify({ action: "regler", cle: "attention", valeur: e !== "veille" }) }).catch(() => { });
+}
+const majVoix = v => $("#voix").setAttribute("r", 20 + 14 * Math.min(1, (v || 0) * 1.4));          // le vrai niveau du micro, ou de la voix de HAPPY
+function majGeste(m) {
+  if (afficheGeste) return;
+  document.body.classList.toggle("geste", !!m.signe); $("#signe").textContent = m.signe ? m.signe.split(" ")[0] : "";
+  $("#tenu").style.strokeDashoffset = m.signe ? 100 * (1 - m.progres) : 100;
+}
+function gesteFait(libelle) {
+  const [signe, ...mots] = String(libelle || "").split(" ");
+  clearTimeout(afficheGeste); afficheGeste = 0; majGeste({ signe, progres: 1 });
+  $("#etat").textContent = mots.join(" ");
+  afficheGeste = setTimeout(() => { afficheGeste = 0; majGeste({}); ecrireEtat(); }, 1600);
+}
 function connecter() {
   const es = new EventSource("/events?t=" + encodeURIComponent(JETON));
   es.onmessage = e => {
     let m; try { m = JSON.parse(e.data); } catch { return; }
-    if (m.type === "etat") { document.body.dataset.etat = m.etat; $("#etat").textContent = (ETATS[m.etat] || m.etat || "").toUpperCase(); }
+    if (m.type === "etat") majEtat(m);
+    else if (m.type === "niveau") majVoix(m.v);
+    else if (m.type === "geste") majGeste(m);
+    else if (m.type === "geste_fait") gesteFait(m.libelle);
     else if (m.type === "message" && (m.role === "toi" || m.role === "jarvis")) {
       if (m.role === "toi") { $("#q").textContent = "› " + m.texte; $("#r").textContent = ""; } else $("#r").textContent = m.texte;
-    } else if (m.type === "stats") { jauges(m.ram, m.cpu); minuteurs = m.minuteurs || []; recu = Date.now(); if (typeof m.ia === "boolean") { $("#ia").textContent = m.ia ? "IA EN LIGNE" : "IA HORS LIGNE"; } }
+    } else if (m.type === "stats") { jauges(m.ram, m.cpu); minuteurs = m.minuteurs || []; recu = Date.now(); if (typeof m.ia === "boolean") { $("#ia").textContent = m.ia ? "IA EN LIGNE" : "IA HORS LIGNE"; $("#ia").className = m.ia ? "" : "off"; } }
   };
-  es.onerror = () => { es.close(); setTimeout(connecter, 3000); };
+  es.onerror = () => { es.close(); majEtat({ etat: "veille" }); setTimeout(connecter, 3000); };
 }
 horloge(); setInterval(horloge, 1000); donnees(); setInterval(donnees, 60000); connecter();
 </script>

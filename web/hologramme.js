@@ -2,12 +2,21 @@
 // Contrôle : mains (suivi MediaPipe fait dans la page, sinon par le PC et reçu par /events), voix (événements holo_cmd), souris.
 import * as THREE from "./vendor/three.module.min.js";
 import { demarrerSuivi } from "./holo-suivi.js";
+import { Geste, SuiviMains, redresser } from "./holo-gestes.js";
+import { creerScene } from "./holo-scene.js";
+import { creerPresentation } from "./holo-presentation.js";
+import { planifier } from "./economie.js";
+import { HOLO, chargerFichier, garderVignette, holographier, surfaceHolo } from "./holo-modele.js";
+import { creerPresentoir } from "./holo-presentoir.js";
+import { ancre, decrire, demonter, detailler, piecesDe, planche, souder } from "./holo-pieces.js";
+import { pieceArmure } from "./holo-armure.js";
 
 const $ = s => document.querySelector(s);
 const JETON = document.querySelector('meta[name="jarvis-jeton"]').content;
-const api = (chemin, corps) => fetch("/api/" + chemin, {
+const api = (chemin, corps, texte = corps ? JSON.stringify(corps) : undefined) => fetch("/api/" + chemin, {
   method: corps ? "POST" : "GET", headers: { "X-Jarvis-Token": JETON, "Content-Type": "application/json" },
-  body: corps ? JSON.stringify(corps) : undefined, keepalive: !!corps }).then(r => r.json()).catch(() => null);
+  body: texte, keepalive: !!texte && texte.length < 60000 })          /* au-delà de 64 Ko, le navigateur refuse « keepalive » */
+  .then(r => r.json()).catch(() => null);
 const regler = (cle, valeur) => api("hologramme", { action: "regler", cle, valeur });
 const S = { mains: false, ar: false, rendu: "holo",
   mode: (() => { try { return localStorage.getItem("holo_mode") === "terre" ? "terre" : "atelier"; } catch (e) { return "atelier"; } })(),   // « atelier » (par défaut) ou « terre » (le globe) rotationAuto: true, dernierGeste: performance.now(), stats: null,
@@ -26,17 +35,27 @@ rendu.setPixelRatio(PERF.ratio);
 function ajusterQualite(maintenant) {
   PERF.images++; const d = maintenant - PERF.t0; if (d < 1000) return;
   PERF.fps = PERF.images * 1000 / d; PERF.images = 0; PERF.t0 = maintenant;
-  const part = economie ? .5 : 1;                 // en Économie on vise 30 images/s : 23 est lent, 28 est fluide
+  const part = cadence > 30 ? .5 : 1;             // à 30 images/s (Économie, ou rien ne bouge) : 23 est lent, 28 est fluide
+  if (cadence !== PERF.cadence) { PERF.cadence = cadence; PERF.lent = PERF.rapide = 0; return; }       // seconde à cheval sur deux cadences
+  if (part === 1 || economie) noterMesure(PERF.fps);
   if (PERF.fps < 45 * part) { PERF.lent++; PERF.rapide = 0; } else if (PERF.fps > 56 * part) { PERF.rapide++; PERF.lent = 0; } else { PERF.lent = 0; PERF.rapide = 0; }
   $("#perf").textContent = `${Math.round(PERF.fps)} IMG/S · ${PERF.ratio.toFixed(2).replace(/0$/, "")}×${FX.composer && FX.actif ? " · LUEUR" : ""}`;
   if (S.qualiteFixe) return;
   if (PERF.lent >= 2 && FX.composer && FX.actif) { FX.actif = false; FX.coupeParPerf = true; PERF.lent = 0; return; }
   if (PERF.rapide >= 8 && PERF.ratio >= PERF.max && FX.coupeParPerf && !FX.actif && FX.relances < 2) { FX.actif = true; FX.relances++; PERF.rapide = 0; return; }
   let r = PERF.ratio;
-  if (PERF.lent >= 2 && r > 0.75) r = Math.max(0.75, r - 0.25);
-  else if (PERF.rapide >= 6 && r < PERF.max) r = Math.min(PERF.max, r + 0.25);
+  if (PERF.lent >= 2 && r > (PERF.fps < 30 ? 0.5 : 0.75)) r = Math.max(0.5, r - 0.25);      // sous 30 images/s, la fluidité passe avant la netteté
+  else if (PERF.rapide >= 6 && r < PERF.max && (part === 1 || economie)) r = Math.min(PERF.max, r + 0.25);
   if (r !== PERF.ratio) { PERF.ratio = r; PERF.lent = PERF.rapide = 0; rendu.setPixelRatio(r); redimensionner(); }
   $("#perf").textContent = `${Math.round(PERF.fps)} IMG/S · ${PERF.ratio.toFixed(2).replace(/0$/, "")}×`;
+}
+// Fluidité réelle, envoyée à HAPPY toutes les 10 s : la moyenne et le plus bas s'affichent dans Réglages › Système.
+let mesuresVue = "", mesuresIps = [];
+function noterMesure(ips) {
+  if (S.mode !== mesuresVue) { mesuresVue = S.mode; mesuresIps = []; return; }                          // changement de vue : on repart de zéro
+  mesuresIps.push(ips);
+  if (mesuresIps.length < 10) return;
+  regler("mesure", { vue: S.mode, ips: Math.round(mesuresIps.reduce((a, b) => a + b) / mesuresIps.length) }); mesuresIps = [];
 }
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(45, 1, 0.00002, 100);
@@ -45,7 +64,7 @@ function redimensionner() { rendu.setSize(innerWidth, innerHeight, false); camer
   if (FX.composer) { FX.composer.setPixelRatio(PERF.ratio); FX.composer.setSize(innerWidth, innerHeight); } }
 // ---- lueur (« bloom ») : ce qui est lumineux rayonne, comme un vrai hologramme. Coupée d'abord si la carte graphique peine.
 const FX = { composer: null, bloom: null, actif: true, coupeParPerf: false, relances: 0 };
-Promise.all(["EffectComposer", "RenderPass", "UnrealBloomPass", "ShaderPass", "CopyShader"].map(n => import(`./vendor/three-effets/${n}.js`)))
+const fxPret = Promise.all(["EffectComposer", "RenderPass", "UnrealBloomPass", "ShaderPass", "CopyShader"].map(n => import(`./vendor/three-effets/${n}.js`)))
   .then(([{ EffectComposer }, { RenderPass }, { UnrealBloomPass }, { ShaderPass }, { CopyShader }]) => {
     // cible codée comme l'écran : l'image reste identique, la lueur s'ajoute par-dessus
     const cibleRendu = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });   // anticrénelage (celui du navigateur ne s'applique plus ici)
@@ -68,9 +87,13 @@ const NUANCEUR_V = `varying vec2 vUv; varying vec3 vN; varying vec3 vVue; varyin
 // bleuté des lointains (perspective aérienne) quand la vue est inclinée vers l'horizon.
 const NUANCEUR_F = `uniform sampler2D carte; uniform float holo; uniform float temps; uniform float opacite; uniform float aCarte; uniform float grille;
   uniform float aRelief; uniform float voile; uniform float sol; uniform vec3 camPos;
+  uniform sampler2D avant; uniform vec3 decoupe; uniform float aAvant; uniform float fondu;
   varying vec2 vUv; varying vec3 vN; varying vec3 vVue; varying vec3 vP; varying vec3 vNo; varying vec3 vPos;
   void main() {
     vec3 c = aCarte > 0.5 ? texture2D(carte, vUv).rgb : vec3(0.02, 0.06, 0.1);
+    if (aAvant > 0.5) c = mix(texture2D(avant, vUv * decoupe.z + decoupe.xy).rgb, c, aCarte > 0.5 ? fondu : 0.0);   // le bout d'image moins précis, en attendant
+    // les photos sont lues en lumière « linéaire » : sans ce retour, elles sont bien trop sombres une fois près du sol
+    if (sol > 0.001) c = mix(c, pow(c, vec3(1.0 / 2.2)), sol);
     if (aRelief > 0.5) {
       vec3 up = normalize(vPos), est = normalize(cross(vec3(0.0, 1.0, 0.0), up)), nord = cross(up, est);
       vec3 l = normalize(up * 0.85 - nord * 0.5 - est * 0.3);
@@ -100,6 +123,7 @@ const NUANCEUR_F = `uniform sampler2D carte; uniform float holo; uniform float t
 function materiau(texture) {
   return new THREE.ShaderMaterial({ vertexShader: NUANCEUR_V, fragmentShader: NUANCEUR_F, transparent: true,
     uniforms: { carte: { value: texture || null }, aCarte: { value: texture ? 1 : 0 }, holo: { value: 1 }, temps: { value: 0 }, opacite: { value: 1 }, grille: { value: 0 },
+                avant: { value: null }, decoupe: { value: new THREE.Vector3(0, 0, 1) }, aAvant: { value: 0 }, fondu: { value: 1 },
                 aRelief: { value: 0 }, voile: { value: 0 }, sol: { value: 0 }, camPos: { value: CAM_GLOBE } } });
 }
 const materiaux = new Set();
@@ -189,6 +213,7 @@ function chargerBase() {
 // ≈ 10 m par pixel) ; les montagnes sont un peu accentuées (× EXAGERATION), comme le fait Google Earth par défaut.
 const Z_RELIEF_MIN = 7, Z_RELIEF = 14, EXAGERATION = 1.5, RAYON_M = 6371000;
 const RELIEF = new Map(), RELIEF_PRET = new Map();
+let versionRelief = 0;                    // change à chaque tuile d'altitudes reçue : les volumes des tuiles sont remesurés
 const _toileRelief = typeof OffscreenCanvas !== "undefined" ? new OffscreenCanvas(256, 256) : Object.assign(document.createElement("canvas"), { width: 256, height: 256 });
 const _ctxRelief = _toileRelief.getContext("2d", { willReadFrequently: true });
 function chargerRelief(z, y, x) {
@@ -200,7 +225,7 @@ function chargerRelief(z, y, x) {
       _ctxRelief.clearRect(0, 0, 256, 256); _ctxRelief.drawImage(img, 0, 0, 256, 256); img.close && img.close();
       const d = _ctxRelief.getImageData(0, 0, 256, 256).data, h = new Float32Array(65536);
       for (let i = 0; i < 65536; i++) h[i] = Math.max(0, d[i * 4] * 256 + d[i * 4 + 1] + d[i * 4 + 2] / 256 - 32768);   // la mer reste plate
-      RELIEF_PRET.set(k, h); return h;
+      RELIEF_PRET.set(k, h); versionRelief++; S.arbreSale = true; return h;
     })
     .catch(() => null);
   RELIEF.set(k, p);
@@ -232,8 +257,9 @@ function demanderReliefSous(lat, lon) {
 
 // ---- détails : arbre de tuiles, comme Google Earth ----
 // Chaque tuile visible est coupée en 4 tant qu'elle occupe trop de place à l'écran (jusqu'au niveau 19) : tout
-// l'écran est net, quelle que soit l'altitude. Pendant qu'une tuile précise arrive, sa « parente » déjà chargée
-// la remplace (jamais de trou), puis elle apparaît en fondu. Les tuiles déjà vues restent en mémoire.
+// l'écran est net, quelle que soit l'altitude. Pendant qu'une image précise arrive, la tuile montre le bout qui lui
+// correspond dans l'image de sa « parente », puis passe de l'une à l'autre en fondu. Deux tuiles ne se recouvrent donc
+// jamais : avant la 10.2, la parente entière restait dessous et la traversait par endroits (taches floues). Les tuiles déjà vues restent en mémoire.
 const Z_MAX = 19, MAX_TUILES = 600, MAX_REQUETES = 10;  // 600 tuiles ≈ 210 Mo de mémoire graphique
 const TUILES = new Map();          // "z/y/x" -> { z, y, x, mesh, etat: "attente" | "charge" | "pret" | "echec", vu, prio }
 const ANISO = rendu.capabilities.getMaxAnisotropy();
@@ -245,14 +271,35 @@ function geoTuile(z, y, x) {
   const c = versXYZ((lat0 + lat1) / 2, (lon0 + lon1) / 2);
   const coins = [versXYZ(lat0, lon0), versXYZ(lat0, lon1), versXYZ(lat1, lon0), versXYZ(lat1, lon1)];
   const r = Math.max(...coins.map(p => p.distanceTo(c)));
-  g = { c, r, L: Math.max(coins[0].distanceTo(coins[1]), coins[2].distanceTo(coins[3]), coins[0].distanceTo(coins[2])) };
+  g = { c, r, c0: c.clone(), r0: r, v: -1, L: Math.max(coins[0].distanceTo(coins[1]), coins[2].distanceTo(coins[3]), coins[0].distanceTo(coins[2])) };
   if (_geo.size > 6000) _geo.clear();
   _geo.set(k, g); return g;
+}
+// Le volume réel d'une tuile, relief compris : sans lui, une tuile de montagne au premier plan passe pour « hors du champ » (trou).
+function volume(z, y, x) {
+  const g = geoTuile(z, y, x);
+  if (g.v === versionRelief || z < Z_RELIEF_MIN) return g;
+  g.v = versionRelief;
+  const [h, zr] = reliefPret(z, y, x);
+  if (!h) return g;
+  const f = 2 ** (z - zr), ox = (x - (x >> (z - zr)) * f) / f, oy = (y - (y >> (z - zr)) * f) / f;
+  let bas = 1e9, haut = -1e9;
+  for (let j = 0; j <= 4; j++) for (let i = 0; i <= 4; i++) { const a = altitudeDans(h, ox + i / 4 / f, oy + j / 4 / f); if (a < bas) bas = a; if (a > haut) haut = a; }
+  g.c.copy(g.c0).setLength(1 + enRayon((bas + haut) / 2)); g.r = g.r0 + enRayon((haut - bas) / 2 + 60);
+  return g;
+}
+// les altitudes les plus précises DÉJÀ reçues pour une tuile : [altitudes, niveau] ou [null, 0]
+function reliefPret(z, y, x) {
+  for (let zr = Math.min(z, Z_RELIEF); zr >= Z_RELIEF_MIN; zr--) {
+    const d = z - zr, h = RELIEF_PRET.get(zr + "/" + (y >> d) + "/" + (x >> d));
+    if (h) return [h, zr];
+  }
+  return [null, 0];
 }
 // Maillage d'une tuile : grille posée sur la sphère, soulevée par le relief s'il est connu (h : altitudes de la tuile
 // ancêtre de niveau zr), normales calculées sur la grille prolongée d'un cran (pas de couture d'éclairage entre tuiles),
 // et une « jupe » qui descend sous les bords (pas de fente entre deux tuiles de précision différente).
-function maillage(z, y, x, h = null, zr = 0) {
+function grille(z, y, x, h, zr) {
   const n = 2 ** z, seg = h ? (z <= Z_RELIEF ? 32 : 16) : (z < 8 ? 16 : 8), pos = [], nor = [], uvs = [], idx = [];
   const lon0 = x / n * 360 - 180, lon1 = (x + 1) / n * 360 - 180, R = 1.000003;
   const f = 2 ** (z - zr), ox = h ? (x - (x >> (z - zr)) * f) / f : 0, oy = h ? (y - (y >> (z - zr)) * f) / f : 0;
@@ -286,8 +333,11 @@ function maillage(z, y, x, h = null, zr = 0) {
   const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3));
   g.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2)); g.setIndex(idx);
-  const m = new THREE.Mesh(g, suivre(materiau(null)));
-  m.material.side = THREE.DoubleSide; m.material.depthWrite = false; m.material.uniforms.opacite.value = 0;
+  return g;
+}
+function maillage(z, y, x, h = null, zr = 0) {
+  const m = new THREE.Mesh(grille(z, y, x, h, zr), suivre(materiau(null)));
+  m.material.side = THREE.DoubleSide; m.material.forceSinglePass = true; m.material.uniforms.opacite.value = 1; m.material.uniforms.fondu.value = 0;
   m.material.uniforms.aRelief.value = h ? 1 : 0; m.material.uniforms.holo.value = S.holoGlobe ?? 1;   // pas de flash holo en arrivant
   m.renderOrder = z; m.visible = false; globe.add(m);
   return m;
@@ -315,6 +365,8 @@ function charger(t) {
       if (!TUILES.has(t.k)) { img.close && img.close(); return; }
       const tex = new THREE.Texture(img); tex.flipY = false; tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = ANISO; tex.needsUpdate = true;
       if (!t.mesh) t.mesh = maillage(t.z, t.y, t.x, h, zr);
+      else if (h && zr > (t.zr || 0)) refaire(t, h, zr);
+      t.zr = Math.max(t.zr || 0, zr);
       t.mesh.material.uniforms.carte.value = tex; t.mesh.material.uniforms.aCarte.value = 1; t.etat = "pret";
     })
     .catch(e => {
@@ -329,7 +381,18 @@ function pomper() {
   const attente = [...TUILES.values()].filter(t => t.etat === "attente" && t.prio < 1e9 && !(t.pause > maintenant)).sort((a, b) => a.prio - b.prio);
   for (const t of attente) { if (requetes >= MAX_REQUETES) break; charger(t); }
 }
+// En attendant l'image d'une tuile : le bout qui lui correspond dans l'image d'une parente déjà reçue.
+function emprunter(t, p) {
+  if (!t.mesh) { const [h, zr] = reliefPret(t.z, t.y, t.x); t.mesh = maillage(t.z, t.y, t.x, h, zr); t.zr = zr; }
+  if (t.parente === p) return;
+  const u = t.mesh.material.uniforms, f = 2 ** (t.z - p.z);
+  u.avant.value = p.mesh.material.uniforms.carte.value; u.aAvant.value = 1; t.parente = p;
+  u.decoupe.value.set((t.x - p.x * f) / f, 1 - (t.y - p.y * f + 1) / f, 1 / f);
+}
+function refaire(t, h, zr) { t.mesh.geometry.dispose(); t.mesh.geometry = grille(t.z, t.y, t.x, h, zr); t.mesh.material.uniforms.aRelief.value = 1; t.zr = zr; }
+function rendreImage(t) { if (!t.parente) return; const u = t.mesh.material.uniforms; u.avant.value = null; u.aAvant.value = 0; t.parente = null; }
 function liberer(t) {
+  for (const e of TUILES.values()) if (e.parente === t) rendreImage(e);      // plus personne ne lit cette image
   if (t.mesh) { globe.remove(t.mesh); t.mesh.geometry.dispose(); const tx = t.mesh.material.uniforms.carte.value; if (tx) { if (tx.image && tx.image.close) tx.image.close(); tx.dispose(); }
     t.mesh.material.dispose(); materiaux.delete(t.mesh.material); }
   TUILES.delete(t.k);
@@ -341,14 +404,14 @@ function majDetails(maintenant) {
   S.arbreSale = false; S.arbreT = maintenant; S.arbreCam = cam.clone();
   camera.updateMatrixWorld(); _mat.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); _frustum.setFromProjectionMatrix(_mat);
   const horizon = Math.acos(Math.min(1, 1 / dCam)), echelle = innerHeight / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2));
-  // une tuile fait 256 pixels : on la coupe dès qu'elle couvrirait plus de ≈ 290 pixels RÉELS de l'écran (écrans haute
+  // une tuile fait 256 pixels : on la coupe dès qu'elle couvrirait plus de 256 pixels RÉELS de l'écran (écrans haute
   // densité compris) ; si la carte graphique peine, la définition baisse (PERF.ratio) et le seuil suit
-  const seuil = 290 / Math.max(PERF.ratio, 1), zMaxVol = vol ? 9 : Z_MAX;     // en plein vol : tuiles grossières seulement
+  const seuil = 256 / Math.max(PERF.ratio, 1), zMaxVol = vol ? 9 : Z_MAX;     // en plein vol : tuiles grossières seulement
   // Raffinement par ordre d'importance : on coupe toujours d'abord la tuile la plus grande à l'écran. En vue inclinée,
   // le budget va donc au premier plan (net) avant les lointains (qui restent un peu flous, comme dans Google Earth).
   const BUDGET = 340, ouvertes = [];
   const mesurer = (z, y, x) => {
-    const g = geoTuile(z, y, x);
+    const g = volume(z, y, x);
     if (g.c.angleTo(cam) - g.r * 1.05 > horizon) return;                       // derrière l'horizon
     if (!_frustum.intersectsSphere(_sph.set(g.c, g.r))) return;                // hors du champ
     ouvertes.push([z, y, x, g.L / Math.max(g.c.distanceTo(cam) - g.r, 1e-7) * echelle]);   // sa taille à l'écran
@@ -366,17 +429,22 @@ function majDetails(maintenant) {
   }
   // ce qu'on affiche : chaque feuille prête, sinon sa parente prête la plus proche (du flou au net, sans trou)
   for (const t of TUILES.values()) t.prio = 1e9;
-  const voulues = new Set();
+  const voulues = new Set(), preteuses = new Set();
+  let refaites = 0;
   for (const [z, y, x] of feuilles) {
     const t = tuileDe(z, y, x); t.vu = maintenant;
+    if (z >= Z_RELIEF_MIN && (t.zr || 0) < Math.min(z, 11)) {                         // d'abord un relief grossier partout : pas de morceaux à plat à côté de morceaux en relief
+      const zr = Math.min(z, 11), d = z - zr; chargerRelief(zr, y >> d, x >> d);
+      if (t.mesh && refaites < 40) { const [h, zp] = reliefPret(z, y, x); if (h && zp > (t.zr || 0)) { refaire(t, h, zp); refaites++; } }
+    }
     const d = geoTuile(z, y, x).c.distanceTo(cam);
     if (t.etat === "attente") t.prio = Math.min(t.prio, z * 10 + d / dCam);          // les grossières d'abord, puis le centre
-    if (t.etat === "pret") voulues.add(t.k);
-    if (t.etat !== "pret" || t.mesh.material.uniforms.opacite.value < 1) {          // en attendant : une parente
+    voulues.add(t.k);
+    if (t.etat !== "pret" || t.mesh.material.uniforms.fondu.value < 1) {            // en attendant : le bout d'image d'une parente
       let pz = z - 1, py = y >> 1, px = x >> 1, trouvee = false;
       while (pz >= 4) {
         const p = TUILES.get(pz + "/" + py + "/" + px);
-        if (p && p.etat === "pret") { voulues.add(p.k); p.vu = maintenant; trouvee = true; break; }
+        if (p && p.etat === "pret") { emprunter(t, p); preteuses.add(p.k); p.vu = maintenant; trouvee = true; break; }
         pz--; py >>= 1; px >>= 1;
       }
       if (!trouvee && z > 6) {                                                     // aucune : on demande vite une parente grossière
@@ -388,12 +456,12 @@ function majDetails(maintenant) {
   AFFICHEES.clear();
   for (const t of TUILES.values()) {
     const oui = voulues.has(t.k);
-    if (t.mesh) t.mesh.visible = oui;
+    if (t.mesh) t.mesh.visible = oui && (t.etat === "pret" || !!t.parente);
     if (oui) AFFICHEES.add(t.k);
   }
   // mémoire : on oublie les tuiles les moins récemment vues (jamais celles affichées ou en cours)
   if (TUILES.size > MAX_TUILES) {
-    const vieilles = [...TUILES.values()].filter(t => !voulues.has(t.k) && t.etat !== "charge").sort((a, b) => a.vu - b.vu);
+    const vieilles = [...TUILES.values()].filter(t => !voulues.has(t.k) && !preteuses.has(t.k) && t.etat !== "charge").sort((a, b) => a.vu - b.vu);
     for (const t of vieilles.slice(0, TUILES.size - MAX_TUILES)) liberer(t);
   }
   pomper();
@@ -401,9 +469,10 @@ function majDetails(maintenant) {
 function animerDetails(maintenant, dt) {               // fondu d'entrée des tuiles qui viennent d'arriver
   for (const k of AFFICHEES) {
     const t = TUILES.get(k); if (!t || !t.mesh) continue;
-    const u = t.mesh.material.uniforms.opacite;
-    if (u.value < 1) { u.value = Math.min(1, u.value + dt * 3.5); if (u.value >= 1) S.arbreSale = true; }
-    t.mesh.material.depthWrite = u.value >= 1;          // opaque : elle cache ce qui est derrière (montagnes vues de biais)
+    const u = t.mesh.material.uniforms.fondu;
+    if (t.etat !== "pret" || u.value >= 1) continue;
+    u.value = t.parente ? Math.min(1, u.value + dt * 3.5) : 1;
+    if (u.value >= 1) rendreImage(t);
   }
 }
 
@@ -699,8 +768,6 @@ function libererObjet(o) {
   } };
   o.traverse(m => {
     if (m.geometry && !m.userData.sansHabillage) geometries.add(m.geometry);
-    const fils = m.userData.filsHolo;
-    if (fils && fils.material) ajouterMateriau(fils.material);  // le nœud fils porte un booléen, le parent sa référence
     if (m.userData.surfaceHolo) ajouterMateriau(m.userData.surfaceHolo);
     if (autonome) { ajouterMateriau(m.material); ajouterMateriau(m.userData.original);
     }
@@ -714,196 +781,32 @@ function rangerObjet(invalider = true) {
   if (objet.userData.pieceIso || objet.userData.pieceMasquee || objet.userData.piecesMasquees?.size) restaurerPieces();
   const ancien = objet; objet = null; objets.remove(ancien); libererObjet(ancien); majArmureMk();
 }
-function normaliser(o, taille = 0.75) {
-  const b = new THREE.Box3().setFromObject(o), s = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3());
+function normaliser(o, taille = 0.75, precis = false) {
+  o.updateMatrixWorld(true);                               // les os d'abord : sans eux, un personnage articulé serait mesuré de travers
+  const b = new THREE.Box3().setFromObject(o, precis), s = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3());
   const k = taille / Math.max(s.x, s.y, s.z, 1e-6); o.scale.setScalar(k); o.position.sub(c.multiplyScalar(k));
   const g = new THREE.Group(); g.add(o); return g;
 }
-// Découpe chaque coque en ses morceaux physiquement séparés ; les petits (rivets, joints) restent avec le voisin.
-function decouperPieces(source, maxParMaillage = 8) {
-  const maillages = [];
-  source.traverse(m => { if (m.isMesh && !m.userData.sansArmure && m.geometry?.index && !/faceplate|optics|arc.?reactor/i.test(m.name)) maillages.push(m); });
-  for (const m of maillages) {
-    const geo = m.geometry, pos = geo.attributes.position, index = geo.index.array;
-    const casque = /helmet/i.test(m.name), maximum = casque ? 16 : maxParMaillage, seuil = casque ? 30 : 120;   // le casque est découpé plus finement
-    const parent = new Int32Array(pos.count).map((_, i) => i), vus = new Map();
-    const racine = i => { while (parent[i] !== i) i = parent[i] = parent[parent[i]]; return i; };
-    const unir = (a, b) => { parent[racine(a)] = racine(b); };
-    for (let i = 0; i < pos.count; i++) {   // sommets confondus (coutures de texture) = même morceau
-      const cle = `${Math.round(pos.getX(i) * 1e4)},${Math.round(pos.getY(i) * 1e4)},${Math.round(pos.getZ(i) * 1e4)}`;
-      if (vus.has(cle)) unir(i, vus.get(cle)); else vus.set(cle, i);
-    }
-    for (let i = 0; i < index.length; i += 3) { unir(index[i], index[i + 1]); unir(index[i], index[i + 2]); }
-    const iles = new Map(), v = new THREE.Vector3();
-    for (let i = 0; i < index.length; i += 3) {
-      const r = racine(index[i]), ile = iles.get(r) || { tris: [], boite: new THREE.Box3() };
-      for (let k = 0; k < 3; k++) { ile.tris.push(index[i + k]); ile.boite.expandByPoint(v.fromBufferAttribute(pos, index[i + k])); }
-      iles.set(r, ile);
-    }
-    const triees = [...iles.values()].sort((a, b) => b.tris.length - a.tris.length);
-    const grosses = triees.filter((ile, i) => i < maximum && ile.tris.length >= seuil);
-    if (grosses.length < 2) continue;
-    for (const ile of grosses) ile.centre = ile.boite.getCenter(new THREE.Vector3());
-    for (const ile of triees) {
-      if (grosses.includes(ile)) continue;
-      const c = ile.boite.getCenter(new THREE.Vector3());
-      const voisin = grosses.reduce((a, b) => a.boite.distanceToPoint(c) <= b.boite.distanceToPoint(c) ? a : b);
-      for (const s of ile.tris) voisin.tris.push(s);
-    }
-    grosses.forEach((ile, n) => {
-      const nouveaux = new Map(), ordre = [];
-      const idx = ile.tris.map(s => { if (!nouveaux.has(s)) { nouveaux.set(s, ordre.length); ordre.push(s); } return nouveaux.get(s); });
-      const g = new THREE.BufferGeometry();
-      for (const [nom, a] of Object.entries(geo.attributes)) {
-        const Type = (a.isInterleavedBufferAttribute ? a.data.array : a.array).constructor;
-        const copie = new THREE.BufferAttribute(new Type(ordre.length * a.itemSize), a.itemSize, a.normalized);
-        ordre.forEach((s, i) => { for (let k = 0; k < a.itemSize; k++) copie.setComponent(i, k, a.getComponent(s, k)); });
-        g.setAttribute(nom, copie);
-      }
-      g.setIndex(idx);
-      const piece = new THREE.Mesh(g, m.material);
-      piece.name = `${m.name}_element_${n + 1}`;
-      piece.userData = { nomBase: m.name, element: n + 1 };
-      piece.position.copy(m.position); piece.quaternion.copy(m.quaternion); piece.scale.copy(m.scale);
-      m.parent.add(piece);
-    });
-    m.removeFromParent(); geo.dispose();
-  }
-}
+// Entre deux textures, la main est rendue à l'affichage : l'atelier reste fluide pendant qu'une armure se prépare.
+const souffler = () => new Promise(r => setTimeout(r, 0));
+/** Les armures : chaque maille du fichier est une plaque, nommée dans holo-armure.js. */
 function preparerPiecesArmure(source) {
-  source.updateMatrixWorld(true);
-  const boite = new THREE.Box3().setFromObject(source), centre = boite.getCenter(new THREE.Vector3());
-  const hauteur = Math.max(boite.getSize(new THREE.Vector3()).y, 1e-5), maillages = [];
-  // Les GLB Mark II / Mark VII sont découpés par pièce d'armure anatomique (27 pièces, gauche/droite
-  // symétriques) : casque, visière, optiques, collerette, plastron, réacteur ARC, abdomen, bassin, puis
-  // par côté épaulière, bras, coude, avant-bras, main, cuisse, genou, jambière et botte.
-  const nomenclature = {
-    helmet: ["Casque — calotte, joues et nuque"],
-    faceplate: ["Visière articulée — plaque faciale"],
-    optics: ["Optique droite — lentille", "Optique gauche — lentille"],
-    gorget: ["Collerette — gorgerin du cou"],
-    chest: ["Plastron — plaques pectorales, coque dorsale et flancs"],
-    arcreactor: ["Réacteur ARC — carter lumineux", "Réacteur ARC — noyau interne"],
-    abdomen: ["Abdomen — segments ventraux et dorsaux"],
-    pelvis: ["Bassin — ceinture et hanches"],
-    shoulder_l: ["Épaulière gauche — pauldron et plaque de nuque"],
-    shoulder_r: ["Épaulière droite — pauldron et plaque de nuque"],
-    upperarm_l: ["Bras supérieur gauche — coque et renforts"],
-    upperarm_r: ["Bras supérieur droit — coque et renforts"],
-    elbow_l: ["Coude gauche — grille et articulation"],
-    elbow_r: ["Coude droit — grille et articulation"],
-    forearm_l: ["Avant-bras gauche — coque et manchette"],
-    forearm_r: ["Avant-bras droit — coque et manchette"],
-    hand_l: ["Main gauche — gantelet et doigts"],
-    hand_r: ["Main droite — gantelet et doigts"],
-    thigh_l: ["Cuisse gauche — cuirasse et genouillère"],
-    thigh_r: ["Cuisse droite — cuirasse et genouillère"],
-    knee_l: ["Genou gauche — articulation et plaques inférieures"],
-    knee_r: ["Genou droit — articulation et plaques inférieures"],
-    shin_l: ["Jambière gauche — tibia"],
-    shin_r: ["Jambière droite — tibia"],
-    boot_l: ["Botte gauche — cheville, coque et semelle"],
-    boot_r: ["Botte droite — cheville, coque et semelle"]
-  };
-  const noms = {
-    casque: "Casque", masque: "Visière articulée", optiques: "Optiques", reacteur: "Réacteur ARC",
-    propulseurs: "Propulseurs dorsaux", epaules: "Épaules", plastron: "Plastron",
-    abdomen: "Abdomen", bassin: "Bassin", bras: "Bras supérieurs", coudes: "Coudes",
-    avantBras: "Avant-bras", gantelets: "Gantelets", cuisses: "Cuisses",
-    genoux: "Genoux", jambieres: "Jambières", bottes: "Bottes"
-  };
-  const bilateraux = new Set(["epaules", "bras", "coudes", "avantBras", "gantelets", "cuisses", "genoux", "jambieres", "bottes"]);
-  source.traverse(m => {
-    if (!m.isMesh || m.userData.sansArmure || !m.geometry || !m.geometry.attributes.position) return;
-    const b = new THREE.Box3().setFromObject(m); if (b.isEmpty()) return;
-    const p = b.getCenter(new THREE.Vector3()), x = (p.x - centre.x) / hauteur, y = (p.y - centre.y) / hauteur;
-    const nom = String(m.userData.nomBase || m.name || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-    let zone;
-    if (/arc.?reactor|reacteur/.test(nom)) zone = "reacteur";
-    else if (/propulsor|thruster|jetpack/.test(nom)) zone = "propulseurs";
-    else if (/visera|mascara|faceplate/.test(nom)) zone = "masque";
-    else if (/ojos|eyes|optics|optique/.test(nom)) zone = "optiques";
-    else if (/casco|helmet|head|gorget/.test(nom) || y > 0.36) zone = "casque";
-    else if (/hombrera|hombro|shoulder/.test(nom)) zone = "epaules";
-    else if (/pecho|chest|thorax|torso/.test(nom)) zone = "plastron";
-    else if (/abdomen|stomach/.test(nom)) zone = "abdomen";
-    else if (/cadera|pelvis|bass/.test(nom)) zone = "bassin";
-    else if (/upper.?arm|biceps|bras.?superieur/.test(nom)) zone = "bras";
-    else if (/elbow|coude/.test(nom)) zone = "coudes";
-    else if (/forearm|avant.?bras/.test(nom)) zone = "avantBras";
-    else if (/gauntlet|gantelet|hand/.test(nom)) zone = "gantelets";
-    else if (/thigh|cuiss/.test(nom)) zone = "cuisses";
-    else if (/knee|genou/.test(nom)) zone = "genoux";
-    else if (/shin|calf|greave|jambiere/.test(nom)) zone = "jambieres";
-    else if (/boot|foot|bottes/.test(nom)) zone = "bottes";
-    else if (Math.abs(x) > 0.16) {
-      if (y > 0.17) zone = "epaules";
-      else if (y > 0.035) zone = "bras";
-      else if (y > -0.10) zone = "avantBras";
-      else zone = "gantelets";
-    } else if (y > 0.11) zone = "plastron";
-    else if (y > -0.12) zone = "abdomen";
-    else if (y > -0.22) zone = "bassin";
-    else if (y > -0.31) zone = "cuisses";
-    else if (y > -0.37) zone = "genoux";
-    else if (y > -0.46) zone = "jambieres";
-    else zone = "bottes";
-    const cote = x < 0 ? "g" : "d";
-    m.userData.detailPiece = /_detail_/.test(nom);
-    // La tête (casque, visière, optiques) éclate d'un seul bloc : sinon la visière, qui est centrée, ne bouge que
-    // verticalement et reste seule en l'air pendant que les moitiés du casque partent de chaque côté.
-    const tete = (zone === "casque" || zone === "masque" || zone === "optiques") && !/gorget/.test(nom);
-    m.userData.groupeEclatement = tete ? "tete" : m.userData.detailPiece ? `detail:${m.name}` : bilateraux.has(zone) ? `${zone}:${cote}` : zone;
-    m.userData.zoneArmure = zone;
-    // Visière : grande surface plate en métal quasi miroir, tournée vers la caméra ; elle reflétait le fond
-    // sombre du studio et paraissait noire (seuls ses bords restaient visibles, comme une image fantôme en vue
-    // éclatée). On lui donne un matériau à elle, moins miroir, qui garde la couleur/texture de base du GLB.
-    if (zone === "masque" && m.material && m.material.isMeshStandardMaterial && !m.userData.visiereAdoucie) {
-      const mat = m.material.clone();
-      mat.metalnessMap = null; mat.roughnessMap = null;
-      mat.metalness = 0.72; mat.roughness = 0.4; mat.envMapIntensity = 1.8;
-      m.material = mat; m.userData.visiereAdoucie = true;
+  const etiquettes = new Map(), pieces = [];
+  source.traverse(m => { const p = m.isMesh && pieceArmure(m.name); if (p) pieces.push([m, p]); });
+  for (const [m, p] of pieces) {
+    // La tête éclate d'un seul bloc, puis s'ouvre pièce par pièce autour de son centre : la visière ne reste pas seule en l'air.
+    Object.assign(m.userData, { zoneArmure: p.zone, groupeEclatement: p.bloc, nomBase: p.bloc, detailPiece: true, nomPiece: p.nom, role: p.role, bloc: p.ensemble, rang: p.rang });
+    // Le masque est une grande surface plate en métal quasi miroir, tournée vers la caméra : il reflétait le fond sombre du studio
+    // et paraissait noir. Il a sa propre matière, moins miroir, qui garde sa couleur.
+    if (p.zone === "masque" && m.material.isMeshStandardMaterial) {
+      const mat = m.material.clone(); mat.metalnessMap = null; mat.roughnessMap = null; mat.metalness = 0.72; mat.roughness = 0.4; mat.envMapIntensity = 1.8; m.material = mat;
     }
-    const numero =(nom.match(/detail_(\d+)/) || [])[1];
-    const coteNom = /(?:^|_)l(?:_|$)/.test(nom) ? " gauche" : /(?:^|_)r(?:_|$)/.test(nom) ? " droite" : "";
-    const famille = /arc.?reactor/.test(nom) ? "Réacteur ARC" : /faceplate|visera|mascara/.test(nom) ? "Visière articulée" : /optics|eyes|ojos/.test(nom) ? "Optique" : /gorget/.test(nom) ? "Collerette" :
-      /helmet|casco|head/.test(nom) ? "Casque" : /shoulder|hombrera|hombro/.test(nom) ? "Épaule" : /chest|pecho|thorax/.test(nom) ? "Plastron" :
-      /abdomen|stomach/.test(nom) ? "Abdomen" : /pelvis|cadera|bass/.test(nom) ? "Bassin" : /upper.?arm|biceps/.test(nom) ? "Bras supérieur" :
-      /elbow|coude/.test(nom) ? "Coude" : /forearm/.test(nom) ? "Avant-bras" : /thigh/.test(nom) ? "Cuisse" : /knee/.test(nom) ? "Genou" :
-      /shin|calf|greave/.test(nom) ? "Jambière" : /boot|foot/.test(nom) ? "Botte" : noms[zone];
-    const nomModele = nom.match(/^ironman_(.+)_detail_(\d+)(?:_mesh)?$/);
-    const nomPrecis = nomModele && nomenclature[nomModele[1]]?.[Number(nomModele[2]) - 1];
-    m.userData.nomPiece = nomPrecis || `${famille}${/arc.?reactor/.test(nom) || /faceplate|visera|mascara|optics|eyes|ojos|helmet|casco|head|chest|pecho|thorax|abdomen|stomach|pelvis|cadera/.test(nom) ? "" : coteNom}${numero ? ` · détail ${numero.padStart(2, "0")}` : ""}`;
-    if (m.userData.element) m.userData.nomPiece += ` · élément ${m.userData.element}`;
-    delete m.userData.nom;
-    maillages.push({ m, zone, score: m.geometry.attributes.position.count });
-  });
-  // Un seul repère par famille anatomique garde les étiquettes lisibles,
-  // même si le GLB contient 50 sous-ensembles mobiles.
-  const reperes = new Map();
-  for (const x of maillages) if (!reperes.has(x.zone) || reperes.get(x.zone).score < x.score) reperes.set(x.zone, x);
-  for (const [zone, x] of reperes) x.m.userData.nom = noms[zone];
-  return source;
+    const vu = etiquettes.get(p.zone); if (!vu || m.geometry.attributes.position.count > vu[0].geometry.attributes.position.count) etiquettes.set(p.zone, [m, p.court]);
+  }
+  for (const [m, court] of etiquettes.values()) m.userData.nom = court;           // une étiquette par zone, sur sa plus grande pièce : lisible même avec toutes les pièces
 }
 
-function holographier(o) {
-  const maillages = [];
-  o.traverse(m => { if (m.isMesh && !m.userData.original && !m.userData.filsHolo && !m.userData.sansArmure) maillages.push(m); });
-  maillages.forEach(m => {
-    m.userData.original = m.material;
-    // Garder le volume lisible sous les fils : une peau translucide et un maillage
-    // lumineux séparé donnent un hologramme détaillé sans écraser les textures GLTF.
-    m.userData.surfaceHolo = new THREE.MeshBasicMaterial({ color: 0x147da0, transparent: true, opacity: 0.24,
-      side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending });
-    m.material = m.userData.surfaceHolo;
-    const fil = new THREE.Mesh(m.geometry, new THREE.MeshBasicMaterial({ color: 0x72e5ff,
-      wireframe: true, transparent: true, opacity: 0.62, blending: THREE.AdditiveBlending,
-      depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 }));
-    fil.userData.sansHabillage = true; fil.userData.filsHolo = true;
-    m.add(fil); m.userData.filsHolo = fil;
-  });
-}
-function preparerVueEclatee(o) {
+function preparerVueEclatee(o, parCentre = false) {       // parCentre : fichier quelconque, l'origine de ses pièces ne veut rien dire
   o.updateMatrixWorld(true);
   const boite = new THREE.Box3().setFromObject(o), centre = boite.getCenter(new THREE.Vector3());
   const taille = Math.max(...boite.getSize(new THREE.Vector3()).toArray(), 1e-4), pieces = [], groupes = new Map();
@@ -917,38 +820,51 @@ function preparerVueEclatee(o) {
   for (const g of groupes.values()) g.centre = g.somme.multiplyScalar(1 / g.nombre);
   const familles = new Map();   // centre de chaque coque découpée, pour que ses éléments s'écartent aussi entre eux
   for (const m of pieces) if (m.userData.nomBase) (familles.get(m.userData.nomBase) || familles.set(m.userData.nomBase, new THREE.Box3()).get(m.userData.nomBase)).expandByObject(m);
+  const AVANT = { A: [0, 1], B: [0, -1], C: [-1, 0], D: [1, 0] }[o.userData.decoupe?.corps], blocs = new Map(); if (AVANT) for (const m of pieces) { const k = m.userData.corps?.bloc; if (k) (blocs.get(k) || blocs.set(k, new THREE.Box3()).get(k)).expandByObject(m); }
   pieces.forEach((m, i) => {
-    const monde = m.getWorldPosition(new THREE.Vector3()), groupe = groupes.get(m.userData.groupeEclatement);
+    const monde = parCentre ? new THREE.Box3().setFromObject(m).getCenter(new THREE.Vector3()) : m.getWorldPosition(new THREE.Vector3()), groupe = groupes.get(m.userData.groupeEclatement);
     const direction = (groupe ? groupe.centre : monde).clone().sub(centre);
     if (direction.lengthSq() < 1e-8) {
       const graine = String(m.userData.groupeEclatement || i).split("").reduce((n, c) => n + c.charCodeAt(0), 0);
       const a = graine * 2.399963; direction.set(Math.cos(a), ((graine % 5) - 2) * 0.22, Math.sin(a));
     }
-    direction.normalize().multiplyScalar(taille * (m.userData.detailPiece ? 0.11 : groupe ? 0.26 : 0.18 + (i % 4) * 0.035));
-    const famille = familles.get(m.userData.nomBase);
-    if (famille && m.userData.groupeEclatement !== "tete") direction.addScaledVector(new THREE.Box3().setFromObject(m).getCenter(new THREE.Vector3()).sub(famille.getCenter(new THREE.Vector3())), 0.6);
+    if (AVANT && m.userData.corps) {                              // un corps s'ouvre en largeur, ses plaques avant et arrière s'écartent ; une main s'ouvre autour de sa paume, le masque part devant
+      const c = m.userData.corps, b = blocs.get(c.bloc)?.getCenter(new THREE.Vector3()), p = (b || monde).clone().sub(centre), av = new THREE.Vector3(AVANT[0], 0, AVANT[1]).applyQuaternion((o.userData.decoupe.groupe || o).getWorldQuaternion(new THREE.Quaternion())), devant = p.dot(av);
+      direction.copy(p).addScaledVector(av, -devant).multiply(new THREE.Vector3(1, .28, 1)); direction.addScaledVector(av, devant * 1.1 + Math.sign(devant || 1) * taille * .035);
+      if (b) direction.addScaledVector(monde.clone().sub(b), c.cle === "masque" ? 0 : c.bloc.startsWith("Main") ? 1.1 : .8);
+      const avance = { masque: .17, optique: .2, reacteur: .11, crane: -.02, plastron: .05, abdomen: .04, dos: -.05, lombaires: -.04, dorsal: -.1, genou: .04, tibia: .03, mollet: -.03, creux: -.03 }[c.cle]; if (avance) direction.addScaledVector(av, avance * taille);
+    } else if (parCentre) direction.multiplyScalar(0.8).addScaledVector(direction.clone().normalize(), taille * 0.06);        // plus une pièce est loin du centre, plus elle s'écarte
+    else if (m.userData.groupeEclatement === "tete") direction.normalize().multiplyScalar(taille * 0.12);
+    else if (m.userData.detailPiece) direction.multiply(new THREE.Vector3(1.1, 0.16, 0.9)).addScaledVector(direction.clone().normalize(), taille * 0.03);        // armure : elle s'ouvre surtout en largeur, pour rester entière à l'écran
+    else direction.normalize().multiplyScalar(taille * (groupe ? 0.26 : 0.18 + (i % 4) * 0.035));
+    const famille = familles.get(m.userData.nomBase), petit = /^(?:main|pied)/.test(m.userData.groupeEclatement || "") ? 1.3 : 0.6;
+    if (famille && m.userData.groupeEclatement !== "tete") direction.addScaledVector(new THREE.Box3().setFromObject(m).getCenter(new THREE.Vector3()).sub(famille.getCenter(new THREE.Vector3())), petit);
     if (m.userData.groupeEclatement === "tete" && groupe) {   // le casque s'ouvre pièce par pièce autour du centre de la tête
       direction.addScaledVector(new THREE.Box3().setFromObject(m).getCenter(new THREE.Vector3()).sub(groupe.centre), 0.9);
       if (/masque|optiques/.test(m.userData.zoneArmure)) direction.z += taille * 0.12;   // visière et yeux avancent ensemble
     }
-    const cibleLocale = m.parent.worldToLocal(monde.add(direction));
+    const cibleLocale = m.parent.worldToLocal(m.getWorldPosition(new THREE.Vector3()).add(direction));
     m.userData.eclatement = { base: m.position.clone(), ecart: cibleLocale.sub(m.position) };
     const ordre = { bottes: 0, jambieres: 0.1, genoux: 0.2, cuisses: 0.3, bassin: 0.4, abdomen: 0.48, plastron: 0.58, bras: 0.66, epaules: 0.72, coudes: 0.76, avantBras: 0.8, gantelets: 0.84, reacteur: 0.88, propulseurs: 0.9, optiques: 0.94, masque: 0.96, casque: 1 };
     m.userData.assemblageDelai = (ordre[m.userData.zoneArmure] ?? 0.5) + (i % 3) * 0.025;
   });
+  if (parCentre || pieces.some(m => m.userData.detailPiece)) {                    // les pièces du bas ne s'enfoncent pas dans la table : tout monte d'autant
+    const v = new THREE.Vector3(), m3 = m => m.parent.getWorldScale(new THREE.Vector3()).y || 1; let creux = 0;
+    for (const m of pieces) creux = Math.max(creux, boite.min.y - (v.setFromMatrixPosition(m.matrixWorld).y + m.userData.eclatement.ecart.y * m3(m) * 0.75 + (m.geometry.boundingBox || (m.geometry.computeBoundingBox(), m.geometry.boundingBox)).min.y * m3(m)));
+    let haut = 0; const hautModele = boite.max.y - boite.min.y;
+    for (const m of pieces) { m.userData.eclatement.ecart.y += creux / 0.75 / m3(m); haut = Math.max(haut, v.setFromMatrixPosition(m.matrixWorld).y + (m.userData.eclatement.ecart.y * 0.75 + (m.geometry.boundingBox || (m.geometry.computeBoundingBox(), m.geometry.boundingBox)).max.y) * m3(m) - boite.max.y); }
+    const place = Math.max(0.24 * hautModele, 1.24 * taille - hautModele);                 // ni au-dessus de l'écran : un personnage s'ouvre surtout en largeur
+    if (haut > place) for (const m of pieces) m.userData.eclatement.ecart.y *= place / haut;
+  }
   o.userData.piecesEclatees = pieces;
   o.userData.eclatable = pieces.length > 1;
   o.userData.eclate = 0; o.userData.cible = 0;
   return pieces.length;
 }
-const peutEclater = o => !!(o && (o.userData.integre || o.userData.eclatable));
+const peutEclater = o => !!(o && (o.userData.integre || o.userData.eclatable || o.userData.aFiger));
 function materiauxOriginaux(o, holo) {
   o.traverse(m => { if (!m.isMesh || !m.userData.original) return;
-    if (holo) { m.material = m.userData.surfaceHolo;
-      if (m.userData.filsHolo) m.userData.filsHolo.visible = true;
-    } else { m.material.dispose(); m.material = m.userData.original;
-      if (m.userData.filsHolo) m.userData.filsHolo.visible = false;
-    }
+    m.material = holo ? m.userData.surfaceHolo : m.userData.original;
   });
 }
 function objetSysteme() {                // le PC en direct : anneaux CPU, mémoire, disque
@@ -993,6 +909,17 @@ function reelDe(m) {
   if (k === "armure") { p.roughnessMap = textureMicroMetal; p.bumpMap = textureMicroMetal; p.bumpScale = 0.00022; }
   return new THREE.MeshStandardMaterial(p);
 }
+const TEINTES = { 0x5ad8ff: [0.2, 0.78, 1], 0xffc247: [1.15, 0.66, 0.16], 0x3fe0b0: [0.16, 0.95, 0.66], 0xffffff: [0.95, 1.35, 1.55] };
+/** La pièce en hologramme plein, avec ses arêtes tracées ; les coques extérieures restent transparentes pour voir dedans. */
+function habillerHolo(m) {
+  const h = m.userData.holo, couleur = h.color ? h.color.getHex() : 0x5ad8ff;
+  m.material = m.userData.surface ||= surfaceHolo({ teinte: new THREE.Color(...(TEINTES[couleur] || TEINTES[0x5ad8ff])), cote: THREE.DoubleSide, opacite: h.wireframe && h.opacity <= 0.45 ? 0.12 : 1 });
+  if (!m.userData.aretes && m.geometry.attributes.position.count < 4000) {
+    const a = new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry, 40), new THREE.LineBasicMaterial({ color: couleur, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }));
+    a.userData.sansHabillage = true; m.add(a); m.userData.aretes = a;
+  }
+  if (m.userData.aretes) m.userData.aretes.visible = true;
+}
 function habiller(o) {                    // applique le rendu courant à tout un modèle intégré
   const reel = S.rendu === "realiste";
   o.traverse(m => {
@@ -1005,7 +932,8 @@ function habiller(o) {                    // applique le rendu courant à tout u
         c.userData.sansHabillage = true; m.add(c); m.userData.contour = c;
       }
       if (m.userData.contour) m.userData.contour.visible = true;
-    } else { m.material = m.userData.holo; if (m.userData.contour) m.userData.contour.visible = false; }
+      if (m.userData.aretes) m.userData.aretes.visible = false;
+    } else { habillerHolo(m); if (m.userData.contour) m.userData.contour.visible = false; }
   });
 }
 const lumieres = new THREE.Group(); scene.add(lumieres); lumieres.visible = false;
@@ -1172,6 +1100,7 @@ const NOMS_PIECES = {   // les étiquettes qui apparaissent à l'arrivée du mod
 const NOMS = { reacteur: "RÉACTEUR", drone: "DRONE", turbine: "TURBINE", satellite: "SATELLITE", bras: "BRAS ROBOTIQUE", mark2: "IRON MAN MARK II", mark7: "IRON MAN MARK VII", moteur: "MOTEUR", chasseur: "CHASSEUR", adn: "ADN", systeme: "SYSTÈME PC" };
 function eclater(v) {
   if (!peutEclater(objet)) return;
+  if (objet.userData.aFiger) return figer().then(() => eclater(v));
   objet.userData.assemblageInitial = false; objet.userData.cible = Math.max(0, Math.min(1, v));
   if (v <= 0.05) for (const m of objet.userData.piecesEclatees || []) m.userData.deplacementManuel?.set(0, 0, 0);
 }
@@ -1194,7 +1123,7 @@ function animerPieces(dt) {
       const lisse = brut * brut * (3 - 2 * brut);
       positionnerPieceEclatee(m, (1 - lisse) * ecart);
     }
-    if (u.assemblageTemps > (u.cinemaAssemblage ? 3.2 : 1.65)) { u.assemblageInitial = false; u.eclate = 0; u.cinemaAssemblage = false; etat("Assemblage terminé · visière verrouillée."); }
+    if (u.assemblageTemps > (u.cinemaAssemblage ? 3.2 : 1.65)) { u.assemblageInitial = false; u.eclate = 0; u.cinemaAssemblage = false; etat(objet.userData.decoupe ? "Assemblage terminé." : "Assemblage terminé · visière verrouillée."); }
   } else {
     u.eclate += (u.cible - u.eclate) * Math.min(1, dt * 5);
     if (u.eclatable && !u.integre) {
@@ -1214,14 +1143,14 @@ function animerPieces(dt) {
 }
 function preparerPivotsMobiles(racine) {
   const groupes = [
-    { type: "casque", test: n => /helmet|faceplate|optics|head/.test(n), amplitude: 0.018, phase: 0 },
-    { type: "main-g", test: n => /forearm_l|hand_l|gauntlet_l/.test(n), amplitude: 0.012, phase: 1.4 },
-    { type: "main-d", test: n => /forearm_r|hand_r|gauntlet_r/.test(n), amplitude: 0.012, phase: 2.1 },
-    { type: "reacteur", test: n => /arc.?reactor/.test(n), amplitude: 0, phase: 0 }
+    { type: "casque", bloc: /^tete/, amplitude: 0.018, phase: 0 },
+    { type: "main-g", bloc: /^(?:avantbras|main)L$/, amplitude: 0.012, phase: 1.4 },
+    { type: "main-d", bloc: /^(?:avantbras|main)R$/, amplitude: 0.012, phase: 2.1 },
+    { type: "reacteur", bloc: /^reacteur$/, amplitude: 0, phase: 0 }
   ];
   const pivots = [];
   for (const g of groupes) {
-    const meshes = []; racine.traverse(m => { if (m.isMesh && g.test(String(m.name || "").toLowerCase())) meshes.push(m); });
+    const meshes = []; racine.traverse(m => { if (m.isMesh && g.bloc.test(m.userData.groupeEclatement || "")) meshes.push(m); });
     if (!meshes.length) continue;
     racine.updateMatrixWorld(true); const boite = new THREE.Box3(); meshes.forEach(m => boite.expandByObject(m));
     const pivot = new THREE.Group(); pivot.name = `animation_${g.type}`; racine.add(pivot); pivot.position.copy(racine.worldToLocal(boite.getCenter(new THREE.Vector3()))); racine.updateMatrixWorld(true);
@@ -1230,6 +1159,157 @@ function preparerPivotsMobiles(racine) {
   }
   racine.userData.pivotsMobiles = pivots;
 }
+// ---- une armure prête d'avance : lue, découpée et ses textures envoyées à la carte graphique avant qu'on la demande
+const PRETES = new Map();
+async function chargerArmure(cle) {
+  const url = "/modeles/" + encodeURIComponent(MODELES_HAPPY[cle]), reponse = await fetch(url, { cache: "no-store" });
+  if (!reponse.ok) throw new Error(`Fichier inaccessible (HTTP ${reponse.status}) : ${url}`);
+  const { GLTFLoader } = await import("./vendor/three-chargeurs/GLTFLoader.js");
+  const source = (await new GLTFLoader().parseAsync(await reponse.arrayBuffer(), new URL("./modeles/", location.href).href)).scene;
+  preparerPiecesArmure(source);
+  const cartes = new Set(); source.traverse(m => { if (m.isMesh && m.material.map) cartes.add(m.material.map); });
+  for (const c of cartes) { await souffler(); rendu.initTexture(c); }
+  return source;
+}
+function preparerArmure(cle) {
+  if (!PRETES.has(cle)) { const p = chargerArmure(cle); p.catch(() => PRETES.delete(cle)); PRETES.set(cle, p); }
+  return PRETES.get(cle);
+}
+function prendreArmure(cle) { const p = preparerArmure(cle); PRETES.delete(cle); return p; }      // une armure préparée ne sert qu'une fois : ranger l'objet la libère
+/** Ses dimensions une fois assemblé : le présentoir le pose sur son socle à la bonne taille. */
+function mesurer(o) {
+  const pieces = (o.userData.piecesEclatees || (o.userData.integre ? o.children : [])).map(m => [m, m.position.clone(), m.userData.eclatement?.base || m.userData.base]).filter(p => p[2]);
+  pieces.forEach(([m, , base]) => m.position.copy(base)); o.updateMatrixWorld(true);
+  const b = new THREE.Box3().setFromObject(o, !!o.userData.fichier); pieces.forEach(([m, avant]) => m.position.copy(avant));
+  return { bas: -b.min.y, largeur: Math.max(b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z, 1e-4) };
+}
+// ============================================================ n'importe quel modèle, démontable et annoté comme une armure
+/** Le modèle découpé en pièces, ou tel quel s'il n'y a rien à séparer ; null si on a demandé autre chose entre-temps. */
+const ARMURE = /iron.?man|war.?machine|iron.?patriot|iron.?heart|rescue|hulk.?buster|stark|ultron|\barmou?rs?\b|armure|suit\b|\bmar?k[ ._-]?(?:\d+|[ivxl]+)\b|robot|\bmech|cyborg|android|knight|chevalier|samoura?i|trooper|mandalor|gundam|transformer|terminator|vader|halo\b|master.?chief/i;       // ses pièces portent alors des noms d'armure : « Plastron », et non « Poitrine »
+async function enPieces(source, cle, actuel, happy = false) {
+  let groupe = null, fiche = {};
+  try {
+    fiche = (await regler("3d_pieces", { nom: cle }))?.fiche || {};
+    groupe = await demonter(source, { niveau: fiche.niveau || 0, dejaPieces: happy, armure: ARMURE.test(cle) });
+  } catch (e) { console.warn("Découpe impossible :", e); }
+  if (!actuel()) { libererObjet(groupe || source); return null; }
+  if (!groupe) return source;
+  const face = { B: Math.PI, C: Math.PI / 2, D: -Math.PI / 2 }[groupe.userData.corps]; if (face && !source.parent) { const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), face); groupe.quaternion.premultiply(q); groupe.position.applyQuaternion(q); }       // un personnage arrive de face
+  const nombre = groupe.userData.nombre, connue = fiche.nombre === nombre;
+  groupe.userData.decoupe = { cle, groupe, nombre, niveau: fiche.niveau || 0, happy, corps: groupe.userData.corps, fiche, demande: groupe.userData.corps || connue && Object.keys(fiche.pieces || {}).length > 0 };
+  if (connue) await appliquer(groupe, fiche);
+  if (!actuel()) { libererObjet(groupe); return null; }
+  return groupe;
+}
+/** Ce que la fiche dit du découpage : les morceaux qui n'en font qu'un, puis les pièces reprises en gros plan (la tête, les mains). */
+async function appliquer(groupe, fiche) {
+  souder(groupe, fiche.fusions);
+  for (const [numero, fusions] of Object.entries(fiche.details || {})) {
+    const m = piecesDe(groupe).find(x => x.userData.numero === +numero); if (!m) continue;
+    try { await detailler(groupe, m); souder(groupe, fusions); } catch (e) { console.warn("Gros plan impossible :", e); }
+  }
+}
+/** Un modèle animé se fige dans sa pose, puis se démonte comme les autres. */
+async function figer() {
+  const o = objet, f = o?.userData.aFiger; if (!f) return; delete o.userData.aFiger; etat("Je repère les pièces…");
+  f.source.traverse(m => { if (m.userData.original) { m.material = m.userData.original; delete m.userData.original; delete m.userData.surfaceHolo; } });
+  const g = await enPieces(f.source, f.cle, () => objet === o, f.happy); if (!g || g === f.source) return;
+  delete o.userData.film; f.source.parent.add(g); f.source.removeFromParent(); o.userData.decoupe = g.userData.decoupe;
+  preparerVueEclatee(o, true); nommerPieces(); if (S.rendu === "holo") holographier(o);
+  majEtagere(); majArmureMk(); annoncerPieces(); demanderNoms();
+}
+const NOM_VIDE = /^(?:object|mesh|node|default ?material|material|poly ?surface|p?cube|p?cylinder|p?sphere|p?torus|circle|plane|lambert|blinn|phong|ai ?standard|group|root|scene|geometry|model|untitled|sketchfab|obj|cleaner|materialmerger|gles|fbx|none|null|initialshadinggroup|sg|m|mat)*[\W_\d]*$/i;
+/** Le nom, le rôle, la zone et l'étiquette de chaque pièce : ceux de la fiche, sinon ce qu'on sait déjà. */
+function nommerPieces() {
+  const d = objet?.userData.decoupe; if (!d) return; const f = d.fiche || {}, L = piecesDe(d.groupe), connue = f.nombre === d.nombre;
+  const ys = L.map(m => m.userData.eclatement.base.y), bas = Math.min(...ys), haut = Math.max(...ys), vus = new Map();
+  const zones = d.corps ? ["Tête", "Torse", "Bras", "Jambes", "Équipement"] : connue && f.zones?.length ? f.zones : ["Haut", "Milieu", "Bas"], duCorps = new Map(L.filter(m => m.userData.corps).map(m => [m.userData.corps.numero, m.userData.corps.nom])), places = new Set(), nomDe = n => (connue && (f.a_toi?.[n] || f.pieces?.[n]?.nom)) || duCorps.get(n) || `Pièce ${n + 1}`;
+  for (const m of L) {
+    const u = m.userData, p = connue && (f.pieces?.[u.numero] || (u.mere != null && f.pieces?.[u.mere] && { zone: f.pieces[u.mere].zone })) || (u.corps && { zone: u.corps.zone, ...(u.mere == null ? { nom: u.corps.nom, role: u.corps.role, base: u.corps.nom.split(" · ")[0] } : {}) }), y = (u.eclatement.base.y - bas) / (haut - bas || 1);
+    let auteur = (u.auteur || "").replace(/[_.]+/g, " ").replace(/(?: \d+)+$/, "").trim(); if (auteur.length < 3 || auteur.length > 30 || NOM_VIDE.test(auteur.replace(/ /g, ""))) auteur = "";
+    u.aToi = connue && f.a_toi?.[u.numero]; u.nomPiece = u.aToi || p?.nom || (u.mere != null && `${nomDe(u.mere)} · morceau ${u.numero % 1000 + 1}`) || (d.happy && u.noms?.[0]) || (auteur ? auteur + " · " + (u.numero + 1) : `Pièce ${u.numero + 1}`);
+    u.role = p?.role || ""; if (u.corps && p) p.zone = u.corps.zone; u.bloc = u.corps?.bloc || (u.mere != null ? nomDe(u.mere) : ""); u.zoneArmure = "zone " + (p && zones.includes(p.zone) ? zones.indexOf(p.zone) : !d.corps && f.zones?.length && connue ? zones.length - 1 : y > .66 ? 0 : y > .33 ? 1 : 2); places.add(u.zoneArmure);
+    delete u.nom; const base = u.aToi || p?.base; if (base && (!vus.has(base) || vus.get(base).userData.part < u.part)) vus.set(base, m);
+  }
+  for (const [base, m] of [...vus].sort((a, b) => b[1].userData.part - a[1].userData.part).slice(0, 18)) m.userData.nom = base;        // une étiquette par sorte de pièce, les plus visibles d'abord
+  objet.userData.zones = zones.map((z, i) => ["zone " + i, z, ["zone " + i]]).filter(([c]) => places.has(c)); NOTES.obj = null;
+}
+/** HAPPY regarde le modèle et nomme ses pièces, une seule fois par modèle. Jamais pendant qu'on fait défiler le présentoir. */
+function demanderNoms() {
+  const d = objet?.userData.decoupe; if (!d || PRESENTOIR.ouvert || S.ar || S.mode !== "atelier" || PRESENTATION.enCours) return;
+  if (d.demande) { if (d.corps && !d.dit) { d.dit = true; etat(`Analyse terminée : ${piecesDe(d.groupe).length} pièces reconnues · « isole le masque », « retire le plastron »…`); } grosPlansPrevus(); return; }
+  d.demande = true; let image = "";
+  try { image = planche(rendu, d.groupe).image; } catch (e) { console.warn("Planche impossible :", e); }
+  etat(`${piecesDe(d.groupe).length} pièces trouvées · je cherche leur nom…`);
+  regler("3d_nommer", { nom: d.cle, titre: d.cle.replace(/\.[^.]+$/, ""), niveau: d.niveau, nombre: d.nombre, infos: decrire(d.groupe), image })
+    .then(r => { if (objet?.userData.decoupe === d && !r?.ok) etat("Pièces séparées. Pour que je les nomme, branche une IA dans Mes IA."); });
+}
+/** Un gros plan de ces pièces, pour que l'IA en nomme chaque morceau : une main devient une paume et cinq doigts. Le modèle affiché n'est pas touché. */
+async function grosPlans(pieces, voulu = false) {
+  const d = objet?.userData.decoupe, plans = []; if (!d || d.enDetail) return; d.enDetail = true; d.voulues = voulu ? pieces.map(m => m.userData.numero) : null; let poids = 0;
+  etat("Je regarde de plus près…");
+  for (const m of pieces) {
+    const essai = new THREE.Group(), copie = new THREE.Mesh(m.geometry.clone(), m.userData.original || m.material); copie.position.copy(m.userData.eclatement?.base || m.position); copie.userData = { ...m.userData, original: undefined, eclatement: undefined }; essai.add(copie);
+    try {
+      const l = await detailler(essai, copie); if (l.length < 2) continue;
+      let image = planche(rendu, essai, l).image; if ((poids += image.length) > 1650000) image = "";
+      plans.push({ mere: m.userData.numero, infos: decrire(essai, l), image });
+    } catch (e) { console.warn("Gros plan impossible :", e); } finally { for (const x of essai.children) x.geometry.dispose(); }
+  }
+  if (objet?.userData.decoupe !== d) return;
+  if (voulu && !plans.length) { d.enDetail = false; etat("Cette pièce est d'un seul tenant : il n'y a rien à séparer."); return; }
+  const r = await regler("3d_detailler", { nom: d.cle, titre: pieces[0]?.userData.nomPiece || "", niveau: d.niveau, nombre: d.nombre, gros_plans: plans, voulu });
+  if (!r?.ok) { d.enDetail = false; if (voulu) etat("Je n'ai pas réussi à détailler cette pièce."); }
+}
+async function noms(c) {
+  const d = objet?.userData.decoupe; if (!d || d.cle !== c.fichier) return;
+  if (!c.reussi) { d.enDetail = false; etat("Je n'ai pas réussi à nommer les pièces. Dis « annote le modèle » pour réessayer."); return; }
+  const fiche = (await regler("3d_pieces", { nom: d.cle }))?.fiche; if (!fiche || fiche.nombre !== d.nombre || objet?.userData.decoupe !== d) return;
+  const voulues = d.voulues; d.voulues = null; d.enDetail = false;
+  restaurerPieces(); effacerSurvol(); lacherMains(false); tir = null; const u = objet.userData, eclate = u.eclate, but = u.cible;
+  for (const m of piecesDe(d.groupe)) { m.position.copy(m.userData.eclatement.base); delete m.userData.deplacementManuel; }
+  objet.updateMatrixWorld(true); d.fiche = fiche; await appliquer(d.groupe, fiche); if (objet?.userData.decoupe !== d) return;
+  for (const m of piecesDe(d.groupe)) if (m.userData.eclatement) m.position.copy(m.userData.eclatement.base);        // la vue éclatée a pu bouger pendant le calcul
+  const place = [objet.position.clone(), objet.quaternion.clone(), objet.scale.clone()], parent = objet.parent; parent?.remove(objet); objet.position.set(0, 0, 0); objet.quaternion.identity(); objet.scale.setScalar(1);
+  preparerVueEclatee(objet, true); objet.position.copy(place[0]); objet.quaternion.copy(place[1]); objet.scale.copy(place[2]); parent?.add(objet);
+  u.eclate = eclate; u.cible = but; nommerPieces(); if (S.rendu === "holo") holographier(objet);
+  majArmureMk(); majEtagere(); annoncerPieces(); etat(`${piecesDe(d.groupe).length} pièces nommées · « isole le… », « retire le… », « à quoi sert le… »`);
+  if (voulues) { u.zoneOuverte = "voix"; for (const m of u.piecesEclatees) m.visible = voulues.includes(m.userData.mere); eclater(1); majArmureMk(); majNotes(); }
+  else grosPlansPrevus();
+}
+/** La tête, les mains : ce que l'IA a jugé bon de regarder de plus près. */
+function grosPlansPrevus() {
+  const d = objet?.userData.decoupe, l = d?.fiche?.a_detailler; if (!l?.length || d.prevus) return; d.prevus = true;
+  grosPlans(l.map(n => piecesDe(d.groupe).find(m => m.userData.numero === n)).filter(Boolean));
+}
+/** HAPPY sait ce qui est à l'écran : on peut appeler une pièce par son nom. */
+let ecranVide = true;
+function annoncerPieces() {
+  const l = demontable() ? objet.userData.piecesEclatees : []; if (!l.length && ecranVide) return; ecranVide = !l.length;
+  const zones = zonesPieces();
+  regler("3d_ecran", { nom: clefModele(), pieces: l.map((m, i) => ({ i, nom: m.userData.nomPiece || "", role: m.userData.role || "", bloc: m.userData.bloc || "", zone: zones.find(([, , z]) => z.includes(m.userData.zoneArmure))?.[1] || "" })) });
+}
+function commandePiece(c) {
+  if (c.action === "nommer") { const d = objet?.userData.decoupe; if (d) regler("3d_niveau", { nom: d.cle, niveau: d.niveau }).then(() => montrerObjet(d.cle)); return; }
+  if (!demontable()) return; if (c.action === "tout") { restaurerPieces(); eclater(0); return; }
+  const l = (c.pieces || []).map(i => objet.userData.piecesEclatees[i]).filter(Boolean); if (!l.length) return;
+  if (c.action === "detailler") { grosPlans(l, true); return; }
+  if (c.action === "isoler") { restaurerPieces(); if (l.length === 1) isolerPiece(l[0]); else { objet.userData.zoneOuverte = "voix"; for (const m of objet.userData.piecesEclatees) m.visible = l.includes(m); majArmureMk(); majNotes(); } }
+  else if (c.action === "retirer") { if (objet.userData.pieceIso) restaurerPieces(); for (const m of l) { (objet.userData.piecesMasquees ||= new Set()).add(m); m.visible = false; } majArmureMk(); }
+  else if (c.action === "remettre") for (const m of l) { objet.userData.piecesMasquees?.delete(m); m.userData.cacheeManuel = false; m.visible = true; m.userData.deplacementManuel?.set(0, 0, 0); if (objet.userData.pieceMasquee === m) { objet.userData.pieceMasquee = null; $("#piece-focus").hidden = true; } }
+  else { restaurerPieces(); for (const m of l) allumerPiece(m); }
+}
+/** « Où est la batterie ? » : la pièce brille quelques secondes, à travers les autres. */
+function allumerPiece(m) {
+  const e = new THREE.Mesh(m.geometry, new THREE.MeshBasicMaterial({ color: 0xffb84d, transparent: true, opacity: .75, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false }));
+  e.userData.sansHabillage = true; e.renderOrder = 21; m.add(e); const t0 = performance.now();
+  const f = () => { const t = (performance.now() - t0) / 1000; if (t > 5 || !m.parent) { e.removeFromParent(); e.material.dispose(); return; } e.material.opacity = Math.min(1, 5 - t) * (.45 + .3 * Math.sin(t * 6)); setTimeout(f, 33); }; f();
+  etat(m.userData.nomPiece + (m.userData.role ? " · " + m.userData.role : ""));
+}
+const clefModele = () => objet?.userData.assetKey || objet?.userData.fichier || "";
+/** Ce qui se démonte pièce par pièce : les armures, et tout modèle découpé. */
+const demontable = () => !!(objet && !objet.userData.integre && objet.userData.eclatable && (GROUPE_MK.includes(objet.userData.assetKey) || objet.userData.decoupe));
+const zonesPieces = () => objet?.userData.zones || ZONES_MK;
 async function montrerObjet(nom) {
   const demande = ++generationObjet;
   rangerObjet(false);
@@ -1247,13 +1327,7 @@ async function montrerObjet(nom) {
       const baseModele = new URL("./modeles/", location.href).href;
       let source;
       if (modeleHAPPY === "mark7" || modeleHAPPY === "mark2") {
-        const reponseModele = await fetch(urlModele, { cache: "no-store" });
-        if (!reponseModele.ok) throw new Error(`Fichier inaccessible (HTTP ${reponseModele.status}) : ${urlModele}`);
-        const binaireModele = await reponseModele.arrayBuffer();
-        const { GLTFLoader } = await import("./vendor/three-chargeurs/GLTFLoader.js");
-        source = (await new GLTFLoader().parseAsync(binaireModele, baseModele)).scene;
-        decouperPieces(source);
-        preparerPiecesArmure(source);
+        source = await prendreArmure(modeleHAPPY);
       } else {
         const { GLTFLoader } = await import("./vendor/three-chargeurs/GLTFLoader.js");
         // Le fetch séparé donne un message explicite si le GLB manque au paquet installé.
@@ -1280,10 +1354,12 @@ async function montrerObjet(nom) {
         if (!axeBase) throw new Error("Axe de base introuvable dans le modèle du bras.");
         const brasSeul = new THREE.Group(); brasSeul.attach(axeBase); source = brasSeul;
       }
-      objet = normaliser(source);
+      if (!GROUPE_MK.includes(modeleHAPPY)) { source = await enPieces(source, modeleHAPPY, () => demande === generationObjet); if (!source) return; }
+      objet = normaliser(source, GROUPE_MK.includes(modeleHAPPY) ? 0.86 : 0.75);
+      if (source.userData.decoupe) objet.userData.decoupe = source.userData.decoupe;
       objet.userData.assetKey = modeleHAPPY;
       if (modeleHAPPY === "mark2" || modeleHAPPY === "mark7") preparerPivotsMobiles(objet);
-      const nombrePieces = preparerVueEclatee(objet);
+      const nombrePieces = preparerVueEclatee(objet, !!objet.userData.decoupe); nommerPieces();
       if ((modeleHAPPY === "mark2" || modeleHAPPY === "mark7") && nombrePieces > 1) {
         objet.userData.eclate = 1; objet.userData.cible = 0; objet.userData.assemblageInitial = true; objet.userData.assemblageTemps = 0;
         for (const m of objet.userData.piecesEclatees) { const p = m.userData.eclatement; m.position.copy(p.base).addScaledVector(p.ecart, S.mode === "atelier" ? 0.75 : 1); }
@@ -1305,25 +1381,29 @@ async function montrerObjet(nom) {
     const liste = (await api("hologramme"))?.modeles || [];
     if (demande !== generationObjet) return;
     const sansAccents = t => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(), na = sansAccents(n);   // « fusee » trouve « fusée.glb »
-    const fichier = liste.find(f => sansAccents(f).startsWith(na)) || liste.find(f => sansAccents(f).includes(na));
+    const fichier = liste.find(f => f === nom) || liste.find(f => sansAccents(f).startsWith(na)) || liste.find(f => sansAccents(f).includes(na));
+    S.modelesEtagere = liste;
+    const liste3d = f => PRESENTOIR.etat.liste.find(m => m.fichier === f);
     if (!fichier) { etat(`Aucun modèle « ${nom} » dans Documents › HAPPY › Hologrammes (.glb, .stl, .obj).`); return; }
     etat("Chargement de " + fichier + "…");
-    const url = "/api/holo/modele/" + encodeURIComponent(fichier) + "?t=" + encodeURIComponent(JETON), ext = fichier.split(".").pop().toLowerCase();
     try {
-      let o;
-      if (ext === "glb") { const { GLTFLoader } = await import("./vendor/three-chargeurs/GLTFLoader.js"); o = (await new GLTFLoader().loadAsync(url)).scene; }
-      else if (ext === "stl") { const { STLLoader } = await import("./vendor/three-chargeurs/STLLoader.js"); const geo = await new STLLoader().loadAsync(url); if (!geo.attributes.normal) geo.computeVertexNormals(); o = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0x9ca9b7, metalness: 0.58, roughness: 0.3 })); }
-      else { const { OBJLoader } = await import("./vendor/three-chargeurs/OBJLoader.js"); o = await new OBJLoader().loadAsync(url); }
-      if (demande !== generationObjet) { libererObjet(o); return; }
-      objet = normaliser(o);
+      const { objet: brut, animations, happy } = await chargerFichier(fichier, JETON);
+      if (demande !== generationObjet) { libererObjet(brut); return; }
+      const o = animations.length ? brut : await enPieces(brut, fichier, () => demande === generationObjet, happy); if (!o) return;
+      const film = animations.length ? new THREE.AnimationMixer(o) : null; if (film) { film.clipAction(animations[0]).play(); film.update(0); }       // mesuré dans la pose où on le verra
+      objet = normaliser(o, 0.75, true); objet.userData.fichier = fichier;
+      if (film) { objet.userData.film = film; objet.userData.aFiger = { source: o, cle: fichier, happy }; }       // il bouge comme son auteur l'a voulu ; il se fige quand on le démonte
+      else if (o.userData.decoupe) { objet.userData.decoupe = o.userData.decoupe; preparerVueEclatee(objet, true); nommerPieces(); }
       if (S.rendu === "holo") holographier(objet);
-      etat(fichier);
+      etat(fichier.replace(/\.[^.]+$/, "") + (peutEclater(objet) ? " · clique une pièce pour l’isoler · E pour éclater" : ""));
+      if (S.rendu === "holo" && !(liste3d(fichier)?.vignette)) garderVignette(rendu, o, fichier, regler);
     } catch (e) { etat("Modèle illisible : " + fichier); return; }
   }
   if (demande !== generationObjet || !objet) return;
-  objet.userData.echelle = objet.scale.x; objets.add(objet);
+  Object.assign(MANIP, { resteX: 0, resteY: 0, vx: 0, vy: 0 });
+  objet.userData.echelle = objet.scale.x; objet.userData.mesure = mesurer(objet); objets.add(objet);
   if (objet.userData.integre) habiller(objet);
-  S.objetNom = objet.userData.integre || objet.userData.assetKey || (objet.userData.systeme ? "systeme" : String(nom || "")); S.scanDebut = horloge.elapsedTime; majEtagere();   // l'objet est « scanné » à son arrivée
+  S.objetNom = objet.userData.integre || objet.userData.assetKey || (objet.userData.systeme ? "systeme" : String(nom || "")); S.scanDebut = horloge.elapsedTime; majEtagere(); PRESENTOIR.dire(); majArmureMk(); annoncerPieces(); demanderNoms();   // l'objet est « scanné » à son arrivée
 }
 async function menuObjets() {
   const m = $("#menu-objets"); if (m.style.display === "flex") { m.style.display = "none"; return; }
@@ -1333,7 +1413,8 @@ async function menuObjets() {
   ajouter("◎ Réacteur", () => montrerObjet("reacteur"));
   ajouter("◎ Drone", () => montrerObjet("drone"));
   if (peutEclater(objet)) ajouter("⇔ Vue éclatée / assembler", () => eclater(objet.userData.cible > 0.5 ? 0 : 1));
-  (r?.modeles || []).forEach(f => ajouter("◇ " + f, () => montrerObjet(f)));
+  ajouter("▤ Ma collection (présentoir)", () => ouvrirPresentoir());
+  (r?.modeles || []).slice(0, 12).forEach(f => ajouter("◇ " + f.replace(/\.[^.]+$/, ""), () => montrerObjet(f)));
   if (objet) ajouter("✕ Ranger l'objet", rangerObjet);
   ajouter("📁 Ouvrir le dossier des modèles", () => regler("ouvrir_dossier"));
   const b = $("#b-objets").getBoundingClientRect(); m.style.left = b.left + "px"; m.style.display = "flex";
@@ -1400,6 +1481,7 @@ const gyro = [[1.05, 0.0035, 0.2, 0.25, 0x5ad8ff], [1.18, 0.0025, 1.1, -0.18, 0x
 // annotations : une bulle reliée par un trait à chaque pièce nommée (visibles à l'arrivée du modèle et en vue éclatée)
 const NOTES = { obj: null, piece: null, liste: [], v: new THREE.Vector3(), centre: new THREE.Vector3(), direction: new THREE.Vector3(), boite: new THREE.Box3(), largeur: 180 };
 function ancreAnatomique(m, cible) {
+  if (m.isMesh) return ancre(m, camera, cible);
   // Les meshes du GLB Mark VII ont leurs sommets déjà placés dans l'espace du
   // modèle, tandis que leurs pivots restent presque tous à l'origine. Ancrer
   // aux pivots envoyait donc les traits vers le centre ou les jambes.
@@ -1420,25 +1502,28 @@ function majNotes() {
   const svg = $("#fils"), cont = $("#notes");
   const pieceIso = objet?.userData.pieceIso || null;
   const pieceFocus = pieceIso || objet?.userData.pieceMasquee || null;
-  const actif = !!S.notesPieces && S.mode === "atelier" && objet && (objet.userData.integre || objet.userData.assetKey === "mark7" || objet.userData.assetKey === "mark2") && (!!pieceFocus || objet.userData.eclate > 0.2);
+  const zone = !pieceFocus && demontable() && objet.userData.zoneOuverte;             // une main, un casque : chacune de ses pièces est nommée, même armure assemblée
+  const actif = (etiquettesLa() || (zone && S.notesPieces !== false)) && S.mode === "atelier" && objet && (objet.userData.integre || demontable()) && (!!pieceFocus || !!zone || objet.userData.eclate > 0.2);
   if (!actif) { if (NOTES.obj || NOTES.piece) { cont.textContent = ""; svg.textContent = ""; NOTES.obj = NOTES.piece = null; NOTES.liste = []; } return; }
-  if (NOTES.obj !== objet || NOTES.piece !== pieceFocus) {
-    cont.textContent = ""; svg.textContent = ""; NOTES.obj = objet; NOTES.piece = pieceFocus;
+  const vues = (objet.userData.piecesEclatees || objet.children).reduce((n, m) => n + m.visible, 0) + (zone || "");
+  if (NOTES.obj !== objet || NOTES.piece !== pieceFocus || NOTES.vues !== vues) {
+    cont.textContent = ""; svg.textContent = ""; NOTES.obj = objet; NOTES.piece = pieceFocus; NOTES.vues = vues;
     // Les modèles GLB sont enveloppés dans un groupe de centrage : leurs pièces
     // nommées sont dans piecesEclatees, pas dans les enfants directs de l'objet.
-    const morceaux = pieceFocus ? [pieceFocus] : objet.userData.piecesEclatees || objet.children;
-    NOTES.liste = morceaux.filter(m => pieceFocus ? (m.userData.nomPiece || m.userData.nom) : m.userData.nom).map(m => { const d = document.createElement("div"); d.className = "note"; d.textContent = pieceFocus ? (m.userData.nomPiece || m.userData.nom) : m.userData.nom; cont.appendChild(d);
+    const grande = m => (m.geometry.boundingSphere || (m.geometry.computeBoundingSphere(), m.geometry.boundingSphere)).radius, visibles = pieceFocus ? [pieceFocus] : (objet.userData.piecesEclatees || objet.children).filter(m => m.visible);
+    const unCote = new Set(visibles.map(m => / · côté (gauche|droit)/.exec(m.userData.nomPiece || "")?.[1]).filter(Boolean)).size < 2, texte = m => pieceFocus ? m.userData.nomPiece || m.userData.nom : !zone ? m.userData.nom : unCote ? (m.userData.nomPiece || "").replace(/ · côté (?:gauche|droit)/, "") : m.userData.nomPiece;
+    const morceaux = zone ? visibles.sort((a, b) => grande(b) - grande(a)).slice(0, 22) : visibles;
+    NOTES.liste = morceaux.filter(texte).map(m => { const d = document.createElement("div"); d.className = "note"; d.textContent = texte(m); cont.appendChild(d);
       const l = document.createElementNS("http://www.w3.org/2000/svg", "polyline"); svg.appendChild(l); return { m, d, l }; });
     NOTES.largeur = Math.max(140, ...NOTES.liste.map(({ d }) => d.offsetWidth));
   }
-  cont.style.opacity = svg.style.opacity = pieceFocus ? 1 : Math.min(1, (objet.userData.eclate - 0.2) * 2.5);
+  cont.style.opacity = svg.style.opacity = pieceFocus || zone ? 1 : Math.min(1, (objet.userData.eclate - 0.2) * 2.5);
   const colonnes = [[], []];
+  for (const note of NOTES.liste) { ancreAnatomique(note.m, NOTES.v).project(camera); note.x = (NOTES.v.x + 1) / 2 * innerWidth; note.y = (1 - NOTES.v.y) / 2 * innerHeight; }
+  const milieu = zone ? [...NOTES.liste].sort((a, b) => a.x - b.x)[NOTES.liste.length >> 1]?.x : innerWidth / 2;        // de près, moitié à gauche, moitié à droite : les fils ne se croisent pas
   NOTES.liste.forEach(note => {
-    const { m } = note;
-    ancreAnatomique(m, NOTES.v).project(camera);
-    note.x = (NOTES.v.x + 1) / 2 * innerWidth; note.y = (1 - NOTES.v.y) / 2 * innerHeight;
-    let cote = note.x < innerWidth / 2 ? 0 : 1;
-    if (Math.abs(note.x - innerWidth / 2) < innerWidth * 0.09) cote = colonnes[0].length <= colonnes[1].length ? 0 : 1;
+    let cote = note.x < milieu ? 0 : 1;
+    if (!zone && Math.abs(note.x - innerWidth / 2) < innerWidth * 0.09) cote = colonnes[0].length <= colonnes[1].length ? 0 : 1;
     note.cote = cote; colonnes[cote].push(note);
   });
   const gaucheObjet = NOTES.liste.reduce((x, n) => Math.min(x, n.x), innerWidth / 2);
@@ -1467,48 +1552,159 @@ const ombre = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.5).rotateX(-Math.PI 
   map: (() => { const c = document.createElement("canvas"); c.width = c.height = 128; const x = c.getContext("2d"), g = x.createRadialGradient(64, 64, 4, 64, 64, 64);
     g.addColorStop(0, "rgba(0,0,0,.75)"); g.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = g; x.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })() }));
 ombre.position.y = 0.004; atelier.add(ombre);
+const SCENE = creerScene({ atelier, geres: [faisceau, poussiere, scan, solReel, ombre, ...gyro], ATC, HOLO, S, objet: () => objet,
+  montrerObjet: n => montrerObjet(n), assembler: () => assemblerMkCinema(), preparer: cle => preparerArmure(cle) });
+function allumerAtelier(c = {}) {
+  if (S.ar) basculerAR(false);
+  if (S.mode !== "atelier") { S.depart = true; mode("atelier"); S.depart = false; }
+  atelier.visible = true; rangerObjet(); S.objetNom = ""; majEtagere(); rendu.compile(scene, camera); SCENE.allumer(c.son !== false);
+}
+function ouvrirProjet(c) {
+  if (S.ar) basculerAR(false); if (S.mode !== "atelier") mode("atelier");
+  if (S.rendu !== "holo") changerRendu("holo");
+  if (c.mains && !S.mains) basculerMains(true);
+  return SCENE.ouvrirProjet(c);
+}
+/** Attend que la boucle ait dessiné `n` images de plus (jamais plus de `delai` ms : fenêtre cachée, carte graphique perdue). */
+const imagesDessinees = (n, delai = 15000) => new Promise(ok => {
+  const but = (S.images || 0) + n, limite = performance.now() + delai;
+  const voir = () => { if (S.images >= but || performance.now() > limite) ok(); else setTimeout(voir, 30); }; voir();
+});
+const auPlus = (promesse, ms) => Promise.race([promesse, new Promise(ok => setTimeout(ok, ms))]);
+/** Ce que la carte graphique a vraiment dessiné au milieu de l'écran, à la prochaine image : 0 (noir) à 255. -1 : aucune image. */
+const sonder = () => auPlus(new Promise(ok => { S.sonde = ok; }), 6000).then(l => l ?? -1);
+function luminosite() {
+  const gl = rendu.getContext(), L = gl.drawingBufferWidth, H = gl.drawingBufferHeight, l = Math.max(1, L * .3 | 0), h = Math.max(1, H * .4 | 0), px = new Uint8Array(l * h * 4);
+  rendu.setRenderTarget(null); gl.readPixels(L * .35 | 0, H * .3 | 0, l, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
+  let m = 0; for (let i = 0; i < px.length; i += 4) m = Math.max(m, px[i], px[i + 1], px[i + 2]); return m;
+}
+/** Vérifie que l'armure est bien dessinée. Si l'image est noire, la lueur est coupée : certaines cartes graphiques ne la supportent pas. */
+async function verifierAtelier() {
+  const t0 = performance.now(); let lum = await sonder(), sansLueur = false;
+  if (lum >= 0 && lum < SOMBRE && FX.actif && FX.composer) { FX.actif = false; FX.coupeParPerf = false; sansLueur = true; lum = await sonder(); }
+  const gl = rendu.getContext(), info = gl.getExtension("WEBGL_debug_renderer_info");
+  return { lum, sansLueur, ms: Math.round(performance.now() - t0), images: S.images || 0, ips: Math.round(PERF.fps), definition: PERF.ratio, objet: objet?.userData.assetKey || "", mode: S.mode, visible: atelier.visible,
+    cachee: document.hidden, perdue: gl.isContextLost(), carte: String(info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : "").slice(0, 90), erreur: S.erreur || "" };
+}
+const SOMBRE = 40;
+addEventListener("error", e => { S.erreur = String(e.message).slice(0, 160); });
+addEventListener("unhandledrejection", e => { S.erreur = String(e.reason?.message || e.reason).slice(0, 160); });
+/** Pendant la présentation, l'atelier est recopié dans une toile à elle, au même étage que le noyau : sur certains PC, la grande toile de fond
+    reste noire à l'écran tant que la présentation est posée dessus, alors qu'elle est bien dessinée. */
+function copierAtelier(oui) {
+  S.copie = oui ? $("#pz-atelier").getContext("2d") : null; document.body.classList.toggle("atelier-copie", oui);
+}
+function recopier() {
+  const c = S.copie.canvas; if (c.width !== canvas.width || c.height !== canvas.height) { c.width = canvas.width; c.height = canvas.height; }
+  S.copie.globalCompositeOperation = "copy"; S.copie.drawImage(canvas, 0, 0);
+}
+const cadrerArmure = () => {
+  if (S.ar) basculerAR(false);
+  if (S.mode !== "atelier") { S.depart = true; mode("atelier"); S.depart = false; }
+  atelier.visible = true; if (S.rendu !== "holo") changerRendu("holo"); Object.assign(ATC, { d: 2.75, el: 0.24, az: 0 });
+};
+const armureLa = () => objet?.userData.assetKey === "mark2";
+/** Avant la première phrase : l'armure est posée, tous ses effets sont compilés et quelques images sont dessinées, derrière le noir.
+    Sous Windows, la carte graphique peut y passer plusieurs secondes : au moment de la montrer, il ne reste rien à attendre. */
+async function chaufferAtelier() {
+  await fxPret; if (!PRESENTATION.enCours) return;
+  cadrerArmure(); if (!armureLa()) await montrerObjet("mark2");
+  for (const cible of [FX.composer?.renderTarget1, null]) {                         // avec et sans la lueur : HAPPY la coupe si le PC peine
+    if (cible === undefined || !PRESENTATION.enCours) continue;
+    rendu.setRenderTarget(cible); const prets = rendu.compileAsync(scene, camera); rendu.setRenderTarget(null); await auPlus(prets, 12000);
+  }
+  if (!PRESENTATION.enCours) return;
+  S.pause = false; await imagesDessinees(4); const mesures = await verifierAtelier(); if (PRESENTATION.enCours) S.pause = true;
+  return mesures;
+}
+const PRESENTATION = creerPresentation({ jeton: JETON, pause: oui => { S.pause = oui; if (oui || !PRESENTATION.enCours) copierAtelier(false); }, dire: (quoi, mesures) => regler("presentation_" + quoi, mesures),
+  armure: async acte => {                // le grand moment : l'armure s'assemble, s'ouvre, se referme
+    clearTimeout(S.eclatPresentation);
+    if (acte === "range") { SCENE.arreter(); return; }
+    if (acte === "prepare") return chaufferAtelier();
+    cadrerArmure(); if (!armureLa()) await montrerObjet("mark2");
+    if (!PRESENTATION.enCours || !objet) return;
+    objet.rotation.y = 0; copierAtelier(true); assemblerMkCinema(); await imagesDessinees(2); const mesures = await verifierAtelier();
+    if (!PRESENTATION.enCours) return;
+    S.eclatPresentation = setTimeout(() => { eclater(1); S.eclatPresentation = setTimeout(() => eclater(0), 2600); }, 3300);
+    return mesures;
+  } });
+function presentation(c) {
+  if (c.acte === "prepare" || (c.acte === "debut" && !PRESENTATION.enCours)) { SCENE.arreter(); SCENE.fermerFiche(); if (!armureLa()) preparerArmure("mark2").catch(() => { }); }
+  PRESENTATION.recevoir(c);
+  if (c.acte === "fin" && !objet && S.mode === "atelier") montrerObjet("reacteur");
+}
+const PRESENTOIR = creerPresentoir({ scene, camera, objets, atelier, jeton: JETON, api, regler, S, montrer: montrerObjet, objet: () => objet, cliquerBouton,
+  rangee() { S.etagere = GROUPE_MK.includes(S.objetNom) ? "mk" : "normal"; bati(S.modelesEtagere || []); },
+  reposer() { const u = objet.userData; u.echelle = 1; objet.scale.setScalar(1); objet.rotation.set(0, objet.rotation.y, 0); u.decaleCible = u.decale = null; u.rotationManuelle = false; eclater(0); restaurerPieces(); Object.assign(MANIP, { resteX: 0, resteY: 0, vx: 0, vy: 0 }); } });
+function ouvrirPresentoir(sujet = "", fichiers = null) {
+  if (S.ar) basculerAR(false);
+  if (S.mode !== "atelier") { S.depart = true; mode("atelier"); S.depart = false; }
+  for (const n of [...fenetres.keys()]) fermerFenetre(n);
+  $("#menu-objets").style.display = "none"; return PRESENTOIR.ouvrir("", sujet, fichiers);
+}
+/** Une pièce ou une zone isolée : la vue s'en approche, jusqu'à remplir l'écran avec un doigt, puis recule quand tout revient. */
+const APPROCHE = { part: 0, centre: new THREE.Vector3(), d: 1, spheres: [] };
+function approcher(dt) {
+  const u = objet?.userData, A = APPROCHE, seules = u && (u.pieceIso || u.zoneOuverte) && !u.assemblageInitial ? (u.piecesEclatees || []).filter(m => m.visible) : [];
+  if (seules.length) {
+    objet.updateMatrixWorld(); const boite = _boiteA.makeEmpty();
+    for (const m of seules) { if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere(); boite.union(_sphereA.copy(m.geometry.boundingSphere).applyMatrix4(m.matrixWorld).getBoundingBox(_boiteB)); }
+    const c = boite.getCenter(_pointA), r = seules.length === 1 ? _sphereA.radius : boite.getSize(_pointB).length() / 2;
+    const d = Math.max(0.1, 1.7 * r / (u.echelle || 1) / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2)));         // divisé par l'échelle : la molette et les mains gardent leur effet
+    if (A.part < 0.02) { A.centre.copy(c); A.d = d; } else { const k = 1 - Math.exp(-dt * 7); A.centre.lerp(c, k); A.d += (d - A.d) * k; }
+  }
+  A.part += ((seules.length && A.d < ATC.d ? 1 : 0) - A.part) * (1 - Math.exp(-dt * 5)); if (A.part < 0.002) A.part = 0;
+}
+const _boiteA = new THREE.Box3(), _boiteB = new THREE.Box3(), _sphereA = new THREE.Sphere(), _pointA = new THREE.Vector3(), _pointB = new THREE.Vector3(), _viseeA = new THREE.Vector3();
 function animerAtelier(dt, t) {
   const holo = S.rendu === "holo";
   faisceau.visible = poussiere.visible = holo; solReel.visible = ombre.visible = !holo; gyro.forEach(r => { r.visible = holo; });
   ombre.scale.setScalar(0.75 + 0.35 * (peutEclater(objet) ? objet.userData.eclate : 0));
   gyro.forEach(r => { r.rotation.z += r.userData.v * dt; });
-  faisceau.material.uniforms.temps.value = t;
+  faisceau.material.uniforms.temps.value = HOLO.temps.value = t;
+  if (PRESENTOIR.ouvert) return PRESENTOIR.animer(dt, t);
   atelier.userData.arcs.forEach(a => a.rotation.y += a.userData.v * dt);
   const ph = ((t - (S.scanDebut ?? -99)) % 9) / 2.4;                                   // 0 → 1 : le balayage monte, puis se repose
   scan.visible = holo && !!objet && ph >= 0 && ph < 1; scan.position.y = 0.05 + ph * 1.15; scan.material.opacity = Math.sin(Math.PI * Math.min(1, Math.max(0, ph))) * 0.9;
   const p = poussiere.geometry.attributes.position, v = poussiere.userData.v;
   for (let i = 0; i < v.length; i++) { let y = p.getY(i) + v[i] * dt; if (y > 1.4) y = 0; p.setY(i, y); }
   p.needsUpdate = true;
-  const k = ATC.el, d = ATC.d; camera.position.set(Math.sin(ATC.az) * Math.cos(k) * d, 0.55 + Math.sin(k) * d, Math.cos(ATC.az) * Math.cos(k) * d);
-  camera.up.set(0, 1, 0); camera.lookAt(0, 0.55, 0); camera.near = 0.02; camera.updateProjectionMatrix();
+  approcher(dt); const k = ATC.el, d = ATC.d + (APPROCHE.d - ATC.d) * APPROCHE.part, visee = _viseeA.set(0, 0.55, 0).lerp(APPROCHE.centre, APPROCHE.part);
+  camera.position.set(Math.sin(ATC.az) * Math.cos(k) * d, Math.sin(k) * d, Math.cos(ATC.az) * Math.cos(k) * d).add(visee);
+  camera.up.set(0, 1, 0); camera.lookAt(visee); camera.near = Math.min(0.02, d / 12); camera.updateProjectionMatrix();
   objets.position.set(0, 0.62 + Math.sin(t * 1.1) * 0.015, 0); objets.quaternion.identity();
+  if (objet && objet.userData.decale) objets.position.add(objet.userData.decale);
 }
 function mode(m) {
+  PRESENTOIR.fermer();
   S.mode = m === "terre" ? "terre" : "atelier";
   try { localStorage.setItem("holo_mode", S.mode); } catch (e) { }
   const at = S.mode === "atelier";
   document.body.classList.toggle("atelier", at);
   $("#b-mode").textContent = "Vue : " + (at ? "Atelier" : "Terre");
   if (!at && S.ar) basculerAR(false);                     // la Terre n'a pas de mode Réalité
-  atelier.visible = at && !S.ar; globe.visible = !at; halo.visible = !at; etoiles.visible = !at;
+  atelier.visible = at && !S.ar && !S.depart; globe.visible = !at; halo.visible = !at; etoiles.visible = !at;
   satellites.forEach(s => { s.pivot.visible = !at; });
   vol = null; S.verrou = null;
   if (etiquette) etiquette.style.display = "none"; $("#viseur").style.display = "none";
-  if (at) { objets.scale.setScalar(1.35); if (!objet) montrerObjet("reacteur"); etat("Atelier : glisse pour tourner le modèle, molette pour agrandir, E pour la vue éclatée."); }
+  if (at) { objets.scale.setScalar(1.35); if (!objet && !S.depart) montrerObjet("reacteur"); etat("Atelier : glisse pour tourner le modèle, molette pour agrandir, E pour la vue éclatée."); }
   else { objets.scale.setScalar(1); if (!S.baseChargee) { S.baseChargee = true; chargerBase(); etat("Chargement des images satellite…"); } else etat("Terre."); S.dateCle = ""; }
   for (const f of fenetres.values()) f.style.zIndex = ++zHaut;
 }
 // étagère : les modèles à portée de main, en bas de l'écran
 const ETAGERE = [["reacteur", "Réacteur"], ["moteur", "Moteur"], ["chasseur", "Chasseur"], ["turbine", "Turbine"], ["satellite", "Satellite"], ["drone", "Drone"], ["bras", "Bras robotique"], ["mark2", "Iron Man Mark II"], ["mark7", "Iron Man Mark VII"], ["adn", "ADN"], ["systeme", "PC"]];
 const GROUPE_MK = ["mark2", "mark7"];
-S.notesPieces = false;
+S.notesPieces = null;                     // pas encore choisi : étiquettes montrées sur les modèles que HAPPY a annotés, pas sur les armures
+const etiquettesLa = () => S.notesPieces ?? !!objet?.userData.decoupe;
 function majEtagere() {
+  if (!S.rebati && S.boutonsPieces !== (demontable() || !!objet?.userData.integre)) { S.rebati = true; bati(S.modelesEtagere || []); S.rebati = false; return; }
   if (GROUPE_MK.includes(S.objetNom) !== (S.etagere === "mk") && GROUPE_MK.includes(S.objetNom) && !S.rebati) { S.rebati = true; bati(S.modelesEtagere || []); S.rebati = false; return; }
   document.querySelectorAll("#etagere [data-groupe]").forEach(b => b.classList.toggle("on", b.dataset.groupe === (S.etagere || "normal"))); document.querySelectorAll("#etagere [data-obj]").forEach(b => b.classList.toggle("on", b.dataset.obj === S.objetNom));
-  const etiq = $("#etagere [data-role=notes]"); if (etiq) { etiq.classList.toggle("on", S.notesPieces); etiq.textContent = S.notesPieces ? "Étiquettes : ON" : "Étiquettes : OFF"; } }
+  const etiq = $("#etagere [data-role=notes]"); if (etiq) { etiq.classList.toggle("on", etiquettesLa()); etiq.textContent = etiquettesLa() ? "Étiquettes : ON" : "Étiquettes : OFF"; } }
 function bati(modeles = []) {
   S.modelesEtagere = modeles;
-  const e = $("#etagere"); e.textContent = "";
+  const e = $("#etagere"); e.textContent = ""; S.boutonsPieces = demontable() || !!objet?.userData.integre;
   const bouton = (lib, obj, f) => { const b = document.createElement("button"); b.textContent = lib; if (obj) b.dataset.obj = obj; b.onclick = f; e.appendChild(b); return b; };
   // deux rayons : « Normal » (objets) et « MK » (armures Iron Man) ; un modèle demandé à la voix ouvre le bon rayon
   if (GROUPE_MK.includes(S.objetNom)) S.etagere = "mk";
@@ -1517,12 +1713,12 @@ function bati(modeles = []) {
   bouton("◈ MK", null, () => { S.etagere = "mk"; bati(modeles); }).dataset.groupe = "mk";
   ETAGERE.filter(([k]) => GROUPE_MK.includes(k) === mk).forEach(([k, lib]) => bouton(lib, k, () => montrerObjet(k)));
   if (!mk) modeles.slice(0, 6).forEach(f => bouton("◇ " + f.replace(/\.[^.]+$/, ""), f, () => montrerObjet(f)));
-  if (GROUPE_MK.includes(S.objetNom) || objet?.userData.integre) { const etiquettes = bouton(S.notesPieces ? "Étiquettes : ON" : "Étiquettes : OFF", null, () => { S.notesPieces = !S.notesPieces; majEtagere(); majNotes(); }); etiquettes.dataset.role = "notes"; etiquettes.className = "toggle"; }
+  if (demontable() || objet?.userData.integre) { const etiquettes = bouton(etiquettesLa() ? "Étiquettes : ON" : "Étiquettes : OFF", null, () => { S.notesPieces = !etiquettesLa(); majEtagere(); majNotes(); }); etiquettes.dataset.role = "notes"; etiquettes.className = "toggle"; }
   if (S.objetNom === "mark7") bouton("Visière", null, () => {
-    const m = (objet?.userData.piecesEclatees || []).find(p => /faceplate/i.test(p.name || ""));
+    const m = (objet?.userData.piecesEclatees || []).find(p => p.name === "IronMan_Visiere");
     if (m) isolerPiece(m); else etat("La pièce de visière n’est pas présente dans ce modèle.");
   }).className = "special";
-  if (GROUPE_MK.includes(S.objetNom)) bouton("▶ Assemblage cinéma", null, assemblerMkCinema).className = "special";
+  if (demontable()) bouton("▶ Assemblage cinéma", null, assemblerMkCinema).className = "special";
   bouton("⇔ Éclater", null, () => { if (peutEclater(objet)) eclater(objet.userData.cible > 0.5 ? 0 : 1); else etat("La vue éclatée n'est pas disponible pour ce modèle."); }).className = "special";
   majEtagere();
 }
@@ -1609,25 +1805,29 @@ function lacherFenetre() { if (saisieFenetre) saisieFenetre.f.classList.remove("
 // ============================================================ souris
 let tir = null;
 const cibleDe = (x, y) => (S.mode === "atelier" ? !!objet : surObjet(x, y)) ? "objet" : "globe";      // à l'atelier, tout glisser fait tourner le modèle
-canvas.addEventListener("pointerdown", e => { const cible = cibleDe(e.clientX, e.clientY), piece = cible === "objet" ? debuterGlisserPiece(e.clientX, e.clientY, e.shiftKey) : null;
+canvas.addEventListener("pointerdown", e => {
+  if (PRESENTOIR.ouvert) { PRESENTOIR.saisir(e.clientX, e.clientY); canvas.setPointerCapture(e.pointerId); return; }
+  const cible = cibleDe(e.clientX, e.clientY), piece = cible === "objet" ? debuterGlisserPiece(e.clientX, e.clientY, e.shiftKey) : null;
   tir = { x: e.clientX, y: e.clientY, departX: e.clientX, departY: e.clientY, bouge: false, cible, piece,
           incliner: S.mode === "terre" && cible === "globe" && (e.shiftKey || e.button === 2) };
   if (tir.cible === "objet" && objet && !piece) objet.userData.rotationManuelle = true;
   canvas.setPointerCapture(e.pointerId); });
 addEventListener("pointermove", e => {
   if (saisieFenetre) return deplacerFenetre(e.clientX, e.clientY);
-  if (!tir) { survolerPiece(e.clientX, e.clientY); return; }
-  if (!tir) return; const dx = e.clientX - tir.x, dy = e.clientY - tir.y; if (Math.hypot(e.clientX - tir.departX, e.clientY - tir.departY) > 5) tir.bouge = true; tir.x = e.clientX; tir.y = e.clientY;
+  if (PRESENTOIR.ouvert) return PRESENTOIR.tirer(e.clientX);
+  if (!tir) { SURVOL.x = e.clientX; SURVOL.y = e.clientY; SURVOL.aFaire = true; return; }
+  const dx = e.clientX - tir.x, dy = e.clientY - tir.y; if (Math.hypot(e.clientX - tir.departX, e.clientY - tir.departY) > 5) tir.bouge = true; tir.x = e.clientX; tir.y = e.clientY;
   if (tir.piece) { if (tir.bouge) deplacerPieceGlissee(tir.piece, e.clientX, e.clientY); return; }
   if (tir.incliner) { S.inclUser = Math.max(-INCL_MAX, Math.min(INCL_MAX, (S.inclUser || 0) + dy * 0.004)); S.dernierGeste = performance.now(); return; }
   if (tir.cible === "objet" && objet) tournerObjetManuellement(dx, dy); else tourner(dx, dy);
 });
 addEventListener("pointerup", e => {
+  if (PRESENTOIR.ouvert && !PRESENTOIR.etat.main) return PRESENTOIR.lacher();
   if (tir?.piece && tir.bouge) etat("Pièce déplacée : " + (tir.piece.mesh.userData.nomPiece || tir.piece.mesh.name));
   else if (tir && !tir.bouge && tir.cible === "objet" && S.mode === "atelier") isolerPieceAt(e.clientX, e.clientY);
   tir = null; lacherFenetre();
 });
-canvas.addEventListener("wheel", e => { e.preventDefault(); if (objet && (S.mode === "atelier" || surObjet(e.clientX, e.clientY))) { echelleObjet(e.deltaY < 0 ? 1.1 : 0.9); } else zoomer(e.deltaY < 0 ? 1.25 : 0.8); }, { passive: false });
+canvas.addEventListener("wheel", e => { e.preventDefault(); if (PRESENTOIR.ouvert) return PRESENTOIR.rouler(e); if (objet && (S.mode === "atelier" || surObjet(e.clientX, e.clientY))) { echelleObjet(e.deltaY < 0 ? 1.1 : 0.9); } else zoomer(e.deltaY < 0 ? 1.25 : 0.8); }, { passive: false });
 canvas.addEventListener("contextmenu", e => e.preventDefault());       // clic droit : incliner la vue
 canvas.addEventListener("dblclick", e => { const p = pointGlobe(e.clientX, e.clientY); if (p) allerA(p.lat, p.lon, Math.max((vue.dist - 1) / 4, 0.0004)); });
 const rayon = new THREE.Raycaster();
@@ -1637,14 +1837,19 @@ function effacerSurvol() {
   if (surbrillancePiece) { surbrillancePiece.parent?.remove(surbrillancePiece); surbrillancePiece.geometry.dispose(); surbrillancePiece.material.dispose(); surbrillancePiece = null; }
   pieceSurvolee = null; $("#piece-survol").style.display = "none";
 }
+const SURVOL = { x: 0, y: 0, aFaire: false, t: 0 };        // chercher la pièce sous la souris coûte cher : au plus 15 fois par seconde
+function animerSurvol(maintenant) {
+  if (!SURVOL.aFaire || maintenant - SURVOL.t < 66) return;
+  SURVOL.aFaire = false; SURVOL.t = maintenant; survolerPiece(SURVOL.x, SURVOL.y);
+}
 function survolerPiece(x, y) {
-  if (S.mode !== "atelier" || !(objet?.userData.assetKey === "mark2" || objet?.userData.assetKey === "mark7")) { effacerSurvol(); return; }
+  if (S.mode !== "atelier" || !demontable()) { effacerSurvol(); return; }
   rayon.setFromCamera(ndc(x, y), camera);
-  const m = rayon.intersectObject(objet, true).find(h => h.object.isMesh && h.object.visible && !h.object.userData.sansHabillage && !h.object.userData.filsHolo)?.object || null;
+  const m = rayon.intersectObject(objet, true).find(h => h.object.isMesh && h.object.visible && !h.object.userData.sansHabillage)?.object || null;
   if (m !== pieceSurvolee) {
     effacerSurvol(); pieceSurvolee = m;
     if (m) {
-      surbrillancePiece = new THREE.Mesh(m.geometry, new THREE.MeshBasicMaterial({ color: 0xffd879, wireframe: true, transparent: true, opacity: 0.9, depthTest: true, depthWrite: false }));
+      surbrillancePiece = new THREE.Mesh(m.geometry, new THREE.MeshBasicMaterial({ color: 0xffb84d, transparent: true, opacity: 0.38, blending: THREE.AdditiveBlending, depthTest: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
       surbrillancePiece.position.copy(m.position); surbrillancePiece.quaternion.copy(m.quaternion); surbrillancePiece.scale.copy(m.scale); surbrillancePiece.renderOrder = 20;
       surbrillancePiece.userData.sansHabillage = true; m.parent.add(surbrillancePiece);
     }
@@ -1689,6 +1894,8 @@ function restaurerPieces() {
 function afficherPieceFocus(m, retiree = false) {
   $("#piece-focus-etat").textContent = retiree ? "PIÈCE RETIRÉE" : "PIÈCE ISOLÉE";
   $("#piece-focus-nom").textContent = m.userData.nomPiece || m.userData.nom || m.name || "Pièce de l’armure";
+  $("#piece-focus-role").textContent = m.userData.role || ""; $("#piece-focus-renommer").hidden = !objet?.userData.decoupe; $("#piece-focus-detailler").hidden = !objet?.userData.decoupe || m.userData.mere != null; $("#piece-focus-saisie").hidden = true; $("#piece-focus-nom").hidden = false;
+  regler("3d_vue", { i: (objet?.userData.piecesEclatees || []).indexOf(m) });
   $("#piece-focus-retirer").textContent = retiree ? "RÉINSÉRER CETTE PIÈCE" : "RETIRER CETTE PIÈCE";
   $("#piece-focus").hidden = false;
 }
@@ -1733,19 +1940,19 @@ const ZONES_MK = [
 const MK_FAVORIS = (() => { try { const x = JSON.parse(localStorage.getItem("happy_mk_favoris_v1") || "{}"); return x && typeof x === "object" && !Array.isArray(x) ? x : {}; } catch { return {}; } })();
 const MK_VUES = (() => { try { const x = JSON.parse(localStorage.getItem("happy_mk_vues_v1") || "{}"); return x && typeof x === "object" && !Array.isArray(x) ? x : {}; } catch { return {}; } })();
 function clePieceMk(m) { return String(m.name || m.uuid); }
-function favorisModeleMk() { const k = objet?.userData.assetKey; if (!Array.isArray(MK_FAVORIS[k])) MK_FAVORIS[k] = []; return MK_FAVORIS[k]; }
+function favorisModeleMk() { const k = clefModele(); if (!Array.isArray(MK_FAVORIS[k])) MK_FAVORIS[k] = []; return MK_FAVORIS[k]; }
 function majFavorisMk() { try { localStorage.setItem("happy_mk_favoris_v1", JSON.stringify(MK_FAVORIS)); } catch {} }
 function zoneMkDe(m) { return ZONES_MK.find(([, , zones]) => zones.includes(m.userData.zoneArmure))?.[0] || "torse"; }
 function enregistrerVueMk() {
   if (!objet?.userData.piecesEclatees) return;
-  MK_VUES[objet.userData.assetKey] = { rotation: objet.rotation.toArray(), echelle: objet.scale.x, eclate: objet.userData.eclate || 0,
+  MK_VUES[clefModele()] = { rotation: objet.rotation.toArray(), echelle: objet.scale.x, eclate: objet.userData.eclate || 0,
     morceaux: Object.fromEntries(objet.userData.piecesEclatees.map(m => [clePieceMk(m), { visible: m.visible, deplacement: m.userData.deplacementManuel?.toArray() || [0, 0, 0] }])) };
   try { localStorage.setItem("happy_mk_vues_v1", JSON.stringify(MK_VUES)); etat("Vue de l’armure enregistrée sur ce PC."); }
   catch { etat("Impossible d’enregistrer la vue dans le navigateur."); }
   majArmureMk();
 }
 function chargerVueMk() {
-  const vue = MK_VUES[objet?.userData.assetKey];
+  const vue = MK_VUES[clefModele()];
   if (!vue || !objet?.userData.piecesEclatees) { etat("Aucune vue enregistrée pour cette armure."); return; }
   if (Array.isArray(vue.rotation)) objet.rotation.fromArray(vue.rotation);
   objet.userData.echelle = vue.echelle || 1; objet.scale.setScalar(objet.userData.echelle);
@@ -1762,11 +1969,11 @@ function chargerVueMk() {
 }
 function majArmureMk() {
   const panneau = $("#armure-mk"), liste = $("#armure-liste"), zones = $("#armure-zones"), actions = $("#armure-actions");
-  const morceaux = objet?.userData.assetKey === "mark2" || objet?.userData.assetKey === "mark7" ? objet.userData.piecesEclatees || [] : [];
+  const morceaux = demontable() ? objet.userData.piecesEclatees : [];
   panneau.hidden = morceaux.length === 0;
   if (!morceaux.length) { liste.textContent = ""; zones.textContent = ""; actions.textContent = ""; return; }
-  zones.textContent = ""; actions.textContent = ""; liste.textContent = "";
-  for (const [cle, lib] of ZONES_MK) {
+  zones.textContent = ""; actions.textContent = ""; liste.textContent = ""; $("#armure-titre").textContent = objet.userData.decoupe ? "MODÈLE · PIÈCES" : "ARMURE · PIÈCES";
+  for (const [cle, lib] of zonesPieces()) {
     const b = document.createElement("button"); b.textContent = lib; b.classList.toggle("on", objet.userData.zoneOuverte === cle); b.onclick = () => ouvrirZoneMk(cle); zones.appendChild(b);
   }
   const action = (lib, fn, special = false) => { const b = document.createElement("button"); b.textContent = lib; if (special) b.className = "on"; b.onclick = fn; actions.appendChild(b); };
@@ -1774,15 +1981,17 @@ function majArmureMk() {
   action("Tout rétablir", restaurerPieces);
   action(S.favorisSeulement ? "★ Favoris" : "☆ Favoris", () => { S.favorisSeulement = !S.favorisSeulement; majArmureMk(); }, S.favorisSeulement);
   action("Enregistrer la vue", enregistrerVueMk);
-  action("Charger la vue", chargerVueMk, !!MK_VUES[objet.userData.assetKey]);
+  action("Charger la vue", chargerVueMk, !!MK_VUES[clefModele()]);
+  const d = objet.userData.decoupe;
+  if (d && !d.happy) for (const [lib, n] of [["Pièces plus fines", 1], ["Moins de pièces", -1]]) if (d.niveau + n >= -1 && d.niveau + n <= 2) action(lib, () => regler("3d_niveau", { nom: d.cle, niveau: d.niveau + n }).then(() => montrerObjet(d.cle)));
   const favoris = new Set(favorisModeleMk());
-  for (const [cle, lib, zonesFamille] of ZONES_MK) {
-    const items = morceaux.map((m, i) => ({ m, i })).filter(({ m }) => zonesFamille.includes(m.userData.zoneArmure) && (!S.favorisSeulement || favoris.has(clePieceMk(m))));
+  for (const [cle, lib, zonesFamille] of zonesPieces()) {
+    const items = morceaux.map((m, i) => ({ m, i })).filter(({ m }) => zonesFamille.includes(m.userData.zoneArmure) && (!S.favorisSeulement || favoris.has(clePieceMk(m)))).sort((a, b) => (a.m.userData.rang || 0) - (b.m.userData.rang || 0));
     if (!items.length) continue;
     const titre = document.createElement("div"); titre.className = "titre-zone"; titre.textContent = `${lib.toUpperCase()} · ${items.length}`; liste.appendChild(titre);
     for (const { m, i } of items) {
       const ligne = document.createElement("div"); ligne.className = "piece-ligne";
-      const choisir = document.createElement("button"); choisir.className = "piece-choisir"; choisir.textContent = m.userData.nomPiece || m.name || `Pièce ${i + 1}`; choisir.title = choisir.textContent;
+      const choisir = document.createElement("button"); choisir.className = "piece-choisir"; choisir.textContent = m.userData.nomPiece || m.name || `Pièce ${i + 1}`; choisir.title = choisir.textContent + (m.userData.role ? "\n" + m.userData.role : "");
       choisir.classList.toggle("on", objet.userData.pieceIso === m); choisir.onclick = () => { objet.userData.zoneOuverte = null; isolerPiece(m); majArmureMk(); };
       const clePiece = clePieceMk(m), favori = document.createElement("button"); favori.className = "piece-mini"; favori.textContent = favoris.has(clePiece) ? "★" : "☆"; favori.title = favoris.has(clePiece) ? "Retirer des favoris" : "Ajouter aux favoris";
       favori.onclick = () => { const l = favorisModeleMk(), idx = l.indexOf(clePiece); if (idx >= 0) l.splice(idx, 1); else l.push(clePiece); majFavorisMk(); majArmureMk(); };
@@ -1799,7 +2008,7 @@ function ouvrirZoneMk(cle) {
   restaurerPieces();
   objet.userData.zoneOuverte = prochaine;
   if (prochaine) {
-    const zones = ZONES_MK.find(x => x[0] === prochaine)[2];
+    const zones = zonesPieces().find(x => x[0] === prochaine)[2];
     for (const m of objet.userData.piecesEclatees) m.visible = !m.userData.cacheeManuel && zones.includes(m.userData.zoneArmure);
   }
   majArmureMk(); majNotes();
@@ -1818,115 +2027,207 @@ function assemblerMkCinema() {
   restaurerPieces(); objet.userData.zoneOuverte = null;
   const ordre = { bottes: 0.05, jambieres: 0.18, genoux: 0.31, cuisses: 0.44, bassin: 0.57, abdomen: 0.7, plastron: 0.83,
     bras: 0.98, epaules: 1.12, coudes: 1.27, avantBras: 1.42, gantelets: 1.57, reacteur: 1.72, propulseurs: 1.84, casque: 2.08, optiques: 2.28, masque: 2.48 };
+  const rangs = new Map([...objet.userData.piecesEclatees].sort((a, b) => a.userData.eclatement.base.y - b.userData.eclatement.base.y).map((m, i, l) => [m, i / l.length]));      // un modèle quelconque se monte de bas en haut
   for (const [i, m] of objet.userData.piecesEclatees.entries()) {
     m.visible = true; m.userData.deplacementManuel?.set(0, 0, 0); m.userData.forceBase = false;
-    m.userData.assemblageDelai = (ordre[m.userData.zoneArmure] ?? 0.85) + (i % 3) * 0.018;
+    m.userData.assemblageDelai = (objet.userData.decoupe ? 0.05 + 2.4 * rangs.get(m) : ordre[m.userData.zoneArmure] ?? 0.85) + (i % 3) * 0.018;
     const p = m.userData.eclatement; m.position.copy(p.base).addScaledVector(p.ecart, S.mode === "atelier" ? 0.75 : 1);
   }
   objet.userData.eclate = 1; objet.userData.cible = 0; objet.userData.assemblageInitial = true; objet.userData.assemblageTemps = 0; objet.userData.cinemaAssemblage = true;
-  etat("Séquence d’assemblage : bottes, jambes, torse, bras, casque… visière verrouillée en dernier.");
+  etat(objet.userData.decoupe ? "Assemblage, pièce par pièce." : "Séquence d’assemblage : bottes, jambes, torse, bras, casque… visière verrouillée en dernier.");
   majArmureMk();
 }
 $("#piece-focus-retirer").addEventListener("click", () => { if (objet?.userData.pieceMasquee) remettrePieceMasquee(); else retirerPieceIso(); });
 $("#piece-focus-retablir").addEventListener("click", restaurerPieces);
+$("#piece-focus-detailler").addEventListener("click", () => { const m = objet?.userData.pieceIso || objet?.userData.pieceMasquee; if (m) grosPlans([m], true); });
+$("#piece-focus-renommer").addEventListener("click", () => {
+  const z = $("#piece-focus-saisie"); z.value = $("#piece-focus-nom").textContent; z.hidden = false; $("#piece-focus-nom").hidden = true; z.focus(); z.select();
+});
+$("#piece-focus-saisie").addEventListener("keydown", async e => {
+  e.stopPropagation(); if (e.key !== "Enter" && e.key !== "Escape") return;
+  const m = objet?.userData.pieceIso || objet?.userData.pieceMasquee, d = objet?.userData.decoupe, nom = e.target.value.trim(); e.target.hidden = true; $("#piece-focus-nom").hidden = false;
+  if (e.key === "Escape" || !m || !d || !nom) return;
+  const r = await regler("3d_renommer_piece", { nom: d.cle, n: m.userData.numero, nouveau: nom, niveau: d.niveau, nombre: d.nombre }); if (!r?.ok) return;
+  m.userData.nomPiece = m.userData.nom = m.userData.aToi = r.nom; $("#piece-focus-nom").textContent = r.nom; NOTES.obj = null; majArmureMk(); majNotes(); annoncerPieces();
+});
 function pointGlobe(x, y) {
   if (S.mode !== "terre") return null;                  // le globe est masqué : ne pas le « toucher » à travers l'atelier
   rayon.setFromCamera(ndc(x, y), camera); const i = rayon.intersectObject(sphere)[0]; if (!i) return null;
   const p = i.point.clone().normalize(); const lat = 90 - THREE.MathUtils.radToDeg(Math.acos(p.y));
   const lon = THREE.MathUtils.radToDeg(Math.atan2(p.z, -p.x)) - 180; return { lat, lon: ((lon + 540) % 360) - 180 };
 }
-function echelleObjet(k) { if (!objet) return; objet.userData.echelle = Math.max(0.2, Math.min(5, (objet.userData.echelle || 1) * k)); objet.scale.setScalar(objet.userData.echelle); }
+// ---- manipulation du modèle : les gestes donnent une cible, chaque image s'en approche. La webcam ne donne que 15 à 30 positions
+// par seconde : sans ce lissage, le modèle avançait par à-coups. Lâché en mouvement, il continue un peu sur sa lancée.
+const MANIP = { resteX: 0, resteY: 0, vx: 0, vy: 0 };
+const tenuObjet = () => !!((tir && tir.cible === "objet") || (saisieMain && saisieMain.cible === "objet") || deuxMains);
+function echelleObjet(k) { if (!objet) return; const u = objet.userData; u.echelle = Math.max(0.2, Math.min(5, (u.echelle || 1) * k)); }
 function tournerObjetManuellement(dx, dy, facteur = 0.01) {
   if (!objet) return;
-  objet.userData.rotationManuelle = true;
-  objet.rotation.y += dx * facteur; objet.rotation.x += dy * facteur;
+  objet.userData.rotationManuelle = true; MANIP.resteY += dx * facteur; MANIP.resteX += dy * facteur;
+}
+function animerManipulation(dt) {
+  if (!objet) return;
+  const a = 1 - Math.exp(-dt * 16), x = MANIP.resteX * a, y = MANIP.resteY * a;
+  MANIP.resteX -= x; MANIP.resteY -= y;
+  if (!saisieMain || Math.abs(objet.rotation.x + x) < Math.max(1.3, Math.abs(objet.rotation.x))) objet.rotation.x += x;     // à la main, il se penche sans jamais se retourner
+  objet.rotation.y += y;
+  if (saisieMain || deuxMains) MANIP.vx = MANIP.vy = 0;                        // à la main, il s'arrête où on le lâche ; à la souris, il garde son élan
+  else if (tenuObjet()) { const k = Math.min(1, dt * 12); MANIP.vx += (x / dt - MANIP.vx) * k; MANIP.vy += (y / dt - MANIP.vy) * k; }
+  else {
+    const f = Math.exp(-dt * 2.6); MANIP.vx *= f; MANIP.vy *= f;
+    if (Math.abs(MANIP.vx) + Math.abs(MANIP.vy) < 0.02) MANIP.vx = MANIP.vy = 0;
+    objet.rotation.x += MANIP.vx * dt; objet.rotation.y += MANIP.vy * dt;
+  }
+  const c = objet.userData.decaleCible; if (c) (objet.userData.decale ||= new THREE.Vector3()).lerp(c, 1 - Math.exp(-dt * 14));
+  const e = objet.userData.echelle;
+  if (e && Math.abs(objet.scale.x - e) > 1e-5) objet.scale.setScalar(objet.scale.x + (e - objet.scale.x) * (1 - Math.exp(-dt * 12)));
+  if (saisieMain && saisieMain.piece) {                        // la pièce tenue suit la main, lissée elle aussi
+    const s = saisieMain, q = 1 - Math.exp(-dt * 18); s.px += ((s.vx ?? s.px) - s.px) * q; s.py += ((s.vy ?? s.py) - s.py) * q;
+    deplacerPieceGlissee(s.piece, s.px, s.py);
+  }
 }
 
 // ============================================================ mains (reçues du PC ~20 fois par seconde)
-const MAINS = { liste: [], t: 0, etats: {} };
-const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
-// Filtre « One Euro » (celui des casques de réalité virtuelle) : très stable quand la main bouge peu,
-// sans retard quand elle bouge vite. Remplace les deux lissages successifs d'avant.
-class UnEuro {
-  constructor(coupure = 1.4, beta = 0.012, coupureD = 1.0) { Object.assign(this, { coupure, beta, coupureD, x: null, dx: 0, t: 0 }); }
-  static alpha(fc, dt) { const tau = 1 / (2 * Math.PI * fc); return 1 / (1 + tau / dt); }
-  filtrer(x, t) {
-    if (this.x == null) { this.x = x; this.t = t; return x; }
-    const dt = Math.max(t - this.t, 1 / 240); this.t = t;
-    const dx = (x - this.x) / dt; this.dx += UnEuro.alpha(this.coupureD, dt) * (dx - this.dx);
-    this.x += UnEuro.alpha(this.coupure + this.beta * Math.abs(this.dx), dt) * (x - this.x);
-    return this.x;
-  }
-}
+const MAINS = { liste: [], t: 0 };
+const SUIVI = new SuiviMains(), GESTE = new Geste();
 function lireMains(mains) {
-  if (performance.now() - MAINS.t > 300) MAINS.etats = {};          // main retirée puis remise : on repart de zéro (pas de « glissade »)
-  const presents = {};
-  MAINS.liste = mains.map((m, i) => {
-    const p = m.points, q = recaler(p), cle = m.cote || i, ancien = MAINS.etats[cle] || { pince: false, x: null, y: null, debut: 0, trace: [], fx: new UnEuro(), fy: new UnEuro() };
-    const taille = Math.max(dist(p[0], p[9]), 0.04), ratio = dist(p[4], p[8]) / taille;
-    const pince = ancien.pince ? ratio < 0.5 : ratio < 0.32;                         // hystérésis : pas de clignotement
-    const xb = (1 - (q[4][0] + q[8][0]) / 2) * innerWidth, yb = (q[4][1] + q[8][1]) / 2 * innerHeight;   // image miroir
-    const sec = performance.now() / 1000, x = ancien.fx.filtrer(xb, sec), y = ancien.fy.filtrer(yb, sec);
-    const ouverte = [8, 12, 16, 20].every(k => dist(p[k], p[0]) > dist(p[k - 2], p[0]));
-    const e = { cle, p: q, monde: m.monde || null, pince, x, y, ouverte, fx: ancien.fx, fy: ancien.fy, debut: pince && !ancien.pince ? performance.now() : ancien.debut, depart: pince && !ancien.pince ? { x, y } : ancien.depart,
-      trace: [...ancien.trace.filter(t => performance.now() - t.t < 350), { x, y, t: performance.now() }] };
-    presents[cle] = e; return e;
-  });
-  MAINS.etats = presents;                                           // une main qui n'est plus vue est oubliée
-  MAINS.t = performance.now();
+  const t = performance.now(), v = S.page ? S.page.video : null, aspect = v && v.videoWidth ? v.videoWidth / v.videoHeight : fondAR.naturalWidth ? fondAR.naturalWidth / fondAR.naturalHeight : 0;
+  if (t - MAINS.t > 300) { SUIVI.oublier(); lacherMains(false); }          // main retirée puis remise : on repart de zéro (pas de « glissade »)
+  MAINS.liste = SUIVI.lire(mains.map(m => ({ ...m, aspect })), t, innerWidth, innerHeight, recaler);
+  MAINS.t = t;
   interpreter();
 }
-let deuxMains = null, saisieMain = null;
+let deuxMains = null, saisieMain = null, gesteVu = "";
+/** Le geste compris, écrit en bas de l'écran : on sait tout de suite ce que fait la main. */
+function montrerGeste(nom, detail = "") {
+  const cle = nom + "|" + detail; if (cle === gesteVu) return;
+  gesteVu = cle; const z = $("#geste"); z.classList.toggle("la", !!nom);
+  document.querySelectorAll("#gestes-aide [data-geste]").forEach(e => e.classList.toggle("on", e.dataset.geste === nom || (nom === "Pièce saisie" && e.dataset.geste === "Déplacer")));
+  if (nom) { $("#geste-nom").textContent = nom; $("#geste-detail").textContent = detail; }
+}
+/** Met fin au geste en cours. `clic` : une pince brève et sans mouvement vaut un clic. */
+function lacherMains(clic = true) {
+  const s = saisieMain, a = s && s.main; saisieMain = deuxMains = null; lacherFenetre(); GESTE.annuler();
+  if (!s) return;
+  if (s.piece) etat("Pièce déplacée : " + (s.piece.mesh.userData.nomPiece || s.piece.mesh.name));
+  if (!clic || s.engage || s.forme === "poing") return;
+  S.dernierClic = { duree: performance.now() - a.debutPince, bouge: Math.hypot(a.x - s.x0, a.y - s.y0) };
+  if (S.dernierClic.duree < 600 && S.dernierClic.bouge < 40) cliquer(s.x0, s.y0);
+}
+const NOMS_GESTES = { tourner: "Tourner", agrandir: "Agrandir", deplacer: "Déplacer", separer: "Séparer les pièces" };
+const versDroite = new THREE.Vector3(), versHaut = new THREE.Vector3();
+/** Décale le modèle de dx, dy pixels, dans le plan de l'écran : il reste sous la main. */
+function decalerObjet(dx, dy) {
+  const u = objet.userData, c = u.decaleCible ||= new THREE.Vector3(), k = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.position.distanceTo(objets.position) / innerHeight;
+  versDroite.setFromMatrixColumn(camera.matrixWorld, 0); versHaut.setFromMatrixColumn(camera.matrixWorld, 1);
+  c.addScaledVector(versDroite, dx * k).addScaledVector(versHaut, -dy * k); c.y = Math.max(-0.5, Math.min(0.75, c.y));
+  if (Math.hypot(c.x, c.z) > 1.3) { const r = 1.3 / Math.hypot(c.x, c.z); c.x *= r; c.z *= r; }                      // jamais hors de l'écran
+}
+/** Les gestes sur le modèle, à l'atelier et en mode Réalité. */
+function manipulerObjet() {
+  const g = GESTE.lire(MAINS.liste, MAINS.t, innerWidth, innerHeight), u = objet.userData;
+  if (!g) {
+    if (saisieMain || deuxMains) { GESTE.g = null; const attendre = GESTE.attendre; lacherMains(!deuxMains); GESTE.attendre = attendre; }
+    montrerGeste("");
+    const libre = MAINS.liste.find(m => m.forme === "libre");                                // la pièce qu'un poing prendrait s'éclaire avant qu'on la prenne
+    if (libre && peutEclater(objet) && u.eclate > 0.18) { SURVOL.x = libre.px; SURVOL.y = libre.py; SURVOL.aFaire = true; }
+    return;
+  }
+  const m = g.mains[0];
+  if (g.mains.length === 2) {
+    if (saisieMain) {                                    // la première main avait commencé seule, un instant avant l'autre : ce début n'était pas voulu
+      const s = saisieMain; saisieMain = null; lacherFenetre();
+      if (s.engage && !s.piece && MAINS.t - s.g.debut < 900) { MANIP.resteX = MANIP.resteY = 0; objet.rotation.copy(s.rotation); if (s.decale) u.decaleCible.copy(s.decale); }
+    }
+    if (!deuxMains || deuxMains.g !== g) deuxMains = { g, echelle: u.echelle || 1, ecart: u.cible || 0 };
+    const dit = g.nom === "agrandir" || !peutEclater(objet) ? "agrandir" : "separer";       // un modèle d'un seul bloc ne se sépare pas
+    if (g.engage) {
+      u.rotationManuelle = true;
+      if (dit === "agrandir") u.echelle = Math.max(0.4, Math.min(3.2, deuxMains.echelle * g.ecart));
+      else eclater(deuxMains.ecart + (g.ecart - 1) * g.d0 / (innerWidth * 0.32));
+    }
+    montrerGeste(NOMS_GESTES[dit], Math.round((dit === "agrandir" ? u.echelle || 1 : u.cible || 0) * 100) + " %");
+    return;
+  }
+  deuxMains = null;
+  if (!saisieMain || saisieMain.g !== g) {
+    const f = g.forme === "pince" ? fenetreSous(m.x, m.y) : null;
+    m.debutPince = saisieMain ? m.debutPince : performance.now();
+    saisieMain = { main: m, g, forme: g.forme, engage: false, cible: f ? "fenetre" : "objet", x: m.px, y: m.py, x0: m.depart.x, y0: m.depart.y, px: m.px, py: m.py, piece: null,
+      rotation: objet.rotation.clone(), decale: (u.decaleCible ||= new THREE.Vector3()).clone() };
+    if (f) glisser(f, m.px, m.py);
+    else if (g.forme === "poing" && !S.ar) saisieMain.piece = saisirPiece(m.px, m.py);
+    MANIP.vx = MANIP.vy = 0;
+  }
+  const s = saisieMain; s.engage = g.engage; s.x = m.px; s.y = m.py;
+  if (s.cible === "fenetre") { montrerGeste("Déplacer"); if (g.engage && m.sure) deplacerFenetre(m.px, m.py); return; }
+  montrerGeste(s.piece ? "Pièce saisie" : NOMS_GESTES[g.nom], s.piece ? (s.piece.mesh.userData.nomPiece || "").split(" · ")[0] : "");
+  if (!g.engage) return;
+  u.rotationManuelle = true;
+  if (s.piece) { if (m.sure) { s.vx = m.px; s.vy = m.py; } }                                // animerManipulation la déplace, à chaque image
+  else if (g.nom === "deplacer") { if (!S.ar) decalerObjet(g.dx, g.dy); }
+  else { const [dx, dy] = redresser(g.dx, g.dy); tournerObjetManuellement(dx, dy, 2.5 * Math.PI / innerWidth); }       // la largeur de l'écran = un tour et quart
+}
+/** La pièce visée par la pince : les doigts cachent ce qu'ils visent, on cherche donc aussi juste autour. */
+function saisirPiece(x, y) {
+  for (const [dx, dy] of [[0, 0], [0, -22], [22, 0], [-22, 0], [0, 22], [34, -34], [-34, -34]]) { const p = debuterGlisserPiece(x + dx, y + dy); if (p) return p; }
+  return null;
+}
 function interpreter() {
-  const pincees = MAINS.liste.filter(m => m.pince);
   if (MAINS.liste.length) S.dernierGeste = performance.now();
-  // deux mains pincées : zoom (écartement) et rotation de l'objet
+  if (PRESENTOIR.ouvert) { if (saisieMain || deuxMains) lacherMains(false); montrerGeste(PRESENTOIR.mains(MAINS.liste)); return; }
+  if (S.mode === "atelier" && objet) { manipulerObjet(); if (!saisieMain && !deuxMains) balayerFenetres(); return; }
+  const pincees = MAINS.liste.filter(m => m.pince);
+  // sur la Terre : une pince la fait tourner, deux pinces zooment
   if (pincees.length === 2) {
-    const [a, b] = pincees, d = Math.hypot(a.x - b.x, a.y - b.y), ang = Math.atan2(b.y - a.y, b.x - a.x);
-    if (!deuxMains) deuxMains = { d, ang, sur: objet && (S.mode === "atelier" || surObjet((a.x + b.x) / 2, (a.y + b.y) / 2)) };
+    const [a, b] = pincees, d = Math.hypot(a.x - b.x, a.y - b.y);
+    if (!deuxMains) deuxMains = { d, sur: objet && (S.mode === "atelier" || surObjet((a.x + b.x) / 2, (a.y + b.y) / 2)) };
     const k = d / Math.max(deuxMains.d, 1);
-    if (deuxMains.sur) { objet.userData.rotationManuelle = true; if (peutEclater(objet)) eclater(objet.userData.cible + (k - 1) * 1.5); else echelleObjet(k); objet.rotation.z -= ang - deuxMains.ang; } else zoomer(Math.pow(k, 1.6), true);
-    deuxMains.d = d; deuxMains.ang = ang; saisieMain = null; lacherFenetre(); return;
+    if (deuxMains.sur) { objet.userData.rotationManuelle = true; echelleObjet(k); montrerGeste("Agrandir"); } else zoomer(Math.pow(k, 1.6), true);
+    deuxMains.d = d; saisieMain = null; lacherFenetre(); return;
   }
   deuxMains = null;
   const m = pincees[0];
   if (!m) {
-    if (saisieMain) {                                    // pincer-relâcher bref sans bouger = clic
-      const a = saisieMain.main; S.dernierClic = { duree: performance.now() - a.debut, bouge: Math.hypot(a.x - a.depart.x, a.y - a.depart.y) };
-      if (S.dernierClic.duree < 450 && S.dernierClic.bouge < 40) cliquer(a.x, a.y);
-      saisieMain = null; lacherFenetre();
-    }
-    for (const o of MAINS.liste) if (o.ouverte && o.trace.length >= 3) {       // balayage main ouverte sur une fenêtre = la fermer
-      const t0 = o.trace[0], t1 = o.trace[o.trace.length - 1], v = (t1.x - t0.x) / Math.max(t1.t - t0.t, 1);
-      if (Math.abs(v) > 0.8 && Math.abs(t1.x - t0.x) > 150) {      // la fenêtre balayée : sous n'importe quel point du geste (pas seulement son début)
-        let f = null; for (const p of o.trace) if ((f = fenetreSous(p.x, p.y))) break;
-        if (f) { fermerFenetre(f.dataset.nom, Math.sign(v)); o.trace = []; }
-      }
-    }
+    montrerGeste(""); lacherMains(); balayerFenetres();
     return;
   }
   if (!saisieMain) {
-    const f = fenetreSous(m.x, m.y);
-    saisieMain = { main: m, cible: f ? "fenetre" : cibleDe(m.x, m.y), x: m.x, y: m.y };
+    const f = fenetreSous(m.x, m.y); m.debutPince = performance.now();
+    saisieMain = { main: m, forme: "pince", engage: false, cible: f ? "fenetre" : cibleDe(m.x, m.y), x: m.px, y: m.py, x0: m.depart.x, y0: m.depart.y, piece: null };
+    montrerGeste(f ? "Déplacer" : saisieMain.cible === "objet" ? "Tourner" : "");
     if (saisieMain.cible === "objet" && objet) objet.userData.rotationManuelle = true;
-    if (f) glisser(f, m.x, m.y);
+    if (f) glisser(f, m.px, m.py);
     return;
   }
-  saisieMain.main = m;
-  const dx = m.x - saisieMain.x, dy = m.y - saisieMain.y; saisieMain.x = m.x; saisieMain.y = m.y;
-  if (saisieMain.cible === "fenetre") deplacerFenetre(m.x, m.y);
-  else if (saisieMain.cible === "objet" && objet) tournerObjetManuellement(dx, dy, 0.012);
+  if (!m.sure || m.saut) { saisieMain.x = m.px; saisieMain.y = m.py; return; }                     // les doigts s'ouvrent : on ne bouge plus
+  const dx = m.px - saisieMain.x, dy = m.py - saisieMain.y; saisieMain.x = m.px; saisieMain.y = m.py;
+  if (saisieMain.cible === "fenetre") deplacerFenetre(m.px, m.py);
+  else if (saisieMain.cible === "objet" && objet) tournerObjetManuellement(dx, dy, 2.5 * Math.PI / innerWidth);
   else tourner(dx, dy);
 }
+/** Balayer une fenêtre, main ouverte, la ferme. */
+function balayerFenetres() {
+  for (const o of MAINS.liste) if (o.ouverte && o.trace.length >= 3) {
+    const t0 = o.trace[0], t1 = o.trace[o.trace.length - 1], v = (t1.x - t0.x) / Math.max(t1.t - t0.t, 1);
+    if (Math.abs(v) > 0.8 && Math.abs(t1.x - t0.x) > 150) {      // la fenêtre balayée : sous n'importe quel point du geste (pas seulement son début)
+      let f = null; for (const p of o.trace) if ((f = fenetreSous(p.x, p.y))) break;
+      if (f) { fermerFenetre(f.dataset.nom, Math.sign(v)); o.trace = []; }
+    }
+  }
+}
 function fenetreSous(x, y) { for (const el of document.elementsFromPoint(x, y)) { const f = el.closest && el.closest(".fenetre"); if (f) return f; } return null; }
-function cliquer(x, y) { for (const el of document.elementsFromPoint(x, y)) if (el.tagName === "BUTTON") { el.click(); return; }
-  if (S.mode === "atelier" && isolerPieceAt(x, y)) return;
+function cliquerBouton(x, y) { for (const el of document.elementsFromPoint(x, y)) if (el.tagName === "BUTTON") { el.click(); return true; } return false; }
+function cliquer(x, y) { if (cliquerBouton(x, y)) return;
+  if (S.mode === "atelier") { if (objet && objet.userData.eclate > 0.5) isolerPieceAt(x, y); return; }       // armure assemblée : une pince brève ne la démonte plus
   const p = pointGlobe(x, y); if (p) allerA(p.lat, p.lon, Math.max((vue.dist - 1) / 3, 0.0004)); }
 const OS = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8], [5, 9], [9, 10], [10, 11], [11, 12], [9, 13], [13, 14], [14, 15], [15, 16], [13, 17], [17, 18], [18, 19], [19, 20], [0, 17]];
 const VUS = {};                // mains telles qu'affichées : elles glissent vers la dernière position reçue (20/s) à chaque image
+let aideVue = false;
 function dessinerMains(dt) {
   const g = dessinMains.getContext("2d"), k = devicePixelRatio;
   const visibles = performance.now() - MAINS.t <= 600 && MAINS.liste.length;
+  const aide = !!(visibles && S.mode === "atelier" && objet); if (aide !== aideVue) { aideVue = aide; $("#gestes-aide").classList.toggle("la", aide); }
   if (!visibles) { if (S.mainsDessinees) { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, dessinMains.width, dessinMains.height); S.mainsDessinees = false; } return; }
   g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, innerWidth, innerHeight); S.mainsDessinees = true;
   const a = 1 - Math.exp(-dt * 40);
@@ -1936,17 +2237,17 @@ function dessinerMains(dt) {
     if (!v) v = VUS[reelle.cle] = { p: reelle.p.map(q => [q[0], q[1]]), x: reelle.x, y: reelle.y };
     v.p.forEach((q, i) => { q[0] += (reelle.p[i][0] - q[0]) * a; q[1] += (reelle.p[i][1] - q[1]) * a; });
     v.x = reelle.x; v.y = reelle.y;                     // le curseur est déjà filtré (One Euro)
-    const m = { p: v.p, x: v.x, y: v.y, pince: reelle.pince };
+    const poing = reelle.poing, m = { p: v.p, x: poing ? reelle.px : v.x, y: poing ? reelle.py : v.y, pince: reelle.pince || poing }, rond = poing ? 24 : m.pince ? 9 : 16;
     const pt = i => [(1 - m.p[i][0]) * innerWidth, m.p[i][1] * innerHeight];
     if (S.ar) {                // en Réalité, on voit sa vraie main : seulement le curseur de pincement
-      g.strokeStyle = m.pince ? "#ffc247" : "rgba(90,216,255,.7)"; g.lineWidth = 2; g.beginPath(); g.arc(m.x, m.y, m.pince ? 9 : 12, 0, 7); g.stroke();
+      g.strokeStyle = m.pince ? "#ffc247" : "rgba(90,216,255,.7)"; g.lineWidth = 2; g.beginPath(); g.arc(m.x, m.y, Math.min(rond, poing ? 24 : 12), 0, 7); g.stroke();
       if (m.pince) { g.fillStyle = "rgba(255,194,71,.35)"; g.fill(); }
       continue;
     }
     g.strokeStyle = "rgba(90,216,255,.45)"; g.lineWidth = 1.5; g.beginPath();
     for (const [a, b] of OS) { const [x1, y1] = pt(a), [x2, y2] = pt(b); g.moveTo(x1, y1); g.lineTo(x2, y2); } g.stroke();
     g.fillStyle = "rgba(205,243,255,.8)"; for (let i = 0; i < 21; i++) { const [x, y] = pt(i); g.beginPath(); g.arc(x, y, 2.2, 0, 7); g.fill(); }
-    g.strokeStyle = m.pince ? "#ffc247" : "#5ad8ff"; g.lineWidth = 2.5; g.beginPath(); g.arc(m.x, m.y, m.pince ? 9 : 16, 0, 7); g.stroke();
+    g.strokeStyle = m.pince ? "#ffc247" : "#5ad8ff"; g.lineWidth = 2.5; g.beginPath(); g.arc(m.x, m.y, rond, 0, 7); g.stroke();
     if (m.pince) { g.fillStyle = "rgba(255,194,71,.35)"; g.fill(); }
   }
 }
@@ -2011,7 +2312,7 @@ function suivreMainAR(dt) {                       // le modèle flotte au-dessus
   const ouvertes = recentes ? MAINS.liste.filter(x => x.ouverte) : [];
   const m = ouvertes.find(x => x.cle === posAR.cle) || ouvertes[0] || null;
   if (m) { posAR.cle = m.cle; posAR.vu = performance.now(); }
-  const saisie = MAINS.liste.some(x => x.pince) && recentes;              // pendant une saisie, il reste en place
+  const saisie = MAINS.liste.some(x => x.forme !== "libre") && recentes;              // pendant une saisie, il reste en place
   if (m && !saisie) {
     const pa = paumeAR(m.p, innerWidth, innerHeight);
     camera.updateMatrixWorld();
@@ -2045,12 +2346,15 @@ function suivreMainAR(dt) {                       // le modèle flotte au-dessus
 }
 
 function commande(c) {
+  if (c.cmd === "presentoir") return c.action === "montrer" ? premierEtat.then(() => ouvrirPresentoir(c.sujet, c.fichiers)) : PRESENTOIR.commande(c);
+  if (["objet", "allumage", "projet", "presentation", "aller", "lieux", "ar"].includes(c.cmd)) PRESENTOIR.fermer();
   if (c.cmd === "aller") return aller(c);
   if (c.cmd === "lieux") return afficherLieux(c);
   if (c.cmd === "effacer_lieux") return effacerLieux();
   if (c.cmd === "mode") return mode(c.mode);
-  if (c.cmd === "zoomer") return zoomer(4);
-  if (c.cmd === "dezoomer") { vol = null; S.inclUser = 0; cible.dist = 3.1; ATC.d = 3.0; ATC.el = 0.3; return; }
+  if (c.cmd === "zoomer") return S.mode === "atelier" ? echelleObjet(1.5) : zoomer(4);
+  if (c.cmd === "recentrer") { objet?.userData.decaleCible?.set(0, 0, 0); return; }
+  if (c.cmd === "dezoomer") { if (S.mode === "atelier" && objet) { objet.userData.echelle = 1; objet.userData.decaleCible?.set(0, 0, 0); return; } vol = null; S.inclUser = 0; cible.dist = 3.1; ATC.d = 3.0; ATC.el = 0.3; return; }
   if (c.cmd === "tourner") { S.rotationAuto = true; S.dernierGeste = 0; return; }
   if (c.cmd === "fixer") { S.rotationAuto = false; return; }
   if (c.cmd === "rendu") return changerRendu(c.mode);
@@ -2059,10 +2363,17 @@ function commande(c) {
   if (c.cmd === "fermer_fenetres") { for (const n of [...fenetres.keys()]) fermerFenetre(n); return; }
   if (c.cmd === "objet") { S.objetCentre = !!c.centre; if (S.mode !== "atelier" && !c.centre && INTEGRES[String(c.nom || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()]) mode("atelier"); return montrerObjet(c.nom); }      // centre : démo vidéo (format vertical)
   if (c.cmd === "fermer_objet") return rangerObjet();
+  if (c.cmd === "noms") return noms(c);
+  if (c.cmd === "piece") return commandePiece(c);
   if (c.cmd === "eclater") return eclater(c.actif ? 1 : 0);
-  if (c.cmd === "mains") return basculerMains(c.actif);
+  if (c.cmd === "mains") { basculerMains(c.actif); regler("mains_voulues", S.mains); return; }
   if (c.cmd === "ar") return basculerAR(c.actif);
   if (c.cmd === "cinema") return cinema(c.actif);
+  if (c.cmd === "allumage") return premierEtat.then(() => allumerAtelier(c));       // la page vient peut-être de s'ouvrir : son premier état d'abord
+  if (c.cmd === "projet") return premierEtat.then(() => ouvrirProjet(c));
+  if (c.cmd === "projet_acces") return SCENE.acces(c.secret);
+  if (c.cmd === "presentation") return premierEtat.then(() => presentation(c));
+  if (c.cmd === "agrandir") { if (objet) { if (c.sens < 0) echelleObjet(0.7); else echelleObjet(1.4); } return; }
   if (c.cmd === "oublier_cible") {                  // la fiche et le repère du lieu précédent s'effacent
     S.verrou = null; clearInterval(S.frappe); $("#viseur").classList.remove("actif"); $("#viseur").style.display = "none";
     if (etiquette) etiquette.style.visibility = "hidden";
@@ -2071,14 +2382,32 @@ function commande(c) {
     return;
   }
 }
+// HAPPY présent dans l'hologramme : son état, le vrai niveau de la voix, le dernier échange et le geste tenu.
+const ETATS_HAPPY = { ecoute: "Je t'écoute", reflechit: "Je réfléchis", traitement: "Je réfléchis", parle: "Je te réponds" };
+let presenceFin = 0;
+function presence(m) {
+  const z = $("#presence");
+  if (m.type === "niveau") { PRESENTATION.niveau = Math.min(1, m.v || 0); z.style.setProperty("--n", Math.min(1, (m.v || 0) * 1.4)); return; }
+  if (m.type === "etat") {
+    const e = m.traitement && m.etat === "veille" ? "reflechit" : m.etat;
+    z.dataset.etat = ETATS_HAPPY[e] ? e : "";
+    if (ETATS_HAPPY[e]) $("#pr-etat").textContent = ETATS_HAPPY[e]; else z.style.setProperty("--n", 0);
+  } else if (m.type === "message" && (m.role === "toi" || m.role === "jarvis")) $("#pr-texte").textContent = (m.role === "toi" ? "› " : "") + m.texte;
+  else if (m.type === "geste_fait") { $("#pr-etat").textContent = m.libelle; $("#pr-texte").textContent = ""; }
+  else return;
+  z.classList.add("la"); derniereActivite = performance.now(); clearTimeout(presenceFin);
+  if (!z.dataset.etat) presenceFin = setTimeout(() => z.classList.remove("la"), 7000);
+}
 function ecouter() {
   const es = new EventSource("/events?t=" + encodeURIComponent(JETON));
+  es.onopen = () => regler("pret");                    // à partir d'ici, HAPPY peut lancer une scène : la page l'entendra
   es.onmessage = ev => {
     let m; try { m = JSON.parse(ev.data); } catch { return; }
     if (m.type === "holo_mains") lireMains(m.mains || []);
     else if (m.type === "holo_cmd") commande(m);
     else if (m.type === "stats") { S.stats = m; majSysteme(); }
     else if (m.type === "economie") reglerEconomie(m.actif);
+    else presence(m);
   };
 }
 
@@ -2109,7 +2438,7 @@ async function suiviPage() {
   await regler("vivant", { mains: false, camera: false, webcam_page: true });
   await new Promise(r => setTimeout(r, 700));
   const r = await demarrerSuivi({ modele: `/api/holo/modele_mains?t=${encodeURIComponent(JETON)}`,
-    surMains: (mains, info) => { dessinerFondPage(info.video); lireMains(mains); } });
+    pleine: () => S.ar, surFlux: () => { if (S.page) { majFondAR(); remplacerFluxCamera(); } }, surMains: (mains, info) => { dessinerFondPage(info.image); lireMains(mains); } });
   S.pageEnCours = false;
   if (!r.ok) { S.pageRefus = r.raison; etat(`Suivi des mains par le PC (${r.raison}).`); vivant(); return; }
   if (!S.mains && !S.ar && !fenetres.has("camera")) { r.arreter(); vivant(); return; }
@@ -2134,44 +2463,50 @@ function majFondAR() {
   if (S.ar && !S.page && !S.pageEnCours) { if (!fondAR.getAttribute("src")) fondAR.src = srcCam(0); }
   else fondAR.removeAttribute("src");
 }
-function dessinerFondPage(video) {      // même image que celle où les mains ont été cherchées
+function dessinerFondPage(image) {      // même image que celle où les mains ont été cherchées
   if (!S.ar || fondPage.hidden) return;
-  const l = video.videoWidth, h = video.videoHeight; if (!l || !h) return;
+  const l = image.videoWidth || image.width, h = image.videoHeight || image.height; if (!l || !h) return;
   const k = Math.min(devicePixelRatio || 1, 1.5), W = Math.round(innerWidth * k), H = Math.round(innerHeight * k);
   if (fondPage.width !== W || fondPage.height !== H) { fondPage.width = W; fondPage.height = H; }
   const e = Math.max(W / l, H / h), dw = l * e, dh = h * e, g = fondPage.getContext("2d");
   g.setTransform(-1, 0, 0, 1, W, 0);                                   // miroir
-  g.drawImage(video, (W - dw) / 2, (H - dh) / 2, dw, dh);
+  g.drawImage(image, (W - dw) / 2, (H - dh) / 2, dw, dh);
 }
 function vivant() {
   const page = !!(S.page || S.pageEnCours);
   regler("vivant", { mains: S.mains && !page, camera: !page && (S.ar || fenetres.has("camera")), webcam_page: page }).then(r => {
     const i = $("#info-cam");
-    if (S.page && S.page.stats.fps && S.page.stats.fps < 12 && performance.now() - S.page.debut > 8000) {
+    if (S.page && S.page.stats.perdue) { arreterSuiviPage(); S.pageRefus = "webcam occupée ou absente"; etat(`Suivi des mains par le PC (${S.pageRefus}).`); return; }
+    // une webcam lente le serait tout autant lue par le PC : on ne change que si c'est le calcul qui ne suit pas
+    if (S.page && S.page.stats.fps && S.page.stats.fps < 12 && S.page.stats.fps < S.page.stats.webcam * 0.7 && performance.now() - S.page.debut > 8000) {
       const lent = S.page.stats.fps; arreterSuiviPage(); S.pageRefus = `trop lent dans la page : ${lent} img/s`; etat(`Suivi des mains par le PC (${S.pageRefus}).`); return;
     }
     if (S.page) {
       const s = S.page.stats, txt = `${s.fps} IMG/S · ${Math.round(s.calcul_ms)} MS${S.page.gpu ? " · GPU" : ""}`;
       if (i) i.textContent = txt;
-      if (S.mains) etat(`Suivi des mains dans la page · ${s.largeur}×${s.hauteur} · ${txt.toLowerCase()}`);
+      if (S.mains) etat(s.lumiere < 14 ? "Il fait trop sombre pour bien voir tes mains : allume une lampe devant toi."
+        : s.gain >= 1.25 ? `Image éclaircie, suivi des mains dans la page · ${s.largeur}×${s.hauteur} · ${txt.toLowerCase()}`
+        : `Suivi des mains dans la page · ${s.largeur}×${s.hauteur} · ${txt.toLowerCase()}`);
       return;
     }
     if (r && r.message && S.mains) etat(r.message + (r.fps ? ` · ${r.fps} img/s` : "") + (r.latence_ms != null ? ` · ${r.latence_ms} ms` : "") + (S.pageRefus ? ` · ${S.pageRefus}` : ""));
     if (i && r) i.textContent = r.fps ? `${Math.round(r.fps)} IMG/S${r.latence_ms != null ? " · " + r.latence_ms + " MS" : ""}` : "";
   });
 }
-setInterval(vivant, 3000);
-$("#b-mains").onclick = () => basculerMains();
+setInterval(() => { vivant(); demanderNoms(); }, 3000);
+$("#b-mains").onclick = () => { basculerMains(); regler("mains_voulues", S.mains); };
 $("#b-ar").onclick = () => basculerAR();
 $("#b-rendu").onclick = () => changerRendu(S.rendu === "holo" ? "realiste" : "holo");
 $("#b-objets").onclick = menuObjets;
+$("#b-presentoir").onclick = () => PRESENTOIR.ouvert ? PRESENTOIR.fermer() : ouvrirPresentoir();
 $("#b-mode").onclick = () => mode(S.mode === "atelier" ? "terre" : "atelier");
 $("#b-fermer").onclick = () => { regler("ferme"); setTimeout(() => window.close(), 300); };
 document.querySelectorAll("[data-fen]").forEach(b => b.onclick = () => fenetre(b.dataset.fen));
 $("#chercher").addEventListener("keydown", e => { if (e.key === "Enter") { chercher(e.target.value); e.target.blur(); } });
 addEventListener("keydown", e => {
   if (document.activeElement === $("#chercher")) return;
-  if (e.key === "Escape") $("#b-fermer").click();
+  if (PRESENTOIR.ouvert ? PRESENTOIR.touche(e) : (e.key === "p" || e.key === "P") && !PRESENTATION.enCours && ouvrirPresentoir()) return;
+  if (e.key === "Escape") { if (PRESENTATION.enCours) { regler("presentation_stop"); PRESENTATION.recevoir({ acte: "coupe" }); if (!objet) montrerObjet("reacteur"); return; } $("#b-fermer").click(); }
   if (e.key === "c" || e.key === "C") { cinema(!S.cinema); regler("cinema", S.cinema); }
   if ((e.key === "e" || e.key === "E") && peutEclater(objet)) eclater(objet.userData.cible > 0.5 ? 0 : 1);
   if (e.key === "r" || e.key === "R") changerRendu(S.rendu === "holo" ? "realiste" : "holo");
@@ -2179,11 +2514,29 @@ addEventListener("keydown", e => {
   if ((e.key === "v" || e.key === "V") && S.mode === "terre") S.inclUser = -INCL_MAX;          // vue à la verticale
   if ((e.key === "b" || e.key === "B") && S.mode === "terre") S.inclUser = 0;                  // inclinaison automatique
 });
-let economie = false, dernierRendu = 0;        // mode Économie : pas de lueur (bloom), 30 images/s maximum
+let economie = false;        // mode Économie : pas de lueur (bloom), 30 images/s
+let cadence = 16;            // millisecondes entre deux images : 16, ou 33 en Économie et quand rien ne bouge
+let derniereActivite = performance.now();
+for (const e of ["pointermove", "pointerdown", "wheel", "keydown", "touchstart"]) addEventListener(e, () => { derniereActivite = performance.now(); }, { passive: true, capture: true });
+/** Personne ne touche à rien depuis 10 s et rien ne vole : l'hologramme tourne doucement, 30 images/s suffisent. */
+function auCalme(t) { return !vol && !tir && t - derniereActivite > 10000 && t - (S.dernierGeste || 0) > 10000 && !(S.mains && MAINS.liste.length) && !S.ar; }
 function reglerEconomie(oui) {
   if (!!oui === economie) return;
   economie = !!oui; FX.actif = !economie; FX.coupeParPerf = false;
 }
+// Ouvert par « T'es là ? » : l'atelier reste dans le noir jusqu'à son allumage. Sinon, le réacteur arrive comme d'habitude.
+S.depart = true;
+const premierEtat = Promise.race([api("hologramme"), new Promise(f => setTimeout(f, 2500))]).then(r => {
+  S.depart = false;
+  if (!r || r.scene !== "allumage") SCENE.nue(false);              // les boutons, cachés à l'ouverture, reviennent
+  if (r && r.scene === "allumage") allumerAtelier({ son: r.son });
+  else if (r && r.scene === "presentation") atelier.visible = S.mode === "atelier";
+  else {
+    const o = r && r.ouverture;                                    // « montre ma collection », « affiche le modèle dragon » : on commence par là
+    if (o) { S.depart = true; mode("atelier"); S.depart = false; atelier.visible = true; return o.cmd === "presentoir" ? ouvrirPresentoir(o.sujet, o.fichiers) : montrerObjet(o.nom); }
+    mode(S.mode);
+  }
+});
 api("hologramme").then(r => { if (r && r.cinema) cinema(true); reglerEconomie(r && r.effets_reduits); bati(r?.modeles || []); });
 addEventListener("beforeunload", () => { if (S.page) S.page.arreter(); regler("ferme"); });
 setTimeout(() => { $("#aide").style.opacity = "0"; }, 12000);
@@ -2191,9 +2544,9 @@ setTimeout(() => { $("#aide").style.opacity = "0"; }, 12000);
 // ============================================================ boucle d'animation
 const horloge = new THREE.Clock();
 function boucle() {
-  requestAnimationFrame(boucle);
-  if (document.hidden || S.pause) { horloge.getDelta(); return; }        // fenêtre cachée : pas de calcul 3D
-  if (economie) { const n = performance.now(); if (n - dernierRendu < 33) return; dernierRendu = n; }
+  if (document.hidden || S.pause) { planifier(boucle, 200, false); horloge.getDelta(); PERF.t0 = performance.now(); PERF.images = 0; return; }      // fenêtre cachée : pas de calcul 3D
+  cadence = economie || auCalme(performance.now()) ? 33 : 16;
+  planifier(boucle, cadence);
   const dt = Math.min(horloge.getDelta(), 0.1), t = horloge.elapsedTime;
   if (vol) {
     const a = Math.min(1, (performance.now() - vol.debut) / vol.duree), e = a < 0.5 ? 2 * a * a : 1 - Math.pow(-2 * a + 2, 2) / 2;
@@ -2211,7 +2564,7 @@ function boucle() {
     S.roulis = (S.roulis || 0) * Math.max(0, 1 - dt * 4);
   }
   const terre = S.mode === "terre";
-  if (terre) { placerCamera(); majDetails(performance.now()); animerDetails(performance.now(), dt); } else animerAtelier(dt, t);
+  if (terre) { placerCamera(); majDetails(performance.now()); animerDetails(performance.now(), dt); } else { animerAtelier(dt, t); SCENE.animer(t); }
   if (S.ar && !terre) suivreMainAR(dt);
   if (S.baseSale && t - (S.baseMaj || 0) > 0.33) { textureBase.needsUpdate = true; S.baseSale = false; S.baseMaj = t; }
   const ouv = Math.min(1, t / 1.6), e3 = 1 - Math.pow(1 - ouv, 3);                 // le globe se « matérialise » à l'ouverture
@@ -2246,10 +2599,11 @@ function boucle() {
   if (objet) {
     if (terre) { objets.position.copy(posObjet()); objets.lookAt(camera.position); }       // à l'atelier, animerAtelier() le pose au centre de la table
     if (!(saisieMain && saisieMain.cible === "objet") && !(tir && tir.cible === "objet") && !deuxMains && !objet.userData.rotationManuelle) objet.rotation.y += dt * 0.25;
-    animerPieces(dt);
+    animerManipulation(dt); animerPieces(dt); if (!PRESENTOIR.ouvert) animerSurvol(performance.now());
     if (surbrillancePiece && pieceSurvolee) { surbrillancePiece.position.copy(pieceSurvolee.position); surbrillancePiece.quaternion.copy(pieceSurvolee.quaternion); surbrillancePiece.scale.copy(pieceSurvolee.scale); }
-    majNotes();
+    if (!PRESENTOIR.ouvert) majNotes();
     if (objet.userData.coeur) objet.userData.coeur.rotation.y = t;
+    if (objet.userData.film) objet.userData.film.update(dt);
   }
   if (etiquette && marqueur && terre) {
     const sol = versXYZ(marqueur.userData.lat, marqueur.userData.lon, 1), dos = sol.clone().sub(camera.position).dot(sol) > 0;   // de l'autre côté de la Terre
@@ -2260,9 +2614,13 @@ function boucle() {
     if (S.verrou && !dos && !vol) { const q = sol.clone().project(camera); v.style.left = ((q.x + 1) / 2 * innerWidth) + "px"; v.style.top = ((1 - q.y) / 2 * innerHeight) + "px"; v.style.display = "block"; }
     else v.style.display = "none";
   }
+  if (gesteVu.length > 1 && performance.now() - MAINS.t > 700) { montrerGeste(""); PRESENTOIR.oublierMains(); lacherMains(false); }
   dessinerMains(dt);
+  ajusterQualite(performance.now());               // avant le dessin : changer de définition efface la toile, l'image suivante doit la remplir aussitôt
   if (FX.composer && FX.actif) FX.composer.render(dt); else rendu.render(scene, camera);
-  ajusterQualite(performance.now());
+  if (S.copie) recopier();
+  S.images = (S.images || 0) + 1;
+  if (S.sonde) { const f = S.sonde; S.sonde = null; f(luminosite()); }
 }
 function telemetrie() {
   if (S.mode === "atelier") {
@@ -2282,7 +2640,7 @@ function telemetrie() {
 redimensionner(); ecouter(); vivant(); bati(); mode(S.mode); boucle();
 $("#lieux-fermer").addEventListener("click", effacerLieux);
 api("hologramme").then(r => { if (r && r.lieux && !LIEUX.r) afficherLieux(r.lieux); });   // recherche faite juste avant l'ouverture
-window.__holo = { hauteurA, inclinaison, RELIEF_PRET, ciel, afficherLieux, effacerLieux, cadrerLieux, LIEUX, paumeAR, orientationMonde, posAR, basculerAR, mode, ATC, S, PERF, FX, arcs, satellites, cinema, vue, cible, aller, commande, lireMains, MAINS, fenetres, montrerObjet, eclater, details: TUILES, AFFICHEES, get objet() { return objet; } };   // pour les tests
+window.__holo = { SCENE, PRESENTATION, PRESENTOIR, ouvrirPresentoir, montrerObjet, rendu, HOLO, MANIP, GESTE, get saisie() { return saisieMain; }, presence, hauteurA, inclinaison, RELIEF_PRET, ciel, afficherLieux, effacerLieux, cadrerLieux, LIEUX, paumeAR, orientationMonde, posAR, basculerAR, mode, ATC, S, PERF, FX, arcs, satellites, cinema, vue, cible, aller, commande, lireMains, MAINS, fenetres, montrerObjet, eclater, details: TUILES, AFFICHEES, get objet() { return objet; } };   // pour les tests
 
 
 // ---- 6.3 : source des images (Esri détaillé / NASA « Terre d'hier ») et date des photos à l'endroit regardé ----

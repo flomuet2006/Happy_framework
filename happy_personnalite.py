@@ -71,7 +71,7 @@ def contexte_fiabilite() -> str:
     if not _core.CONFIG.get("fiabilite_active", True):
         return ""
     try:
-        recherche = bool(_core._recherche and _core._recherche.cle_definie())
+        recherche = bool(_core._recherche and _core._recherche.peut_chercher())
     except Exception:
         recherche = False
     base = (

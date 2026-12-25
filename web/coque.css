@@ -56,6 +56,9 @@ body[data-cq="travail"] #cq-noyau { width: 120px; height: 120px; left: 44px; top
 #cq-noyau #cq-core { display: none; position: absolute; left: var(--cq-core-marge, 8%); top: var(--cq-core-marge, 8%); width: calc(100% - 2 * var(--cq-core-marge, 8%)); height: calc(100% - 2 * var(--cq-core-marge, 8%)); }
 body[data-cq="conversation"] #cq-noyau.core > canvas:not(#cq-core) { display: none; }
 body[data-cq="conversation"] #cq-noyau.core > #cq-core { display: block; }
+.cq-impulsion { position: absolute; inset: 30%; border: 3px solid var(--accent); border-radius: 50%; pointer-events: none; animation: cq-impulsion .9s ease-out forwards; }
+@keyframes cq-impulsion { from { transform: scale(.6); opacity: .9; } to { transform: scale(2.2); opacity: 0; } }
+body.reduit .cq-impulsion { animation: none; opacity: .5; }
 
 .cq-vue { position: fixed; inset: var(--cq-h) 0 0 0; z-index: 6; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .5s ease, visibility 0s linear .5s; }
 body[data-cq="repos"] #cq-repos, body[data-cq="conversation"] #cq-conversation { opacity: 1; visibility: visible; transition: opacity .6s ease .25s, visibility 0s; }
@@ -151,6 +154,18 @@ body[data-cqvoix="reponse"] .cq-voix span { color: var(--amber); }
 #cq-centre > header { display: flex; justify-content: space-between; margin-bottom: 8px; }
 #cq-centre h2 { font: 12px var(--mono); letter-spacing: .24em; text-transform: uppercase; color: var(--soft); margin: 0; }
 #cq-centre h4 { font: 10px var(--mono); letter-spacing: .2em; text-transform: uppercase; color: var(--muted); margin: 16px 0 4px; }
+.cq-onglets { display: flex; gap: 4px; border-bottom: 1px solid var(--cq-ligne2); }
+.cq-onglets button, .jr-filtres button { background: none; border: 0; color: var(--muted); padding: 8px 10px; font-size: 12.5px; cursor: pointer; }
+#cq-centre .cq-onglets button { color: var(--muted); } #cq-centre .cq-onglets button[aria-selected="true"] { color: var(--soft); box-shadow: inset 0 -2px var(--accent); }
+.jr-filtres { display: flex; flex-wrap: wrap; gap: 4px; margin: 10px 0 4px; } #cq-journal .jr-filtres button { color: var(--muted); border: 1px solid var(--cq-ligne2); padding: 4px 10px; font-size: 12px; }
+#cq-journal .jr-filtres button[aria-pressed="true"] { color: var(--soft); border-color: var(--accent); }
+.jr-liste h5 { margin: 14px 0 2px; font-size: 12px; font-weight: 600; color: var(--accent); }
+.jr-ligne { display: grid; grid-template-columns: 42px 1fr auto; gap: 8px; padding: 7px 0; border-bottom: 1px dashed var(--cq-ligne); font-size: 13px; }
+.jr-ligne time { color: var(--muted); font-size: 12px; padding-top: 1px; } .jr-ligne b { font-weight: 500; }
+.jr-ligne em { display: block; font-style: normal; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.jr-ligne > span { font-size: 11.5px; color: var(--green); text-align: right; } .jr-ligne > span small { display: block; color: var(--muted); }
+.jr-ligne.echec > span { color: var(--red); } .jr-ligne.refuse > span, .jr-ligne.attente > span { color: var(--amber); }
+.jr-note, .jr-vide { color: var(--muted); font-size: 12px; line-height: 1.5; margin: 12px 0; } .jr-pied { padding-bottom: 12px; }
 .cq-taches { list-style: none; margin: 0; padding: 0; }
 .cq-taches li { padding: 8px 0; border-bottom: 1px dashed var(--cq-ligne); font-size: 13px; }
 .cq-taches li small { color: var(--muted); font: 11px var(--mono); float: right; margin-left: 8px; }
@@ -488,12 +503,12 @@ body:not(.cq) .cq-vers-ciel { display: none; }
 #cq-visage-annuler[hidden] { display: none; }
 
 .cq-w[hidden] { display: none !important; }
-#cq-visage-propose { position: fixed; right: 24px; bottom: 24px; z-index: 150; width: 320px; padding: 16px; border-radius: 14px; background: rgba(var(--scene), .94); border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); color: var(--text); box-shadow: 0 10px 40px rgba(0,0,0,.5); }
-#cq-visage-propose b { font: 600 11px var(--mono); letter-spacing: .18em; text-transform: uppercase; color: var(--accent); }
-#cq-visage-propose p { margin: 8px 0 12px; font-size: 13px; line-height: 1.45; }
-#cq-visage-propose div { display: flex; gap: 8px; }
-#cq-visage-propose button { flex: 1; padding: 8px; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); background: transparent; color: var(--text); cursor: pointer; }
-#cq-visage-propose .oui { background: color-mix(in srgb, var(--accent) 20%, transparent); border-color: var(--accent); color: var(--accent); }
+.cq-visage-carte { position: fixed; right: 24px; bottom: 24px; z-index: 150; width: 320px; padding: 16px; border-radius: 14px; background: rgba(var(--scene), .94); border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); color: var(--text); box-shadow: 0 10px 40px rgba(0,0,0,.5); }
+.cq-visage-carte b { font: 600 11px var(--mono); letter-spacing: .18em; text-transform: uppercase; color: var(--accent); }
+.cq-visage-carte p { margin: 8px 0 12px; font-size: 13px; line-height: 1.45; }
+.cq-visage-carte div { display: flex; gap: 8px; }
+.cq-visage-carte button { flex: 1; padding: 8px; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); background: transparent; color: var(--text); cursor: pointer; }
+.cq-visage-carte .oui { background: color-mix(in srgb, var(--accent) 20%, transparent); border-color: var(--accent); color: var(--accent); }
 
 /* ---------- Panneaux holographiques (web/panneaux.js) : ce que HAPPY consulte vraiment ---------- */
 #cq-panneaux { position: absolute; inset: 24px 0 86px 0; pointer-events: none; }
@@ -768,3 +783,9 @@ body[data-cq="conversation"]:not(.cq-briefing) #cq-anneau { display: block; }
 .cq-msg.jarvis { padding-left: 14px; border-left: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); }
 #cq-fil > .cq-msg:not(:nth-last-child(-n+2)) { opacity: .68; transition: opacity .3s; }
 #cq-fil > .cq-msg:not(:nth-last-child(-n+2)):hover { opacity: 1; }
+.cq-visage-carte[hidden] { display: none; }
+#cq-visage-nouveau { right: auto; bottom: auto; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(420px, 92vw); padding: 22px; }
+#cq-visage-nouveau b { font: 600 18px var(--sans, inherit); letter-spacing: 0; text-transform: none; color: var(--soft); }
+#cq-visage-nouveau label { display: grid; gap: 5px; font-size: 13px; color: var(--muted); } #cq-visage-nouveau .petit { font-size: 12px; color: var(--muted); }
+#cq-visage-nouveau .erreur { color: var(--red); margin: 0 0 10px; } #cq-visage-nouveau .erreur:empty { display: none; }
+#cq-visage-nouveau .jamais { width: 100%; border: 0; margin-top: 8px; font-size: 12px; color: var(--muted); }

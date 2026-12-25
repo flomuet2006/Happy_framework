@@ -1,9 +1,9 @@
 === 1) Réglages › Général › Langue : l'anglais s'affiche sans redémarrer
-  avant  : ['Communication', 'Agenda', 'Mémoire', 'Révision', 'Agent IA', 'Atelier'] | fr
-  choix  : ['Français', 'English', 'Automatique (langue de Windows)']
-  après  : ['Communication', 'Calendar', 'Memory', 'Study', 'AI agent', 'Workshop'] | en | même page
+  avant  : ['Communication', 'Agenda', 'Mémoire', 'Révision', 'Hologramme', 'Agent IA'] | fr
+  choix  : ['Français', 'English', 'Español', 'Deutsch', '日本語', 'Automatique (langue de Windows)']
+  après  : ['Communication', 'Calendar', 'Memory', 'Study', 'Hologram', 'AI agent'] | en | même page
   textes des réglages relus : True | traduisibles mais restés en français : []
-  gardée par HAPPY : en | note : HAPPY is displayed and answers you in this language. Voice commands remain in French for
+  gardée par HAPPY : en | note : HAPPY appears, listens and answers in this language. The voice for this language is miss
 === 2) ce qui arrive ensuite est traduit aussi, tes textes jamais
   message du serveur : ['Nothing planned.', 'Close', '3 unread emails']
   ta phrase et la réponse de l'IA : ['Rien de prévu.', 'Rien de prévu.']

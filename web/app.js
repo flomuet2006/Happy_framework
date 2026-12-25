@@ -8,7 +8,10 @@ import { lancerBienvenue } from "./bienvenue.js";
 import { configurerVisage } from "./visage.js";
 import { ouvrirScanner } from "./scanner.js";
 import { indicateur, chargerMesIA } from "./passerelle.js";
+import { initAccueil, majAccueil, initGestes, majGestes } from "./capteurs.js";
 import { initLangue, majLangue } from "./choix-langue.js";
+import { monterVideo, majVideo } from "./video.js";
+import { initHologrammes, pageHologramme } from "./hologrammes.js";
 import { NoyauDemarrage, NoyauVivant } from "./demarrage.js";
 
 const JETON = document.querySelector('meta[name="jarvis-jeton"]').content;
@@ -367,7 +370,7 @@ class AnneauxJarvis {
     for (const c of this.couronnes) {
       const rot = t * c.v * vit;
       for (const [dep, long] of c.morceaux) for (const dr of [0, -2.6 * w]) {
-        g.strokeStyle = rgba(dr ? 0.16 : 0.3); g.lineWidth = 1 * w; g.beginPath(); g.arc(0, 0, R * c.r + dr, dep + rot, dep + rot + long); g.stroke();
+        g.strokeStyle = rgba(dr ? 0.16 : 0.3); g.lineWidth = 1 * w; g.beginPath(); g.arc(0, 0, Math.max(0, R * c.r + dr), dep + rot, dep + rot + long); g.stroke();
       }
     }
     g.restore();
@@ -937,6 +940,7 @@ function majStats(s) {
   $("#e-bat").textContent = s.batterie ? `${s.batterie.pct} %${s.batterie.secteur ? " ⚡" : ""}` : "Secteur";
   const pi = $("#p-ia"), ind = indicateur(PASSERELLE.etat, s.ia); pi.textContent = ind.texte; pi.style.color = ind.couleur;   // 7.1 : « IA active : Gemini » + pastille
   const ri = $("#rail-ia"); ri.textContent = s.ia ? "Moteur IA en ligne" : "Moteur IA hors ligne"; ri.classList.toggle("ok", !!s.ia);
+  if (s.livraison) { $("#rail-version").textContent = "Version du " + new Date(s.livraison).toLocaleString(HappyLangue.locale(), { dateStyle: "short", timeStyle: "short" }); $("#rail-version").title = s.dossier || ""; }
   const ro = s.routage, rail = $("#rail-modele"); rail.textContent = "";
   // IA principale autre que Groq (Gemini…) : on affiche elle, pas le modèle de Groq.
   const actifIA = PASSERELLE.etat && PASSERELLE.etat.actif, autreIA = actifIA && actifIA !== "Groq" && actifIA !== "l'IA de ce PC" && !(ro && ro.moteur === "local");
@@ -1090,6 +1094,7 @@ function aller(page) {
   if (page === "mcp") { api("mcp").then(r => majMcp(r)); api("serveur_mcp").then(r => majServeurMcp(r)); api("github").then(r => majGithub(r)); }
   if (page === "revision") chargerRevision();
   if (page === "applis") chargerApplis();
+  pageHologramme(page === "hologramme");
   if (page === "reglages") ouvrirVolet();
   if (page === "vocal") { rafraichirPanneaux(); setTimeout(() => sphereVocale && sphereVocale.redim(), 30); }
   ouvrirPage(page);
@@ -1615,7 +1620,7 @@ function initDiagnostic() {
 // RÉGLAGES
 // ============================================================
 function initReglages() {
-  initSysteme(); initRecherche(); initRoutines(); initSpotify(); initAuto(); initProfils(); initMail(); initSauvegarde(); initAudio(); initSons(); initMaison(); initFichiers(); initCerveau(); initConnexions(); initModele(); initAccueil(); initPersonnalite(); initConnaissances(); initHud(); initHologramme(); initLocuteurs(); initVisages(); initTempsReel(); initDemo(); initAllumage(); initReveil(); initGestes(); initSocial(); initVague4(); initEvolution(); initEmploi();
+  initSysteme(); initRecherche(); initRoutines(); initSpotify(); initAuto(); initProfils(); initMail(); initSauvegarde(); initAudio(); initSons(); initMaison(); initFichiers(); initCerveau(); initConnexions(); initModele(); initAccueil(); initPersonnalite(); initConnaissances(); initHud(); initCopilote(); initHologramme(); initLocuteurs(); initVisages(); initTempsReel(); monterVideo({ api, toast }, $("#ex-zone")); initAllumage(); initReveil(); initGestes(); initSocial(); initVague4(); initEvolution(); initEmploi();
   dessinerThemes(); initAtelier(); initToi(); initPlan(); initDocteur(); initArchives(); initRevision(); initApplis();
   $("#v-bienvenue").onclick = async () => { await api("bienvenue", { action: "revoir" }); const r = await api("etat"); if (r) bienvenue(r.bienvenue); };
   $("#b-reglages").onclick = () => aller("reglages");
@@ -1673,6 +1678,17 @@ function majAudio(e) {
       : !ko.modele ? "Modèle Kokoro absent : télécharge-le (une seule fois)." : ko.actif ? `Voix Kokoro active (${ko.voix}).` + (ko.message ? " " + ko.message : "") : ko.message || "";
     $("#a-kokoro-dl").hidden = !!ko.modele || !!ko.telechargement;
     clearTimeout(majAudio.tk); if (ko.telechargement) majAudio.tk = setTimeout(async () => majAudio(await api("audio")), 3000); }
+  if (e.musique) { $("#a-musique").value = e.musique.choix; $("#a-musique-etat").textContent = e.musique.texte; $("#a-musique-zone").hidden = e.musique.choix !== "auto"; }
+  if (e.film) {
+    const f = e.film; $("#a-film").textContent = f.en_cours ? "Annuler" : "Créer la vidéo"; $("#a-film-voir").hidden = f.en_cours || !f.fichier;
+    const z = $("#a-film-etat"), dit = document.createElement("span"), part = document.createElement("span"); dit.textContent = f.message; part.textContent = f.en_cours ? ` ${Math.round(f.progression * 100)} %` : ""; z.replaceChildren(dit, part);
+    clearTimeout(majAudio.tf); if (f.en_cours) majAudio.tf = setTimeout(async () => majAudio(await api("audio")), 2000);
+  }
+  const vh = e.homme, homme = e.moteur_voix === "homme";
+  $("#a-homme-zone").hidden = !vh || !vh.possible || !homme; $("#a-effet-zone").hidden = !homme; $("#a-effet").value = e.voix_effet;
+  if (vh) { $("#a-homme-etat").textContent = vh.telechargement ? `Téléchargement de la voix naturelle : ${vh.pourcent || 0} %. Piper parle en attendant.` : vh.modele ? "Voix naturelle installée : générée sur ton PC, sans Internet." : vh.message || "Voix naturelle absente : télécharge-la (une seule fois). Piper parle en attendant.";
+    $("#a-homme-dl").hidden = !!vh.modele || !!vh.telechargement;
+    clearTimeout(majAudio.th); if (homme && vh.telechargement && S.page === "reglages") majAudio.th = setTimeout(async () => majAudio(await api("audio")), 2000); }
   const pt = e.piper_telechargement || {};
   $("#a-piper-etat").textContent = !e.piper ? "Piper n'est pas installé (lance build_exe.bat) : voix Windows utilisée."
     : pt.en_cours ? `${pt.message} ${pt.pourcent || 0} %` : e.piper_voix ? `Voix Piper : ${e.piper_voix}` + (pt.message ? " — " + pt.message : "")
@@ -1736,6 +1752,17 @@ function initAudio() {
   $("#a-ec-moteur").onchange = e => regleAudio("moteur_voix", e.target.value);
   $("#a-ec-charger").onclick = () => regleAudio("whisper_charger", true);
   $("#a-piper-dl").onclick = () => regleAudio("piper_telecharger", true);
+  $("#a-effet").onchange = e => regleAudio("voix_effet", e.target.value);
+  $("#a-musique").onchange = e => regleAudio("presentation_musique", e.target.value);
+  $("#a-musique-choisir").onclick = () => $("#a-musique-fichier").click();
+  $("#a-musique-fichier").onchange = async e => {
+    const f = e.target.files[0]; e.target.value = ""; if (!f) return; if (f.size > 26e6) return audioMsg("Ce fichier est trop lourd (25 Mo au plus) : prends plutôt un mp3.");
+    audioMsg("Copie de la musique…"); const donnees = await new Promise(ok => { const l = new FileReader(); l.onload = () => ok(l.result); l.onerror = () => ok(""); l.readAsDataURL(f); });
+    const r = await api("audio/musique", { nom: f.name, donnees }); if (r) { majAudio(r); audioMsg(r.message); }
+  };
+  $("#a-film").onclick = () => regleAudio(AUDIO.etat && AUDIO.etat.film && AUDIO.etat.film.en_cours ? "film_annuler" : "film_lancer", true);
+  $("#a-film-voir").onclick = () => regleAudio("film_montrer", true);
+  $("#a-homme-dl").onclick = () => regleAudio("homme_telecharger", true);
   $("#a-kokoro-dl").onclick = () => regleAudio("kokoro_telecharger", true);
   $("#a-seuil").oninput = e => { $("#a-seuil-val").textContent = "· " + Number(e.target.value).toFixed(2); };
   $("#a-seuil").onchange = e => regleAudio("reveil_local_seuil", Number(e.target.value));
@@ -2223,27 +2250,42 @@ function initModele() {
   };
   $("#mo-revenir").onclick = () => { if (confirm("Remettre en service la version précédente de l'IA maison ?")) mo({ action: "revenir" }); };
 }
-// ---- Contrôle par gestes ----
-function majGestes(r) {
-  if (!r || r.dispo === false) return;
-  ouiNon($("#ge-actif"), r.actif);
-  $("#ge-info").textContent = r.actif ? (r.message ? "· " + r.message : "") + (r.dernier ? ` · dernier : ${r.dernier}` : "") : "";
-}
-function initGestes() {
-  $("#ge-actif").onclick = () => { $("#ge-info").textContent = "· démarrage…"; api("gestes", { action: "regler", cle: "actif", valeur: !$("#ge-actif").dataset.v }).then(r => { majGestes(r); setTimeout(async () => majGestes(await api("gestes")), 4000); }); };
-}
 // ---- HUD holographique ----
 function majHud(r) {
   if (!r || r.dispo === false) return;
-  ouiNon($("#hu-actif"), r.actif); ouiNon($("#hu-transp"), r.transparent);
+  ouiNon($("#hu-actif"), r.actif); ouiNon($("#hu-transp"), r.transparent); ouiNon($("#hu-compact"), r.compact);
+  const ark = r.forme === "reacteur"; $("#hu-forme").value = r.forme; $("#hu-reacteur").value = r.taille_reacteur;
+  for (const id of ["#hu-reacteur-l", "#hu-reacteur-aide"]) $(id).hidden = !ark;
+  for (const id of ["#hu-compact-l", "#hu-transp-l"]) $(id).hidden = ark;
+  $("#hu-opacite-l").hidden = ark || !r.transparent; $("#hu-opacite").value = r.opacite; $("#hu-opacite-val").textContent = r.opacite + " %";
   $("#hu-info").textContent = r.application ? "" : "· seulement dans l'application";
+}
+// ---- HAPPY pilote le PC (souris et clavier) ----
+function majCopilote(r) {
+  if (!r || r.dispo === false) return;
+  ouiNon($("#co-actif"), r.active); $("#co-info").textContent = r.raison ? "· " + r.raison : ""; $("#co-essai").disabled = !r.possible || r.en_cours;
+}
+function initCopilote() {
+  $("#co-actif").onclick = () => api("copilote", { action: "regler", cle: "active", valeur: !$("#co-actif").dataset.v }).then(majCopilote);
+  $("#co-essai").onclick = async () => {
+    const zone = $("#co-essai-liste"); zone.textContent = ""; $("#co-essai").disabled = true;
+    $("#co-essai-etat").textContent = "J'ouvre le Bloc-notes : ne touche à rien quelques secondes…";
+    const r = await api("copilote", { action: "regler", cle: "essai" }); $("#co-essai").disabled = false;
+    const lignes = (r && r.essai) || [];
+    $("#co-essai-etat").textContent = lignes.length && lignes.every(l => l.ok) ? "Tout marche. Tu peux fermer la page d'essai sans l'enregistrer." : "Quelque chose ne marche pas sur ce PC.";
+    for (const l of lignes) { const p = document.createElement("p"); p.className = "sous"; p.textContent = (l.ok ? "✓ " : "✗ ") + HappyLangue.t(l.nom) + (l.detail ? " · " + l.detail : ""); zone.appendChild(p); }
+  };
 }
 function majHologramme(r) {
   if (!r || r.dispo === false) return;
   $("#ho-val").textContent = r.ouvert ? "· ouvert" : "";
+  const vues = [["Atelier", r.mesures && r.mesures.atelier], ["Terre", r.mesures && r.mesures.terre]].filter(v => v[1]);
+  $("#ho-mesures").textContent = vues.length ? "Fluidité mesurée sur ce PC : " + vues.map(([nom, m]) => `${nom}, ${m.moyenne} images par seconde (au plus bas ${m.bas})`).join(" ; ") + "."
+    : "Fluidité : ouvre l'hologramme une minute, HAPPY mesurera les images par seconde sur ce PC.";
   if (document.activeElement !== $("#ho-cameras")) $("#ho-cameras").value = (r.cameras_brut || []).map(c => `${c.nom} | ${c.url}`).join("\n");
 }
 function initHologramme() {
+  initHologrammes({ api, toast, modale, eco: () => economie.actif });
   $("#ho-ouvrir").onclick = () => api("envoyer", { texte: "affiche l'hologramme" });
   $("#ho-dossier").onclick = () => api("hologramme", { action: "regler", cle: "ouvrir_dossier" });
   $("#ho-cameras-ok").onclick = async () => {
@@ -2255,7 +2297,12 @@ function initHologramme() {
 function initHud() {
   const hu = c => api("hud_reglages", c).then(majHud);
   $("#hu-actif").onclick = () => hu({ action: "regler", cle: "actif", valeur: !$("#hu-actif").dataset.v });
+  $("#hu-forme").onchange = e => hu({ action: "regler", cle: "forme", valeur: e.target.value });
+  $("#hu-reacteur").onchange = e => hu({ action: "regler", cle: "taille_reacteur", valeur: e.target.value });
   $("#hu-transp").onclick = () => hu({ action: "regler", cle: "transparent", valeur: !$("#hu-transp").dataset.v });
+  $("#hu-compact").onclick = () => hu({ action: "regler", cle: "compact", valeur: !$("#hu-compact").dataset.v });
+  $("#hu-opacite").oninput = e => { $("#hu-opacite-val").textContent = e.target.value + " %"; };
+  $("#hu-opacite").onchange = e => hu({ action: "regler", cle: "opacite", valeur: +e.target.value });
 }
 // ---- Dossier « À retenir » ----
 function majConnaissances(r) {
@@ -2331,26 +2378,6 @@ function initPersonnalite() {
   $("#pe-coach").onclick = () => pe({ action: "regler", cle: "coach", valeur: !$("#pe-coach").dataset.v });
   $("#pe-intervalle").onchange = e => pe({ action: "regler", cle: "intervalle", valeur: parseInt(e.target.value, 10) });
 }
-// ---- Accueil « Welcome home » et claquements de mains ----
-function majAccueil(r) {
-  if (!r || r.dispo === false) return;
-  ouiNon($("#ac-claps"), r.claquements); $("#ac-val").textContent = r.detections ? `· ${r.detections} détection(s)` : "";
-  if (document.activeElement !== $("#ac-sens")) $("#ac-sens").value = r.sensibilite;
-  $("#ac-sens-val").textContent = r.sensibilite < 35 ? "faible" : r.sensibilite > 65 ? "forte" : "normale";
-  if (document.activeElement !== $("#ac-mode")) $("#ac-mode").value = r.mode || "accueil";
-  $("#ac-msg").textContent = r.message || (r.claquements ? "" : "Claquements désactivés : la phrase « je suis rentré » marche toujours.");
-  const sons = (r.sons || []).slice().reverse();
-  $("#ac-sons").textContent = r.claquements && sons.length ? "Derniers sons entendus : " + sons.map(x => `${x.heure} ${["pas un claquement", "claquement moins franc", "claquement net"][x.niveau]} (${x.brillance} Hz, ${x.duree_ms} ms)`).join(" · ")
-    : (r.claquements ? "Claque deux fois des mains : les sons entendus s'afficheront ici (utile pour régler la sensibilité)." : "");
-}
-function initAccueil() {
-  const ac = c => api("accueil", c).then(majAccueil);
-  setInterval(async () => { if (S.page === "reglages" && !document.hidden && $("#ac-claps").dataset.v) majAccueil(await api("accueil")); }, 2000);
-  $("#ac-claps").onclick = () => ac({ action: "regler", cle: "claquements", valeur: !$("#ac-claps").dataset.v });
-  $("#ac-sens").onchange = e => ac({ action: "regler", cle: "sensibilite", valeur: parseInt(e.target.value, 10) });
-  $("#ac-mode-ok").onclick = () => ac({ action: "regler", cle: "mode", valeur: $("#ac-mode").value.trim() });
-  $("#ac-test").onclick = () => ac({ action: "regler", cle: "tester", valeur: true });
-}
 // ---- réseaux sociaux : HAPPY prépare, tu valides ----
 // ---------- 6.0 : mini-applis ----------
 const AP = { liste: [], ouverte: "" };
@@ -2390,19 +2417,36 @@ function ouvrirAppli(id) {
   $("#ap-cadre").src = "/appli/" + id + "?v=" + Date.now();
   $$(".ap-item").forEach((el, i) => el.classList.toggle("actif", AP.liste[i] && AP.liste[i].id === id));
 }
+// 10.2 : HAPPY essaie une appli avant de la montrer. Elle tourne dans un petit cadre visible (caché, le navigateur
+// arrêterait ses animations et on ne pourrait rien conclure), dans le même bac à sable que les autres.
+function essayerAppli(jeton) {
+  const dire = rapport => api("applis", { action: "regler", cle: "essai", valeur: { jeton, rapport } });
+  $("#ap-essai")?.remove();
+  const boite = document.createElement("div"); boite.id = "ap-essai"; boite.className = "ap-essai"; boite.setAttribute("aria-hidden", "true");
+  boite.innerHTML = `<p>HAPPY essaie l'appli…</p><div><iframe sandbox="allow-scripts allow-forms" referrerpolicy="no-referrer" tabindex="-1"></iframe></div>`;
+  const cadre = boite.querySelector("iframe");
+  const finir = () => { clearTimeout(limite); removeEventListener("message", recevoir); boite.remove(); };
+  const recevoir = e => { if (e.source !== cadre.contentWindow || !e.data || e.data.jarvis !== "essai") return; dire(e.data.rapport); finir(); };
+  const limite = setTimeout(finir, 16000);
+  addEventListener("message", recevoir);
+  cadre.src = "/appli/" + encodeURIComponent(jeton); document.body.appendChild(boite); dire(null);
+}
+function montrerErreurAppli(texte, phrase) {
+  if (AP.erreur) return;
+  AP.erreur = texte; $("#ap-erreur-debut").textContent = phrase; $("#ap-erreur-texte").textContent = phrase.endsWith(":") ? texte : ""; $("#ap-erreur").hidden = false;
+}
 function initApplis() {
   $("#ap-creer").onclick = async () => { const d = $("#ap-description").value.trim(); if (!d) return;
-    $("#ap-creer").disabled = true; $("#ap-msg").textContent = "HAPPY code ton appli… (20 à 60 secondes)";
+    $("#ap-creer").disabled = true; $("#ap-msg").textContent = "HAPPY écrit ton appli, l'essaie et la corrige au besoin… (1 à 3 minutes)";
     const r = await api("applis", { action: "regler", cle: "creer", valeur: { description: d } }); $("#ap-creer").disabled = false;
-    $("#ap-msg").textContent = r ? r.message : "Erreur."; if (r && /créée/.test(r.message)) { $("#ap-description").value = ""; chargerApplis(); } };
+    $("#ap-msg").textContent = r ? r.message : "Erreur."; if (r && r.id) { $("#ap-description").value = ""; if (AP.ouverte !== r.id) chargerApplis(r.id); } };
   $("#ap-modifier").onclick = async () => { const d = $("#ap-modif").value.trim(); if (!d || !AP.ouverte) return;
     $("#ap-modifier").disabled = true; $("#ap-msg").textContent = "Modification en cours…";
     const r = await api("applis", { action: "regler", cle: "modifier", valeur: { id: AP.ouverte, demande: d } }); $("#ap-modifier").disabled = false;
     $("#ap-msg").textContent = r ? r.message : "Erreur."; $("#ap-modif").value = ""; chargerApplis(AP.ouverte); };
   $("#ap-reparer").onclick = async () => { if (!AP.ouverte || !AP.erreur) return;
     $("#ap-reparer").disabled = true; $("#ap-msg").textContent = "Réparation en cours…";
-    const r = await api("applis", { action: "regler", cle: "modifier", valeur: { id: AP.ouverte, demande:
-      `Corrige cette erreur JavaScript qui empêche l'appli de marcher : « ${AP.erreur} ». Vérifie aussi que l'affichage principal n'est pas vide.` } });
+    const r = await api("applis", { action: "regler", cle: "reparer", valeur: { id: AP.ouverte, erreur: AP.erreur } });
     $("#ap-reparer").disabled = false; $("#ap-msg").textContent = r ? r.message : "Erreur."; chargerApplis(AP.ouverte); };
   $("#ap-revenir").onclick = async () => { const r = await api("applis", { action: "regler", cle: "revenir", valeur: AP.ouverte }); $("#ap-msg").textContent = r ? r.message : ""; ouvrirAppli(AP.ouverte); };
   $("#ap-supprimer").onclick = async () => { const a = AP.liste.find(x => x.id === AP.ouverte); if (!a || !confirm(`Supprimer l'appli « ${a.titre} » et ses données ?`)) return;
@@ -2413,9 +2457,9 @@ function initApplis() {
     const d = e.data || {}; if (typeof d !== "object" || !d.jarvis) return;
     if (d.jarvis === "dire") { toast(String(d.texte || "").slice(0, 300), "info"); return; }
     if (d.jarvis === "erreur") {                 // 7.0 : l'appli a planté -> on le montre, « Réparer » demande la correction
-      if (!AP.erreur) { AP.erreur = String(d.texte || "").slice(0, 300); $("#ap-erreur-texte").textContent = AP.erreur; $("#ap-erreur").hidden = false; }
-      return;
+      montrerErreurAppli(String(d.texte || "").slice(0, 300), "⚠ L'appli a planté :"); return;
     }
+    if (d.jarvis === "vide") { montrerErreurAppli("l'écran reste vide", "⚠ L'appli s'ouvre, mais n'affiche rien."); return; }
     if (!["sauver", "lire"].includes(d.jarvis)) return;
     let valeur = null;
     try {
@@ -2817,7 +2861,7 @@ async function chargerConnexions() {
   const [g, t, m] = await Promise.all([api("google"), api("telegram"), api("mcp")]);
   majGoogle(g); majTelegram(t); majMcp(m);
   await chargerOutilsPermissions();
-  majModele(await api("modele")); majAccueil(await api("accueil")); majPersonnalite(await api("personnalite")); majConnaissances(await api("connaissances")); majHud(await api("hud_reglages")); majHologramme(await api("hologramme")); majTempsReel(await api("temps_reel")); majDemo(await api("demo")); majGestes(await api("gestes"));
+  majModele(await api("modele")); majAccueil(await api("accueil")); majPersonnalite(await api("personnalite")); majConnaissances(await api("connaissances")); majHud(await api("hud_reglages")); majCopilote(await api("copilote")); majHologramme(await api("hologramme")); majTempsReel(await api("temps_reel")); majVideo(await api("explication")); majGestes(await api("gestes"));
   majNotes(await api("notes")); majSecurite(await api("securite")); majVeille(await api("veille")); majNavigateur(await api("navigateur"));
   const so = await api("social"); majSocial(so); if (so && so.discord && so.discord.relie) api("social", { action: "regler", cle: "salons" }).then(majSocial);
 }
@@ -3127,7 +3171,7 @@ async function chargerProfils() { majProfils(await api("profils")); majLocuteurs
 // ---- Reconnaissance du visage (happy_visage) : configuration comme sur un téléphone ----
 function majVisages(r) {
   if (!r || r.dispo === false) return;
-  ouiNon($("#vi-ouverture"), r.ouverture);
+  ouiNon($("#vi-ouverture"), r.ouverture); ouiNon($("#vi-nouveaux"), r.nouveaux);
   $("#vi-val").textContent = r.bibliotheque ? "" : "· OpenCV absent (relance build_exe.bat)";
   const vus = Object.fromEntries((r.visages || []).map(v => [v.profil, v])), z = $("#vi-liste"); z.textContent = "";
   for (const p of (PROFILS && PROFILS.profils) || []) {
@@ -3183,73 +3227,8 @@ function initTempsReel() {
   };
   $("#a-reveil-appliquer").onclick = async () => { await api("temps_reel", { action: "regler", cle: "appliquer_seuil_reveil" }); toast("Seuil du réveil appliqué.", "info"); chargerAudio(); $("#a-reveil-appliquer").hidden = true; };
 }
-function majDemo(r) {
-  if (!r || r.dispo === false) { $("#de-info").textContent = "(absent de cette version)"; return; }
-  const b = $("#de-rec"); majDemo.enCours = !!(r.actif || r.fabrication || r.auto);
-  b.textContent = r.actif ? "■ Arrêter" : "Enregistrer";
-  b.disabled = !!r.fabrication;
-  $("#de-info").textContent = r.actif ? `● REC ${Math.floor(r.ecoule_s)} s / ${r.duree_max_s} s`
-    : r.fabrication ? `montage… ${Math.round((r.progression || 0) * 100)} %`
-    : !r.ffmpeg ? "(installe imageio-ffmpeg)" : (r.dernier ? "dernière : " + r.dernier : "");
-  if (document.activeElement !== $("#de-max")) $("#de-max").value = r.duree_max_s;
-  $("#de-max-val").textContent = r.duree_max_s + " s";
-  ouiNon($("#de-blancs"), r.couper_blancs);
-  ouiNon($("#de-pro"), r.style !== "classique"); $("#de-options-pro").hidden = r.style === "classique";
-  for (const k of ["cadrage", "musique", "effets", "miniature", "ouverture"]) if (r[k] != null) ouiNon($("#de-" + k), r[k]);
-  if (r.musique_style) { const s = $("#de-style-musique"); s.textContent = r.musique_style === "ambiance" ? "Ambiance" : "Épique"; s.dataset.v = r.musique_style; }
-  for (const [id, cle] of [["#de-accroche", "accroche"], ["#de-fin", "fin"]]) if (document.activeElement !== $(id) && r[cle] != null) $(id).value = r[cle];
-  if (r.musique_volume != null && document.activeElement !== $("#de-vol")) { $("#de-vol").value = r.musique_volume; }
-  if (r.musique_volume != null) $("#de-vol-val").textContent = r.musique_volume + " %";
-  const ba = $("#de-auto");
-  ba.textContent = r.auto ? "■ Arrêter" : "Lancer";
-  ba.disabled = !!r.fabrication || (r.actif && !r.auto);
-  b.disabled = !!r.fabrication || !!r.auto;
-  $("#de-auto-info").textContent = r.auto ? (r.scene ? "· " + r.scene : "") : (r.kokoro ? "" : "(active Kokoro pour deux voix bien différentes)");
-  const zone = $("#de-scenes");
-  if (r.scenes && !zone.dataset.fait) {
-    zone.dataset.fait = "1";
-    zone.innerHTML = "";
-    for (const sc of r.scenes) {
-      const l = document.createElement("label");
-      l.className = "btn"; l.title = "« " + sc.exemple + " »"; l.style.cursor = "pointer";
-      const c = document.createElement("input"); c.type = "checkbox"; c.value = sc.id; c.style.marginRight = "6px";
-      c.onchange = () => api("demo", { action: "regler", cle: "scenes", valeur: [...zone.querySelectorAll("input:checked")].map(x => x.value) });
-      l.append(c, document.createTextNode(sc.titre)); zone.append(l);
-    }
-  }
-  if (r.scenes_choisies) for (const c of zone.querySelectorAll("input")) c.checked = r.scenes_choisies.includes(c.value);
-  for (const [id, cle] of [["#de-intro", "intro"], ["#de-conclusion", "conclusion"], ["#de-perso", "scenes_perso"]])
-    if (document.activeElement !== $(id) && r[cle] != null) $(id).value = r[cle];
-}
-function initDemo() {
-  const de = c => api("demo", c).then(r => { majDemo(r); if (r && r.message && c && ["enregistrer", "auto", "ouvrir"].includes(c.cle)) toast(r.message, "info"); });
-  $("#de-rec").onclick = async () => { const r = await api("demo"); de({ action: "regler", cle: "enregistrer", valeur: !(r && r.actif) }); };
-  $("#de-dossier").onclick = () => de({ action: "regler", cle: "ouvrir" });
-  // 6.6 : vidéo explicative animée
-  $("#ex-lancer").onclick = async () => { const r = await api("explication", { action: "regler", cle: "lancer", valeur: { sujet: $("#ex-sujet").value.trim(), format: $("#ex-format").value, duree: $("#ex-duree").value } });
-    if (r) { toast(r.message, r.ok ? "info" : "erreur"); afficherExplication({ en_cours: !!r.ok, progression: 0, message: r.message }); } };
-  $("#de-pro").onclick = () => de({ action: "regler", cle: "style", valeur: $("#de-pro").dataset.v ? "classique" : "pro" });
-  $("#de-style-musique").onclick = () => de({ action: "regler", cle: "musique_style", valeur: $("#de-style-musique").dataset.v === "ambiance" ? "epique" : "ambiance" });
-  for (const k of ["cadrage", "musique", "effets", "miniature", "ouverture"]) $("#de-" + k).onclick = () => de({ action: "regler", cle: k, valeur: !$("#de-" + k).dataset.v });
-  $("#de-vol").oninput = e => { $("#de-vol-val").textContent = e.target.value + " %"; };
-  $("#de-vol").onchange = e => de({ action: "regler", cle: "musique_volume", valeur: parseInt(e.target.value, 10) });
-  $("#de-pro-ok").onclick = async () => {
-    await api("demo", { action: "regler", cle: "accroche", valeur: $("#de-accroche").value });
-    await api("demo", { action: "regler", cle: "fin", valeur: $("#de-fin").value });
-    toast("Accroche et texte de fin enregistrés.", "info");
-  };
-  $("#de-blancs").onclick = () => de({ action: "regler", cle: "couper_blancs", valeur: !$("#de-blancs").dataset.v });
-  $("#de-auto").onclick = async () => { const r = await api("demo"); de({ action: "regler", cle: r && r.auto ? "enregistrer" : "auto", valeur: false }); };
-  $("#de-textes-ok").onclick = async () => {
-    for (const [id, cle] of [["#de-intro", "intro"], ["#de-conclusion", "conclusion"], ["#de-perso", "scenes_perso"]])
-      await api("demo", { action: "regler", cle, valeur: $(id).value });
-    toast("Textes de la démo enregistrés.", "info");
-  };
-  $("#de-max").oninput = e => { $("#de-max-val").textContent = e.target.value + " s"; };
-  $("#de-max").onchange = e => de({ action: "regler", cle: "duree_max_s", valeur: parseInt(e.target.value, 10) });
-  setInterval(async () => { if (S.page === "reglages" && !document.hidden) { const r = await api("demo"); if (r && (r.actif || r.fabrication || r.auto || majDemo.enCours)) majDemo(r); } }, 1000);
-}
 function initVisages() {
+  $("#vi-nouveaux").onclick = async () => majVisages(await api("visage", { action: "regler", cle: "nouveaux", valeur: !$("#vi-nouveaux").dataset.v }));
   $("#vi-ouverture").onclick = async () => majVisages(await api("visage", { action: "regler", cle: "ouverture", valeur: !$("#vi-ouverture").dataset.v }));
 }
 function initLocuteurs() {
@@ -3544,6 +3523,7 @@ function initSysteme() {
 // ============================================================
 // FLUX D'ÉVÉNEMENTS (SSE) + DÉMARRAGE
 // ============================================================
+const lien = coupe => document.dispatchEvent(new CustomEvent("happy:lien", { detail: { coupe } }));      // HAPPY répond, ou ne répond plus
 function majBoutonVeille() {
   $("#b-veille").classList.toggle("on", S.veille);
   $("#b-veille span").textContent = S.veille ? "En veille" : "Écoute";
@@ -3585,7 +3565,14 @@ function connecterFlux() {
     } else if (m.type === "plan" || m.type === "agent") { afficherPlan(m.plan);
     } else if (m.type === "publication") { afficherPublication(m.publication); if (m.publication && m.publication.reseau) toast("Publication prête à valider : " + m.publication.reseau, "alerte");
     } else if (m.type === "maj") { majMaj(m.maj || m);
-    } else if (m.type === "explication") { afficherExplication(m.explication || m);
+    } else if (m.type === "explication") { majVideo(m.explication || m);
+    } else if (m.type === "appli") {
+      const coque = window.HAPPY?.coque;                       // « créée et ouverte » : on y va, d'où qu'on soit
+      if (m.ouvrir && coque && coque.etat() !== "travail") coque.allerA("travail");
+      if (m.ouvrir && S.page !== "applis") aller("applis");
+      $("#ap-msg").textContent = ""; chargerApplis(m.id);
+    } else if (m.type === "appli_essai") { essayerAppli(m.jeton);
+    } else if (m.type === "appli_etape") { $("#ap-msg").textContent = m.texte;
     } else if (m.type === "toast") { toast(m.texte, m.genre, m.urgent);
     } else if (m.type === "notification") { noterNotification(m.texte, m.genre);      // mise de côté par le mode de vie : gardée, sans bulle ni son
     } else if (m.type === "mode") { HappyModes.recevoir(m);
@@ -3596,7 +3583,8 @@ function connecterFlux() {
     } else if (m.type === "langue") { majLangue(m);
     } else if (m.type === "theme") { if (m.mode) definirMode(m.mode, false); if (m.nom) appliquerTheme(m.nom, false); }
   };
-  es.onerror = () => { $("#p-ia").textContent = "Reconnexion…"; $("#p-ia").style.color = "var(--amber)"; };
+  es.onerror = () => { $("#p-ia").textContent = "Reconnexion…"; $("#p-ia").style.color = "var(--amber)"; lien(true); };
+  es.onopen = () => lien(false);
   // copie de chaque message pour la nouvelle interface (coque.js), après le traitement ci-dessus
   es.addEventListener("message", ev => { try { document.dispatchEvent(new CustomEvent("happy:flux", { detail: JSON.parse(ev.data) })); } catch (e) {} });
 }
@@ -3626,18 +3614,6 @@ function majAllumage(r) {
   ouiNon($("#al-actif"), r.actif);
   $("#al-info").textContent = !r.actif ? "· désactivé" : r.video ? `· ${r.video} (${r.duree_s} s)` : `· dépose une vidéo dans ${r.dossier}`;
 }
-function afficherExplication(r) {
-  if (!r) return;
-  const g = $("#ex-jauge"); if (!g) return;
-  g.hidden = !r.en_cours;
-  if (r.en_cours) {
-    $("#ex-barre").style.width = Math.round((r.progression || 0) * 100) + "%";
-    $("#ex-etat").textContent = r.message || "Création en cours…";
-  } else if (r.dernier) {
-    $("#ex-dernier").textContent = "Dernière : " + r.dernier;
-  }
-}
-
 let noyauDemarrage = null;   // le noyau animé de l'écran de démarrage (demarrage.js)
 
 // ---- Plein écran + commandes de fenêtre (réduire / quitter le plein écran / fermer) ----

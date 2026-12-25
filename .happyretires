@@ -1,0 +1,9 @@
+# Fichiers que HAPPY n'utilise plus : ils ne partent plus sur GitHub, et ceux qui y sont encore sont retirés au prochain
+# envoi (annoncé dans la demande de « oui », et réversible : c'est une demande de fusion). Rien n'est effacé sur ce PC.
+# Un fichier exact par ligne, jamais un dossier ni un motif.
+finir_vitrine.bat
+finir_vitrine.py
+happy_demo.py
+happy_demo_pro.py
+tests/attendu/t_demo.txt
+tests/suites/t_demo.py

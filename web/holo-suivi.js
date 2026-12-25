@@ -1,28 +1,22 @@
-// H.A.P.P.Y. — Hologramme : suivi des mains DANS LA PAGE (webcam lue par la page, MediaPipe sur la carte graphique).
-// L'image affichée et la position des mains viennent de la même image vidéo : aucun décalage entre les deux.
+// H.A.P.P.Y. — Hologramme : suivi des mains DANS LA PAGE (webcam lue par la page, MediaPipe sur la carte graphique, dans un worker).
+// En mode Réalité, l'image affichée et la position des mains viennent de la même image vidéo : aucun décalage entre les deux.
 // Si la page ne peut pas ouvrir la webcam (autorisation refusée, webcam occupée, navigateur trop ancien),
 // demarrerSuivi() répond { ok: false } et l'hologramme garde le suivi fait par le PC (Python), comme avant.
-import { FilesetResolver, HandLandmarker } from "./vendor/mediapipe/vision_bundle.mjs";
+import { Lumiere } from "./holo-lumiere.js";
+import { mainsDepuisResultat } from "./holo-resultat.js";
 
 const attendre = ms => new Promise(r => setTimeout(r, ms));
+const LARGEUR_RECHERCHE = 640;            // MediaPipe travaille sur des vignettes de 224 pixels : inutile de lui envoyer toute l'image
 
-// Résultat MediaPipe -> mêmes données que celles envoyées par le PC : { cote, points: [[x, y, z]×21], monde: [[x, y, z]×21] }
-// (points : 0..1 de l'image NON miroir ; monde : mètres, origine au centre de la main).
-export function mainsDepuisResultat(res) {
-  return (res.landmarks || []).map((pts, i) => ({
-    cote: (res.handedness && res.handedness[i] && res.handedness[i][0] && res.handedness[i][0].categoryName) || "",
-    points: pts.map(p => [p.x, p.y, p.z]),
-    monde: res.worldLandmarks && res.worldLandmarks[i] ? res.worldLandmarks[i].map(p => [p.x, p.y, p.z]) : null,
-  }));
-}
+const HD = { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 60, min: 15 } };
+const LEGER = { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 60 } };      // pour les webcams qui ne suivent pas en HD
 
-async function ouvrirWebcam() {
+async function ouvrirWebcam(taille = HD) {
   // la webcam a pu être libérée par le PC il y a un instant : deux nouvelles tentatives si elle est encore occupée
   let derniere;
   for (let essai = 0; essai < 3; essai++) {
     try {
-      return await navigator.mediaDevices.getUserMedia({ audio: false,
-        video: { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 60, min: 15 }, facingMode: "user" } });
+      return await navigator.mediaDevices.getUserMedia({ audio: false, video: { ...taille, facingMode: "user" } });
     } catch (e) {
       derniere = e;
       if (e && (e.name === "NotAllowedError" || e.name === "SecurityError")) break;       // refus : inutile d'insister
@@ -32,12 +26,57 @@ async function ouvrirWebcam() {
   throw derniere || new Error("webcam indisponible");
 }
 
+const WASM = new URL("vendor/mediapipe/wasm", location.href).href;
+
+/** La recherche des mains dans un worker : l'affichage garde sa fluidité pendant les calculs. */
+async function dansUnWorker(modele) {
+  if (typeof OffscreenCanvas === "undefined") throw new Error("OffscreenCanvas absent");
+  const w = new Worker(new URL("holo-mains.js", import.meta.url), { type: "module" });
+  const reponse = delai => new Promise((ok, non) => {
+    const m = setTimeout(() => non(new Error("pas de réponse")), delai);
+    w.onmessage = e => { clearTimeout(m); ok(e.data); }; w.onerror = e => { clearTimeout(m); non(new Error(e.message || "worker")); };
+  });
+  let r;
+  try { const attente = reponse(30_000); w.postMessage({ modele: new URL(modele, location.href).href, wasm: WASM }); r = await attente; }
+  catch (e) { w.terminate(); throw e; }
+  if (!r.pret) { w.terminate(); throw new Error(r.erreur); }
+  return {
+    gpu: r.gpu, fermer: () => w.terminate(),
+    async chercher(video, pleine) {
+      const l = video.videoWidth, reduire = !pleine && l > LARGEUR_RECHERCHE;
+      const image = await createImageBitmap(video, reduire ? { resizeWidth: LARGEUR_RECHERCHE, resizeHeight: Math.round(video.videoHeight * LARGEUR_RECHERCHE / l), resizeQuality: "low" } : {});
+      const attente = reponse(4000); w.postMessage({ image, t: performance.now() }, [image]);
+      return attente;
+    },
+  };
+}
+
+async function dansLaPage(modele) {
+  const { FilesetResolver, HandLandmarker } = await import("./vendor/mediapipe/vision_bundle.mjs");
+  const fichiers = await FilesetResolver.forVisionTasks(WASM);
+  const options = d => ({ baseOptions: { modelAssetPath: modele, delegate: d }, runningMode: "VIDEO", numHands: 2,
+    minHandDetectionConfidence: 0.6, minHandPresenceConfidence: 0.5, minTrackingConfidence: 0.5 });
+  let reco, gpu = true;
+  try { reco = await HandLandmarker.createFromOptions(fichiers, options("GPU")); }
+  catch (e) { gpu = false; reco = await HandLandmarker.createFromOptions(fichiers, options("CPU")); }
+  let lumiere = null; try { lumiere = new Lumiere(); } catch (e) { /* OffscreenCanvas absent : l'image est prise telle quelle */ }
+  return {
+    gpu, fermer() { try { reco.close(); } catch (e) { } },
+    async chercher(video) { 
+      const t = performance.now(), mains = mainsDepuisResultat(reco.detectForVideo(lumiere ? lumiere.preparer(video, t) : video, t));
+      lumiere?.retour(mains); return { mains, calcul: performance.now() - t, lumiere: lumiere?.moyenne, gain: lumiere?.gain };
+    },
+  };
+}
+
 /**
  * Démarre la webcam et le suivi des mains dans la page.
- * @param {{ modele: string, surMains: (mains: object[], info: object) => void }} o
+ * `pleine()` vrai (mode Réalité) : surMains reçoit aussi l'image entière où les mains ont été cherchées.
+ * `surFlux` est appelé quand la webcam a été rouverte (elle ne suivait pas en HD) : le flux vidéo a changé.
+ * @param {{ modele: string, surMains: (mains: object[], info: object) => void, pleine?: () => boolean, surFlux?: () => void }} o
  * @returns {Promise<{ ok: boolean, raison?: string, video?: HTMLVideoElement, flux?: MediaStream, stats?: object, arreter?: () => void, gpu?: boolean }>}
  */
-export async function demarrerSuivi({ modele, surMains }) {
+export async function demarrerSuivi({ modele, surMains, pleine, surFlux }) {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return { ok: false, raison: "webcam inaccessible depuis cette fenêtre" };
   let flux;
   try { flux = await ouvrirWebcam(); }
@@ -46,41 +85,65 @@ export async function demarrerSuivi({ modele, surMains }) {
   video.muted = true; video.playsInline = true; video.srcObject = flux;
   try { await video.play(); } catch (e) { flux.getTracks().forEach(t => t.stop()); return { ok: false, raison: "vidéo illisible" }; }
 
-  let reco = null, gpu = true;
-  try {
-    const fichiers = await FilesetResolver.forVisionTasks(new URL("vendor/mediapipe/wasm", location.href).href.replace(/\/$/, ""));
-    const options = d => ({ baseOptions: { modelAssetPath: modele, delegate: d }, runningMode: "VIDEO", numHands: 2,
-      minHandDetectionConfidence: 0.6, minHandPresenceConfidence: 0.5, minTrackingConfidence: 0.5 });
-    try { reco = await HandLandmarker.createFromOptions(fichiers, options("GPU")); }
-    catch (e) { gpu = false; reco = await HandLandmarker.createFromOptions(fichiers, options("CPU")); }
-  } catch (e) {
-    flux.getTracks().forEach(t => t.stop());
-    return { ok: false, raison: "suivi des mains impossible dans la page (" + String(e && e.message || e).slice(0, 60) + ")" };
+  let reco;
+  try { reco = await dansUnWorker(modele); }
+  catch (e) {                                                   // navigateur trop ancien : dans la page, comme avant
+    console.warn("Suivi des mains dans la page même :", e);
+    try { reco = await dansLaPage(modele); }
+    catch (e) {
+      flux.getTracks().forEach(t => t.stop());
+      return { ok: false, raison: "suivi des mains impossible dans la page (" + String(e && e.message || e).slice(0, 60) + ")" };
+    }
   }
 
-  const stats = { fps: 0, calcul_ms: 0, images: 0, t0: performance.now(), largeur: video.videoWidth, hauteur: video.videoHeight };
-  let actif = true, dernierTemps = -1;
+  const stats = { fps: 0, webcam: 0, lumiere: 255, gain: 1, perdue: false, calcul_ms: 0, images: 0, t0: performance.now(), largeur: video.videoWidth, hauteur: video.videoHeight };
+  let actif = true, dernierTemps = -1, occupe = false;
   const rvfc = "requestVideoFrameCallback" in HTMLVideoElement.prototype;
-  const suivante = () => { if (!actif) return; if (rvfc) video.requestVideoFrameCallback(image); else requestAnimationFrame(() => image(performance.now())); };
-  function image(maintenant) {
+  const suivante = () => { if (!actif) return; if (rvfc) video.requestVideoFrameCallback(image); else requestAnimationFrame(image); };
+  // ce que la webcam envoie vraiment, images sautées comprises : une webcam lente n'est pas un calcul lent
+  const debit = { t: 0, n: 0, lentes: 0, rouverte: false };
+  function compter(infos) {
+    if (!infos || infos.presentedFrames == null) return;
+    const t = performance.now(), dt = t - debit.t;
+    if (!debit.t || infos.presentedFrames < debit.n) { debit.t = t; debit.n = infos.presentedFrames; return; }
+    if (dt < 1000) return;
+    stats.webcam = Math.round((infos.presentedFrames - debit.n) * 1000 / dt); debit.t = t; debit.n = infos.presentedFrames;
+    debit.lentes = !document.hidden && stats.webcam < 18 ? debit.lentes + 1 : 0;
+    if (debit.lentes >= 4 && !debit.rouverte && video.videoWidth > 700 && !(pleine && pleine())) alleger();
+  }
+  /** La webcam ne suit pas en HD : rouverte en 640×480. Les mains sont cherchées sur 640 pixels de large, la précision reste la même. */
+  async function alleger() {
+    debit.rouverte = true; suivi.flux.getTracks().forEach(t => t.stop());
+    let neuf = null;
+    for (const taille of [LEGER, HD]) { try { neuf = await ouvrirWebcam(taille); break; } catch (e) { /* l'autre taille */ } }
+    if (!neuf) { stats.perdue = true; return; }
+    if (!actif) { neuf.getTracks().forEach(t => t.stop()); return; }
+    suivi.flux = video.srcObject = neuf; debit.t = 0;
+    try { await video.play(); } catch (e) { stats.perdue = true; return; }
+    surFlux?.();
+  }
+  async function image(_, infos) {
     if (!actif) return;
-    if (video.readyState >= 2 && video.currentTime !== dernierTemps) {
-      dernierTemps = video.currentTime;
+    suivante(); compter(infos);
+    if (occupe || video.readyState < 2 || video.currentTime === dernierTemps) return;      // en retard : on saute des images, on ne les empile pas
+    dernierTemps = video.currentTime; occupe = true;
+    try {
+      const r = await reco.chercher(video, !!(pleine && pleine()));
+      if (!actif) { r.image?.close?.(); return; }
       const t = performance.now();
-      let res = null;
-      try { res = reco.detectForVideo(video, t); } catch (e) { res = null; }
-      const calcul = performance.now() - t;
-      stats.calcul_ms = stats.calcul_ms ? stats.calcul_ms * 0.9 + calcul * 0.1 : calcul;
+      stats.calcul_ms = stats.calcul_ms ? stats.calcul_ms * 0.9 + r.calcul * 0.1 : r.calcul;
+      if (r.gain) { stats.lumiere = r.lumiere; stats.gain = r.gain; }
       stats.images++;
       if (t - stats.t0 >= 1000) { stats.fps = Math.round(stats.images * 1000 / (t - stats.t0)); stats.images = 0; stats.t0 = t; }
       stats.largeur = video.videoWidth; stats.hauteur = video.videoHeight;
-      if (res) surMains(mainsDepuisResultat(res), { t, video });
-    }
-    suivante();
+      if (r.mains) surMains(r.mains, { t, image: r.image || video });
+      r.image?.close?.();
+    } catch (e) { /* une image perdue : la suivante arrive */ } finally { occupe = false; }
   }
-  suivante();
-  return {
-    ok: true, video, flux, stats, gpu,
-    arreter() { actif = false; try { reco.close(); } catch (e) { } flux.getTracks().forEach(t => t.stop()); video.srcObject = null; },
+  const suivi = {
+    ok: true, video, flux, stats, gpu: reco.gpu,
+    arreter() { actif = false; reco.fermer(); suivi.flux.getTracks().forEach(t => t.stop()); video.srcObject = null; },
   };
+  suivante();
+  return suivi;
 }

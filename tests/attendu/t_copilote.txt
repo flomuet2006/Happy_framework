@@ -1,0 +1,118 @@
+=== 1) ce qui demande ton « oui »
+  outlook   bouton   Envoyer                        -> oui
+  outlook   bouton   SendButton                     -> oui
+  chrome    lien     Passer la commande             -> oui
+  chrome    bouton   J'accepte les conditions       -> oui
+  chrome    bouton   S'abonner                      -> oui
+  chrome    bouton   Suivant                        -> fait
+  chrome    bouton   Rechercher                     -> fait
+  chrome    lien     Accueil                        -> fait
+  chrome    bouton   Supprimer                      -> oui
+  chrome    champ    Envoyer un message à Shannon   -> fait
+  notepad   bouton   OK                             -> oui
+  chrome    bouton   Détails                        -> oui
+  chrome    zone     un bouton bleu                 -> zone
+  chrome    zone     Payer                          -> oui
+  keepass   bouton   Copier                         -> non
+  happy     bouton   Oui                            -> non
+  chrome    bouton   Oui                            -> non
+  chrome    élément  Ne pas envoyer de reçu avant l -> fait
+=== 2) écrire
+  code            document Éditeur            -> fait
+  chrome          champ    Mot de passe       -> non
+  chrome          champ    x                  -> non
+  chrome          champ    Numéro de carte    -> non
+  windowsterminal document                    -> oui
+  code            champ    Terminal 1, bash   -> oui
+  chrome          bouton   Suivant            -> zone
+  chrome          (aucun)                     -> zone
+  explorer        champ    Ouvrir :           -> oui
+=== 3) touches
+  code      ctrl+s         -> fait
+  outlook   Ctrl + Entrée  -> oui
+  whatsapp  entrée         -> oui
+  whatsapp  maj+entrée     -> fait
+  chrome    enter          -> fait
+  chrome    entrée         -> oui
+  code      entrée         -> oui
+  outlook   alt+s          -> oui
+  chrome    e              -> oui
+  code      alt+f4         -> oui
+  code      win+r          -> non
+  code      win+d          -> fait
+  code      ctrl+v         -> non
+  explorer  suppr          -> oui
+  code      ctrl+patate    -> touche inconnue
+=== 4) sites
+  https://www.youtube.com/watch?v=1    -> fait
+  wikipedia.org                        -> fait
+  file:///C:/x                         -> non
+  javascript:alert(1)                  -> non
+  https://a@evil.com                   -> non
+  https://evil.com/?q=xxxxxxxxxx       -> oui
+=== 5) ce que l'IA reçoit et répond
+  FENÊTRE : « Recette - Google Chrome » (chrome)
+  AUTRES FENÊTRES : « grade.ts - Visual Studio Code » (code)
+  ÉLÉMENTS :
+  1 champ « Ville » = « Lyon » [curseur ici]
+  2 champ « Mot de passe » (mot de passe : interdit)
+  3 bouton « Envoyer »
+  TEXTES : Bonjour
+  mot de passe jamais envoyé : True | ids : [1, 2, 3]
+   ok 1 {'g': 'clic', 'id': 1}
+   - 1 {'g': 'fini', 'reponse': 'fait'}
+   - 1 {'g': 'attendre'}
+   refusé : réponse illisible
+   refusé : aucun geste
+   - 6 {'g': 'attendre'}
+=== 6) phrases
+  "prends la main et corrige l'arrondi"        -> Je m'en occupe à l'écran.
+  'prends la main'                             -> Dis-moi quoi faire, par exemple : « prends la main et mets ce texte en gras ».
+  'clique sur Suivant'                         -> Je m'en occupe à l'écran.
+  'écris bonjour dans cette fenêtre'           -> Je m'en occupe à l'écran.
+  "corrige l'arrondi dans ce code"             -> Je m'en occupe à l'écran.
+  'ne clique pas sur Suivant'                  -> None
+  'écris un poème sur la mer'                  -> None
+  'ouvre le bloc-notes'                        -> None
+  'stop'                                       -> None
+  'oui'                                        -> None
+=== 7) missions sur un faux écran
+  corrige l'arrondi : ['gauche', 'collé', 'gauche'] => Une décimale.
+    code : return Math.round(pct * 10) / 10; | lu par l'IA : True
+    ? Cliquer sur « Envoyer » dans « grade.ts - Visual Studio Code » ?
+    toi : non -> Très bien, je ne le fais pas.
+  envoie : [] => ok
+    ? Cliquer sur « Envoyer » dans « grade.ts - Visual Studio Code » ?
+    toi : oui mais attends -> Très bien, je ne le fais pas.
+  envoie : [] => ok
+    ? Cliquer sur « Envoyer » dans « grade.ts - Visual Studio Code » ?
+    toi : oui vas-y -> D'accord.
+  envoie : ['clic 740,540'] => ok
+    ? Cliquer sur « Envoyer » dans « grade.ts - Visual Studio Code » ?
+  envoie, bouton Oui : ['clic 740,540'] => ok
+  champ inconnu : [] => ok
+    l'IA sait que rien n'a été fait : True
+    ? Tu as repris la souris : je te laisse la main. Dis « continue » quand je peux reprendre.
+    toi : continue -> D'accord.
+  souris reprise : ['clic 645,540', 'clic 645,540'] => repris
+  Échap : [] => Je m'arrête, je ne touche plus à rien.
+    toi : stop -> J'arrête tout de suite.
+  stop : [] => Je m'arrête, je ne touche plus à rien.
+    ? À qui ?
+    toi : à Shannon -> D'accord.
+  question : [] => ok
+    réponse transmise : True
+  coupé dans les réglages : Le pilotage du PC est coupé (Réglages › Système › HAPPY peut piloter mon PC).
+  depuis le téléphone : Je pilote le PC seulement quand tu es devant.
+=== 8) réacteur Ark
+  dessin : RGBA True | coins transparents : True
+  carte : RGBA ['Non', 'Oui']
+  bulle dans l'écran, hors du réacteur : True True
+  bulle dans l'écran, hors du réacteur : True True
+  bulle dans l'écran, hors du réacteur : True True
+  'HUD réacteur'             -> Réacteur affiché. | reacteur, affiché : True, grand HUD : [False]
+  'remets le grand HUD'      -> HUD complet. | panneau, affiché : True, grand HUD : [True]
+  'mode réacteur ark'        -> Réacteur affiché. | reacteur, affiché : True, grand HUD : [False]
+  'cache le réacteur'        -> Réacteur masqué. | reacteur, affiché : False, grand HUD : [False]
+  'montre le réacteur'       -> None | reacteur, affiché : False, grand HUD : [False]
+  'seulement le réacteur'    -> Réacteur affiché. | reacteur, affiché : True, grand HUD : [False]

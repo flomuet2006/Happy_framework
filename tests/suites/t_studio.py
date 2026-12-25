@@ -72,11 +72,14 @@ print("\n=== 4) le studio est bien appelé par « fais une vidéo explicative su
 FAITES = []
 E.fabriquer = lambda scenes, sortie, prog=None, **k: FAITES.append([x["titre"] for x in scenes]) or {"ok": True, "chemin": sortie, "message": "Vidéo prête."}
 ST.ecrire = lambda *a, **k: (_ for _ in ()).throw(ValueError("réponse sans JSON"))
-E.lancer("le Docteur PC", "tuto")
-for _ in range(100):
-    if not E._etat["en_cours"]:
-        break
-    time.sleep(0.05)
+def attendre():
+    for _ in range(400):
+        if not E._etat["en_cours"]:
+            break
+        time.sleep(0.05)
+E.lancer("le Docteur PC", "tuto"); attendre()
+print("   rien de fabriqué avant le « oui » :", FAITES == [])
+E.exporter(); attendre()
 print("   vidéo faite avec la présentation de HAPPY :", FAITES and FAITES[-1] == [x["titre"] for x in E.PRESENTATION], "| rapport :", E.etat()["rapport"])
 
 print("\n=== 5) vidéo LONGUE : plan, puis chaque chapitre écrit / critiqué / corrigé ; un chapitre raté ne fait pas de trou")

@@ -9,6 +9,7 @@ Mise en place (une seule fois, dans Réglages › Spotify) :
   2. Copier le « Client ID » dans HAPPY, cliquer sur Connecter, accepter dans le navigateur.
 Le jeton d'accès est renouvelé automatiquement ; il reste au coffre de ce PC (jamais envoyé ailleurs qu'à Spotify).
 """
+import atexit
 import base64
 import hashlib
 import json
@@ -37,6 +38,7 @@ _verrou = threading.RLock()
 _conn = {"actif": False, "message": "", "serveur": None}
 JETONS = ("access_token", "refresh_token")           # au coffre ; le reste (nom, Client ID, date) dans spotify.json
 _RE_CLIENT = re.compile(r"^[A-Za-z0-9]{20,40}$")
+LANCEE = "Playlist lancée dans Spotify."
 _RE_URI = re.compile(r"^spotify:(playlist|album|track|artist|show):([A-Za-z0-9]{22})$")
 
 
@@ -248,12 +250,14 @@ def _api(methode, chemin, jeton, query=None, json_=None):
     return _http(methode, url, json_=json_, headers={"Authorization": "Bearer " + jeton})
 
 
-def _trouver_appareil(jeton, delai=15):
-    """Appareil Spotify de CE PC : on laisse à l'appli le temps de démarrer si besoin."""
+def _trouver_appareil(jeton, delai=15, ordi=False):
+    """Appareil Spotify de CE PC : on laisse à l'appli le temps de démarrer si besoin. `ordi` : seulement un ordinateur, jamais le téléphone."""
     fin, lance = time.time() + delai, False
     while True:
         code, d = _api("GET", "/me/player/devices", jeton)
         appareils = d.get("devices") or [] if code == 200 else []
+        if ordi:
+            appareils = [a for a in appareils if str(a.get("type", "")).lower() == "computer"]
         if appareils:
             for choix in (lambda a: a.get("is_active"), lambda a: str(a.get("type", "")).lower() == "computer", lambda a: True):
                 for a in appareils:
@@ -282,11 +286,16 @@ def lancer(uri: str) -> str:
     appareil = _trouver_appareil(jeton)
     if not appareil:
         return "Je ne trouve pas Spotify ouvert sur ce PC : ouvre l'application Spotify et réessaie."
-    corps = {"uris": [uri]} if m.group(1) == "track" else {"context_uri": uri}
+    return _demarrer(jeton, appareil, uri)
+
+
+def _demarrer(jeton, appareil, uri: str) -> str:
+    """Lance `uri` sur cet appareil. LANCEE si la lecture a démarré, sinon la raison."""
+    corps = {"uris": [uri]} if uri.split(":")[1] == "track" else {"context_uri": uri}
     for essai in range(3):
         code, d = _api("PUT", "/me/player/play", jeton, {"device_id": appareil}, corps)
         if code in (200, 202, 204):
-            return "Playlist lancée dans Spotify."
+            return LANCEE
         if code == 401 and essai == 0:
             jeton = _jeton_valide(forcer=True) or jeton
             continue
@@ -300,6 +309,246 @@ def lancer(uri: str) -> str:
         break
     msg = (d.get("error") or {}).get("message") if isinstance(d.get("error"), dict) else ""
     return f"Spotify n'a pas lancé la lecture ({code}){' : ' + msg if msg else ''}."
+
+
+class FondSonore:
+    """Un titre joué par l'appli Spotify de ce PC sous une présentation : plus bas quand HAPPY parle, puis tout est rendu comme avant."""
+    BAS = 0.3                                                     # part du volume habituel pendant qu'il parle
+
+    def __init__(self, uri: str):
+        self.uri, self.jeton, self.appareil, self.volume, self.souci = uri, None, None, None, ""
+        self._voulu, self._regle, self._fini, self._signal = 1.0, 1.0, False, threading.Event()
+        self._ouvrier = None
+
+    def preparer(self, delai=12) -> bool:
+        """Trouve Spotify sur ce PC (et l'ouvre au besoin) sans rien jouer encore."""
+        self.jeton = _jeton_valide()
+        if not self.jeton:
+            self.souci = "Spotify n'est pas connecté : fais la connexion dans Réglages › Spotify."
+            return False
+        self.appareil = _trouver_appareil(self.jeton, delai, ordi=True)
+        if not self.appareil:
+            self.souci = "Je ne trouve pas Spotify ouvert sur ce PC : ouvre l'application Spotify et réessaie."
+            return False
+        code, d = _api("GET", "/me/player/devices", self.jeton)
+        self.volume = next((a.get("volume_percent") for a in d.get("devices") or [] if a.get("id") == self.appareil), None) if code == 200 else None
+        return True
+
+    def lancer(self) -> bool:
+        r = _demarrer(self.jeton, self.appareil, self.uri)
+        if r != LANCEE:
+            self.souci = r
+            return False
+        self._ouvrier = threading.Thread(target=self._suivre, daemon=True, name="jarvis-spotify-volume")
+        self._ouvrier.start()
+        return True
+
+    def parle(self, oui: bool):
+        """HAPPY commence ou finit une phrase. Ne fait jamais attendre la présentation : c'est l'ouvrier qui appelle Spotify."""
+        self._voulu = self.BAS if oui else 1.0
+        self._signal.set()
+
+    def _suivre(self):
+        while not self._fini:
+            self._signal.wait()
+            self._signal.clear()
+            if not self._fini and self._voulu != self._regle:
+                self._regle = self._voulu
+                self._regler(self._regle)
+
+    def _regler(self, part: float):
+        if self.volume:
+            try:
+                _api("PUT", "/me/player/volume", self.jeton, {"volume_percent": max(1, round(self.volume * part)), "device_id": self.appareil})
+            except Exception:
+                _core.logger.exception("Spotify : volume.")
+
+    def arreter(self):
+        """Baisse, met en pause, puis rend le volume d'avant."""
+        self._fini = True
+        self._signal.set()
+        if self._ouvrier is not None:
+            self._ouvrier.join(16)                                # un réglage parti juste avant ne doit pas passer après le nôtre
+        try:
+            for part in (0.25, 0.1):
+                self._regler(part)
+            _api("PUT", "/me/player/pause", self.jeton, {"device_id": self.appareil})
+        except Exception:
+            _core.logger.exception("Spotify : arrêt de la musique.")
+        finally:
+            self._regler(1.0)
+
+
+_RE_LECTURE = re.compile(r"^(?:play|lire|lecture|écouter|reproducir|abspielen|wiedergeben)\b|(?:abspielen|wiedergeben|再生)", re.I)
+
+
+class FondAppli:
+    """Le même service sans rien connecter : HAPPY ouvre le titre dans l'appli Spotify de ce PC (Windows), gratuite ou Premium.
+    Le titre de sa fenêtre dit ce qu'elle joue ; le mélangeur de Windows la baisse quand HAPPY parle."""
+    BAS = 0.3
+    PROCESSUS = "Spotify.exe"
+
+    def __init__(self, uri: str, titre: str):
+        self.uri, self.titre, self.souci = uri, titre, ""
+        self._volumes, self._voulu, self._part, self._fini = [], 1.0, 1.0, False      # _volumes : (réglage, valeur de départ)
+        self._signal, self._ouvrier = threading.Event(), None
+
+    @staticmethod
+    def possible() -> bool:
+        """L'appli Spotify est installée sur ce PC Windows."""
+        pc = getattr(_core, "_pc", None)
+        if pc is None or not pc.WINDOWS:
+            return False
+        try:
+            import winreg
+            winreg.CloseKey(winreg.OpenKey(winreg.HKEY_CLASSES_ROOT, "spotify"))
+            return True
+        except OSError:
+            return False
+
+    # -- ce que montre l'appli
+    def _fenetre(self):
+        """(fenêtre, titre) de Spotify, ou (None, "") s'il est fermé."""
+        trouvees = [(h, t) for h, t, _pid, proc in _core._pc._fenetres() if (proc or "").lower() == self.PROCESSUS.lower()]
+        return next((f for f in trouvees if " - " in f[1]), trouvees[0] if trouvees else (None, ""))
+
+    def _joue(self) -> bool:
+        return " - " in self._fenetre()[1]                       # à l'arrêt, la fenêtre s'appelle « Spotify Premium » ou « Spotify Free »
+
+    def _joue_le_titre(self) -> bool:
+        t = self._fenetre()[1].lower()
+        return " - " in t and self.titre.lower() in t
+
+    @staticmethod
+    def _attendre(condition, delai: float) -> bool:
+        fin = time.time() + delai
+        while not condition():
+            if time.time() > fin:
+                return False
+            time.sleep(0.1)
+        return True
+
+    def _basculer(self, condition) -> bool:
+        """Lecture / pause : d'abord à la fenêtre de Spotify seule ; si elle n'écoute pas, la touche média du clavier."""
+        pc, (h, _t) = _core._pc, self._fenetre()
+        if h is None:
+            return False
+        pc.commande_media(h, 14)
+        if self._attendre(condition, 1.8):
+            return True
+        pc.controle_media("pause")
+        return self._attendre(condition, 1.8)
+
+    # -- la présentation
+    def preparer(self) -> bool:
+        """Ouvre le titre, vérifie qu'il part, et le met en pause aussitôt : il reprendra avec la première image."""
+        import happy_os
+        pc, fini = _core._pc, threading.Event()
+        threading.Thread(target=self._cacher, args=(fini,), daemon=True, name="jarvis-spotify-cache").start()
+        pc.garder_premier_plan(True)
+        try:
+            return self._ouvrir_titre(happy_os)
+        finally:
+            fini.set()
+            pc.garder_premier_plan(False)
+            h = self._fenetre()[0]
+            if h is not None:
+                pc.reduire_fenetre(h)
+
+    def _cacher(self, fini):
+        """Spotify travaille en arrière-plan : sa fenêtre est réduite dès qu'elle apparaît."""
+        while not fini.wait(0.04):
+            try:
+                h = self._fenetre()[0]
+                if h is not None:
+                    _core._pc.reduire_fenetre(h)
+            except Exception:
+                _core.logger.exception("Spotify : arrière-plan.")
+                return
+
+    def _ouvrir_titre(self, happy_os) -> bool:
+        ouvert = self._fenetre()[0] is not None
+        if self._joue():
+            self._basculer(lambda: not self._joue())             # un lien Spotify ne lance rien tant qu'un autre morceau joue
+        try:
+            happy_os.ouvrir_reduit(self.uri)
+            if not self._attendre(self._joue_le_titre, 5 if ouvert else 12):
+                happy_os.ouvrir_reduit(self.uri)                  # à froid, le premier lien ne fait souvent qu'ouvrir l'appli
+                if not self._attendre(self._joue_le_titre, 2.5):
+                    self._appuyer_lecture()
+        except OSError:
+            self.souci = "L'appli Spotify ne s'ouvre pas sur ce PC."
+            return False
+        h = self._fenetre()[0]
+        if not self._joue_le_titre():
+            if self._joue():
+                self._basculer(lambda: not self._joue())
+            self.souci = ("L'appli Spotify ne s'ouvre pas sur ce PC." if h is None else
+                          "Spotify s'est ouvert, mais la musique n'est pas partie. Vérifie que tu es connecté dans l'appli Spotify.")
+        else:
+            self._basculer(lambda: not self._joue())
+        return not self.souci
+
+    def _appuyer_lecture(self):
+        """La page du titre est ouverte, sans jouer : on appuie sur son bouton de lecture."""
+        for _ in range(3):
+            h = self._fenetre()[0]
+            if h is not None and _core._pc.presser_bouton(h, lambda n: self.titre.lower() in n.lower() and _RE_LECTURE.search(n)):
+                self._attendre(self._joue_le_titre, 3)
+                return
+            time.sleep(0.8)
+
+    def lancer(self) -> bool:
+        if not self._joue_le_titre() and not self._basculer(self._joue_le_titre):
+            self.souci = "Spotify n'a pas repris la musique."
+            return False
+        self._ouvrier = threading.Thread(target=self._suivre, daemon=True, name="jarvis-spotify-volume")
+        self._ouvrier.start()
+        return True
+
+    def parle(self, oui: bool):
+        self._voulu = self.BAS if oui else 1.0
+        self._signal.set()
+
+    def _suivre(self):
+        """Seul ce fil touche au volume, et il le rend toujours comme il l'a trouvé."""
+        self._volumes = [(v, v.GetMasterVolume()) for v in _core._pc.volumes_application(self.PROCESSUS)]
+        atexit.register(self._regler, 1.0)                         # HAPPY fermé en pleine présentation : Spotify ne reste pas à voix basse
+        try:
+            while not self._fini:
+                self._signal.wait()
+                self._signal.clear()
+                while not self._fini and abs(self._voulu - self._part) > 0.01:
+                    self._glisser(self._voulu, 0.1 if self._voulu < self._part else 0.03)
+            while self._part > 0.02:
+                self._glisser(0.0, 0.05)
+            if self._joue_le_titre():                             # tu as peut-être changé de morceau entre-temps : on n'y touche pas
+                self._basculer(lambda: not self._joue())
+        except Exception:
+            _core.logger.exception("Spotify : volume.")
+        finally:
+            self._regler(1.0)
+            atexit.unregister(self._regler)
+
+    def _glisser(self, cible: float, pas: float):
+        self._regler(max(cible, self._part - pas) if cible < self._part else min(cible, self._part + pas))
+        time.sleep(0.03)
+
+    def _regler(self, part: float):
+        self._part = part
+        for v, depart in self._volumes:
+            try:
+                v.SetMasterVolume(depart * part, None)
+            except Exception:                                     # Spotify a été fermé
+                pass
+
+    def arreter(self):
+        self._fini = True
+        self._signal.set()
+        if self._ouvrier is not None:
+            self._ouvrier.join(8)
+        elif self._joue_le_titre():
+            self._basculer(lambda: not self._joue())
 
 
 def enregistrer(core):

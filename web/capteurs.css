@@ -1,0 +1,37 @@
+/* H.A.P.P.Y. 10.2 -- jauge des claquements, carte des gestes, anneau du geste tenu et voyant de la webcam (capteurs.js). */
+.clap-jauge { display: grid; grid-template-columns: 1fr auto; gap: 4px 14px; align-items: center; padding: 8px 0 2px; }
+.clap-jauge[hidden] { display: none; }
+.clap-barre { position: relative; height: 14px; border-radius: 7px; background: color-mix(in srgb, var(--muted) 22%, transparent); }
+.clap-barre i { position: absolute; inset: 0 auto 0 0; width: 0; border-radius: 7px; background: var(--muted); transition: width .09s linear; }
+.clap-barre i.fort { background: var(--green); }
+.clap-barre b { position: absolute; top: -4px; bottom: -4px; left: 50%; width: 3px; margin-left: -1px; border-radius: 2px; background: var(--text, currentColor); }
+.clap-mains i { font-style: normal; font-size: 22px; opacity: .25; filter: grayscale(1); display: inline-block; }
+.clap-mains i.on { opacity: 1; filter: none; transform: scale(1.15); }
+.clap-jauge .sous { grid-column: 1 / -1; margin: 0; }
+
+.gestes { display: flex; flex-wrap: wrap; gap: 14px; padding: 4px 0 10px; }
+#ge-apercu { flex: 0 1 320px; min-width: 0; }
+#ge-toile { display: block; width: 100%; aspect-ratio: 4 / 3; border: 1px solid var(--line); border-radius: 10px; background: color-mix(in srgb, var(--muted) 8%, transparent); }
+#ge-liste { flex: 1 1 260px; }
+#ge-liste h4 { margin: 4px 0 2px; font-size: 12px; color: var(--muted); font-weight: 600; }
+#ge-liste label { display: flex; align-items: center; gap: 10px; padding: 5px 0; cursor: pointer; border-bottom: 1px solid var(--line); }
+#ge-liste input { width: 18px; height: 18px; margin: 0; accent-color: var(--c, currentColor); flex: none; }
+#ge-liste i { font-style: normal; font-size: 19px; width: 58px; text-align: center; white-space: nowrap; flex: none; }
+#ge-liste b { display: block; font-size: 13px; font-weight: 600; } #ge-liste small { font-size: 12px; color: var(--muted); }
+
+#anneau-geste { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); z-index: 9000; display: flex; align-items: center; gap: 10px; padding: 8px 18px 8px 8px;
+  border-radius: 40px; background: var(--card); border: 1px solid var(--line); pointer-events: none; }
+#anneau-geste[hidden], #voyant-camera[hidden] { display: none; }
+#anneau-geste svg { width: 52px; height: 52px; transform: rotate(-90deg); }
+#anneau-geste circle { fill: none; stroke: color-mix(in srgb, var(--muted) 30%, transparent); stroke-width: 4; }
+#anneau-geste circle.fait { stroke: var(--green); stroke-dasharray: 119.4; stroke-dashoffset: 119.4; stroke-linecap: round; }
+#anneau-geste b { position: absolute; left: 8px; width: 52px; text-align: center; font-size: 22px; font-weight: 400; }
+#anneau-geste span { font-size: 15px; font-weight: 600; }
+
+#voyant-camera { position: fixed; left: 222px; bottom: 16px; z-index: 8990; display: flex; align-items: center; gap: 8px; padding: 5px 6px 5px 12px; border-radius: 20px;
+  background: var(--card); border: 1px solid var(--line); font-size: 12px; }
+#voyant-camera i { width: 9px; height: 9px; border-radius: 50%; background: var(--red); }
+#voyant-camera button[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) { .clap-barre i { transition: none; } .clap-mains i.on { transform: none; } }
+body[data-cq="repos"] #voyant-camera { left: 16px; }
+@media (max-width: 1000px) { #voyant-camera { left: 12px; bottom: 76px; } }

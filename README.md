@@ -15,7 +15,7 @@ HAPPY answers by voice or text, remembers what matters to you, keeps your calend
 
 ## What HAPPY can do
 
-92 capabilities, sorted by area. Click an area to open it. You speak normally, there are no commands to learn.
+102 capabilities, sorted by area. Click an area to open it. You speak normally, there are no commands to learn.
 
 <sub><sup>10.1</sup> and <sup>10.2</sup>: needs at least that version. The [releases page](https://github.com/flomuet2006/happy_release/releases) shows the one the installer gives you today. <sup>installer only</sup>: not in this repository, see [what differs](#installer-and-source-what-differs).</sub>
 
@@ -27,12 +27,13 @@ HAPPY answers by voice or text, remembers what matters to you, keeps your calend
 | | |
 |---|---|
 | **Wake word** | It waits for its name, then listens. |
-| **Natural offline voices** | Piper and Kokoro run on your PC, no Internet needed. |
+| **Natural offline voices** | Pocket TTS, Piper and Kokoro run on your PC, no Internet needed. |
 | **On-device listening** | Optional: Whisper or Parakeet transcribes on the PC, so your audio stays there. |
 | **Natural conversation** | Interrupt it mid-sentence: it stops and answers the new request. |
 | **Knows who is speaking** | Each person teaches HAPPY their voice; it switches to the right profile. |
 | **Five languages** <sup>10.2</sup> | French, English, Spanish, German and Japanese, on screen and by voice. The last three are machine-translated and partly reviewed. |
 | **Welcome home** | One sentence or two claps: your routine, the time, the weather and your mail. |
+| **Introduces itself** <sup>10.2</sup> | Full screen, like in a film: “Happy, introduce yourself”. It can also be exported as a video. |
 | **Personality** | Set its humour, from plain to very sarcastic. |
 
 </details>
@@ -71,11 +72,12 @@ HAPPY answers by voice or text, remembers what matters to you, keeps your calend
 </details>
 
 <details>
-<summary><b>Control your PC</b>: apps, windows, files, selected text, screen reading, routines</summary>
+<summary><b>Control your PC</b>: apps, games, windows, files, selected text, screen reading, routines</summary>
 
 | | |
 |---|---|
 | **Apps and windows** | Open, close, snap left or right. |
+| **All your apps and games** <sup>10.2</sup> | Steam, Epic, shortcuts and portable apps, even when the name is misheard. |
 | **Find a file** | By name or by what is inside it. |
 | **Work on selected text** | Fix, summarise or translate it, in any app. |
 | **Read your screen** | A cryptic error message? It reads it and explains. |
@@ -111,6 +113,7 @@ HAPPY answers by voice or text, remembers what matters to you, keeps your calend
 | **Research missions** <sup>installer only</sup> | Reads several sites, cross-checks, then delivers a sourced report. |
 | **Web agent** <sup>installer only</sup> | Browses in a separate window while you watch. Never a password, never a payment. |
 | **Page watch** | A price, a result, a release: it keeps checking and alerts you. |
+| **Looks it up when it does not know** <sup>10.2</sup> | It searches the Internet, tries another way, and tells you plainly if it cannot do it. |
 | **Watch this for me** | Your own rules on disk space, battery, mail or calendar. |
 | **Scheduled requests** | A question asked for you every day. |
 | **Skills** | A plan that worked becomes a recipe you can run again. |
@@ -178,15 +181,22 @@ HAPPY answers by voice or text, remembers what matters to you, keeps your calend
 </details>
 
 <details>
-<summary><b>See it big</b>: satellite globe, places near you, 3D objects, gestures, five moods</summary>
+<summary><b>See it big</b>: satellite globe, 3D holograms you can take apart, places near you, gestures, five moods</summary>
 
 | | |
 |---|---|
 | **Globe with relief** | From space down to the mountain, in satellite imagery. |
 | **Places near you** | A pharmacy, station or shop, shown on the globe. |
 | **3D objects in your hands** | Grab, turn and enlarge your models in front of the webcam. |
+| **3D showcase** <sup>10.2</sup> | Your collection on glowing pedestals, browsed with your hands, the mouse or your voice. |
+| **Find a 3D model** <sup>10.2</sup> | Among more than 260,000 free ones, or live on Sketchfab with a free key: “find me a 3D dragon”. |
+| **Create a 3D object** <sup>10.2</sup> | Built piece by piece, so you can change it, then export it for a 3D printer. |
+| **Take a model apart** <sup>10.2</sup> | It finds the parts, names them and explains what they do. You can correct the names. |
 | **Gesture control** | Pause, volume or silence with one gesture. Images never leave the PC. |
 | **Floating panel** | Time, weather and your conversation, on top of your windows. |
+| **Arc reactor** <sup>10.2</sup> | The floating panel shrunk to a small reactor on your desktop. Click it to write to HAPPY. |
+| **Acts on screen** <sup>10.2</sup> | HAPPY clicks and types in your windows. Your “yes” before anything is sent, Esc to stop it. |
+| **Writes in Word** <sup>10.2</sup> | Also in PowerPoint, Excel and Notepad, with headings and tables: “open Word and explain the OSI model”. |
 | **Five life modes** <sup>10.2</sup> | Personal, Work, Focus, Silence, Night: colours, sounds and answering style. |
 | **Restful light theme** <sup>10.2</sup> | A soft blue-grey, with a high-contrast option. |
 
@@ -217,9 +227,27 @@ HAPPY answers by voice or text, remembers what matters to you, keeps your calend
 <!-- nouveautes:debut -->
 ## What is new
 
-<!-- nouveautes:v 10.2 3c6ff171aa -->
-### 10.2 · Five life modes, a restful light theme, and HAPPY in five languages
+<!-- nouveautes:v 10.2 3dd5016cde -->
+### 10.2 · 3D holograms, HAPPY acts in your apps, five life modes and five languages
 
+- Holograms are now a real module: "Hologram" in the menu, with your collection of 3D models, a rotating preview and a single bar to ask for what you want.
+- Ask for a 3D model and HAPPY installs it: "find me a 3D model of a dragon".
+- HAPPY also creates its own models: "create a 3D rocket with four fins".
+- Any model can be taken apart and labelled, just like the suits of armour.
+- HAPPY can act in your windows, with the mouse and keyboard: "take over and fix the rounding in this code", "click Next", "write hello in this window".
+- "Open Word and explain the OSI model": HAPPY opens Word and writes the explanation in front of you, with real headings, lists and tables.
+- "Happy, introduce yourself": HAPPY introduces itself in full screen, like in a film.
+- HAPPY speaks everywhere with a new natural male voice (Pocket TTS), generated on your PC: a real French narrator in French, a British voice in English.
+
+<details><summary>And 39 more</summary>
+
+- "Show me everything you have on Iron Man" gathers your models on that subject in the showcase, then searches the Internet for up to eight more, free, arriving one by one.
+- With a free Sketchfab account, HAPPY also searches the most recent models live: paste your key in Hologram › Sketchfab, cameras, folder and smoothness.
+- HAPPY really analyses a character or a suit of armour before taking it apart: it locates the head, arms, every finger, torso and legs by calculation, without your AI, and gives each part its real name.
+- Mark II and Mark VII: 175 parts, each with its real name (every finger, mask, visor, forearm).
+- The webcam sees your hands in a dark room: HAPPY removes the grain and brightens the image before looking for your hands (hologram and gesture control).
+- The showcase: your whole collection as holograms on glowing pedestals.
+- Hologram models look better: solid, glowing volumes instead of wires, transparent shells, and your own files come apart too when they have several parts.
 - Personal, Work, Focus, Silence and Night each have their own colours, fonts, sounds and home screen, on the PC and on the phone.
 - Each mode can be adjusted in Settings › Modes: colours, fonts, volume, brightness, notifications, answer length.
 - The light theme is redone: a soft blue-grey, with no glaring white.
@@ -228,9 +256,6 @@ HAPPY answers by voice or text, remembers what matters to you, keeps your calend
 - Two hand claps are recognised from across the room.
 - Gesture control: five essential gestures, a detection area you set with your hand, a ring that fills before the action, and the list of gestures in Settings › System.
 - Action log: what HAPPY did, refused or missed, with the time, in Activity.
-
-<details><summary>And 14 more</summary>
-
 - The AI page shows in one place the services, their state, the model, what you used today and what is left at Groq.
 - Projects: all your projects in one place, as cards, a list, a status board or a timeline, with a due date and a note.
 - Projects and the Workshop share the same bar: all projects, files, editor, open project.
@@ -239,11 +264,21 @@ HAPPY answers by voice or text, remembers what matters to you, keeps your calend
 - "HAPPY creates the key" opens the service's page, creates the key, tests it and stores it (Groq, Gemini, OpenRouter, NVIDIA, DeepSeek).
 - A "Camera active" light comes on whenever HAPPY uses the webcam (gestures, face, hologram, PC protection) and goes off when it releases it.
 - The floating panel is easier to read on top of your windows: larger text, a compact size, and transparency that disappears as soon as HAPPY listens or answers.
+- The floating panel can shrink to a small Arc reactor on the desktop: Settings › System › Panel shape, or "HUD reactor".
+- Every application on the PC: HAPPY also finds Steam and Epic games, desktop shortcuts and portable apps, even if the name is misheard or only described ("open my editing software").
+- When HAPPY does not know, it searches the Internet, with just the Groq key if no search key is set.
+- "Tell me what is written on the screen": HAPPY reads the exact text of your window, even if its own is in front.
+- It also finds its way in an app nothing was planned for: "open Paint and take the red brush".
+- It asks for your "yes" before sending, publishing, paying, deleting, installing or running a command, and never types in a password or bank card field.
 - The core, the floating panel and the hologram show the real voice level, the gesture you are holding and the action performed.
 - Explainer videos on any subject, or from a course you paste: HAPPY writes the script and shows you every scene.
 - These videos come in vertical (TikTok, Reels) and 16:9 landscape (presentations), in three styles, in the five languages, with the voice you choose.
-- A natural male voice for these videos (calm, deep or livelier), free and running on your PC: "Install" under the video settings, then "Listen to the voice" to choose.
+- A natural voice for these videos, free and running on your PC: "Install" under the video settings, then "Listen to the voice".
 - An app created by HAPPY is tried out before it is shown to you.
+- "Happy, are you there?" switches on the holographic workshop.
+- In the workshop, with your hands: one pinch turns the model, two pinches enlarge it, a closed fist moves it (or takes a separated part), two fists pull the parts apart, and an open hand lets go of everything.
+- The introduction can be downloaded as a video: say "Make the video of your introduction", or go to Settings › Audio.
+- The holographic armour is easier to read and asks half as much work from the graphics card.
 - The hologram lowers its sharpness before losing smoothness, and calms down when nobody touches it.
 
 </details>
@@ -313,6 +348,7 @@ This repository contains the core of HAPPY. The installer, published in [happy_r
 | Phone app | ❌ | ✅ |
 | Agent that browses the web on its own | ❌ | ✅ |
 | Autonomous research missions | ❌ | ✅ |
+| Catalogue of 260,000 3D models and the hologram's suits | ❌ (files too large for this repository) | ✅ (10.2) |
 
 Those three modules are private (`happy_mobile.py`, `happy_cerveau_agent.py`, `happy_missions.py`). A few large third-party files are also left out, so diagrams and in-browser hand tracking need the installer. For the same reasons, `build_web.bat` cannot build the installer from this repository alone.
 
@@ -351,3 +387,5 @@ By opening a pull request, you agree that your contribution is published under t
 Third-party code and credits: [`LICENCES_TIERCES.md`](LICENCES_TIERCES.md).
 
 Copyright (C) 2026 Florian Muet
+
+<!-- capacites:vues 01004941 016c3e52 08c7567b 0d2522eb 11e7008e 147b4032 1bf7817f 1f0c59b6 206fa7a9 21038c8f 23bc3f52 241f372b 2c67b4d2 3042b4e5 35a5e9d4 42ae4314 4aeaa2d2 4fa20fec 54f4f25c 5642f219 5ce3af30 648ed55a 6d6ed67c 7488eb02 7621dcfd 7d8b5bae 7e618ac6 7f898b17 7fca1e94 84ac714d 8660816b 8c057b6a 9f65d95a a308779f a6851912 b2857c85 b36dff1b b86a76d3 bb25959c bc84d481 c17af329 c7e92d90 c87cfd5b cfe8c2f2 d4ae6cf0 de8f8346 e11c6b2d e643f638 e6efd898 e6fa4472 f81d7947 fb1e15bb -->

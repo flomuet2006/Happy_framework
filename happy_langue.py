@@ -17,6 +17,7 @@ notifications de Windows et du téléphone, Telegram...).
 
 Ajouter une langue = ajouter un fichier web/langues/<code>.json. Une phrase sans traduction reste en français.
 """
+import contextlib
 import json
 import locale
 import os
@@ -38,6 +39,7 @@ _COLLE = re.compile(r"[^\W\d_]*\{\d+\}[^\W\d_]*")                  # un trou et 
 
 _core = None
 _verrou = threading.RLock()
+_fil = threading.local()                # langue de la voix pour le fil en cours (vidéos)
 _catalogues = {}                       # code -> catalogue prêt à servir (ou None si illisible)
 _memo = {}                             # (langue, texte) -> traduction
 
@@ -335,6 +337,8 @@ def t(texte, langue: str = None):
         r = _brut(texte, cat, 0) if re.search(r"[^\W\d_]{2}|\dh|^\s*à(?: \d|\s*$)", texte) else None
         if r is None:
             r = _nombres(texte, cat["meta"])
+        if cat["meta"].get("point"):                                        # le point final du japonais
+            r = re.sub(r"(?<=[\u3040-\u30ff\u4e00-\u9fff」）)])\.(?=\s|$) ?", cat["meta"]["point"], r)
         if len(_memo) > 6000:
             _memo.clear()
         _memo[cle] = r
@@ -381,6 +385,10 @@ def choisir(code: str) -> dict:
     _core.CONFIG["langue"] = code
     _core.sauvegarder_config()
     _core._voix_piper = None                                           # la voix de l'autre langue se charge à la prochaine phrase
+    st = getattr(_core, "_pocket", None)
+    if (st is not None and _core.CONFIG.get("voix_moteur") in st.VOIX and _core.CONFIG.get("voix_homme_telechargement_auto", True)
+            and st.langue_parlee() in st.LANGUES and not st.modele_present() and not os.environ.get("JARVIS_TEST")):
+        st.telecharger()                                               # la voix naturelle de cette langue, une seule fois
     e = etat()
     for hook in list(getattr(_core, "HOOKS_INTERFACE", None) or []):       # les pages ouvertes changent aussitôt
         try:
@@ -396,11 +404,48 @@ def etat() -> dict:
             "disponibles": [{"code": c, "nom": NOMS[c]} for c in disponibles()]}
 
 
+def langue_du_fil() -> str:
+    """La langue imposée à ce fil par en_langue(), ou "" si c'est celle de HAPPY."""
+    code = getattr(_fil, "langue", None)
+    return code if code and code != active() else ""
+
+
+@contextlib.contextmanager
+def en_langue(code: str):
+    """Dans ce fil seulement, la voix parle cette langue (une vidéo en anglais pendant que HAPPY reste en français)."""
+    avant, _fil.langue = getattr(_fil, "langue", None), code
+    try:
+        yield
+    finally:
+        _fil.langue = avant
+
+
 def voix() -> dict:
     """De quoi parler dans la langue affichée : {} en français (les voix et les mots d'origine), sinon la rubrique « voix » du catalogue."""
-    langue = active()
+    langue = getattr(_fil, "langue", None) or active()
     cat = None if langue == "fr" else _catalogue(langue)
     return dict(cat["meta"].get("voix") or {}, langue=langue) if cat else {}
+
+
+# ------------------------------------------------------------------ ce que l'utilisateur dit
+def code_google() -> str:
+    """Langue demandée à la reconnaissance vocale en ligne : « fr-FR », « es-ES »..."""
+    import happy_polyglotte
+    return happy_polyglotte.CODES_GOOGLE.get(active(), "fr-FR")
+
+
+def commande(texte: str) -> str:
+    """Une commande dite dans la langue affichée (« set a timer for 5 minutes ») devient celle que les réflexes connaissent,
+    en français. Tout le reste passe tel quel : l'IA comprend les cinq langues."""
+    langue = active()
+    if langue == "fr":
+        return texte
+    try:
+        import happy_polyglotte
+        return happy_polyglotte.en_francais(texte, langue) or texte
+    except Exception:
+        _core.logger.exception("Langue : commande non comprise.")
+        return texte
 
 
 # ------------------------------------------------------------------ l'IA répond dans la langue affichée

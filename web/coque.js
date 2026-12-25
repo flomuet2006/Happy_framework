@@ -4,11 +4,12 @@
 // l'événement « happy:flux » (copie de chaque message du serveur) : aucune logique n'est dupliquée.
 // Désactivable : palette Ctrl+K → « Revenir à l'interface classique » (mémorisé dans ce navigateur).
 
+import { monterJournal } from "./journal.js";
 import { rendreMarkdown } from "./md.js";
 import { economie, planifier } from "./economie.js";
 import { ouvrirConstellation } from "./constellation.js";
 import { ouvrirReseau, rafraichirReseau } from "./reseau.js";
-import { ouvrirScan, finScan, scanOuvert, configurerVisage } from "./visage.js";
+import { ouvrirScan, finScan, scanOuvert, configurerVisage, proposerProfil } from "./visage.js";
 import { brancherPanneaux } from "./panneaux.js";
 import { svgAnneau, apercu } from "./anneau.js";
 import { ouvrirBriefing, fermerBriefing, briefingOuvert, peutFermerSurQuestion, sousTitre, preparer, htmlFrise, htmlListe, htmlVide, htmlSuite, brancherRelier, majTemps, LARGEUR_MIN, HAUTEUR_MIN } from "./briefing.js";
@@ -100,9 +101,13 @@ function demarrer() {
   </div>
   <aside id="cq-centre" hidden>
     <header><h2>Activité</h2><button class="cq-lien" id="cq-centre-fermer">Fermer</button></header>
+    <div class="cq-onglets" role="tablist"><button type="button" role="tab" id="cq-t-moment" aria-controls="cq-moment" aria-selected="true">En ce moment</button><button type="button" role="tab" id="cq-t-journal" aria-controls="cq-journal" aria-selected="false">Journal des actions</button></div>
+    <div id="cq-journal" role="tabpanel" aria-labelledby="cq-t-journal" hidden></div>
+    <div id="cq-moment" role="tabpanel" aria-labelledby="cq-t-moment">
     <h4>En attente de toi</h4><ul class="cq-taches" id="cq-c-attente"></ul>
     <h4>En cours</h4><ul class="cq-taches" id="cq-c-cours"></ul>
     <h4>Récemment</h4><ul class="cq-taches" id="cq-c-histo"></ul>
+    </div>
   </aside>`;
   document.body.appendChild(racine);
   document.body.classList.add("cq");
@@ -147,6 +152,18 @@ function demarrer() {
 
   const VOIX = { repos: ["En veille", ""], ecoute: ["Je t'écoute", "Parle normalement, je coupe quand tu t'arrêtes."],
     reflexion: ["Je réfléchis", "Échap pour m'arrêter."], reponse: ["Je réponds", "Échap pour me couper."] };
+  // un geste vient d'agir (son nom, sous le noyau, une seconde et demie) ; le lien avec HAPPY est coupé (noyau éteint)
+  let geste = "", finGeste = 0, coupe = false;
+  document.addEventListener("happy:flux", ({ detail: m }) => {
+    if (m.type !== "geste_fait") return;
+    geste = m.libelle; noyau.onde(); impulsion(); majVoix();
+    clearTimeout(finGeste); finGeste = setTimeout(() => { geste = ""; majVoix(); }, 1500);
+  });
+  document.addEventListener("happy:lien", ({ detail }) => { if (coupe !== detail.coupe) { coupe = detail.coupe; majVoix(); } });
+  function impulsion() {                                 // l'anneau qui part du noyau, même quand c'est HAPPY CORE qui dessine
+    const o = document.createElement("i"); o.className = "cq-impulsion"; $("#cq-noyau").appendChild(o);
+    setTimeout(() => o.remove(), 900);
+  }
   function majVoix() {
     const e = doc.enCours ? (doc.recu ? "parle" : "reflexion") : H.etatEffectif ? H.etatEffectif() : H.S.etat;
     const v = e === "ecoute" ? "ecoute" : e === "reflexion" ? "reflexion" : e === "parle" ? "reponse" : "repos";
@@ -154,8 +171,10 @@ function demarrer() {
     document.body.dataset.cqvoix = v;
     publierCore(v);
     const t = VOIX[v];
-    $("#cq-voix").textContent = v === "repos" && H.S.micro ? "Micro coupé" : v === "repos" && H.S.veille ? `En veille · dis « ${H.S.motReveil || "Happy"} »` : t[0];
-    $("#cq-voix2").textContent = v === "repos" ? app.apercu : t[1];
+    if (geste) { $("#cq-voix").textContent = geste; $("#cq-voix2").textContent = "Geste reconnu"; }
+    else if (coupe) { $("#cq-voix").textContent = "Reconnexion…"; $("#cq-voix2").textContent = "HAPPY ne répond plus, j'essaie de le rejoindre."; }
+    else $("#cq-voix").textContent = v === "repos" && H.S.micro ? "Micro coupé" : v === "repos" && H.S.veille ? `En veille · dis « ${H.S.motReveil || "Happy"} »` : t[0];
+    if (!geste && !coupe) $("#cq-voix2").textContent = v === "repos" ? app.apercu : t[1];
     $("#cq-stop").hidden = !(H.S.traitement || doc.enCours || v === "reponse");
     $("#cq-micro").classList.toggle("on", v === "ecoute");
     $("#cq-muet").classList.toggle("on", !!H.S.muet);
@@ -251,7 +270,7 @@ function demarrer() {
         ctx.fillStyle = rgba(p.r > .7 ? c : OR, .55); ctx.fillRect(Math.cos(p.a) * r, Math.sin(p.a) * r, p.t * L / 500, p.t * L / 500);
       }
       ondes = ondes.filter(o => t - o < 1200);
-      for (const o of ondes) { const k = (t - o) / 1200; ctx.strokeStyle = rgba(c, (1 - k) * .6); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, R * (.2 + k * .5), 0, TAU); ctx.stroke(); }
+      for (const o of ondes) { const k = Math.max(0, t - o) / 1200; ctx.strokeStyle = rgba(c, (1 - k) * .6); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, R * (.2 + k * .5), 0, TAU); ctx.stroke(); }
       ctx.restore();
     }
     // 30 i/s au repos, 60 quand HAPPY écoute, réfléchit ou parle, 15 en économie ou en Travail (petit noyau),
@@ -298,7 +317,7 @@ function demarrer() {
   })();
   function publierCore(v) {
     if (!core) return;
-    const e = v === "reflexion" && H.S.traitement ? "traitement" : VERS_CORE[v] || "repos";
+    const e = coupe ? "hors" : v === "reflexion" && H.S.traitement ? "traitement" : VERS_CORE[v] || "repos";
     window.HappyCore.publier("pc", e);
   }
 
@@ -565,7 +584,7 @@ function demarrer() {
   setTimeout(async () => {
     const e = await H.api("visage");
     if (!e || e.dispo === false || !e.proposer || document.getElementById("bienvenue")) return;
-    const c = document.createElement("div"); c.id = "cq-visage-propose"; c.setAttribute("role", "dialog");
+    const c = document.createElement("div"); c.id = "cq-visage-propose"; c.className = "cq-visage-carte"; c.setAttribute("role", "dialog");
     c.innerHTML = `<b>Reconnaissance du visage</b><p>Je peux te reconnaître à chaque ouverture et passer sur ton profil, comme un téléphone.
       Une empreinte de 128 nombres, pas de photo, gardée sur ce PC.</p><div><button type="button" class="oui">Configurer</button><button type="button" class="non">Plus tard</button></div>`;
     document.body.appendChild(c);
@@ -720,6 +739,18 @@ function demarrer() {
     if (r && r.message) H.toast(r.message, r.ok ? "info" : "alerte");
   });
   const basculerCentre = ouvrir => { $("#cq-centre").hidden = ouvrir === undefined ? !$("#cq-centre").hidden : !ouvrir; majCentre(); };
+  const journal = monterJournal(H, $("#cq-journal"));
+  const ongletCentre = nom => {
+    for (const x of ["moment", "journal"]) { $("#cq-" + x).hidden = x !== nom; $("#cq-t-" + x).setAttribute("aria-selected", String(x === nom)); }
+    if (nom === "journal") journal.charger();
+  };
+  $("#cq-t-moment").onclick = () => ongletCentre("moment");
+  $("#cq-t-journal").onclick = () => ongletCentre("journal");
+  const ouvrirJournal = () => { basculerCentre(true); ongletCentre("journal"); };
+  document.addEventListener("happy:flux", ({ detail: m }) => {
+    if (m.type !== "journal") return;
+    if (m.ouvrir) ouvrirJournal(); else if (m.ligne && !$("#cq-journal").hidden) journal.ajouter(m.ligne);
+  });
   $("#cq-act-bouton").onclick = () => basculerCentre();
   $("#cq-centre-fermer").onclick = () => basculerCentre(false);
 
@@ -762,6 +793,7 @@ function demarrer() {
       { t: "Entretien automatique du PC maintenant (pilote automatique)", g: "pc", f: () => H.api("docteur", { action: "regler", cle: "auto_maintenant" }).then(r => r && H.toast && H.toast(r.message, "info")) },
       { t: "Explique l'erreur affichée à l'écran", g: "pc", f: () => { allerA("conversation"); H.envoyer("Explique l'erreur"); } },
       { t: "Surveillances en cours (« préviens-moi quand… »)", g: "pc", f: () => { allerA("conversation"); H.envoyer("Quelles surveillances en cours ?"); } },
+      { t: "Journal des actions (ce que HAPPY a fait, refusé ou manqué)", g: "écran", f: () => ouvrirJournal() },
       { t: "Joindre un document", g: "action", f: () => { allerA("conversation"); $("#cq-fichiers").click(); } },
       { t: "Discussions enregistrées (historique, export)", g: "écran", f: () => { allerA("travail"); H.aller("chat"); } },
       { t: "Couper / rétablir la voix de HAPPY", g: "voix", f: clic("#b-muet") },
@@ -814,7 +846,7 @@ function demarrer() {
       else if (msg.role === "jarvis" && briefingOuvert()) sousTitre(msg.texte);
     } else if (m.type === "suggestions") suggestions(m.liste);
     else if (m.type === "effacer") { fil.innerHTML = ""; sugg = null; frises.clear(); fermerBriefing(); }
-    else if (m.type === "visage") { if (m.ouvrir && !scanOuvert()) ouvrirScan(H, { titre: m.apprendre ? "J'apprends ton visage" : "Qui est là ?" }); else if (m.fin) { finScan(m.ok, m.message); setTimeout(chargerReseauWidget, 400); } }
+    else if (m.type === "visage") { if (m.nouveau) proposerProfil(H); else if (m.ouvrir && !scanOuvert()) ouvrirScan(H, { titre: m.apprendre ? "J'apprends ton visage" : "Qui est là ?" }); else if (m.fin) { finScan(m.ok, m.message); setTimeout(chargerReseauWidget, 400); } }
     else if (m.type === "reseau") { if (m.ouvrir) reseau(); else { rafraichirReseau(); chargerReseauWidget(); } }
     else if (m.type === "stats") {
       app.stats = m.stats || m; minuteurs.liste = app.stats.minuteurs || []; minuteurs.t = Date.now();

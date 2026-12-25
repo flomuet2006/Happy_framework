@@ -157,6 +157,9 @@ class FauxGitHub:
         if reste == "/git/trees" and m == "POST":
             base = dict(d["trees"][corps["base_tree"]]) if corps.get("base_tree") else {}
             for e in corps["tree"]:
+                if "content" not in e and e["sha"] is None:
+                    base.pop(e["path"])
+                    continue
                 base[e["path"]] = e["content"] + ("CORROMPU" if self.corrompre_blobs else "") if "content" in e else d["blobs"][e["sha"]]
             s = self.sha()
             d["trees"][s] = base
@@ -506,6 +509,8 @@ j.historique_conversation[:] = [{"role": "user", "content": "rappelle-moi d'appe
                                 {"role": "assistant", "content": "D'accord. Pour quel jour ?"}]
 print("   autre compétence, suite reconnue :", DOM.demande_d_origine(j.historique_conversation, "demain matin"))
 print("   nouvelle question pas prise pour une suite :", DOM.demande_d_origine(j.historique_conversation, "quelle heure est-il ?"))
+_H = [{"role": "user", "content": "mets à jour le dépôt sur github"}, {"role": "assistant", "content": "Que veux-tu changer sur le dépôt GitHub ?"}]
+print("   rappel demandé pendant une question GitHub, traité à part :", DOM.demande_d_origine(_H, "met moi un rappel pour 19h10") is None, "| vraie réponse :", DOM.demande_d_origine(_H, "le README")["demandes"])
 VUS = []
 _avant, _dispo_ia = j._completion_outils, j.ia_disponible
 j.ia_disponible = lambda: True
@@ -643,6 +648,204 @@ r = tour("mets à jour le dépôt mon-projet")
 print("   « mets à jour le dépôt mon-projet » (sans IA) :", court(r, 120), "|", court(r.split("\n\n")[-1], 160))
 print("   « non » :", court(tour("non"), 60))
 outil("github_retirer_modification", depot="mon-projet")
+print("=== 15b) « mets à jour le dépôt » ajoute les nouveautés dans les README")
+IA_README = []
+IA_ETAT = {"resume": "- Le carnet exporte tes notes en PDF.\n- Une recherche par mot-clé.", "panne": False}
+
+
+def ia_readme(messages, tache, **k):
+    s, u = messages[0]["content"], messages[-1]["content"]
+    if "Traduis chaque ligne numérotée" in s:
+        IA_README.append("traduction")
+        if IA_ETAT["panne"]:
+            raise RuntimeError("aucune IA disponible")
+        contenu = re.sub(r"^(\d+)\. ", r"\1. EN ", u, flags=re.M)
+    elif "Tu résumes pour un README" in s:
+        IA_README.append(("résumé", "+def exporter" in u))
+        contenu = IA_ETAT["resume"]
+    else:
+        return completion(messages, tache, **k)
+    return NS(choices=[NS(message=NS(content=contenu, tool_calls=None), finish_reason="stop")], usage=None), None
+
+
+def en_ligne_carnet(**fichiers):
+    """Une fusion ou une correction faite sur GitHub."""
+    d = GH.depots["flo-dev/carnet"]
+    c0 = d["branches"]["main"]
+    c1 = GH.sha()
+    f = dict(d["commits"][c0]["fichiers"], **{k.replace("__", "."): v for k, v in fichiers.items()})
+    d["trees"][c1] = f
+    d["commits"][c1] = {"tree": c1, "fichiers": dict(f), "parents": [c0], "message": "Merge pull request"}
+    d["branches"]["main"] = c1
+    G._oublier_cache()
+
+
+def prepares():
+    return G.preparation().get("flo-dev/carnet", {}).get("fichiers", {})
+
+
+def lire_carnet(nom):
+    with open(os.path.join(CARNET, nom), "rb") as f_:
+        return f_.read().decode("utf-8")
+
+
+def ecrire_carnet(nom, contenu):
+    with open(os.path.join(CARNET, nom), "wb") as f_:
+        f_.write(contenu.encode("utf-8"))
+
+
+j._orchestrateur.completion = ia_readme
+CARNET = tempfile.mkdtemp(prefix="carnet_")
+FR = "# Carnet\n\nUn carnet pour les notes de cours.\n\n## Présentation\nLe carnet range les notes.\n\n## Installer\n```\n## pas un titre\n```\n"
+EN = "# Notebook\n\nA notebook for the notes of your courses.\n\n## Overview\nIt is for the notes.\n\n## Install\nRun it.\n"
+JOURNAL = ("# Changements\n\n## 1.1 · Exporter et chercher\n\n**Nouveau**\n- Le carnet exporte les notes en PDF. Le réglage est dans le menu.\n"
+           "- À la voix : « exporte mes notes ».\n- La recherche trouve une note par son titre.\n\n**Corrigé**\n- Un bug de la marge.\n\n"
+           "## Détail technique de la 1.1\n\n- **Interne** : rien à dire.\n\n## 1.0 · Première version\n\n**Nouveau**\n- Un carnet pour les cours.\n")
+for n_, c_ in (("README.md", EN), ("README.fr.md", FR), ("carnet.py", "print('carnet')\n"), ("CHANGELOG.md", JOURNAL)):
+    ecrire_carnet(n_, c_)
+GH.ajouter("flo-dev/carnet", "Python", {"README.md": EN, "README.fr.md": FR, "carnet.py": "print('carnet')\n", "CHANGELOG.md": "# Changements\n"})
+G._oublier_cache()
+G._noter_envoyes("flo-dev/carnet", {"README.md": sha_blob(EN), "README.fr.md": sha_blob(FR), "CHANGELOG.md": sha_blob("# Changements\n"),
+                                    "carnet.py": sha_blob("print('carnet')\n")})
+r = outil("github_synchroniser_projet", depot="carnet", dossier=CARNET)
+print("  ", court(r, 400))
+q = prepares()
+print(q["README.fr.md"]["contenu"])
+en = q["README.md"]["contenu"]
+print("   anglais traduit :", "- EN Le carnet exporte les notes en PDF." in en, "| titre :", "## What is new" in en, "| une traduction par version :", IA_README)
+print("   README du PC inchangé :", lire_carnet("README.md") == EN, "| diff montré :", court(G._resume_fichier(q["README.fr.md"]), 40))
+en_ligne_carnet(**{"README__md": en, "README__fr__md": q["README.fr.md"]["contenu"], "CHANGELOG__md": JOURNAL})
+G._noter_envoyes("flo-dev/carnet", {c: sha_blob(q[c]["contenu"]) for c in q})
+outil("github_retirer_modification", depot="carnet")
+IA_README.clear()
+print("   après la fusion, rien de plus :", court(outil("github_synchroniser_projet", depot="carnet"), 60), "| IA appelée :", IA_README)
+corrige = en.replace("Run it.", "Run it twice (fixed on GitHub).")
+en_ligne_carnet(README__md=corrige)
+ecrire_carnet("CHANGELOG.md", JOURNAL.replace("# Changements\n", "# Changements\n\n## 1.2\n\n### Ajouté\n- Les notes ont des couleurs pour les cours.\n", 1))
+r = tour("mets à jour le dépôt carnet sur github avec les nouveautés")
+q = prepares()
+en = q["README.md"]["contenu"]
+print("   nouvelle version, README corrigé en ligne :", "fixed on GitHub" in en, "| 1.2 puis 1.1 puis 1.0 :", re.findall(r"^### (\S+)", en, re.M),
+      "| un seul bloc :", en.count("nouveautes:debut"), "| seule la nouvelle est traduite :", IA_README)
+print("  ", court(r, 700))
+print("   « non » :", court(tour("non"), 40))
+outil("github_retirer_modification", depot="carnet")
+IA_ETAT["panne"] = True
+r = outil("github_synchroniser_projet", depot="carnet")
+print("   IA en panne :", court(r[r.index(" Nouveautés"):], 260), "| README anglais laissé en ligne :", "README.md" not in prepares())
+IA_ETAT["panne"] = False
+outil("github_retirer_modification", depot="carnet")
+os.remove(os.path.join(CARNET, "CHANGELOG.md"))
+en_ligne_carnet(README__md=EN, README__fr__md=FR)
+ecrire_carnet("README.fr.md", FR.replace("\n", "\r\n"))
+ecrire_carnet("carnet.py", "def exporter():\n    pass\n")
+IA_README.clear()
+r = outil("github_synchroniser_projet", depot="carnet")
+fr = prepares()["README.fr.md"]["contenu"]
+print("   sans CHANGELOG, résumé des fichiers changés :", "- Une recherche par mot-clé." in fr, IA_README,
+      "| fins de ligne gardées :", fr.count("\r\n") == fr.count("\n"))
+outil("github_retirer_modification", depot="carnet")
+IA_ETAT["resume"] = "AUCUNE"
+ecrire_carnet("README.fr.md", FR)
+r = outil("github_synchroniser_projet", depot="carnet")
+print("   rien de nouveau pour l'utilisateur :", sorted(prepares()), "| note :", "Nouveautés" in r)
+outil("github_retirer_modification", depot="carnet")
+IA_ETAT["resume"] = "- Écris à flo." + "perso@gmail.com pour l'aide."
+r = outil("github_synchroniser_projet", depot="carnet")
+print("   information personnelle refusée :", sorted(prepares()), "|", "information personnelle" in r)
+outil("github_retirer_modification", depot="carnet")
+j.CONFIG["github_nouveautes_readme"] = False
+outil("github_synchroniser_projet", depot="carnet")
+print("   réglage coupé :", sorted(prepares()))
+j.CONFIG["github_nouveautes_readme"] = True
+outil("github_retirer_modification", depot="carnet")
+print("=== 15c) la liste des capacités du README suit le CHANGELOG")
+TABLE_FR = ("# Carnet\n\nUn carnet pour les notes de cours.\n\n## Ce qu'il fait\n\n1 capacités, dans la liste.\n\n<details>\n<summary><b>Écrire</b> : les notes</summary>\n\n"
+            "| | | Tu peux dire |\n|---|---|---|\n| **Notes** <sup>1.0</sup> | Il range les notes. | « Note ça » |\n\n</details>\n\n## Installer\nLance-le.\n")
+TABLE_EN = ("# Notebook\n\nA notebook for the notes of your courses.\n\n## What it does\n\n1 capabilities, in the list.\n\n<details>\n<summary><b>Write</b>: the notes</summary>\n\n"
+            "| | |\n|---|---|\n| **Notes** <sup>1.0</sup> | It keeps the notes. |\n\n</details>\n\n## Install\nRun it.\n")
+en_ligne_carnet(README__md=TABLE_EN, README__fr__md=TABLE_FR)
+ecrire_carnet("README.md", TABLE_EN)
+ecrire_carnet("README.fr.md", TABLE_FR)
+ecrire_carnet("CHANGELOG.md", JOURNAL)
+G._noter_envoyes("flo-dev/carnet", {"README.md": sha_blob(TABLE_EN), "README.fr.md": sha_blob(TABLE_FR)})
+BONNE = {"nouveaute": 1, "domaine": 1, "fr": {"nom": "Export PDF", "texte": "Tes notes deviennent un fichier PDF.", "dire": "Exporte mes notes"},
+         "en": {"nom": "PDF export", "texte": "Your notes become a PDF file.", "dire": "Export my notes"}}
+MAUVAISES = [dict(BONNE, domaine=9), dict(BONNE, fr=dict(BONNE["fr"], nom="Notes")), dict(BONNE, fr=dict(BONNE["fr"], nom="Rapide", texte="Il est 40 fois plus rapide qu'avant.")),
+             dict(BONNE, en=dict(BONNE["en"], nom="Link", texte="See https://exemple.test for more.")), dict(BONNE, fr="rien"), "rien"]
+IA_CAP = []
+
+
+def ia_capacites(messages, tache, **k):
+    if "liste des capacités" not in messages[0]["content"]:
+        return ia_readme(messages, tache, **k)
+    IA_CAP.append(messages[-1]["content"].split("NOUVEAUTÉS\n")[1].count("\n") + 1)
+    if IA_ETAT["panne"]:
+        raise RuntimeError("aucune IA disponible")
+    return NS(choices=[NS(message=NS(content="Voici : " + json.dumps(MAUVAISES + [BONNE]), tool_calls=None), finish_reason="stop")], usage=None), None
+
+
+def lignes_cap(nom):
+    return [l for l in prepares()[nom]["contenu"].split("\n") if "<!-- cap:" in l]
+
+
+j._orchestrateur.completion = ia_capacites
+IA_ETAT["panne"] = True
+r = outil("github_synchroniser_projet", depot="carnet")
+print("   IA en panne, l'envoi part quand même :", "Préparé" in r, "| dit :", "liste des capacités non complétée" in r)
+IA_ETAT["panne"] = False
+outil("github_retirer_modification", depot="carnet")
+IA_CAP.clear()
+r = outil("github_synchroniser_projet", depot="carnet")
+print("  ", lignes_cap("README.fr.md"), lignes_cap("README.md"))
+q = prepares()
+fr, en = q["README.fr.md"]["contenu"], q["README.md"]["contenu"]
+print("   total recompté :", "\n2 capacités" in fr, "\n2 capabilities" in en, "| annoncé :", "Capacités ajoutées à la liste du README : Export PDF." in r, "| nouveautés lues :", IA_CAP)
+en_ligne_carnet(**{"README__md": en, "README__fr__md": fr, "CHANGELOG__md": JOURNAL})
+G._noter_envoyes("flo-dev/carnet", {c: sha_blob(q[c]["contenu"]) for c in q})
+outil("github_retirer_modification", depot="carnet")
+IA_CAP.clear()
+r = outil("github_synchroniser_projet", depot="carnet")
+print("   après la fusion, README plus envoyés :", not [c for c in prepares() if c.startswith("README")], "| IA appelée :", IA_CAP)
+ecrire_carnet("README.fr.md", TABLE_FR.replace("Lance-le.", "Lance-le deux fois."))
+outil("github_synchroniser_projet", depot="carnet")
+print("   README changé sur le PC, capacité ajoutée en ligne gardée :", len(lignes_cap("README.fr.md")), "deux fois" in prepares()["README.fr.md"]["contenu"], "| IA appelée :", IA_CAP)
+outil("github_retirer_modification", depot="carnet")
+print("=== 15e) un fichier abandonné quitte GitHub, pas le PC")
+en_ligne_carnet(vieux__py="x = 1\n", ailleurs__py="y = 2\n")
+G._noter_envoyes("flo-dev/carnet", {"vieux.py": sha_blob("x = 1\n")})
+ecrire_carnet("vieux.py", "x = 1\n")
+ecrire_carnet(".happyretires", "# abandonnés\nvieux.py\nailleurs.py\nweb/\n*.md\n")
+r = tour("mets à jour le dépôt carnet")
+print("   annoncé :", "Retirés de GitHub, plus utilisés : vieux.py." in r or "plus utilisés : vieux.py" in r, "| dans le « oui » :", "retiré(s) du dépôt : vieux.py" in r)
+tour("oui")
+b = GH.depots["flo-dev/carnet"]["branches"]
+f = GH.depots["flo-dev/carnet"]["commits"][next(v for k_, v in b.items() if k_.startswith("happy/"))]["fichiers"]
+print("   retiré en ligne :", "vieux.py" not in f, "| encore sur le PC :", os.path.isfile(os.path.join(CARNET, "vieux.py")),
+      "| jamais envoyé par le PC, gardé :", "ailleurs.py" in f, "| motifs ignorés :", "README.md" in f)
+for k_ in [k_ for k_ in b if k_.startswith("happy/")]:
+    b.pop(k_)
+print("=== 15d) un gros envoi passe, un mauvais dossier non")
+for i_ in range(180):
+    ecrire_carnet(f"module_{i_:03d}.py", f"N = {i_}\n")
+paquet, G.PAQUET_ARBRE = G.PAQUET_ARBRE, 400
+r = tour("mets à jour le dépôt carnet")
+print("   nombre annoncé dans la demande de « oui » :", re.search(r"dans flo-dev/carnet : (\d+) fichier", r).group(1))
+r = tour("oui")
+G.PAQUET_ARBRE = paquet
+b = GH.depots["flo-dev/carnet"]["branches"]
+f = GH.depots["flo-dev/carnet"]["commits"][next(v for k_, v in b.items() if k_.startswith("happy/"))]["fichiers"]
+print("  ", court(r, 60), "| tous là :", sum(k_.startswith("module_") for k_ in f), "| le reste gardé :", "carnet.py" in f)
+en_ligne_carnet(**{f"autre_{i_}__py": "x\n" for i_ in range(400)})
+ecrire_carnet("module_999.py", "N = 999\n")
+r = outil("github_synchroniser_projet", depot="carnet")
+print("   autre dossier :", "ne ressemble pas à flo-dev/carnet" in r)
+print("   identifiant Windows pris pour un téléphone :", G.donnees_perso_dans("{e22ad333-b25f-460c-83d0-0581107395c9}"), "| vrai numéro :", G.donnees_perso_dans("Appelle le 05 81 10 73 95"))
+print("   versions du PC reconnues :", G._deja_du_pc(CARNET, G._README_LIVRES | {"a" * 40}) == G._README_LIVRES)
+GH.depots.pop("flo-dev/carnet")
+G._oublier_cache()
+shutil.rmtree(CARNET, ignore_errors=True)
+j._orchestrateur.completion = completion
 print("=== 16) HAPPY photographie ses pages pour le README")
 
 

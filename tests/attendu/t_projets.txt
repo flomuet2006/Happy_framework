@@ -1,0 +1,31 @@
+=== 1) reprise du dossier choisi avant
+[('ancien', 'cours', True, True)]
+contenu : 3 ['python', 'html']
+=== 2) créer
+'Site du lycée' : True | Projet « Site du lycée » créé dans Documents › HAPPY › Projets. | ~/Documents/HAPPY/Projets/Site du lycée
+'Site du lycée' : False | Un dossier « Site du lycée » existe déjà : choisis un autre nom, ou ajoute ce dossier. |
+'  ' : False | Donne un nom à ton projet. |
+'../../évasion' : True | Projet « ../../évasion » créé dans Documents › HAPPY › Projets. | ~/Documents/HAPPY/Projets/évasion
+'CON' : False | Donne un nom à ton projet. |
+'aaaaaaaaaaaaaaaaaaaa' : True | Projet « aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa  | ~/Documents/HAPPY/Projets/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+tout est dans Documents : ['Site du lycée', 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'] | ouvert : aaaaa
+=== 3) ajouter, ouvrir, modifier
+{'ok': False, 'message': "Ce dossier n'existe pas."} | Ce dossier contient les données de HAPPY : il ne peut pas être un projet.
+pas de doublon : True
+Projet « Site du lycée » ouvert. ~/Documents/HAPPY/Projets/Site du lycée
+{'statut': 'pause', 'echeance': 'DATE', 'note': 'BDE', 'nom': 'Site BDE'} : Projet modifié.
+{'statut': 'x'} : État inconnu.
+{'echeance': 'demain'} : Date invalide.
+{'nom': ' '} : Donne un nom à ton projet.
+{'nom': 'Site BDE', 'statut': 'pause', 'echeance': 'DATE', 'note': 'BDE'}
+=== 4) à la voix
+« montre mes projets » : Voici tes projets.
+« crée un projet appelé Jeu en Python » : Projet « Jeu en Python » créé dans Documents › HAPPY › Projets.
+« ouvre le projet site bde » : Projet « Site BDE » ouvert.
+« ouvre le projet inconnu » : None
+« crée un projet python qui trie des photos » : None
+la page suit : ['liste', 'fichiers', 'fichiers']
+=== 5) retirer, dossier disparu, fichier abîmé
+« Site BDE » est retiré de la liste. Son dossier n'a pas bougé. | dossier toujours là : True
+présent : False | Ce dossier n'est plus là. A-t-il été déplacé ou renommé ?
+fichier abîmé : []

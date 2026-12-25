@@ -121,8 +121,9 @@
    échange déjà conclu : conversation
    autre compétence, suite reconnue : {'question': "D'accord. Pour quel jour ?", 'demandes': ["rappelle-moi d'appeler le garage"]}
    nouvelle question pas prise pour une suite : None
+   rappel demandé pendant une question GitHub, traité à part : True | vraie réponse : ['mets à jour le dépôt sur github']
    réponse : C'est noté pour demain matin.
-   l'IA de conversation reçoit la demande de départ : demain matin (Je réponds à ta question « D'accord. Pour quel jour ? ». Ma demande de départ : « rappelle-moi d'appeler le garage ». Fais-la maintenant avec cette précision, sans reposer une question à laquelle j'ai déjà répondu.)
+   l'IA de conversation reçoit la demande de départ : demain matin (Tu venais de me demander « D'accord. Pour quel jour ? ». Si ce message y répond, fais maintenant ma demande de départ « rappelle-moi d'appeler le garage » avec cette précision, sans reposer une question à laquelle j'
    historique gardé tel quel : demain matin
 === 13) « Connecter GitHub » : HAPPY crée le jeton dans sa fenêtre
    Jeton GitHub effacé de HAPPY.  | connecté : False
@@ -149,16 +150,62 @@
    annulation : ACTION NON EXÉCUTÉE, EN ATTENTE DE CONFIRMATION : annuler la | Publication n°5 sur flo-dev/mon-projet annulée : rien à défaire sur les fichiers (c'était un nouveau dépôt). Le dépôt créé est passé en PRIVÉ : plus personne ne le voit. Je ne supprime jamais un dépôt : supprime-le sur GitHub (Set | privé : True
 === 15) envoyer les modifications du PC sur un dépôt existant
    rien de changé : flo-dev/mon-projet est déjà à jour avec TEMP : rien à envoyer. (1 fichier(s) écartés : sec
-   Préparé (pas encore en ligne) : 3 fichier(s) du PC à envoyer sur flo-dev/mon-projet : docs/NOUVEAU.md, web/app.js, web/logo.png. Écartés : outils/config_locale.py (secret possible), web/config.py (secret possible). Présents sur GitHub mais plus sur le PC (non supprimés) : .gitignore, happy.py. Gardés tels quels car modifiés sur GitHub depuis l'envoi du PC (à reprendre à la main si besoin) : README
+   Préparé (pas encore en ligne) : 3 fichier(s) du PC à envoyer sur flo-dev/mon-projet (1 nouveau(x), 2 modifié(s)) : docs/NOUVEAU.md, web/app.js, web/logo.png. Écartés : outils/config_locale.py (secret possible), web/config.py (secret possible). Présents sur GitHub mais plus sur le PC (non supprimés) : .gitignore, happy.py. Gardés tels quels car modifiés sur GitHub depuis l'envoi du PC (à reprendre
    modifications : === flo-dev/mon-projet (empreinte 5c175abd63) --- docs/NOUVEAU.md (nouveau, +1 −0) ajouté depuis le PC @@ -0,0 +1 @@ +# Nouveau --- web/app.js (modifié, +1 −0) mis à jour depuis le PC @@ -0,0 +1 @@ +console.log('corrigé'); --- web/logo.png (remplacé (N_UNITE, binaire)) mis à jour depuis le PC
    publié : Publié sur GitHub (flo-dev/mon-projet, publication n°6). Branche « happy/corrections-depuis-le-pc-HORODATAGE » : 3 fichier(s) vérifiés un par un. Demande de fusion à relire : https://github.com/flo
    branche : happy/correc | app.js : console.log('corrigé');
  | image remplacée intacte : True | nouveau : True
    README fusionné sur GitHub pas écrasé : True | supprimé du PC gardé en ligne : True | secret pas envoyé : True | main inchangée : True
-   second envoi avant la fusion du premier (dossier retenu) : Préparé (pas encore en ligne) : 3 fichier(s) du PC à envoyer sur flo-dev/mon-projet : docs/NOUVEAU.md, web/app.js, web/logo.png. Écartés : o
+   second envoi avant la fusion du premier (dossier retenu) : Préparé (pas encore en ligne) : 3 fichier(s) du PC à envoyer sur flo-dev/mon-projet (1 nouveau(x), 2 modifié(s)) : docs/NOUVEAU.md, web/app.
    préparé avant par une autre demande, retiré de l'envoi : True | plus dans l'envoi : True
-   « mets à jour le dépôt mon-projet » (sans IA) : Préparé (pas encore en ligne) : 3 fichier(s) du PC à envoyer sur flo-dev/mon-projet : docs/NOUVEAU.md, web/app.js, web/l | Je vais publier sur GitHub dans flo-dev/mon-projet : 3 fichier(s) (docs/NOUVEAU.md créé +1 −0, web/app.js modifié +1 −0, web/logo.png remplacé (N_UNITE, binaire))
+   « mets à jour le dépôt mon-projet » (sans IA) : Préparé (pas encore en ligne) : 3 fichier(s) du PC à envoyer sur flo-dev/mon-projet (1 nouveau(x), 2 modifié(s)) : docs/ | Je vais publier sur GitHub dans flo-dev/mon-projet : 3 fichier(s) (docs/NOUVEAU.md créé +1 −0, web/app.js modifié +1 −0, web/logo.png remplacé (N_UNITE, binaire))
    « non » : D'accord, je ne fais rien.
+=== 15b) « mets à jour le dépôt » ajoute les nouveautés dans les README
+   Préparé (pas encore en ligne) : 3 fichier(s) du PC à envoyer sur flo-dev/carnet (0 nouveau(x), 3 modifié(s)) : CHANGELOG.md, README.md, README.fr.md. Nouveautés de la version 1.1 ajoutées dans README.md et README.fr.md. Publie avec github_publier (branche + demande de fusion, après le « oui »).
+# Carnet
+Un carnet pour les notes de cours.
+## Présentation
+Le carnet range les notes.
+<!-- nouveautes:debut -->
+## Nouveautés
+<!-- nouveautes:v 1.1 7bde504b60 -->
+### 1.1 · Exporter et chercher
+- Le carnet exporte les notes en PDF.
+- La recherche trouve une note par son titre.
+<!-- nouveautes:v 1.0 c5cf1504f2 -->
+### 1.0 · Première version
+- Un carnet pour les cours.
+<!-- nouveautes:fin -->
+## Installer
+```
+## pas un titre
+```
+   anglais traduit : True | titre : True | une traduction par version : ['traduction', 'traduction']
+   README du PC inchangé : True | diff montré : modifié +16 −0
+   après la fusion, rien de plus : flo-dev/carnet est déjà à jour avec TEMP : rien à envoyer. | IA appelée : []
+   nouvelle version, README corrigé en ligne : True | 1.2 puis 1.1 puis 1.0 : ['1.2', '1.1', '1.0'] | un seul bloc : 1 | seule la nouvelle est traduite : ['traduction']
+   Préparé (pas encore en ligne) : 3 fichier(s) du PC à envoyer sur flo-dev/carnet (0 nouveau(x), 3 modifié(s)) : CHANGELOG.md, README.md, README.fr.md. Nouveautés de la version 1.2 ajoutées dans README.md (texte corrigé en ligne gardé) et README.fr.md. Je vais publier sur GitHub dans flo-dev/carnet : 3 fichier(s) (CHANGELOG.md modifié +25 −0, README.fr.md modifié +5 −0, README.md modifié +5 −0) sur une nouvelle branche « happy/… » avec une demande de fusion (la branche principale ne change pas) [empreinte cbf7f2e3bc]. Réponds « oui » pour publier, ou « non ».
+   « non » : D'accord, je ne fais rien.
+   IA en panne : Nouveautés de la version 1.2 ajoutées dans README.fr.md. À savoir : README.md sans les nouveautés (aucune IA disponible). Publie avec github_publier (branche + demande de fusion, après le « oui »). | README anglais laissé en ligne : True
+   sans CHANGELOG, résumé des fichiers changés : True [('résumé', True), 'traduction'] | fins de ligne gardées : True
+   rien de nouveau pour l'utilisateur : ['carnet.py'] | note : False
+   information personnelle refusée : ['carnet.py'] | True
+   réglage coupé : ['carnet.py']
+=== 15c) la liste des capacités du README suit le CHANGELOG
+   IA en panne, l'envoi part quand même : True | dit : True
+   ['| **Export PDF** <sup>1.1</sup> <!-- cap:f02af62b --> | Tes notes deviennent un fichier PDF. | « Exporte mes notes » |'] ['| **PDF export** <sup>1.1</sup> <!-- cap:f02af62b --> | Your notes become a PDF file. “Export my notes” |']
+   total recompté : True True | annoncé : True | nouveautés lues : [3]
+   après la fusion, README plus envoyés : True | IA appelée : []
+   README changé sur le PC, capacité ajoutée en ligne gardée : 1 True | IA appelée : []
+=== 15e) un fichier abandonné quitte GitHub, pas le PC
+   annoncé : True | dans le « oui » : True
+   retiré en ligne : True | encore sur le PC : True | jamais envoyé par le PC, gardé : True | motifs ignorés : True
+=== 15d) un gros envoi passe, un mauvais dossier non
+   nombre annoncé dans la demande de « oui » : 184
+   Publié sur GitHub (flo-dev/carnet, publication n°8). Branche | tous là : 180 | le reste gardé : True
+   autre dossier : True
+   identifiant Windows pris pour un téléphone : [] | vrai numéro : ['téléphone']
+   versions du PC reconnues : True
 === 16) HAPPY photographie ses pages pour le README
    sans fenêtre : GitHub Manager : les captures se font dans la fenêtre de l'application HAPPY (ouverte sur le PC).
    Préparé (pas encore en ligne) : 7 capture(s) pour flo-dev/mon-projet : docs/captures/console.jpg, docs/captures/plan.jpg, docs/captures/diagnostic.jpg, docs/captures/docteur.jpg, docs/captures/atelier.jpg, docs/captures/outils.jpg, docs/captures/mes-ia.jpg. Images à regarder avant le « oui » : TEMP
@@ -191,7 +238,7 @@
    HAPPY_PRIVE.PY -> privé (.happyprive)
    happy.py -> publié
    .happyprive -> publié
-   Préparé (pas encore en ligne) : 4 fichier(s) du PC à envoyer sur flo-dev/mon-projet : .happyprive, docs/NOUVEAU.md, web/app.js, web/logo.png. Écartés : outils/config_locale.py (secret possible), web/config.py (secret possible). Présents sur GitHub mais plus sur le PC (non supprimés) : .gitignore, ha
+   Préparé (pas encore en ligne) : 4 fichier(s) du PC à envoyer sur flo-dev/mon-projet (2 nouveau(x), 2 modifié(s)) : .happyprive, docs/NOUVEAU.md, web/app.js, web/logo.png. Écartés : outils/config_locale.py (secret possible), web/config.py (secret possible). Présents sur GitHub mais plus sur le PC (no
    préparés : ['.happyprive', 'docs/NOUVEAU.md', 'web/app.js', 'web/logo.png'] | privés absents : True
 16c. Liste blanche (.happypublie), informations personnelles, anciennes captures
    Portfolio/contact.html -> hors de la liste autorisée (.happypublie)
@@ -208,7 +255,7 @@
    perso ? 06 12 34 56 78 -> []
    perso ? 1267650600228229401496703205376 -> []
    perso ? contact@example.com -> []
-   Préparé (pas encore en ligne) : 8 fichier(s) du PC à envoyer sur flo-dev/mon-projet : .happypublie, docs/NOUVEAU.md, docs/aide.md, docs/captures/console.jpg, tests/faux.txt, web/app.js, web/logo.png, web/vendor/lib.js. Écartés : docs/contact.md (information personnelle possible), web/config.py (secret possible). Présents sur GitHub mais plus sur le PC (non supprimés) : happy.py. Gardés tels quels
+   Préparé (pas encore en ligne) : 8 fichier(s) du PC à envoyer sur flo-dev/mon-projet (6 nouveau(x), 2 modifié(s)) : .happypublie, docs/NOUVEAU.md, docs/aide.md, docs/captures/console.jpg, tests/faux.txt, web/app.js, web/logo.png, web/vendor/lib.js. Écartés : docs/contact.md (information personnelle possible), web/config.py (secret possible). Présents sur GitHub mais plus sur le PC (non supprimés) :
    préparés : ['.happypublie', 'docs/NOUVEAU.md', 'docs/aide.md', 'docs/captures/console.jpg', 'tests/faux.txt', 'web/app.js', 'web/logo.png', 'web/vendor/lib.js']
 16d. Publier le code de HAPPY : captures reprises d'abord (fenêtre ouverte)
    Préparé (pas encore en ligne) : nouveau dépôt public flo-dev/happy-pc. dossier : TEMP 4 fichier(s) à envoyer (N_UNITE), en un seul commit, sans l'historique description : HAPPY: a personal AI assistant for Windows, in French. Voice, memory, PC control and multi-step plans. Nothing irreversible without your yes. In active development. AGPL-3.0. laissés sur le PC : 7 fichier(s) - capture que le README n'affiche pas (7) : docs/captures/atelier.jpg, docs/captures/diagnostic.jpg, docs/captures/docteur.j

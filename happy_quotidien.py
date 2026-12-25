@@ -5,7 +5,8 @@ Les demandes de tous les jours ont une forme simple et un résultat certain : HA
 lui-même, tout de suite, sans réseau ni IA, et les mêmes phrases marchent au micro du PC, au
 clavier, depuis le téléphone (discussion, Live, raccourci Siri) et sur Telegram :
 
-    rappels       « rappelle-moi d'appeler Karim à 14h », « fais-moi penser à sortir le linge dans 20 min »
+    rappels       « rappelle-moi d'appeler Karim à 14h », « fais-moi penser à sortir le linge dans 20 min »,
+                  « mets un rappel pour 19h10 »
     réveil        « réveille-moi demain à 7h », « mets une alarme à 6h45 »
     agenda        « ajoute dentiste vendredi à 10h à mon agenda », « j'ai rendez-vous chez le coiffeur
                   jeudi à 18h », « c'est quand mon prochain rendez-vous ? », « qu'est-ce que j'ai demain ? »
@@ -99,10 +100,10 @@ def _creer_evenement(titre: str, quand: str, avant: int = 0):
 
 # ------------------------------------------------------------------ rappels, réveil, agenda
 _RE_RAPPEL = re.compile(r"^(?:(?:tu peux|peux[- ]tu)\s+)?(?:rappelle[- ]moi|fais[- ]moi penser|pense a me rappeler|"
-                        r"n'oublie pas de me rappeler|mets(?:[- ]moi)? un rappel|cree un rappel|programme un rappel)\b\s*(?:a\s+(?=\D))?")
-_RE_REVEIL = re.compile(r"^(?:(?:tu peux|peux[- ]tu)\s+)?(?:reveille[- ]moi|(?:mets|programme|regle|cree)(?:[- ]moi)?\s+(?:un |le |une )?(?:reveil|alarme))\b")
-_RE_AGENDA_AJOUT = re.compile(r"^(?:ajoute|rajoute|mets|note|inscris|enregistre|cree)\s+(?P<a>.+?)\s+(?:a|dans|sur)\s+(?:mon|l'|le)\s*(?:agenda|calendrier)\b(?P<b>.*)$"
-                              r"|^(?:ajoute|note|mets|inscris)\s+(?:dans|a|sur)\s+(?:mon|l'|le)\s*(?:agenda|calendrier)\s*:?\s*(?P<c>.+)$")
+                        r"n'oublie pas de me rappeler|(?:mets?|mettre|cree|ajoute|programme|fais|note)(?:[- ]moi)? (?:un |le )?rappel|rappel(?=\s+(?:pour |a |dans |demain|ce |\d)))\b\s*(?:a\s+(?=\D))?")
+_RE_REVEIL = re.compile(r"^(?:(?:tu peux|peux[- ]tu)\s+)?(?:reveille[- ]moi|(?:mets?|programme|regle|cree)(?:[- ]moi)?\s+(?:un |le |une )?(?:reveil|alarme))\b")
+_RE_AGENDA_AJOUT = re.compile(r"^(?:ajoute|rajoute|mets?|note|inscris|enregistre|cree)\s+(?P<a>.+?)\s+(?:a|dans|sur)\s+(?:mon|l'|le)\s*(?:agenda|calendrier)\b(?P<b>.*)$"
+                              r"|^(?:ajoute|note|mets?|inscris)\s+(?:dans|a|sur)\s+(?:mon|l'|le)\s*(?:agenda|calendrier)\s*:?\s*(?P<c>.+)$")
 _RE_RDV = re.compile(r"^j'ai\s+(?:un |une )?(?P<t>rendez[- ]vous|rdv|reunion|entretien|diner|dejeuner|cours|match|seance|visite|consultation)\b(?P<r>.+)$")
 _MOTS_PREAVIS = re.compile(r"rendez[- ]vous|rdv|reunion|entretien|consultation|visite|dentiste|medecin|docteur|coiffeur")
 _RE_PROCHAIN = re.compile(r"\b(?:mon|le|ma)\s+prochaine?\s+(?:rendez[- ]vous|rdv|evenement|rappel|reunion)\b")
@@ -119,7 +120,9 @@ def _rappel(c: str, n: str):
     if not m:
         return None
     titre, quand = _separer_quand(c[m.end():])
-    return _creer_evenement(_titre(titre), quand)
+    # « mets-moi un rappel pour 19 h 10 », sans dire de quoi : il sonne quand même à l'heure
+    seul = "rappel" in n[:m.end()].replace("rappelle", "").replace("rappeler", "")
+    return _creer_evenement(_titre(titre) or ("C'est l'heure" if seul else ""), quand)
 
 
 def _reveil(c: str, n: str):
@@ -180,7 +183,7 @@ def _a_faire(n: str):
 
 
 # ------------------------------------------------------------------ tâches et notes
-_RE_TACHE_AJOUT = re.compile(r"^(?:ajoute|rajoute|mets|note)\s+(?P<a>.+?)\s+(?:a|dans|sur)\s+(?:ma|la)\s+(?:liste de taches|liste des taches|to[- ]?do(?: list)?|liste des choses a faire)$"
+_RE_TACHE_AJOUT = re.compile(r"^(?:ajoute|rajoute|mets?|note)\s+(?P<a>.+?)\s+(?:a|dans|sur)\s+(?:ma|la)\s+(?:liste de taches|liste des taches|to[- ]?do(?: list)?|liste des choses a faire)$"
                              r"|^(?:ajoute|nouvelle|cree|rajoute)\s+(?:une\s+)?tache\s*(?:que|:)?\s*(?P<b>.+)$")
 _RE_TACHE_FINIE = re.compile(r"^(?:j'ai (?:fini|termine|fait|regle|paye|envoye|appele)|c'est fait\s*:?|coche|marque comme (?:faite?|terminee?))\s+(?:la tache\s+)?(?P<a>.+)$"
                              r"|^(?P<b>.+?)\s*,?\s*c'est (?:fait|regle|bon)$")
@@ -236,7 +239,7 @@ def _note(c: str, n: str):
 
 # ------------------------------------------------------------------ liste de courses
 _LISTE = r"(?:ma |la |notre )?(?:liste de courses|liste des courses|liste de course|courses)"
-_RE_COURSES_AJOUT = re.compile(rf"^(?:ajoute|rajoute|mets|note|inscris)\s+(?P<a>.+?)\s+(?:a|dans|sur|aux)\s+{_LISTE}$"
+_RE_COURSES_AJOUT = re.compile(rf"^(?:ajoute|rajoute|mets?|note|inscris)\s+(?P<a>.+?)\s+(?:a|dans|sur|aux)\s+{_LISTE}$"
                                r"|^(?:il faut|faut|je dois|il faudra)\s+(?:que j'achete|que je rachete|acheter|racheter|prendre)\s+(?P<b>.+)$")
 _RE_COURSES_LIRE = re.compile(rf"^(?:qu'est[- ]ce qu'il y a|qu'y a[- ]t[- ]il|c'est quoi|il y a quoi|quoi)\s+(?:sur|dans)\s+{_LISTE}$"
                               rf"|^(?:lis|relis|donne|montre|dis)[- ]?(?:moi\s+)?{_LISTE}$|^{_LISTE}$|^qu'est[- ]ce que je dois acheter$")
@@ -430,7 +433,7 @@ def _boucle_brief(arret: threading.Event):
 
 
 _RE_BRIEF_REGLE = re.compile(r"^(?P<v>active|desactive|coupe|arrete|remets)\s+(?:le\s+)?(?:brief|briefing|resume)\s+du\s+matin$"     # « point du matin » : happy_matin (au PC)
-                             r"|^(?:envoie[- ]moi\s+|mets\s+|regle\s+)?(?:le\s+)?(?:brief|briefing)\s+du\s+matin\s+a\s+(?P<h>\d{1,2})\s*(?:h|:)\s*(?P<mn>\d{2})?$")
+                             r"|^(?:envoie[- ]moi\s+|mets?\s+|regle\s+)?(?:le\s+)?(?:brief|briefing)\s+du\s+matin\s+a\s+(?P<h>\d{1,2})\s*(?:h|:)\s*(?P<mn>\d{2})?$")
 
 
 def _brief_regle(c: str, n: str):

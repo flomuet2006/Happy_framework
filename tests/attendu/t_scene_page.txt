@@ -1,0 +1,25 @@
+=== 1) l'atelier s'allume dans le noir
+l'interface s'efface : True | pas de réacteur en vue : True
+caméra arrivée : [2.75, 0] | HAPPY sait que la page est prête : True
+=== 2) le projet et son armure
+elle se matérialise : True
+['Dossier : HAPPY › Projets › Mark 2', 'Modèle : Iron Man Mark II', 'Pièces : 175', 'Accès : Secret · ce PC uniquement'] Mark 2
+une seule passe par pièce : True
+=== 3) les gestes
+deux pinces écartées agrandissent : [True, True, 'Agrandir']
+deux poings écartés séparent les pièces : [True, True, 'Séparer les pièces']
+un poing déplace le modèle, qui suit la main : [True, True, 'Déplacer']
+« remets-le au centre » le ramène
+un poing sur une pièce la prend et la déplace : [True, True]
+une pince fait tourner, même sur une pièce, et s'arrête où on la lâche : [True, True]
+« referme les pièces » : C'est fait. « écarte les pièces » : C'est fait. « agrandis » : C'est fait. « réduis » : C'est fait. | la page suit
+=== 4) la présentation
+ta musique est servie à la page : 200
+le noyau de l'accueil est là : presentation
+l'atelier se repose : True
+vignette « Exemple », sous-titre : [('intro', [False, True]), ('mails', [True, True]), ('cours', [True, True]), ('pc', [True, True]), ('documents', [True, True]), ('appli', [True, True]), ('video', [True, True]), ('github', [True, True]), ('reseau', [True, True]), ('docteur', [True, True]), ('telephone', [True, True]), ('mains', [True, True]), ('fin', [False, True])]
+le noyau reste entier, même tout près du bord : [True, True, True]
+préparée derrière le noir : ['mark2', True, True]
+l'atelier est à l'écran : ['0', False, True]
+Échap rend l'atelier : [True, False]
+erreurs de la page : []

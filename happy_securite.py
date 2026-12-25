@@ -77,6 +77,13 @@ def _dossier() -> str:
     return d
 
 
+def _voyant(actif: bool):
+    """Le voyant « Caméra active » de la page suit aussi la protection du PC ; elle ne se coupe qu'en la désarmant."""
+    gestes = getattr(_core, "_gestes", None)
+    if gestes is not None:
+        gestes.signaler_camera("securite", actif)
+
+
 def photo_webcam() -> str:
     """Chemin d'une photo prise par la webcam, ou "" ."""
     try:
@@ -85,6 +92,7 @@ def photo_webcam() -> str:
         return ""
     index = int(_core.CONFIG.get("gestes_camera", 0) or 0)
     cam = cv2.VideoCapture(index, cv2.CAP_DSHOW) if os.name == "nt" else cv2.VideoCapture(index)
+    _voyant(True)
     try:
         if not cam.isOpened():
             return ""
@@ -98,6 +106,7 @@ def photo_webcam() -> str:
         return chemin
     finally:
         cam.release()
+        _voyant(False)
 
 
 def capture_ecran() -> str:
@@ -180,6 +189,7 @@ def _surveiller(arret: threading.Event):
             import cv2
             index = int(_core.CONFIG.get("gestes_camera", 0) or 0)
             cam = cv2.VideoCapture(index, cv2.CAP_DSHOW) if os.name == "nt" else cv2.VideoCapture(index)
+            _voyant(True)
             mouvement = DetecteurMouvement()
         except Exception:
             cam = None
@@ -203,11 +213,13 @@ def _surveiller(arret: threading.Event):
                         if mouvement.ajouter(gris):
                             cam.release()
                             cam = None
+                            _voyant(False)
                             intrusion("mouvement devant la webcam")
             arret.wait(0.5)
     finally:
         if cam is not None:
             cam.release()
+            _voyant(False)
 
 
 def armer() -> str:

@@ -44,3 +44,18 @@ annulé pendant l'ouverture : Scan annulé. | < N_UNITE : True
 === 6. L'écran attend la réponse de SA demande (même refusée)
 demande 1 -> {'demande': 1, 'ok': False, 'message': 'Un scan du visage est déjà en cours.'}
 annuler pendant un scan : True True
+=== 7. Visage inconnu : un profil proposé, et rien d'enregistré sans « oui »
+proposé : True | rien d'écrit : True | profil en cours gardé : True
+sans « oui » : Rien n'est enregistré sans ton accord. | rien d'écrit : True
+nom déjà pris : Un profil porte déjà ce nom : choisis-en un autre.
+scan annulé : Scan annulé. | ni profil ni visage : True
+visage d'un autre profil : Ce visage ressemble déjà à un autre profil : je ne l'enregistre pas. | ni profil ni visage : True
+oui : Bienvenue Sam. Ton profil est créé, avec sa propre mémoire.
+profil actif : Sam | visage enregistré : True
+reconnu ensuite : Bonjour Sam. | proposé : False
+deux personnes, proposé : False
+option éteinte, proposé : False
+=== 8. Le voyant suit la webcam
+ok          : allumé puis éteint : [True, False]
+sans_image  : allumé puis éteint : [True, False]
+fermee      : allumé puis éteint : []

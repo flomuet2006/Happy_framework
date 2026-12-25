@@ -8,7 +8,7 @@ export function dessiner() {
   if (!etat) return;
   document.querySelectorAll(".lg-choix").forEach(rangee);
   const n = document.querySelector("#lg-note");
-  if (n) n.textContent = etat.langue === "fr" ? "HAPPY s'affiche et te répond en français." : "HAPPY s'affiche et te répond dans cette langue. Les commandes vocales restent en français pour l'instant."
+  if (n) n.textContent = etat.langue === "fr" ? "HAPPY s'affiche et te répond en français." : "HAPPY s'affiche, t'écoute et te répond dans cette langue." + (etat.langue === "en" ? "" : " Traduction automatique, relue en partie : certaines phrases longues peuvent être maladroites.")
     + (etat.voix === false ? " Il manque la voix de cette langue : je réponds par écrit (Réglages › Audio pour la télécharger)." : "");
 }
 function rangee(z) {

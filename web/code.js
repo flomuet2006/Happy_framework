@@ -1,5 +1,6 @@
 // H.A.P.P.Y. — pages Atelier, Projets et Chat IA (assistant de codage).
 // Le cerveau est en Python (happy_serveur.py / happy_code.py) : ici, uniquement l'interface.
+import { initListeProjets, dossierAjoute, pageProjets } from "./projets.js";
 import { esc, colorier, rendreMarkdown, diffLignes, premierBloc, normaliserLangage } from "./md.js";
 
 let C = null;                                   // { api, $, $$, toast, S, aller } fournis par app.js
@@ -127,9 +128,9 @@ function initAtelier() {
   sel.onchange = () => AT.ed.definirLangage(sel.value === "auto" ? "" : sel.value);
   const zone = $("#at-actions"); zone.innerHTML = "";
   M.actions.forEach(a => { const b = document.createElement("button"); b.className = "btn"; b.textContent = a.libelle; b.title = a.infobulle; b.dataset.cle = a.cle; b.onclick = () => lancerAtelier(a.cle); zone.appendChild(b); });
-  const pf = document.createElement("button"); pf.className = "btn primaire"; pf.id = "at-portfolio"; pf.textContent = "🎓 Portfolio BTS SIO";
+  const pf = document.createElement("button"); pf.className = "btn"; pf.id = "at-portfolio"; pf.textContent = "🎓 Portfolio BTS SIO";
   pf.title = "HAPPY construit tout seul ton portfolio BTS SIO (site complet + tableau de synthèse E5)."; pf.onclick = ouvrirPortfolio; zone.appendChild(pf);
-  const gh = document.createElement("button"); gh.className = "btn primaire"; gh.id = "at-github"; gh.textContent = "⌥ Mon GitHub";
+  const gh = document.createElement("button"); gh.className = "btn"; gh.id = "at-github"; gh.textContent = "⌥ Mon GitHub";
   gh.title = "HAPPY audite tes dépôts et prépare README (anglais + français), présentation et documentation. Rien n'est publié sans ton « oui »."; gh.onclick = ouvrirGithub; zone.appendChild(gh);
   $("#at-go").onclick = () => lancerAtelier("");
   $("#at-consigne").addEventListener("keydown", e => { if (e.key === "Enter") lancerAtelier(""); });
@@ -434,8 +435,6 @@ function initProjets() {
   PR.ed = new Editeur($("#pr-ed"), { lectureSeule: true, nom: "Aperçu du fichier" });
   creerJauge($("#pr-jauge"));
   $("#pr-choisir").onclick = choisirDossier;
-  $("#pr-ok").onclick = () => definirDossier($("#pr-saisie").value);
-  $("#pr-saisie").addEventListener("keydown", e => { if (e.key === "Enter") definirDossier($("#pr-saisie").value); });
   $("#pr-recherche").addEventListener("keydown", e => { if (e.key === "Enter") chercher(); });
   $("#pr-recherche").addEventListener("input", e => { if (!e.target.value.trim()) afficherArbre(); });
   $("#pr-atelier").onclick = () => { if (PR.rel) ouvrirDansAtelier(PR.rel, PR.contenu, PR.langage, PR.rel); };
@@ -456,14 +455,18 @@ async function choisirDossier() {
   if (pont) {
     try { const d = await window.pywebview.api.choisir_dossier(); if (d) definirDossier(d); } catch { toast("Sélecteur de dossier indisponible.", "erreur"); }
   } else {                                           // navigateur : on saisit le chemin à la main
-    const b = $("#pr-saisie-bloc"); b.classList.toggle("cache"); if (!b.classList.contains("cache")) $("#pr-saisie").focus();
+    const d = await modale({ titre: "Dossier du projet", corps: "Colle le chemin complet du dossier, par exemple C:\\Users\\moi\\Documents\\MonSite.", champ: M.dossier || "", boutons: [{ lib: "Annuler", valeur: null }, { lib: "Ouvrir", classe: "primaire", valeur: true }] });
+    if (d) definirDossier(d);
   }
 }
 async function definirDossier(chemin) {
   chemin = (chemin || "").trim(); if (!chemin) return;
   const r = await api("projet/dossier", { chemin });
   if (!r || !r.ok) { toast((r && r.erreur) || "Dossier invalide.", "erreur"); return; }
-  M.dossier = r.dossier; $("#pr-saisie-bloc").classList.add("cache"); PR.contexte = []; PR.ouverts.clear(); definirFichierProjet(null);
+  prendreDossier(r.dossier); dossierAjoute();
+}
+function prendreDossier(dossier) {                     // le projet ouvert change : l'explorateur repart de zéro
+  M.dossier = dossier; PR.contexte = []; PR.ouverts.clear(); definirFichierProjet(null);
   vueVide($("#pr-vue"), "Ajoute des fichiers au contexte (+ Contexte), puis pose ta question sur le projet.");
   majDossier(); afficherArbre(); rafraichirContexte();
 }
@@ -816,6 +819,7 @@ export async function initCode(ctx) {
     return;
   }
   initAtelier(); initProjets(); initChat(); majDossier();
+  initListeProjets({ api, toast, aller: C.aller, modale, choisirDossier, dossierOuvert: prendreDossier, rafraichirEditeur: () => PR.ed.rafraichir() });
   if (M.dossier) afficherArbre();
   // les trois pages existent : on applique ce qui est arrivé pendant le chargement, puis on ouvre la page demandée
   M.pret = true; etatInitialIA(C.ia); M.avant.splice(0).forEach(evenementIA); ouvrirPage(C.S.page);
@@ -830,7 +834,7 @@ export function ouvrirPage(page) {
   if (!M.dispo || !M.pret) return;               // pas encore construite : initCode l'ouvrira
   if (page === "chat") { chargerChat(); if (!CH.enCours) setTimeout(() => $("#ch-champ").focus(), 50); }
   if (page === "atelier") setTimeout(() => AT.ed && AT.ed.rafraichir(), 20);
-  if (page === "projets") setTimeout(() => PR.ed && PR.ed.rafraichir(), 20);
+  if (page === "projets") { pageProjets(); setTimeout(() => PR.ed && PR.ed.rafraichir(), 20); }
 }
 function etatInitialIA(enCours) {
   if (!enCours) return;

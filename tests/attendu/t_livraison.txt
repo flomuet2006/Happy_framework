@@ -1,0 +1,6 @@
+ancienne version, sans date    trouvée : True | place libre : True | fermée : True
+même date, autre dossier       trouvée : True | place libre : True | fermée : True
+ancienne version bloquée       trouvée : True | place libre : True | fermée : True
+la même version                trouvée : True | place libre : False | fermée : False
+rien d'ouvert                  trouvée : False
+noté au lancement : ['dossier', 'jeton', 'livraison', 'pid', 'port']

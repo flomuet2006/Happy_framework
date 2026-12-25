@@ -21,6 +21,8 @@ import time
 
 import requests
 
+import happy_applis_essai as _essai
+
 _core = None
 _verrou = threading.Lock()
 TAILLE_MAX = 250_000
@@ -31,12 +33,16 @@ CSP = ("sandbox allow-scripts allow-forms allow-modals; default-src 'none'; scri
        "style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'none'; "
        "frame-src 'none'; form-action 'none'; base-uri 'none'")
 
+MAX_ESSAIS = 3                 # essai, correction par morceaux, puis réécriture : au-delà on garde la meilleure version et on le dit
+
 # Petit pont injecté dans chaque appli : stockage par postMessage (la page parente vérifie la source et la taille).
-PONT = """<script>(()=>{const att={};let n=0;addEventListener("message",e=>{const d=e.data||{};if(d&&d.jarvisRep&&att[d.id]){att[d.id](d.valeur);delete att[d.id];}});
+PONT = "<script>(()=>{" + _essai.JS_MESURE + """
+const att={};let n=0;addEventListener("message",e=>{const d=e.data||{};if(d&&d.jarvisRep&&att[d.id]){att[d.id](d.valeur);delete att[d.id];}});
 const dem=(type,cle,valeur)=>new Promise(r=>{const id=++n;att[id]=r;parent.postMessage({jarvis:type,id,cle:String(cle),valeur},"*");setTimeout(()=>{if(att[id]){delete att[id];r(null);}},4000);});
 window.jarvis={sauver:(c,v)=>dem("sauver",c,v),lire:c=>dem("lire",c),dire:t=>parent.postMessage({jarvis:"dire",texte:String(t).slice(0,300)},"*")};
 let nErr=0;const err=t=>{if(nErr++<3)parent.postMessage({jarvis:"erreur",texte:String(t).slice(0,300)},"*");};
-addEventListener("error",e=>err(e.message||(e.error&&e.error.message)||"erreur inconnue"));
+addEventListener("load",()=>setTimeout(()=>{if(!nErr&&!document.hidden&&mesurer().vide)parent.postMessage({jarvis:"vide"},"*");},3000));
+addEventListener("error",e=>{if(!/ResizeObserver loop/.test(e.message||""))err(e.message||(e.error&&e.error.message)||"erreur inconnue");});
 addEventListener("unhandledrejection",e=>err("promesse rejetée : "+((e.reason&&e.reason.message)||e.reason)));})();</script>"""
 
 _SYSTEME = (
@@ -46,6 +52,12 @@ _SYSTEME = (
     "WebSocket), pas de localStorage (il ne marche pas ici) : pour garder des données, utilise "
     "await jarvis.sauver('cle', valeur) et await jarvis.lire('cle') (valeur JSON, null si absente). Interface en français, "
     "soignée, sombre, moderne, lisible, adaptée à une petite fenêtre et au téléphone ; code correct et testé mentalement. "
+    "ELLE DOIT MARCHER DU PREMIER COUP : « await » seulement dans une fonction « async » ; chaque variable et fonction définie "
+    "avant son usage ; n'utilise un élément de la page qu'une fois qu'il existe (script à la fin du body). Dès l'ouverture, "
+    "l'écran montre le titre, la zone principale DÉJÀ dessinée et les commandes, jamais une page vide. Pour un jeu : un bouton "
+    "« Jouer », la grille ou le <canvas> visible avant même de cliquer (attributs width et height fixes, taille CSS max-width:100%), "
+    "clavier ET boutons ou glissement au doigt, score, « Rejouer » à la fin ; à chaque image, tout le fond est repeint AVANT de dessiner (sinon tout laisse une traînée) ; les cartes d'une grille forment des rangées "
+    "complètes. "
     "Code COMPACT : aucun commentaire, CSS factorisé (variables, classes communes), fonctions courtes, pas de code mort. "
     "Pour de la 3D, la bibliothèque three.js (version 0.160) est DÉJÀ chargée dans la page : utilise directement l'objet global "
     "THREE (THREE.Scene, THREE.WebGLRenderer, THREE.Mesh…), SANS aucun import ni balise <script src>. Pas d'OrbitControls "
@@ -82,6 +94,7 @@ _PREFERES_OPENROUTER = (r"qwen.*coder.*:free$", r"coder.*:free$", r"devstral.*:f
                         r"llama.*70b.*:free$", r":free$")
 GROQ_PLAFOND = 8000            # jetons par minute du palier gratuit = taille maximale d'UNE demande (consigne + réponse)
 DELAI_MOTEUR_S = 240
+_GROQ = {"t": 0.0, "jetons": 0}      # dernière demande faite à Groq, pour ne pas dépasser sa limite par minute en corrigeant
 
 
 class TropGros(ValueError):
@@ -203,8 +216,15 @@ def _appel_un_modele(m: str, modele: str, messages: list, max_tokens: int) -> tu
     return "".join(morceaux), False
 
 
-def _repondre(messages: list, sortie_voulue: int) -> tuple:
-    """Texte de la réponse et moteur utilisé : moteurs de code d'abord, Groq ensuite, dans SA limite par demande."""
+def _attente_groq(entree: int, budget: int, plafond: int) -> float:
+    """Secondes à patienter pour qu'une demande tienne dans la limite par minute de Groq gratuit (elle se libère peu à peu)."""
+    reste = _GROQ["jetons"] - (time.time() - _GROQ["t"]) * plafond / 60
+    return max(0.0, min(60.0, (reste + entree + budget - plafond) * 60 / plafond)) if reste > 0 else 0.0
+
+
+def _repondre(messages: list, sortie_voulue: int, patient: bool = False) -> tuple:
+    """Texte de la réponse et moteur utilisé : moteurs de code d'abord, Groq ensuite, dans SA limite par demande.
+    « patient » (corrections, juste après l'écriture) : attend que Groq gratuit accepte une nouvelle demande."""
     erreurs = []
     for m in moteurs_prets():
         try:
@@ -224,8 +244,12 @@ def _repondre(messages: list, sortie_voulue: int) -> tuple:
         raise TropGros("trop gros pour Groq gratuit (une demande y est limitée à ~8 000 jetons)"
                        + (" ; moteurs de code en échec : " + " ; ".join(erreurs) if erreurs else
                           " : ajoute Codestral ou OpenRouter dans la page Applis › Moteurs de code"))
+    if patient and not _core.ia_principale():
+        time.sleep(_attente_groq(entree, budget, plafond))
     rep, _m = _core.creer_completion(_core.MODELE_IA, messages, max_tokens=budget, temperature=0.4, description="Applis : génération")
-    return rep.choices[0].message.content or "", ("Groq (" + " ; ".join(erreurs) + ")" if erreurs else "Groq")
+    texte = rep.choices[0].message.content or ""
+    _GROQ.update(t=time.time(), jetons=entree + estimer(texte))
+    return texte, ("Groq (" + " ; ".join(erreurs) + ")" if erreurs else "Groq")
 
 
 def appliquer_blocs(html: str, reponse: str) -> tuple:
@@ -305,13 +329,13 @@ _DERNIER = {"moteur": ""}
 _ERREURS = {}                  # moteur -> dernière raison d'échec (affichée dans la page Applis)
 
 
-def _generer(messages: list) -> str:
+def _generer(messages: list, patient: bool = False) -> str:
     erreur = ""
     for _ in range(2):
         if erreur:
             messages = messages + [{"role": "user", "content": f"Refusé ({erreur}). Recommence en respectant STRICTEMENT les contraintes."}]
-        texte, _DERNIER["moteur"] = _repondre(messages, 16000)
-        html = extraire_html(texte)
+        texte, _DERNIER["moteur"] = _repondre(messages, 16000, patient)
+        html = _essai.rendre_async(extraire_html(texte))
         if html and "</html>" not in html.lower():
             erreur = "fichier coupé avant la fin"
             continue
@@ -327,20 +351,99 @@ def _titre(html: str, defaut: str) -> str:
     return re.sub(r"\s+", " ", m.group(1)).strip()[:60] if m and m.group(1).strip() else defaut[:60]
 
 
+# ------------------------------------------------------------------ essai et correction avant de montrer l'appli
+def _etape(texte: str):
+    try:
+        _core.evenement_interface("appli_etape", texte=texte)
+    except Exception:
+        pass
+
+
+def _injecter(html: str, pont: str) -> tuple:
+    """(page complète, nombre de lignes ajoutées avant le code de l'appli). three.js local suit le pont si l'appli s'en sert."""
+    ajout = pont
+    if _RE_UTILISE_THREE.search(html):
+        try:
+            ajout += three_local()                # le pont d'abord : il attrape aussi une erreur au chargement
+        except Exception as e:
+            _core.logger.warning("Applis : three.js local indisponible (%s).", e)
+    i = html.lower().find("<head>")
+    return (html[:i + 6] + ajout + html[i + 6:]) if i >= 0 else ajout + html, ajout.count("\n")
+
+
+def essayer(html: str, demande: str = ""):
+    """Défauts trouvés en faisant tourner l'appli dans la page de HAPPY ; None si aucune page ouverte ne peut l'essayer."""
+    if not _core.HOOKS_INTERFACE:
+        return None
+    servi, lignes = _injecter(html, _essai.PONT_ESSAI)
+    rapport = _essai.demander(servi, lambda jeton: _core.evenement_interface("appli_essai", jeton=jeton))
+    return _essai.bilan(rapport, html, lignes, demande) if rapport else None
+
+
+def _corriger(html: str, defauts: list, demande: str, tour: int) -> str:
+    """1er tour : seulement les morceaux fautifs. Ensuite : réécriture depuis la demande, en évitant ces défauts."""
+    details = "\n".join("- " + d["detail"] for d in defauts)
+    if tour == 0:
+        try:
+            return _modifier(html, "L'appli a été essayée et ne marche pas. Corrige TOUS ces défauts, sans rien retirer d'autre :\n" + details, True)
+        except ValueError:                        # trop gros pour Groq, ou blocs inutilisables : on réécrit
+            pass
+    return _generer([{"role": "system", "content": _SYSTEME},
+                     {"role": "user", "content": f"APPLI DEMANDÉE : {demande}\n\nUne première version ne marchait pas :\n{details[:1500]}\n"
+                                                 "Réécris-la entièrement, plus simplement, sans ces défauts."}], True)
+
+
+def _finaliser(html: str, demande: str, connus: list = None) -> tuple:
+    """Essaie l'appli et la corrige tant qu'elle ne marche pas. Renvoie (meilleure version, défauts restants, essayée ?).
+    « connus » : défauts déjà constatés (bouton « Réparer »), à corriger même si l'essai ne les retrouve pas."""
+    meilleur, essayee = None, False
+    for tour in range(MAX_ESSAIS):
+        _etape("HAPPY essaie l'appli avant de te la montrer…")
+        defauts = essayer(html, demande)
+        if defauts is not None:
+            essayee = True
+        if tour == 0 and connus:
+            defauts = (defauts or []) + [c for c in connus if not any(c["texte"] in d["texte"] or d["texte"] in c["texte"] for d in defauts or [])]
+        if not defauts:
+            return html, [], essayee
+        if meilleur is None or _essai.gravite(defauts) < _essai.gravite(meilleur[1]):
+            meilleur = (html, defauts)
+        if tour == MAX_ESSAIS - 1:
+            break
+        _etape("Un défaut trouvé : HAPPY corrige l'appli… (une minute environ)")
+        try:
+            html = _corriger(html, defauts, demande, tour)
+        except Exception as e:
+            _core.logger.warning("Applis : correction impossible (%s).", e)
+            break
+    return meilleur[0], meilleur[1], essayee
+
+
+def _restes(defauts: list) -> str:
+    return " ; ".join(d["texte"] for d in defauts[:2])
+
+
 def creer_appli(description: str) -> str:
+    return _creer(description)["message"]
+
+
+def _creer(description: str) -> dict:
     description = str(description or "").strip()
     if len(description) < 4:
-        return "Décris l'appli voulue."
+        return {"message": "Décris l'appli voulue."}
     if len(liste()) >= MAX_APPLIS:
-        return f"{MAX_APPLIS} applis au maximum : supprimes-en une (page Applis)."
+        return {"message": f"{MAX_APPLIS} applis au maximum : supprimes-en une (page Applis)."}
     try:
         html = _generer([{"role": "system", "content": _SYSTEME}, {"role": "user", "content": "APPLI DEMANDÉE : " + description[:1500]}])
+        moteur = _DERNIER["moteur"]
+        html, defauts, _essayee = _finaliser(html, description[:1500])
     except Exception as e:
-        return f"Je n'ai pas réussi à créer l'appli ({str(e)[:120]})."
+        return {"message": f"Je n'ai pas réussi à créer l'appli ({str(e)[:120]})."}
     ident = _core.nouvel_id()
     with open(_chemin(ident), "w", encoding="utf-8") as f:
         f.write(html)
-    a = {"id": ident, "titre": _titre(html, description), "description": description[:300], "cree": time.time(), "modifie": time.time()}
+    a = {"id": ident, "titre": _titre(html, description), "description": description[:300],
+         "demande": description[:1500], "cree": time.time(), "modifie": time.time()}
     with _verrou:
         l = liste()
         l.append(a)
@@ -349,8 +452,11 @@ def creer_appli(description: str) -> str:
         _core.evenement_interface("appli", id=ident, ouvrir=True)
     except Exception:
         pass
-    return (f"Appli « {a['titre']} » créée et ouverte (page Applis, écrite avec {_DERNIER['moteur']}). "
-            f"Pour la modifier : « ajoute … à mon appli {a['titre']} ».")
+    if defauts:
+        return {"id": ident, "message": f"J'ai écrit l'appli « {a['titre']} », mais elle a encore un défaut après mes corrections : "
+                                        f"{_restes(defauts)}. Clique « Réparer » dans une minute, ou décris-la autrement."}
+    return {"id": ident, "message": f"Appli « {a['titre']} » créée et ouverte (page Applis, écrite avec {moteur}). "
+                                    f"Pour la modifier : « ajoute … à mon appli {a['titre']} »."}
 
 
 def _trouver(nom: str):
@@ -361,13 +467,14 @@ def _trouver(nom: str):
         (l[-1] if not n and l else None)
 
 
-def _modifier(actuel: str, demande: str) -> str:
+def _modifier(actuel: str, demande: str, patient: bool = False) -> str:
     """Demande seulement les morceaux à changer (bien moins de jetons) ; réécriture complète si les blocs ne collent pas."""
     messages = [{"role": "system", "content": _SYSTEME_MODIF},
                 {"role": "user", "content": f"FICHIER ACTUEL :\n{actuel}\n\nMODIFICATION DEMANDÉE : {demande}"}]
     for essai in range(2):
-        reponse, _DERNIER["moteur"] = _repondre(messages, 6000)
+        reponse, _DERNIER["moteur"] = _repondre(messages, 6000, patient)
         html, faits, rates = appliquer_blocs(actuel, reponse)
+        html = _essai.rendre_async(html)
         if faits and not rates:
             p = verifier(html)
             if not p and "</html>" in html.lower():
@@ -375,10 +482,12 @@ def _modifier(actuel: str, demande: str) -> str:
             rates = [", ".join(p) or "fichier abîmé"]
         complet = extraire_html(reponse)
         if not faits and complet and "</html>" in complet.lower() and not verifier(complet):
-            return complet                          # le modèle a renvoyé le fichier entier : accepté s'il passe les contrôles
+            return _essai.rendre_async(complet)     # le modèle a renvoyé le fichier entier : accepté s'il passe les contrôles
         messages = messages + [{"role": "assistant", "content": reponse},
                                {"role": "user", "content": "Ces blocs ne correspondent pas au fichier : " + " | ".join(rates or ["aucun bloc"])
                                 + ". Recopie le texte AVANT exactement à l'identique, puis renvoie tous les blocs."}]
+    if patient:
+        raise ValueError("correction par morceaux impossible")     # la réécriture depuis la demande coûte moins cher
     return _generer([{"role": "system", "content": _SYSTEME},
                      {"role": "user", "content": f"VOICI L'APPLI ACTUELLE :\n{actuel}\n\nMODIFICATION DEMANDÉE : {demande}\n"
                                                  "Renvoie le fichier HTML COMPLET modifié (garde tout ce qui marche)."}])
@@ -390,10 +499,42 @@ def modifier_appli(demande: str, nom: str = "") -> str:
         return "Appli introuvable. Applis : " + (", ".join(x["titre"] for x in liste()) or "aucune") + "."
     with open(_chemin(a["id"]), encoding="utf-8") as f:
         actuel = f.read()
+    demande = str(demande)[:1500]
+    voulu = (str(a.get("demande") or a.get("description") or "") + "\nPuis : " + demande)[-2500:]
     try:
-        html = _modifier(actuel, str(demande)[:1500])
+        html = _modifier(actuel, demande)
+        moteur = _DERNIER["moteur"]
+        html, defauts, _essayee = _finaliser(html, voulu)
     except Exception as e:
         return f"Modification impossible ({str(e)[:160]})."
+    _remplacer(a, html, voulu)
+    if defauts:
+        return (f"Appli « {a['titre']} » modifiée, mais elle a encore un défaut : {_restes(defauts)}. "
+                "Clique « Réparer » dans une minute, ou « Revenir » pour retrouver l'ancienne version.")
+    return f"Appli « {a['titre']} » modifiée avec {moteur} (l'ancienne version est gardée : bouton « Revenir »)."
+
+
+def reparer(ident: str, erreur: str = "") -> dict:
+    """Bouton « Réparer » : essaie l'appli, corrige, réessaie. Ne remplace l'appli que si c'est mieux qu'avant."""
+    a = next((x for x in liste() if x["id"] == ident), None)
+    if not a:
+        return {"ok": False, "message": "Appli introuvable."}
+    with open(_chemin(ident), encoding="utf-8") as f:
+        actuel = f.read()
+    erreur = str(erreur or "").strip()[:300]
+    connus = [{"genre": "erreur", "texte": erreur, "detail": f"Constaté à l'ouverture : « {erreur} »."}] if erreur else []
+    voulu = str(a.get("demande") or a.get("description") or "")
+    html, defauts, essayee = _finaliser(_essai.rendre_async(actuel), voulu, connus)
+    if defauts and html == actuel:
+        return {"ok": False, "message": f"Je n'ai pas réussi à réparer « {a['titre']} » : {_restes(defauts)}. Décris-la autrement, plus simplement."}
+    _remplacer(a, html, voulu)
+    if defauts:
+        return {"ok": False, "message": f"« {a['titre']} » va un peu mieux, mais il reste un défaut : {_restes(defauts)}."}
+    return {"ok": True, "message": f"« {a['titre']} » est réparée : je l'ai essayée, elle marche." if essayee
+            else f"« {a['titre']} » est corrigée, mais je n'ai pas pu l'essayer moi-même."}
+
+
+def _remplacer(a: dict, html: str, voulu: str):
     os.replace(_chemin(a["id"]), _chemin(a["id"], ".ancien.html"))
     with open(_chemin(a["id"]), "w", encoding="utf-8") as f:
         f.write(html)
@@ -403,12 +544,12 @@ def modifier_appli(demande: str, nom: str = "") -> str:
             if x["id"] == a["id"]:
                 x["modifie"] = time.time()
                 x["titre"] = _titre(html, x["titre"])
+                x["demande"] = voulu
         _sauver_liste(l)
     try:
         _core.evenement_interface("appli", id=a["id"], ouvrir=True)
     except Exception:
         pass
-    return f"Appli « {a['titre']} » modifiée avec {_DERNIER['moteur']} (l'ancienne version est gardée : bouton « Revenir »)."
 
 
 # ------------------------------------------------------------------ service des applis + stockage
@@ -441,16 +582,10 @@ def three_local() -> str:
 def page(ident: str):
     """(octets, en-têtes) de l'appli, avec le pont injecté et la politique CSP sandbox. Si l'appli utilise THREE,
     three.js local est injecté AVANT son code (rien n'est chargé d'Internet)."""
-    with open(_chemin(ident), encoding="utf-8") as f:
-        html = f.read()
-    ajout = PONT
-    if _RE_UTILISE_THREE.search(html):
-        try:
-            ajout = PONT + three_local()          # le pont d'abord : il attrape aussi une erreur au chargement
-        except Exception as e:
-            _core.logger.warning("Applis : three.js local indisponible (%s).", e)
-    i = html.lower().find("<head>")
-    html = (html[:i + 6] + ajout + html[i + 6:]) if i >= 0 else ajout + html
+    html = _essai.html_essai(ident)               # une appli à l'essai, pas encore rangée
+    if html is None:
+        with open(_chemin(ident), encoding="utf-8") as f:
+            html = _injecter(f.read(), PONT)[0]
     return html.encode("utf-8"), {"Content-Security-Policy": CSP, "Referrer-Policy": "no-referrer", "X-Frame-Options": "SAMEORIGIN"}
 
 
@@ -538,9 +673,13 @@ def configurer_moteur(m: str, cle: str) -> dict:
 def regler(cle: str, valeur=None) -> dict:
     v = valeur if isinstance(valeur, dict) else {}
     if cle == "creer":
-        return {"ok": True, "message": creer_appli(str(v.get("description", "")))}
+        return {"ok": True, **_creer(str(v.get("description", "")))}
     if cle == "modifier":
         return {"ok": True, "message": modifier_appli(str(v.get("demande", "")), str(v.get("id", "")))}
+    if cle == "reparer":
+        return reparer(str(v.get("id", "")), str(v.get("erreur", "")))
+    if cle == "essai":
+        return {"ok": _essai.rapporter(str(v.get("jeton", "")), v.get("rapport"))}
     if cle == "supprimer":
         return supprimer(str(valeur or ""))
     if cle == "revenir":

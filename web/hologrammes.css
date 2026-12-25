@@ -1,0 +1,22 @@
+/* Page Hologramme : la scène reste sombre dans tous les thèmes, un hologramme ne se voit que dans le noir. */
+#p-hologramme { gap: 14px; }
+.hg-scene { position: relative; flex: 1.05; min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--line); border-radius: var(--r-g, 0); background: radial-gradient(ellipse at 50% 68%, #0a2c44 0%, #03101b 58%, #01060b 100%); color: #e8f3fb; }
+#hg-toile { flex: 1; width: 100%; min-height: 0; display: block; cursor: grab; touch-action: pan-y; } #hg-toile:active { cursor: grabbing; }
+.hg-fiche { padding: 0 24px 22px; text-align: center; } .hg-fiche h2 { margin: 0; font: 600 clamp(22px, 2vw, 32px)/1.2 var(--sans); color: #fff; overflow-wrap: anywhere; }
+.hg-fiche p { margin: 6px 0 14px; min-height: 18px; font-size: 13px; color: #a9c6d8; } .hg-fiche a { color: #5ad8ff; }
+.hg-actions, #hg-plus { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; } #hg-plus:empty { display: none; }
+.hg-scene .btn { background: rgba(8, 28, 44, .75); color: #cdf3ff; border-color: rgba(90, 216, 255, .35); } .hg-scene .btn.primaire { background: #5ad8ff; color: #04101a; } .hg-scene .btn:hover { background: #cdf3ff; color: #04101a; } .hg-scene .btn.danger:hover { background: #ff5a4d; color: #fff; }
+#hg-modifier { display: flex; gap: 8px; margin-top: 12px; } #hg-modifier[hidden] { display: none; } #hg-modifier .champ { flex: 1; color: #fff; background: rgba(1, 8, 16, .7); border-color: rgba(90, 216, 255, .35); }
+.hg-colonne { flex: 1; min-width: 0; padding: 16px; gap: 14px; }
+#hg-demande { display: flex; gap: 8px; } #hg-demande .champ { flex: 1; min-width: 0; height: 40px; font-family: var(--sans); font-size: 14px; }
+#hg-travail { display: grid; gap: 7px; font-size: 13px; color: var(--soft); } #hg-travail[hidden] { display: none; } #hg-travail i { height: 4px; background: var(--a20); } #hg-travail b { display: block; height: 100%; background: var(--accent); transition: width .4s; }
+.hg-onglets { display: flex; align-items: center; gap: 4px; border-bottom: 1px solid var(--line); padding-bottom: 8px; } .hg-onglets [data-vue] { background: none; border: 0; padding: 8px 12px; font-size: 14px; color: var(--muted); cursor: pointer; }
+.hg-onglets [aria-pressed="true"] { color: var(--soft); background: var(--a20); } .hg-onglets .btn { margin-left: auto; }
+#hg-grille { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; } #hg-grille h3 { margin: 18px 0 8px; font-size: 13px; font-weight: 600; color: var(--muted); } #hg-grille .sous { font-size: 13px; color: var(--muted); }
+.hg-cartes { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 10px; }
+.hg-carte { display: flex; flex-direction: column; gap: 3px; padding: 0 0 9px; min-width: 0; text-align: left; background: var(--card2); border: 1px solid var(--line); color: var(--text); font: inherit; } button.hg-carte { cursor: pointer; } .hg-carte:hover, .hg-carte.on { border-color: var(--accent); } .hg-carte.on { box-shadow: inset 0 0 0 1px var(--accent); }
+.hg-carte img, .hg-vide { width: 100%; aspect-ratio: 1; object-fit: contain; background: radial-gradient(ellipse at 50% 75%, #0a2c44, #020a12 75%); } .hg-carte.photo img { aspect-ratio: 4/3; object-fit: cover; } .hg-carte.photo .hg-vide { aspect-ratio: 4/3; }
+.hg-vide { display: grid; place-items: center; font-size: 34px; color: rgba(90, 216, 255, .5); }
+.hg-carte b { margin-top: 5px; } .hg-carte b, .hg-carte small { padding: 0 9px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 600; } .hg-carte small { font-size: 11.5px; font-weight: 400; color: var(--muted); } .hg-carte .btn { margin: 6px 9px 0; justify-content: center; }
+.hg-reglages { border-top: 1px solid var(--line); padding-top: 10px; } .hg-reglages summary { cursor: pointer; font-size: 13px; color: var(--muted); } .hg-reglages .rangee { display: flex; gap: 8px; align-items: center; margin: 8px 0; flex-wrap: wrap; } .hg-reglages textarea { flex: 1 1 240px; resize: vertical; } .hg-reglages .sous { font-size: 12.5px; line-height: 1.5; color: var(--muted); }
+@media (max-width: 1000px) { #p-hologramme { flex-direction: column; overflow-y: auto; } .hg-scene { flex: none; height: 56vh; } .hg-colonne { flex: none; } #hg-grille { overflow: visible; } }

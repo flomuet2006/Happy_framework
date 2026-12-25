@@ -57,7 +57,7 @@ OUTILS = {
         "bilan_de_journee", "briefing_du_matin", "creer_quiz", "creer_appli", "modifier_appli",
         "ecrire_fichier_travail", "executer_python", "generer_image", "surveiller", "reprendre_mission",
         "mode_silencieux", "regler_personnalite", "regler_proactivite", "enregistrer_contact_whatsapp",
-        "traiter_selection", "annuler_extinction", "annuler_alimentation", "hologramme", "sequence_accueil",
+        "traiter_selection", "annuler_extinction", "annuler_alimentation", "hologramme", "modele_3d", "sequence_accueil",
         "verrouiller_pc", "liste_courses_ajouter", "liste_courses_retirer",
         "prevenir_quand", "annuler_attentes", "memoriser_poste",
         "confier_tache_fond", "annuler_tache_fond",          # happy_taches_fond : le « oui » est demandé DANS la tâche
@@ -79,6 +79,8 @@ OUTILS = {
         "ouvrir_vscode_projet", "regler_volume", "regler_luminosite", "gerer_fenetre", "fermer_programme",
         "naviguer", "programmer_demande", "rappeler_selon_presence",
         "reprendre_poste",
+        "ecrire_dans_application",                          # happy_bureau : un document neuf, ou la fin de celui qui est ouvert
+        "agir_sur_pc",                                      # happy_copilote : le « oui » est demandé geste par geste
     )},
     # ---------------------------------------------------------------- critiques : ton « oui » est exigé ici
     "envoyer_mail_brouillon": (CRITIQUE, OUI, "envoyer le mail préparé"),
@@ -207,6 +209,10 @@ def en_attente() -> dict:
         if _attente and time.time() - _attente["t"] > ATTENTE_MAX_S:
             _attente.clear()
         return dict(_attente)
+
+
+def est_un_non(texte: str) -> bool:
+    return bool(_RE_NON.match(_norm(texte)))
 
 
 def annuler() -> str:
