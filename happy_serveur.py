@@ -1701,6 +1701,7 @@ class Controleur:
                     try:
                         core.recharger_config()
                         core.historique_conversation[:] = core.charger_memoire()
+                        core.oublier_fil()
                     except Exception:
                         core.logger.exception("Rechargement après restauration incomplet")
         elif a == "supprimer":

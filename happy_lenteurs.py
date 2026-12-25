@@ -61,10 +61,27 @@ def etape(nom: str):
 def _fils_cpu() -> dict:
     """native_id -> secondes de processeur (utilisateur + système)."""
     try:
+        if sys.platform == "darwin":
+            return _fils_cpu_mac()
         import psutil
         return {t.id: t.user_time + t.system_time for t in psutil.Process().threads()}
     except Exception:
         return {}
+
+
+def _fils_cpu_mac() -> dict:
+    """La même chose sur Mac, où psutil numérote les fils 1, 2, 3… sans lien avec ceux de Python : on demande au système, fil par fil."""
+    import ctypes
+    systeme = ctypes.CDLL(None)
+    systeme.pthread_mach_thread_np.argtypes, systeme.pthread_mach_thread_np.restype = [ctypes.c_void_p], ctypes.c_uint32
+    systeme.thread_info.argtypes = [ctypes.c_uint32, ctypes.c_int, ctypes.c_void_p, ctypes.c_void_p]
+    sortie = {}
+    for t in threading.enumerate():
+        port = systeme.pthread_mach_thread_np(t.ident) if t.ident else 0
+        infos, taille = (ctypes.c_int32 * 10)(), ctypes.c_uint32(10)          # thread_basic_info : utilisateur (s, µs), système (s, µs)…
+        if port and systeme.thread_info(port, 3, infos, ctypes.byref(taille)) == 0:
+            sortie[t.native_id] = infos[0] + infos[2] + (infos[1] + infos[3]) / 1e6
+    return sortie
 
 
 def _noms_fils() -> dict:

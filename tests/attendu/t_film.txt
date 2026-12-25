@@ -1,16 +1,29 @@
 === 1) les phrases
-   Fais la vidéo de ta présentation                 je filme
-   Happy, télécharge ta présentation en vidéo       je filme
-   Tu peux me filmer ta présentation en vidéo       je filme
-   Enregistre-moi la vidéo de la présentation       je filme
-   Fais une vidéo de présentation sur Mars          None
-   Fais-moi une vidéo sur la photosynthèse          None
+   Fais la vidéo de ta présentation                                   je filme (réglage)
+   Happy, télécharge ta présentation en vidéo                         je filme (réglage)
+   Tu peux me filmer ta présentation en vidéo                         je filme (réglage)
+   Enregistre-moi la vidéo de la présentation                         je filme (réglage)
+   Fais une vidéo de présentation sur Mars                            None
+   Fais-moi une vidéo sur la photosynthèse                            None
+   J'aimerais que tu te filmes toi-même avec la musique Back in Black je filme (auto)
+   Filme-toi sur Back in Black d'AC/DC                                je filme (auto)
+   Filme-toi avec ton rock original                                   je filme (originale)
+   Filme-toi sans musique                                             je filme (aucune)
+   Mets Back in Black                                                 None
+   Filme-toi avec Thunderstruck                                       None
    sans interface : False
 === 2) la bande-son
    sans musique : le silence avant sa voix True | sa voix True | stéréo True
    la musique joue avant sa voix : True | le son ne sature pas : True | elle s'éteint à la fin : True
+=== 2 bis) ton fichier « Back in Black »
+   sans fichier : HAPPY | Je n'ai pas trouvé « Back in Black » sur ce PC, et Spotify ne se laisse pas enregistrer. Choisis ton fichier dans Réglages › Audio › Musique de la présentation, puis redemande-moi.
+   fichier abîmé : Je n'arrive pas à lire AC DC - Back in Black.wav : choisis un autre fichier dans Réglages › Audio › Musique de la présentation.
+   trouvé : AC DC - Back in Black.wav | phrase « rock original » : HAPPY | « sans musique » : aucune
+   réglage « rock original » : HAPPY | la phrase passe avant : AC DC - Back in Black.wav
+   ramené au niveau du rock original : True
 === 3) un vrai petit film
-   True | une seconde demande : False
+   True | Je me filme en arrière-plan, compte quelques minutes. Je te préviens quand la vidéo est dans Téléchargements. Elle sera sur « Back in Black ». | une seconde demande : False
    prête : True | dans Téléchargements : True | taille : True
+   ton morceau est dans la vidéo : True | fichier « perso » : True | elle le rappelle : True
    secondes : 4.4 | jamais noire une fois lancée : True | finit au noir : True | ça bouge : True
    annulée : Vidéo annulée. | rien de plus dans Téléchargements : True

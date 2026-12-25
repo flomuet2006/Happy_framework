@@ -1,0 +1,31 @@
+=== 1) l'annonce est dans la conversation
+   ce que l'IA reçoit :
+      Flo   | raconte-moi une histoire de robot
+      HAPPY | Profite bien. // Lundi tu commences à 8 h : SLAM.
+      Flo   | logique j'suis en vacances
+   l'historique des modules n'a pas bougé : True | la réponse n'y est qu'une fois : True
+=== 2) une réponse instantanée aussi, avec la demande
+   ce que l'IA reçoit :
+      Flo   | raconte-moi une histoire de robot
+      HAPPY | Profite bien. // Lundi tu commences à 8 h : SLAM.
+      Flo   | logique j'suis en vacances
+      HAPPY | Profite bien.
+      Flo   | publie mon projet
+      HAPPY | Publié sur GitHub.
+      Flo   | et du coup il est où ?
+   une clé dite par un réflexe ne part pas à l'IA : True
+   chacun son tour : True | commence et finit par Flo : True
+=== 2 bis) beaucoup d'outils : les derniers échanges restent
+   messages envoyés : 7 | deuxième sujet / Réponse numéro deux. / troisième sujet / Réponse numéro trois. / quatrième sujet / Réponse numéro quatre. / tu te souviens ?
+   raccourcis plutôt qu'oubliés : 7 True | le message en cours est entier : True
+   s'il n'y a vraiment plus la place, seul le message en cours part : 1
+   GitHub cité juste avant : peu d'outils pour une remarque True | tous pour un « oui » True
+=== 3) oublier
+   au bout d'une heure, une annonce n'est plus renvoyée : True
+   mémoire effacée : True
+   le téléphone garde sa propre discussion : True
+   un autre profil ne voit pas les annonces : True
+=== 4) « CONGÉS » de minuit à minuit n'est pas un cours
+   CONGÉS  toute la journée : True | la veille : None
+   Noël    toute la journée : True | la veille : None
+   SLAM    toute la journée : False | la veille : Lundi tu commences à 8 h : SLAM.

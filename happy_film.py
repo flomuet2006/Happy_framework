@@ -5,8 +5,10 @@
 HAPPY rejoue « présente-toi » dans un navigateur invisible et le filme image par image : l'horloge de la page n'avance que d'un trentième de
 seconde à la fois. La vidéo est donc parfaitement fluide, même sur un PC lent ; elle demande seulement quelques minutes de plus.
 
-Le MP4 arrive dans Téléchargements. Rien n'est envoyé ni publié. La musique est le rock original de HAPPY : « Back in Black » est protégé, on
-peut l'écouter chez soi mais pas le mettre dans une vidéo à partager.
+Le MP4 arrive dans Téléchargements. Rien n'est envoyé ni publié. La musique suit Réglages › Audio, ou la phrase :
+    « Filme-toi avec Back in Black »     ton fichier du morceau, trouvé sur ce PC (happy_musique). Il est protégé : cette vidéo-là, « perso », se garde pour soi.
+    « Filme-toi avec ton rock original » celle qu'on peut partager.      « Filme-toi sans musique » : pour ajouter un morceau ailleurs.
+Spotify ne sert pas ici : il se laisse écouter, pas enregistrer.
 """
 import base64
 import os
@@ -17,6 +19,7 @@ import threading
 import time
 
 import happy_montage as montage
+import happy_musique
 
 _core = None
 adresse = ""                                           # http://127.0.0.1:port, donnée par happy_serveur
@@ -26,6 +29,7 @@ _stop = threading.Event()
 L, H, IPS = 1280, 720, 30
 MUSIQUE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web", "sons", "atelier_rock.ogg")
 VOLUME, VOLUME_BAS = 0.62, 0.16                        # la musique seule, puis sous sa voix (comme dans holo-presentation.js)
+FORCE = 0.13                                           # la force moyenne du rock original : ton morceau est ramené au même niveau sous sa voix
 FIN = 1.4                                              # secondes de fondu après la dernière étape
 
 # L'horloge de la page devient la nôtre : __pas(ms) fait avancer minuteurs, animations et dessins, et rien ne bouge entre deux appels.
@@ -177,8 +181,27 @@ def _filmer(etapes: list, ouverture: float, atelier_vu: float, ecrire) -> list:
     return sons, images[0] / IPS
 
 
-def bande_son(sons: list, duree: float, ffmpeg: str, avec_musique: bool = True):
-    """Sa voix, et la musique qui s'efface dessous puis remonte. Stéréo, 48 kHz."""
+def _choisir_musique(voulue: str = "") -> str:
+    """Le fichier à mettre dans la vidéo, ou "" pour aucune. `voulue` (la phrase) passe avant le réglage. Sans fichier « Back in Black » : le rock original."""
+    choix = voulue or happy_musique.choix()
+    if choix == "aucune":
+        return ""
+    return (happy_musique.chercher(6.0) if choix == "auto" else "") or MUSIQUE
+
+
+def _lire_musique(chemin: str, duree: float, ffmpeg: str):
+    """Le début du morceau, en stéréo 48 kHz. Vide si ffmpeg ne sait pas le lire (fichier abîmé ou verrouillé)."""
+    import numpy as np
+    brut = subprocess.run([ffmpeg, "-loglevel", "error", "-t", f"{duree:.2f}", "-i", chemin, "-map", "0:a:0", "-f", "s16le", "-ac", "2", "-ar", str(montage.TA), "-"],
+                          capture_output=True, **montage.options_processus()).stdout
+    m = np.frombuffer(brut[:len(brut) // 4 * 4], "<i2").reshape(-1, 2).astype(np.float32) / 32768
+    if chemin != MUSIQUE and len(m):
+        m = m * min(3.0, FORCE / max(1e-4, float(np.sqrt((m ** 2).mean()))))
+    return m
+
+
+def bande_son(sons: list, duree: float, ffmpeg: str, musique: str = MUSIQUE):
+    """Sa voix, et la musique (un fichier, ou "") qui s'efface dessous puis remonte. Stéréo, 48 kHz."""
     import numpy as np
     taux, n = montage.TA, int(duree * montage.TA)
     voix = np.zeros(n, np.float32)
@@ -189,9 +212,8 @@ def bande_son(sons: list, duree: float, ffmpeg: str, avec_musique: bool = True):
         i = int(t * taux)
         voix[i:i + len(a)] += a[:max(0, n - i)]
     mix = np.repeat(voix[:, None], 2, 1)
-    if avec_musique and os.path.isfile(MUSIQUE):
-        brut = subprocess.run([ffmpeg, "-loglevel", "error", "-i", MUSIQUE, "-f", "s16le", "-ac", "2", "-ar", str(taux), "-"], capture_output=True, **montage.options_processus()).stdout
-        m = np.frombuffer(brut, "<i2").reshape(-1, 2).astype(np.float32) / 32768
+    if musique and os.path.isfile(musique):
+        m = _lire_musique(musique, duree, ffmpeg)
         if len(m):
             m = np.tile(m, (n // len(m) + 1, 1))[:n]
             # le volume, dix fois par dixième de seconde : il baisse vite, attend une demi-seconde de silence, puis remonte doucement
@@ -210,7 +232,7 @@ def bande_son(sons: list, duree: float, ffmpeg: str, avec_musique: bool = True):
     return mix * min(1.0, 0.95 / pic)
 
 
-def _fabriquer(sortie: str) -> dict:
+def _fabriquer(sortie: str, musique: str = MUSIQUE) -> dict:
     import wave
     scene = _core._scene
     ffmpeg = montage.trouver_ffmpeg()
@@ -237,7 +259,7 @@ def _fabriquer(sortie: str) -> dict:
             with open(erreurs, encoding="utf-8", errors="replace") as f:
                 raise RuntimeError("ffmpeg a échoué : " + f.read().strip()[-200:])
         _dire("J'ajoute ma voix et la musique…", 0.96)
-        mix = bande_son(sons, duree, ffmpeg, _core.CONFIG.get("presentation_musique") != "aucune")
+        mix = bande_son(sons, duree, ffmpeg, musique)
         with wave.open(son, "wb") as w:
             w.setnchannels(2)
             w.setsampwidth(2)
@@ -251,15 +273,18 @@ def _fabriquer(sortie: str) -> dict:
                 os.remove(partiel)
             raise RuntimeError("ffmpeg a échoué : " + r.stderr.decode("utf-8", "replace").strip()[-200:])
         os.replace(partiel, sortie)
-    return {"ok": True, "chemin": sortie, "message": f"La vidéo de ma présentation est prête dans Téléchargements : {os.path.basename(sortie)}."}
+    message = f"La vidéo de ma présentation est prête dans Téléchargements : {os.path.basename(sortie)}."
+    if musique not in ("", MUSIQUE):
+        message += " « Back in Black » est protégé : garde-la pour toi."
+    return {"ok": True, "chemin": sortie, "message": message}
 
 
 def _dire(message: str, progression: float):
     _etat.update(message=message, progression=round(progression, 3))
 
 
-def lancer() -> dict:
-    """En arrière-plan : tu peux continuer à te servir de HAPPY."""
+def lancer(voulue: str = "") -> dict:
+    """En arrière-plan : tu peux continuer à te servir de HAPPY. `voulue` : la musique demandée dans la phrase (auto, originale, aucune), sinon le réglage."""
     nav = getattr(_core, "_navigateur", None)
     if nav is None or not nav.bibliotheque():
         return {"ok": False, "message": "Le navigateur invisible de HAPPY n'est pas installé : relance build_exe.bat pour l'ajouter."}
@@ -267,6 +292,16 @@ def lancer() -> dict:
         return {"ok": False, "message": "L'interface de HAPPY doit être ouverte pour filmer la présentation."}
     if _core._scene.en_cours():
         return {"ok": False, "message": "La présentation est en cours : demande-moi la vidéo juste après."}
+    if _etat["en_cours"]:
+        return {"ok": False, "message": "Je suis déjà en train de filmer ma présentation."}
+    musique = _choisir_musique(voulue)
+    perso, manque = musique not in ("", MUSIQUE), musique == MUSIQUE and (voulue or happy_musique.choix()) == "auto"
+    if perso:                                              # dit tout de suite, pas après cinq minutes de film
+        ffmpeg = montage.trouver_ffmpeg()
+        if ffmpeg and not len(_lire_musique(musique, 2.0, ffmpeg)):
+            return {"ok": False, "message": f"Je n'arrive pas à lire {os.path.basename(musique)} : choisis un autre fichier dans Réglages › Audio › Musique de la présentation."}
+    if manque and voulue:                                  # demandé dans la phrase : ne pas filmer autre chose à la place
+        return {"ok": False, "message": "Je n'ai pas trouvé « Back in Black » sur ce PC, et Spotify ne se laisse pas enregistrer. Choisis ton fichier dans Réglages › Audio › Musique de la présentation, puis redemande-moi."}
     with _verrou:
         if _etat["en_cours"]:
             return {"ok": False, "message": "Je suis déjà en train de filmer ma présentation."}
@@ -276,7 +311,7 @@ def lancer() -> dict:
     def tache():
         ok = False
         try:
-            r = _fabriquer(os.path.join(_dossier(), time.strftime("HAPPY_se_presente_%Y-%m-%d_%Hh%Mm%S.mp4")))
+            r = _fabriquer(os.path.join(_dossier(), time.strftime(f"HAPPY_se_presente{'_perso' if perso else ''}_%Y-%m-%d_%Hh%Mm%S.mp4")), musique)
             message, ok = r["message"], r["ok"]
             _etat["chemin"] = r.get("chemin", "")
         except InterruptedError:
@@ -291,7 +326,12 @@ def lancer() -> dict:
             pass
 
     threading.Thread(target=tache, daemon=True, name="jarvis-film").start()
-    return {"ok": True, "message": "Je me filme en arrière-plan, compte quelques minutes. Je te préviens quand la vidéo est dans Téléchargements."}
+    message = "Je me filme en arrière-plan, compte quelques minutes. Je te préviens quand la vidéo est dans Téléchargements."
+    if perso:
+        message += " Elle sera sur « Back in Black »."
+    elif manque:
+        message += " Je n'ai pas trouvé ton fichier « Back in Black » : ce sera mon rock original."
+    return {"ok": True, "message": message}
 
 
 def annuler() -> dict:
@@ -313,12 +353,20 @@ def etat() -> dict:
 
 
 # phrases déjà normalisées par happy_scene (minuscules, sans accents)
-_FAIRE = r"(?:fais|fait|cree|prepare|enregistre|telecharge|exporte|filme|donne|genere|je veux|je peux avoir|tu peux (?:me )?(?:faire|filmer|enregistrer|telecharger|creer))(?: moi)?"
-_RE_FILM = re.compile(rf"^{_FAIRE} (?:(?:la|une|ta) )?(?:video (?:de|avec) (?:ta|la) presentation|(?:ta|la) presentation en video|video ou tu te presentes)$|^filme toi$|^filme ta presentation$")
+_FAIRE = r"(?:fais|fait|cree|prepare|enregistre|telecharge|exporte|filme|donne|genere|je veux|je peux avoir|(?:tu peux|j'aimerais que tu|je veux que tu) (?:me )?(?:faire|filmer|enregistrer|telecharger|creer|filmes?|enregistres?|fasses))(?: moi)?"
+_BIB = r"(?:ba\w* (?:in|ine|un) bla\w*(?: (?:de |d')?ac ?dc)?|ac ?dc)"          # comme le micro l'entend : bac in black, back in blague…
+_ROCK, _MUET = r"(?:rock(?: original)?|musique originale|originale)", r"sans (?:la |aucune )?musique"
+_AVEC = r" (?:avec|sur|et mets)(?: (?:la|le|une|ta|ton))?(?: (?:musique|morceau|chanson|son))?(?: (?:de|d))?[ ']"
+_RE_FILM = re.compile(rf"^(?:{_FAIRE} (?:(?:la|une|ta) )?(?:video (?:de|avec) (?:ta|la) presentation|(?:ta|la) presentation en video|video ou tu te presentes)"
+                      rf"|(?:filme|enregistre|telecharge|exporte) ta presentation|filme toi(?: toi meme)?|(?:tu peux te filmer|(?:je veux|j'aimerais) que tu te filmes)(?: toi meme)?(?: en video)?)"
+                      rf"(?:{_AVEC}(?:({_BIB})|({_ROCK}))| ({_MUET}))?$")
 
 
 def traiter(n: str):
-    return lancer()["message"] if _RE_FILM.match(n) else None
+    m = _RE_FILM.match(n)
+    if not m:
+        return None
+    return lancer("auto" if m[1] else "originale" if m[2] else "aucune" if m[3] else "")["message"]
 
 
 def enregistrer(core):

@@ -42,6 +42,16 @@ elif sys.platform == "darwin":
 else:
     SYSTEME = "linux"
 
+if SYSTEME == "macos":
+    # Python cherche le nom de 127.0.0.1 à l'ouverture de chaque serveur local, sans s'en servir : sur certains Mac, c'est 35 s d'attente.
+    import http.server
+    import socketserver
+
+    def _ouvrir_sans_nom(serveur):
+        socketserver.TCPServer.server_bind(serveur)
+        serveur.server_name, serveur.server_port = serveur.server_address[:2]
+    http.server.HTTPServer.server_bind = _ouvrir_sans_nom
+
 NOMS = {"windows": "Windows", "macos": "macOS", "linux": "Linux"}
 
 

@@ -175,6 +175,12 @@ class FauxPC:
         if self.liens >= self.lien_joue and not joue: self._part()
 
 
+def jusqua(fini, s=15):                               # le fondu dure plus longtemps sur une machine lente : on attend sa fin
+    limite = time.time() + s
+    while time.time() < limite and not fini():
+        time.sleep(.02)
+
+
 vrai_pc, vrai_ouvrir, vrai_attendre = j._pc, happy_os.ouvrir_reduit, SP.FondAppli._attendre
 SP.etat = lambda: {"connecte": False, "premium": None}; SP.FondAppli.possible = staticmethod(lambda: True)
 SP.FondAppli._attendre = staticmethod(lambda c, s: vrai_attendre(c, min(s, .3)))
@@ -186,8 +192,8 @@ for quoi, faux in (("fermé", FauxPC()), ("à froid, le premier lien ne joue pas
     M.preparer(); print(f"{quoi} :", M.par_spotify(), "| en attente :", faux.titre, "|", " ".join(FAITS), "| réduit :", faux.reduite, "| premier plan rendu :", not faux.garde)
     musique = M.lancer(); print("   au début :", faux.titre, "| la page joue :", repr(musique))
     if M.par_spotify():
-        time.sleep(.1); M.parle(True); time.sleep(.6); bas = REGLAGE.v; M.parle(False); time.sleep(1.2); print("   il parle, il se tait :", round(bas, 2), round(REGLAGE.v, 2), end=" ")
-        M.arreter(); time.sleep(1.2); print("| fin :", faux.titre, "| volume rendu :", REGLAGE.v, "| fondu :", min(VOLUMES) < .05)
+        time.sleep(.1); M.parle(True); jusqua(lambda: REGLAGE.v < .25); bas = REGLAGE.v; M.parle(False); jusqua(lambda: REGLAGE.v > .785); print("   il parle, il se tait :", round(bas, 2), round(REGLAGE.v, 2), end=" ")
+        M.arreter(); jusqua(lambda: faux.titre == "Spotify Free" and REGLAGE.v == .8); print("| fin :", faux.titre, "| volume rendu :", REGLAGE.v, "| fondu :", min(VOLUMES) < .05)
     else:
         print("  ", M.souci(), "|", M.etat()["texte"] == M.souci()); EVT.clear(); print("  ", S.presenter())
 j._pc, happy_os.ouvrir_reduit = vrai_pc, vrai_ouvrir

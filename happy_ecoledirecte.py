@@ -273,10 +273,12 @@ def cours(debut: datetime.date, fin: datetime.date) -> list:
             except (KeyError, ValueError):
                 continue
             titre = str(c.get("text") or c.get("matiere") or "").strip() or "(sans titre)"
+            # « CONGÉS », un jour férié : l'école le range dans l'emploi du temps, de minuit à minuit. Ce n'est pas un cours.
+            conge = "CONGE" in str(c.get("typeCours") or "").upper() or d.hour == d.minute == 0 and f - d >= datetime.timedelta(hours=12)
             sortie.append({"uid": f"ed-{c.get('id')}-{d:%Y%m%d}", "debut": d.isoformat(timespec="minutes"),
                            "fin": f.isoformat(timespec="minutes"), "titre": titre[:160],
                            "lieu": str(c.get("salle") or "").strip()[:80], "annule": bool(c.get("isAnnule")),
-                           "journee": False, "modifie": bool(c.get("isModifie")), "prof": str(c.get("prof") or "")[:80]})
+                           "journee": conge, "modifie": bool(c.get("isModifie")), "prof": str(c.get("prof") or "")[:80]})
         _etat["message"] = ""
         return sortie
 

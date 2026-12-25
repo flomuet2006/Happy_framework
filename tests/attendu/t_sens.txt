@@ -2,7 +2,7 @@ modèle : embeddinggemma:latest | actif : True
 avant vecteurs : ['[fait ; date connue : DATE ; source utilisateur] Il préfère le thé vert sans sucre']
 après  -> bois le matin : ['[fait ; date connue : DATE ; source utilisateur] Il préfère le thé vert sans sucre', '[fait ; date connue : DATE ; source utilisateur] Il est en BTS SIO']
        -> vétérinaire   : ['[fait ; date connue : DATE ; source utilisateur] Il a un chien nommé Rex', '[fait ; date connue : DATE ; source utilisateur] Il est en BTS SIO']
-       -> vidange       : ['[fait ; date connue : DATE ; source utilisateur] Il est en BTS SIO', '[fait ; date connue : DATE ; source utilisateur] Sa Clio doit passer au contrôle technique en mars']
+       -> vidange       : ['[fait ; date connue : DATE ; source utilisateur] Sa Clio doit passer au contrôle technique en mars', '[fait ; date connue : DATE ; source utilisateur] Il est en BTS SIO']
        -> mots-clés OK  : ['[fait ; date connue : DATE ; source utilisateur] Il habite à Lyon', '[fait ; date connue : DATE ; source utilisateur] Il est en BTS SIO']
 appels embed : [(1, {'num_gpu': 0}), (8, {'num_gpu': 0}), (1, {'num_gpu': 0})] ... (options CPU : {'num_gpu': 0} )
 temps question (ms) : N

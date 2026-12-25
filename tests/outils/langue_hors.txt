@@ -969,6 +969,10 @@ un telephone se connecte
 Que sais-tu sur moi
 
 [technique] Jamais affiché : en-têtes, requêtes, chemins de Windows, code, mots-clés, valeurs comparées.
+(?:ba\w* (?:in|ine|un) bla\w*(?: (?:de |d')?ac ?dc)?|ac ?dc)
+(?:rock(?: original)?|musique originale|originale)
+sans (?:la |aucune )?musique
+(?:avec|sur|et mets)(?: (?:la|le|une|ta|ton))?(?: (?:musique|morceau|chanson|son))?(?: (?:de|d))?[ ']
 AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA…
 découpe
 seulement {0} pièces nommées sur {1}
@@ -1278,7 +1282,7 @@ $r | ConvertTo-Json -Depth 5 -Compress
 $r | ConvertTo-Json -Depth 5 -Compress | Out-File -LiteralPath '{0}' -Encoding utf8
 task: search result | query
 CREATE TABLE IF NOT EXISTS v (source TEXT, cle TEXT, morceau INTEGER, empreinte TEXT, mode…
-SELECT cle, morceau, texte, vecteur FROM v WHERE source = ? AND modele
+SELECT cle, morceau, texte, vecteur FROM v WHERE source = ? AND modele = ? ORDER BY cle, morceau
 SELECT cle, morceau, empreinte FROM v WHERE source = ? AND modele
 INSERT OR REPLACE INTO v VALUES (?, ?, ?, ?, ?, ?, ?)
 SELECT DISTINCT cle FROM v WHERE source

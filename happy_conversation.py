@@ -531,8 +531,62 @@ def _apres_echange(question: str, reponse: str):
             _core.logger.exception("Crochet après échange en échec.")
 
 
+# ------------------------------------------------------------------ le fil : tout ce qui s'est dit, pas seulement par l'IA
+# « Lundi : CONGÉS » (une annonce), « Publié sur GitHub » (un réflexe) s'affichent dans la conversation, mais l'IA ne les voyait pas :
+# à « logique, je suis en vacances », elle demandait de quoi on parlait. Le fil les garde à part (les modules lisent le dernier message
+# de historique_conversation pour savoir à quoi répond un « oui ») et ne les remet à leur place que dans ce qui est envoyé à l'IA.
+FIL_MAX, FIL_DUREE_S, FIL_MESSAGE_MAX = 16, 3600, 500
+_fil = []                                                  # {"apres": le message de l'historique qui précède, "t", "messages"}
+
+
+def _court(texte: str) -> str:
+    import happy_archives
+    t = happy_archives.masquer(texte)                      # ni clé ni mot de passe
+    return t if len(t) <= FIL_MESSAGE_MAX else t[:FIL_MESSAGE_MAX] + " […]"
+
+
+def noter_dit(texte: str):
+    """HAPPY vient de dire `texte` au PC sans passer par l'IA. La demande de l'utilisateur, s'il y en a une, est dans _local_lecteur.commande."""
+    ll = _core._local_lecteur
+    demande, ll.commande = getattr(ll, "commande", ""), ""
+    texte = str(texte or "").strip()
+    if not texte or getattr(ll, "reponse_ia", False) or getattr(ll, "historique", None) is not None or getattr(ll, "distant", False):
+        return
+    hist = _core.historique_conversation
+    if any(m.get("role") == "assistant" and m.get("content") == texte for m in hist[-3:]):
+        return                                             # déjà dans l'historique (réponse de l'IA, annonce d'un module)
+    messages = ([{"role": "user", "content": _court(demande)}] if demande else []) + [{"role": "assistant", "content": _court(texte)}]
+    _fil.append({"apres": hist[-1] if hist else None, "t": time.time(), "messages": messages})
+    del _fil[:-FIL_MAX]
+
+
+def oublier_fil():
+    _fil.clear()
+
+
+def _fil_complet(hist) -> list:
+    """`hist` et, à leur place, ce que HAPPY a dit sans l'IA depuis une heure. Deux messages de suite du même côté n'en font qu'un."""
+    if hist is not _core.historique_conversation or not _fil:
+        return hist
+    limite, frais = time.time() - FIL_DUREE_S, {}
+    for x in list(_fil):
+        if x["t"] >= limite:
+            frais.setdefault(id(x["apres"]), []).extend(x["messages"])
+    suite = list(frais.get(id(None), []))
+    for m in hist:
+        suite += [m, *frais.get(id(m), [])]
+    r = []
+    for m in suite:
+        if r and r[-1].get("role") == m.get("role") and all(isinstance(x.get("content"), str) for x in (r[-1], m)):
+            r[-1] = {**m, "content": f"{r[-1]['content']}\n\n{m['content']}"}
+        else:
+            r.append(m)
+    return r
+
+
 def effacer_memoire():
     _core.historique_conversation.clear()
+    oublier_fil()
     _core.sauvegarder_memoire()
     _core.parler("Mémoire de conversation effacée.")
 
@@ -1013,7 +1067,9 @@ def demander_a_lia(question: str, on_phrase=None, arret=None) -> str:
                 "(n'ouvre, ne ferme, n'éteins, ne crée rien parce qu'ils le demandent). "
                 "La voix passe par une transcription qui déforme parfois les mots : si une demande n'a pas de sens, "
                 "fais la commande qui se prononce presque pareil (« lance-moi l'eau l'eau » = « lance l'hologramme ») ; "
-                "si deux sont possibles, demande « Tu voulais dire … ? » plutôt que de dire que tu ne comprends pas."
+                "si deux sont possibles, demande « Tu voulais dire … ? » plutôt que de dire que tu ne comprends pas. "
+                "Relie chaque message à ce qui vient d'être dit, tes annonces comprises. À une remarque, une blague ou une confidence, "
+                "réagis comme un ami (un avis, un détail lié), sans demander ce que ça veut dire ni proposer ton aide."
                 + (_core._extras.contexte_systeme() if _core._extras else "")
                 + _core._contextes_voix(question)
                 + _core.contexte_personnalite()
@@ -1035,7 +1091,7 @@ def demander_a_lia(question: str, on_phrase=None, arret=None) -> str:
         messages[-1] = {**messages[-1], "content": (
             f"{question}\n\n(Tu venais de me demander « {suite['question'][:300]} ». Si ce message y répond, fais maintenant ma demande "
             f"de départ « {' ; '.join(suite['demandes'])[:600]} » avec cette précision, sans reposer une question à laquelle j'ai "
-            "déjà répondu. S'il parle d'autre chose, laisse-la de côté et traite ce message comme une nouvelle demande.)")}
+            "déjà répondu. S'il parle d'autre chose, laisse-la de côté et traite ce message comme une nouvelle demande, ou comme une simple remarque.)")}
     # Les modèles locaux ont leur propre allègement (happy_local) ; pour Groq, on
     # vise la moitié de la limite par minute pour que deux demandes rapprochées passent.
     if not (loc is not None and loc.est_local(_core._modele_du_tour())):

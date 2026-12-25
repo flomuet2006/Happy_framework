@@ -167,7 +167,7 @@ def _matrice(source: str):
     with _verrou:
         c = _connexion()
         try:
-            lignes = c.execute("SELECT cle, morceau, texte, vecteur FROM v WHERE source = ? AND modele = ?",
+            lignes = c.execute("SELECT cle, morceau, texte, vecteur FROM v WHERE source = ? AND modele = ? ORDER BY cle, morceau",
                                (source, nom)).fetchall()
         finally:
             c.close()
@@ -233,7 +233,7 @@ def chercher(source: str, question: str, n: int = 20) -> list:
         return []
     np = numpy()
     sims = matrice @ v
-    ordre = np.argsort(-sims)[:n]
+    ordre = np.argsort(-np.round(sims, 5), kind="stable")[:n]      # à égalité, le même ordre sur tous les processeurs
     return [(cles[i][0], cles[i][1], cles[i][2], float(sims[i])) for i in ordre if sims[i] >= SIMILARITE_MIN]
 
 

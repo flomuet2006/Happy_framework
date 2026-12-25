@@ -683,6 +683,10 @@ PARAM_DESC_MAX = 70
 HISTO_MESSAGE_MAX = 900        # caractères par ancien message envoyé
 HISTO_TOTAL_MAX = 4500         # caractères d'historique envoyés au total
 PART_REQUETE_ORDINAIRE = 0.5   # une demande vise au plus la moitié de la limite par minute
+PART_REQUETE_MAX = 0.8         # au-delà, même les derniers échanges sont retirés
+PART_OUTILS_AUTOUR = 0.2       # les outils que seuls les messages d'avant rappellent
+HISTO_GARDE = 6                # messages récents toujours envoyés (trois échanges), pour ne pas perdre le fil...
+HISTO_COURT = 220              # ... quitte à les raccourcir à tant de caractères
 
 
 # ============================================================
@@ -1231,7 +1235,7 @@ from happy_conversation import (
     _importer_fournisseurs, _importer_passerelle, _importer_quotidien, _importer_reseau, _importer_serveur_mcp, _importer_visage, _importer_partage, _importer_emploi, _importer_poste, _importer_temps_reel, _importer_images,
     _importer_kokoro, _importer_pocket, _importer_hud, _importer_copilote, _importer_bureau, _importer_connaissances, _importer_whatsapp, _importer_focus,
     _importer_accueil, _importer_registre, _importer_journal, _importer_projets, _importer_scene, _importer_point, _importer_modele, _importer_taches_fond, _importer_github, _brancher, contextes_memoire, contexte_memoire,
-    _contextes_voix, _apres_echange, effacer_memoire, voix_piper_disponible, voix_wav, transcrire_audio,
+    _contextes_voix, _apres_echange, noter_dit, oublier_fil, _fil_complet, effacer_memoire, voix_piper_disponible, voix_wav, transcrire_audio,
     repondre_a_distance, _limiter_resultat, _executer_appel_outil, _executer_outils, _cle_appel,
     _reponse_finale_sans_outils, _tour_en_flux, demander_a_lia, _calcul_direct,
     )
@@ -1596,7 +1600,7 @@ def traiter_commande(texte: str, vocal: bool = False) -> bool:
     texte = appel_vers_kairo(texte)          # 6.2 : le nom choisi par l'utilisateur vaut « Kairo » pour les réflexes
 
     t = texte.lower().strip()
-    _local_lecteur.vocal = vocal
+    _local_lecteur.vocal, _local_lecteur.commande = vocal, texte
     if _extras:
         _extras.nouveau_tour()
     for module in MODULES:
@@ -1804,6 +1808,7 @@ def _repondre_par_ia(texte: str, vocal: bool = False):
     lecteur = LecteurPhrases() if CONFIG.get("voix_streaming", True) else None
     _local_lecteur.lecteur = lecteur
     _local_lecteur.final_en_flux = False
+    _local_lecteur.reponse_ia = True                   # déjà dans l'historique : noter_dit() n'a rien à garder
     try:
         with surveiller_interruption(vocal):
             reponse = demander_a_lia(texte, on_phrase=lecteur.ajouter if lecteur else None)
@@ -1815,7 +1820,7 @@ def _repondre_par_ia(texte: str, vocal: bool = False):
                     lecteur.terminer()
                 parler(reponse)
     finally:
-        _local_lecteur.lecteur = None
+        _local_lecteur.lecteur, _local_lecteur.reponse_ia = None, False
         if lecteur is not None:
             lecteur.terminer(attendre=False)
 
