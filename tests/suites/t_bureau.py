@@ -79,6 +79,9 @@ def attendre():
     fin = time.time() + 20
     while K._m["actif"] and time.time() < fin: time.sleep(0.02)
     print("    =>", K._m["resultat"])
+def attendre_que(vrai, s=5):
+    fin = time.time() + s
+    while not vrai() and time.time() < fin: time.sleep(0.02)
 def office(appli, ouverte_seulement=False):
     if ABSENT: raise B.Absente(f"{B.NOMS[appli]} n'est pas installé sur ce PC.")
     return APP
@@ -87,7 +90,7 @@ def dire(t):
     for m in (K, B): getattr(m, "nouveau_tour", lambda: None)()
     print(f"  {t!r} -> {K.traiter_reflexe(t, t) or B.traiter_reflexe(t, t)}")
 REP[:] = [MD.replace("😀", "")]; dire("ouvre moi word et explique moi le modèle osi"); attendre()
-print("    écrit dans le document :", "Physique : les câbles" in DOC.t, "| demande transmise :", "explique moi le modèle osi" in DIT[0][1]["content"], "| enregistré :", [x[2][1] for x in J if x[1] == "SaveAs2"], "| dit à voix haute :", len(PARLE))
+print("    écrit dans le document :", "Physique : les câbles" in DOC.t, "| demande transmise :", "explique moi le modèle osi" in DIT[0][1]["content"], "| enregistré :", [x[2][1] for x in J if x[1] == "SaveAs2"], "| dit à voix haute :", (attendre_que(lambda: PARLE), len(PARLE))[1])
 REP[:] = ["## TCP/IP\nQuatre couches."]; dire("ajoute une partie sur TCP/IP dans le document"); attendre()
 print("    à la fin :", DOC.t.rstrip("\r").endswith("Quatre couches."), "| l'IA a vu le document :", "Physique" in DIT[-1][1]["content"], "| rien d'enregistré de plus :", len([x for x in J if x[1] == "SaveAs2"]) == 1)
 j.historique_conversation[:] = [{"role": "assistant", "content": "Le protocole TCP garantit l'arrivée des données, dans l'ordre."}]
@@ -136,7 +139,7 @@ def essai(titre, *rep):
     REP[:] = list(rep); DIT.clear(); Q.clear(); TOU.clear(); K.nouveau_tour(); K.agir_sur_pc(titre); attendre(); print(f"  {titre} : {K._m['resultat']} | cherché : {Q} | touches : {TOU} | appels : {len(DIT)}")
 fini = lambda t: json.dumps({"gestes": [{"g": "fini", "reponse": t}]})
 essai("redimensionne l'image", fini("Je n'ai pas réussi à trouver l'option."), '{"gestes":[{"g":"chercher","question":"comment redimensionner une image dans Paint"}]}', '{"gestes":[{"g":"touches","combo":"ctrl+e"}]}', fini("L'image est redimensionnée."))
-print("    la méthode est transmise :", "Ctrl + E" in DIT[2][1]["content"], "| relancé :", "N'abandonne pas encore" in DIT[1][1]["content"])
+print("    la méthode est transmise :", "Ctrl + E" in DIT[2][1]["content"], "| relancé :", "N'abandonne pas encore" in json.dumps(DIT[1][1]["content"], ensure_ascii=False))      # sous Windows, une image accompagne le texte
 essai("fais une chose infaisable", fini("Je ne peux pas le faire."), fini("Je ne sais pas le faire dans cette application.")); print("    un échec n'est pas appris :", K.savoir("fais une chose infaisable") == [])
 essai("tourne en rond", *['{"gestes":[{"g":"defiler","sens":"bas"}]}'] * 12)
 

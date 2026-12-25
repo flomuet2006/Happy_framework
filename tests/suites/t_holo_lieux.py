@@ -11,6 +11,7 @@ import requests
 import happy as j
 import happy_hologramme as H
 
+H._position_windows = lambda: None                    # jamais la vraie position du PC qui lance les tests
 DEMANDES, EVTS = [], []
 VILLES = {"paris": {"name": "Paris", "latitude": 48.8566, "longitude": 2.3522, "feature_code": "PPLC", "country_code": "FR"},
           "lyon": {"name": "Lyon", "latitude": 45.764, "longitude": 4.8357, "feature_code": "PPLA", "country_code": "FR"},

@@ -1,0 +1,33 @@
+=== 1) tout passe
+({'ok': True, 'reussis': 2, 'reprises': [], 'avis': []}, []) [(0, 2), (1, 2), (2, 2)]
+rapport gardé : True
+=== 2) un échec, sans IA
+({'ok': False, 'reussis': 1, 'reprises': [], 'avis': []}, ['t_compte : attendu « total : 6 », obtenu « total : 5 »'])
+({'ok': False, 'reussis': 1, 'reprises': [], 'avis': []}, ["t_compte : ModuleNotFoundError: No module named 'happy_module_prive'"])
+=== 3) l'IA corrige le code, et tout est relancé
+({'ok': True, 'reussis': 2, 'reprises': [], 'avis': []}, []) | raison : Le premier nombre était oublié | fins de ligne gardées : True
+l'IA a vu l'écart et la fonction : True True
+première idée fausse, seconde bonne : ({'ok': True, 'reussis': 2, 'reprises': [], 'avis': []}, []) True
+=== 4) ce qu'elle ne peut pas faire
+changer le test             : False {}
+changer le résultat attendu : False {}
+sortir du projet            : False {}
+casser le code              : False {}
+répondre n'importe quoi     : False {}
+elle le dit quand le test est faux : False ['t_compte : Le test attend une ancienne valeur.']
+IA en panne : ['t_compte : correction impossible (quota)']
+=== 5) un ordinateur lent : second essai, et le rapport le dit
+({'ok': True, 'reussis': 2, 'reprises': ['t_seul'], 'avis': []}, [])
+=== 5 bis) un test déjà en échec avec la version en ligne ne vient pas de cet envoi
+même échec : ({'ok': True, 'reussis': 1, 'reprises': [], 'avis': []}, []) déjà : ['t_seul']
+échec différent : ({'ok': False, 'reussis': 1, 'reprises': [], 'avis': []}, ['t_seul : attendu « ok », obtenu « ce PC 45.57 »']) déjà : []
+il réussissait en ligne : ({'ok': False, 'reussis': 1, 'reprises': [], 'avis': []}, ['t_compte : attendu « total : 6 », obtenu « total : 5 »']) déjà : []
+test nouveau : ({'ok': False, 'reussis': 1, 'reprises': [], 'avis': []}, ['t_seul : attendu « ok », obtenu « ce PC 45.57 »']) déjà : []
+GitHub injoignable : ({'ok': False, 'reussis': 1, 'reprises': [], 'avis': ['comparaison avec la version en ligne impossible (pas de connexion)']}, ['t_seul : attendu « ok », obtenu « ce PC 45.57 »']) déjà : []
+les deux à la fois : ({'ok': True, 'reussis': 1, 'reprises': [], 'avis': []}, []) déjà : ['t_seul'] | corrigé : ['happy_compte.py']
+=== 6) avant même de lancer
+b.py, ligne 1 :
+refusé : chemin refusé : ../dehors.py
+comme GitHub : True ['SpeechRecognition', 'pypdf', 'pillow', 'cryptography', 'pyflakes', 'pandas', 'matplotlib']
+aucune clé donnée aux tests : True
+rien de HAPPY installé dans l'environnement des tests : True

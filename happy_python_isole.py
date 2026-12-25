@@ -173,7 +173,16 @@ def point_entree():
 def _commande() -> list:
     if getattr(sys, "frozen", False):
         return [sys.executable, "--jarvis-bac-a-sable"]
-    return [sys.executable, "-I", os.path.abspath(__file__), "--jarvis-bac-a-sable"]
+    return [_python()[0], "-I", os.path.abspath(__file__), "--jarvis-bac-a-sable"]
+
+
+def _python() -> tuple:
+    """(Python à lancer, environnement en plus). Sous Windows, le python.exe d'un environnement virtuel n'est qu'un lanceur : il
+    démarre le vrai Python, ce que la limite d'un seul processus interdit. On lance donc le vrai, comme multiprocessing."""
+    vrai = getattr(sys, "_base_executable", "") or sys.executable
+    if os.name == "nt" and not getattr(sys, "frozen", False) and os.path.normcase(vrai) != os.path.normcase(sys.executable):
+        return vrai, {"__PYVENV_LAUNCHER__": sys.executable}
+    return sys.executable, {}
 
 
 def _job_windows():
@@ -229,6 +238,7 @@ def executer(code: str, delai: int = DELAI_S) -> dict:
         return {"ok": False, "erreur": "Code trop long (20 000 caractères au plus)."}
     env = {k: v for k, v in os.environ.items() if k.upper() in ("PATH", "SYSTEMROOT", "TEMP", "TMP", "HOME", "USERPROFILE", "LANG", "LOCALAPPDATA")}
     env["PYTHONIOENCODING"] = "utf-8"
+    env.update(_python()[1])
     job = None
     p = None
     try:

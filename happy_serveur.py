@@ -535,6 +535,11 @@ class Controleur:
             s["taches_fond"] = tf.pour_interface() if tf else []
         except Exception:
             s["taches_fond"] = []
+        try:
+            gh = getattr(core, "_github", None)
+            s["envoi"] = gh.envoi_pour_interface() if gh else None
+        except Exception:
+            s["envoi"] = None
         # dernier moteur utilisé par le routeur (affiché sous le nom du modèle)
         r = getattr(core, "DERNIER_ROUTAGE", None) or {}
         loc = getattr(core, "_local", None)

@@ -203,4 +203,5 @@ V.capturer = CAPTURER; V.OUVERTURE_S, V.SANS_IMAGE_S = 2.0, 1.5
 for mode in ("ok", "sans_image", "fermee"):
     MODE["v"] = mode; SIGNAUX.clear(); CAPTURER(0.5); time.sleep(0.5)
     suite = [bool(d["qui"]) for t, d in SIGNAUX if t == "camera"]
-    print(f"{mode:11} : allumé puis éteint :", suite)
+    # Windows essaie deux façons d'ouvrir la webcam : le voyant peut être annoncé deux fois. Seuls comptent le début et la fin.
+    print(f"{mode:11} : allumé puis éteint :", [suite[0], suite[-1]] if suite else [])

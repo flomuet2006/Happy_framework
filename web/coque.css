@@ -222,6 +222,28 @@ body.cq .nav button[data-page="chat"] { display: none; }
 .cq-doc-fin { margin-left: auto; font: 10px var(--mono) !important; letter-spacing: .12em; text-transform: uppercase; color: var(--accent) !important; }
 #cq-docs:not([hidden]) ~ #cq-saisie { border-color: color-mix(in srgb, var(--gold) 50%, transparent); }
 body.cq #cq-fil:has(~ #cq-docs:not([hidden])) { bottom: 110px; }
+/* L'envoi sur GitHub, étape par étape */
+#cq-envoi { position: absolute; bottom: 86px; left: 50%; transform: translateX(-50%); width: min(780px, 94vw); box-sizing: border-box; height: 104px; padding: 11px 16px; border: 1px solid var(--cq-ligne2); border-radius: 12px; background: color-mix(in srgb, var(--card) 92%, transparent); }
+#cq-envoi[hidden], #cq-envoi [hidden] { display: none; }
+#cq-envoi header { display: flex; align-items: baseline; gap: 12px; }
+#cq-envoi h4 { flex: 1; margin: 0; font-size: 14px; font-weight: 600; color: var(--soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#cq-envoi time { font: 12px var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+#cq-envoi ol { display: flex; gap: 6px; list-style: none; margin: 10px 0 8px; padding: 0; }
+#cq-envoi li { flex: 1; min-width: 0; font-size: 12px; color: var(--muted); }
+#cq-envoi li:nth-child(3) { flex: 2; }                     /* les tests : l'étape la plus longue */
+#cq-envoi li i { display: block; height: 5px; margin-bottom: 5px; border-radius: 3px; background: var(--cq-ligne); overflow: hidden; }
+#cq-envoi li b { display: block; height: 100%; width: 0; border-radius: 3px; background: var(--accent); transition: width .8s linear; }
+#cq-envoi li span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#cq-envoi li.fait b { width: 100%; } #cq-envoi li.fait span { color: var(--accent); } #cq-envoi li.passe { opacity: .45; }
+#cq-envoi li.ici span { color: var(--soft); font-weight: 600; }
+#cq-envoi li.indet b { width: 30%; animation: cq-indet 1.4s ease-in-out infinite; }
+#cq-envoi li.rate b { width: 100%; background: var(--red); } #cq-envoi li.rate span { color: var(--red); }
+#cq-envoi p { display: inline; margin: 0; font-size: 13px; color: var(--soft); } #cq-envoi a { margin-left: 10px; font-size: 13px; color: var(--accent); }
+#cq-envoi[data-etat="accord"] { border-color: var(--gold); } #cq-envoi[data-etat="accord"] li.ici b { width: 100%; background: var(--gold); } #cq-envoi[data-etat="accord"] li.ici span { color: var(--gold); }
+#cq-envoi[data-etat="echec"] { border-color: color-mix(in srgb, var(--red) 55%, transparent); }
+body.cq #cq-fil:has(~ #cq-envoi:not([hidden])) { bottom: 200px; }
+#cq-docs:not([hidden]) ~ #cq-envoi { bottom: 112px; } body.cq #cq-fil:has(~ #cq-docs:not([hidden])):has(~ #cq-envoi:not([hidden])) { bottom: 226px; }
+@media (max-width: 620px) { #cq-envoi li:not([aria-current]) span { visibility: hidden; } #cq-envoi li[aria-current] span { overflow: visible; } }
 #cq-conversation.depot::after { content: "Dépose le document : HAPPY le lit et te répond ici"; position: absolute; inset: 20px; display: grid; place-items: center; border: 2px dashed var(--accent); border-radius: 12px; background: color-mix(in srgb, var(--bg) 70%, transparent); font: 13px var(--mono); letter-spacing: .14em; color: var(--soft); pointer-events: none; }
 .cq-msg .md { white-space: normal; }
 /* Plein écran : les commandes de fenêtre sont rangées au bout de la barre */

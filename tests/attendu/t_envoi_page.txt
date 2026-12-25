@@ -1,0 +1,17 @@
+=== 1) un envoi du début à la fin
+   aucun envoi : cachée
+   preparation : en_cours | Préparation (ici indet) > Outils de test > Tests > Ton « oui » > Envoi | Je compare avec GitHub et je refais les photos.
+   outils : en_cours | Préparation (fait) > Outils de test (ici indet) > Tests > Ton « oui » > Envoi | J'installe les outils de test de GitHub (une seule fois).
+   tests : en_cours | Préparation (fait) > Outils de test (fait) > Tests (ici) > Ton « oui » > Envoi | 34 tests sur 91 · encore 5 min environ
+   barre des tests : 37.3 | conversation au-dessus : True | Activité : Envoi de carnet sur GitHub34 tests sur 91 · encore 5 min environ
+   correction : en_cours | Préparation (fait) > Outils de test (fait) > Tests (fait) > Correction (ici indet) > Ton « oui » > Envoi | 1 test(s) en échec : je cherche la cause et j'essaie de corriger.
+   tests relances : en_cours | Préparation (fait) > Outils de test (fait) > Tests (ici) > Correction (fait) > Ton « oui » > Envoi | 0 tests sur 91
+   accord : accord | Préparation (fait) > Outils de test (fait) > Tests (fait) > Correction (fait) > Ton « oui » (ici) > Envoi | Tout est prêt : réponds « oui » pour publier.
+   envoi : en_cours | Préparation (fait) > Outils de test (fait) > Tests (fait) > Correction (fait) > Ton « oui » (fait) > Envoi (ici indet) | J'envoie sur GitHub et je vérifie chaque fichier.
+   fini : fini | Préparation (fait) > Outils de test (fait) > Tests (fait) > Correction (fait) > Ton « oui » (fait) > Envoi (fait) | Envoyé : il reste à fusionner sur GitHub.
+   lien : https://github.com/flo-dev/carnet/pull/8
+   masquée : cachée
+=== 2) un envoi qui s'arrête
+   echec : echec | Préparation (fait) > Outils de test (fait passe) > Tests (rate) > Ton « oui » > Envoi | 2 test(s) en échec : rien n'est parti.
+   tu dis non : echec | Préparation (fait) > Outils de test (fait passe) > Tests (fait passe) > Ton « oui » (rate) > Envoi | Rien n'est parti.
+   erreurs dans la page : []

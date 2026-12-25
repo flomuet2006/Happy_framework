@@ -73,6 +73,7 @@ S._attente.update(quoi="secret", t=time.time() - 60, projet=P._lire()[0]); print
 
 print("\n=== 6) « présente-toi »")
 liste = S.etapes(); print(len(liste), "étapes :", " ".join(x["cle"] for x in liste)); print("outils annoncés :", liste[-1]["sous"].split()[0] == str(len(j.TOOLS)), "|", liste[0]["dit"].replace("Bonsoir", "Bonjour"))
+import happy_musique; vrais_fonds, happy_musique._fonds = happy_musique._fonds, lambda: []      # le vrai Spotify du PC ne s'ouvre pas
 S.DUREE_MINI.clear(); S._fabriquer_voix = lambda t: ""; S.etapes = lambda vrai=S.etapes: [dict(x, dit="Oui.") for x in vrai()]
 vrai_attendre = S._spectacle["stop"].wait; dodo = []
 S._spectacle["stop"].wait = lambda s=None: (dodo.append(round(s, 1)), vrai_attendre(0.01))[1]
@@ -100,6 +101,7 @@ sys.stdout.flush();
 print("\n=== la musique de la présentation")
 import happy_musique as M
 print("sans fichier :", (M.preparer(), M.lancer())[1], "|", os.path.isfile(os.path.join(RACINE, "web", *M.ORIGINALE.strip("/").split("/"))))
+os.environ["USERPROFILE"] = os.environ["HOME"]            # Windows cherche le dossier personnel ici
 dossier = os.path.join(os.environ["HOME"], "Music", "AC DC"); os.makedirs(dossier)
 for nom in ("Back In Black (cover piano).mp3", "07 - Back_in_Black.MP3", "Back in Black.txt", "Highway to Hell.mp3"):
     open(os.path.join(dossier, nom), "wb").write(b"x" * 20000)
@@ -117,6 +119,7 @@ print(M.garder("n'importe quel nom.m4a", b"y" * 30000), "|", os.path.basename(M.
 j.CONFIG["presentation_musique"] = "aucune"; print("aucune :", repr((M.preparer(), M.lancer())[1])); M.servir(Reponse())
 
 print("\n=== la même, par Spotify")
+happy_musique._fonds = vrais_fonds
 import happy_spotify as SP
 j.CONFIG["presentation_musique"] = "auto"; APPELS, PREMIUM = [], [True]
 

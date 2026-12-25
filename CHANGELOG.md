@@ -30,6 +30,7 @@
 - Projets : tous tes projets au même endroit, en cartes, en liste, en tableau par état ou en chronologie, avec une échéance et une note. « ＋ Nouveau projet » crée le dossier dans Documents. HAPPY n'efface jamais un dossier.
 - Projets et l'Atelier ont la même barre : tous les projets, fichiers, éditeur, projet ouvert. À la voix : « crée un projet appelé Site du lycée », « ouvre le projet Site du lycée ».
 - « Mets à jour le dépôt sur GitHub » ajoute aussi les nouveautés dans le README, en français et en anglais. HAPPY complète aussi la liste de ses capacités, dans le bon domaine, avec un exemple de phrase à dire. Une fonction oubliée dans la liste des changements est repérée dans le code qui part. Chaque envoi porte un nom qui dit ce qu'il change. Le reste du README ne bouge pas, et rien n'est publié avant ton « oui ».
+- Avant un envoi sur GitHub, HAPPY lance lui-même les tests du projet, sur une copie de ce qui va partir. Si un test échoue, il cherche la cause, corrige le code et relance tout. S'il n'y arrive pas, rien ne part et il explique pourquoi. Il ne modifie jamais les tests. Un test qui échoue aussi avec la version déjà en ligne ne bloque pas : il ne vient pas de cet envoi. Après un échec, « corrige les erreurs » relance tout. Une barre dans la conversation montre chaque étape de l'envoi, le temps restant et le moment de dire « oui ».
 - Un visage inconnu se voit proposer son propre profil. Rien n'est enregistré sans son nom et son « oui », et l'option s'éteint dans Réglages › Profils.
 - « HAPPY crée la clé » ouvre la page du service, crée la clé, la teste et la range (Groq, Gemini, OpenRouter, NVIDIA, DeepSeek). Coller la clé marche toujours.
 - Un voyant « Caméra active » s'allume dès que HAPPY utilise la webcam (gestes, visage, hologramme, protection du PC) et s'éteint quand il la rend. Un clic coupe les gestes ou le scan du visage.
@@ -58,6 +59,7 @@
 **Corrigé**
 - « Mets à jour le dépôt sur GitHub » refusait un envoi de plus de 150 fichiers. HAPPY vérifie maintenant que c'est le bon dossier, au lieu de compter, et la demande de « oui » annonce le vrai nombre de fichiers.
 - Un fichier dont HAPPY ne se sert plus (liste `.happyretires`) est aussi retiré de GitHub, avec ton « oui ». Il reste sur ton PC.
+- Trois tests échouaient sur GitHub à cause de différences entre Windows et Linux : ils sont corrigés. Une suite ralentie a droit à un second essai, et le rapport le dit.
 - Le README préparé avec HAPPY n'est plus pris pour une correction faite sur GitHub : ses nouvelles lignes partent bien.
 - Un dessin de l'accueil pouvait s'arrêter net sur une erreur quand le PC était très chargé.
 - Le HUD s'affichait hors de l'écran quand Windows agrandit l'affichage (125 %, 150 %).

@@ -53,6 +53,7 @@ import unicodedata
 
 import happy_coffre
 import happy_domaines as D
+import happy_essais
 
 _core = None
 _verrou = threading.RLock()
@@ -2437,6 +2438,7 @@ def decrire_publication(arguments: dict) -> str:
                  "demande de fusion (la branche principale ne change pas)" if morceaux else "aucun fichier"))
     if retraits:
         texte_ += f" ; dont {len(retraits)} fichier(s) retiré(s) du dépôt : {', '.join(retraits[:10])}"
+    texte_ += _dire_etat_essais(depot)
     if meta:
         texte_ += " ; et changer directement sur le dépôt : " + ", ".join(
             f"{k} → {', '.join(v) if isinstance(v, list) else v}" for k, v in meta.items())
@@ -2464,7 +2466,312 @@ def _liste_publiee(fichiers: dict, marque: str) -> str:
     return "\n".join(lignes[:300] + ([f"- et {len(lignes) - 300} autre(s)"] if len(lignes) > 300 else []))
 
 
+# ---------------------------------------------------------------- les tests, avant d'envoyer (happy_essais)
+_essais = {}                       # dépôt (minuscules) -> {"cle", "etat": en_cours | ok | echec | impossible | force, "texte", "fait", "total"}
+
+
+def _cle_essais(e: dict) -> str:
+    """Ce qui a été testé. Les README n'y comptent pas : leurs nouveautés sont réécrites à chaque préparation."""
+    return hashlib.sha256(json.dumps(sorted((c, "retiré" if f.get("supprimer") else _sha_git(_octets(f))) for c, f in (e.get("fichiers") or {}).items()
+                                             if not re.match(r"(?i)readme[^/]*\.md$", c)), ensure_ascii=False).encode("utf-8")).hexdigest()
+
+
+def _copie_a_tester(depot: str, e: dict) -> dict:
+    """{chemin: octets ou fichier du PC} : exactement ce que GitHub aura une fois l'envoi fusionné (sans rien de préparé : ce qu'il a déjà)."""
+    racine, fichiers = _dossier_du_depot(depot), e.get("fichiers") or {}
+    principale = _infos(depot).get("default_branch") or "main"
+    arbre = _api("GET", f"/repos/{depot}/git/trees/{principale}", params={"recursive": "1"})
+    sortie = {c: _octets(f) for c, f in fichiers.items() if not f.get("supprimer")}
+    for x in arbre.get("tree", []):
+        c = x["path"]
+        if x.get("type") != "blob" or c in fichiers:
+            continue
+        local = os.path.join(racine, *c.split("/"))
+        if os.path.isfile(local):
+            with open(local, "rb") as f:
+                if _sha_git(f.read()) == x.get("sha"):
+                    sortie[c] = local
+                    continue
+        # différent ou absent du PC : c'est la version en ligne qui sera testée par GitHub
+        sortie[c] = base64.b64decode(_api("GET", f"/repos/{depot}/git/blobs/{x['sha']}").get("content") or "")
+    return sortie
+
+
+def _essayer(depot: str, titre: str = "") -> str:
+    """"" si l'envoi peut être proposé. Sinon ce qu'il faut dire : tests lancés, en cours, ou en échec (rien ne part)."""
+    depot = _depot(depot)
+    e = preparation().get(depot) or {}
+    if not any(f.get("depuis_pc") for f in (e.get("fichiers") or {}).values()):
+        return ""
+    fautes = happy_essais.erreurs_de_syntaxe({c: _texte_prepare(f) for c, f in e["fichiers"].items() if "contenu" in f and not f.get("supprimer")})
+    if fautes:
+        return "Rien n'est parti : ce code ne peut pas démarrer. " + " ; ".join(fautes[:5]) + "."
+    cle = _cle_essais(e)
+    with _verrou:
+        deja = _essais.get(depot.lower()) or {}
+        if deja.get("cle") == cle:
+            if deja["etat"] in ("ok", "force"):
+                return ""
+            if deja["etat"] == "en_cours":
+                return _dire_avancee(deja)
+        elif deja.get("etat") == "en_cours":
+            return "Des tests sont déjà en cours sur la version d'avant. Redis-moi « mets à jour le dépôt » quand ils sont finis."
+        if happy_essais.LANCEUR not in e["fichiers"] and not any(x["chemin"] == happy_essais.LANCEUR for x in _arbre(depot)):
+            return ""                                          # ce projet n'a pas de tests que HAPPY sait lancer
+        suivi = _essais[depot.lower()] = {"cle": cle, "etat": "en_cours", "texte": "", "fait": 0, "total": 0,
+                                           "etape": "", "avant": (_core.historique_conversation or [None])[-1]}
+    threading.Thread(target=_fil_essais, args=(depot, dict(e), suivi, titre), daemon=True, name="happy-essais").start()
+    return ("Je lance d'abord les mêmes tests que GitHub, ici, sur une copie du code. Ça prend 5 à 10 minutes, un peu plus la première "
+            "fois. Tu n'as rien à répondre pour l'instant : quand ils sont réussis, je te demande ton « oui ».")
+
+
+def _dire_avancee(suivi: dict) -> str:
+    if suivi["total"] and suivi["etape"]:
+        return "Pas encore : un test a échoué, je corrige. Rien n'est parti. Je te demande ton « oui » dès que tout est réussi."
+    if not suivi["total"]:
+        return "Pas encore : je prépare les tests. Rien n'est parti. Je te demande ton « oui » dès qu'ils sont réussis."
+    return f"Pas encore : les tests sont en cours ({suivi['fait']} sur {suivi['total']}). Rien n'est parti. Je te demande ton « oui » dès qu'ils sont réussis."
+
+
+_REPONSE_TROP_TOT = re.compile(r"^\W*(?:oui|ouais|ok|okay|d'accord|vas[- ]y|go|publie|envoie)(?:\W+(?:vas[- ]y|publie|envoie|happy|c'est bon))*\W*$"
+                               r"|\b(?:o[ùu] en (?:sont|es)|avanc\w*|finis?|termin[ée]s?)\b.{0,20}\b(?:les |des )?tests\b|\btests\b.{0,20}\b(?:finis?|termin[ée]s?|avanc\w*)", re.I)
+
+
+def _pendant_les_essais(question: str):
+    """Un « oui » dit avant la fin des tests : où ils en sont, au lieu d'une réponse inventée par l'IA. Passe après toutes
+    les confirmations en attente ; un « oui » à une autre question posée entre-temps n'est pas pour nous."""
+    suivi = next((s for s in list(_essais.values()) if s["etat"] == "en_cours"), None)
+    if not suivi:
+        return _apres_un_echec(question or "")
+    if not _REPONSE_TROP_TOT.search(question or ""):
+        return None
+    dernier = (_core.historique_conversation or [None])[-1]
+    if D.ACCORD.match(question) and dernier is not suivi["avant"] and D._est_question(dernier):
+        return None
+    return _dire_avancee(suivi)
+
+
+_CORRIGE_LES_ERREURS = re.compile(
+    r"^\W*(?:(?:happy|jarvis|ok|oui|vas[- ]y|alors|du coup)\W+)*(?:est[- ]ce que )?(?:tu (?:peux|dois|sais|pourrais)|peux[- ]tu|il faut|faut)?\s*(?:l'|(?:les?|y|en|[çc]a|me)\s+)*"
+    r"(?:r[éeè]g(?:ler|les?)|corrig(?:er|es?)|r[ée]par(?:er|es?)|r[ée]sou(?:dre|s)|fix(?:er|es?))(?:[- ](?:l[ea]s?|moi|[çc]a))?"
+    r"(?:\s+(?:[çc]a|cela|tout|(?:l'|les? |ces |cette |cet |tes |ton )?(?:erreurs?|tests?|probl[èe]mes?|bugs?|[ée]checs?)))?"
+    r"(?:\s+(?:de|du|des|sur|dans|avec|pour)\s+(?:le |les |l')?(?:github|tests?|envoi|d[ée]p[ôo]t))?(?:\s+(?:toi[- ]m[êe]me|tout seul|stp|s'il te pla[iî]t|maintenant))*\W*$", re.I)
+_QUELLES_ERREURS = re.compile(
+    r"^\W*(?:(?:happy|jarvis)\W+)?(?:(?:c'est quoi|quelles? (?:est|sont)|montre(?:[- ]moi)?|explique(?:[- ]moi)?|dis[- ]moi|je parle (?:de|des)|bah|ben)\s+)?"
+    r"(?:l'|les |des |ces |cette )?(?:erreurs?|[ée]checs?|probl[èe]mes?)(?:\s+(?:de|du|des|sur|dans|avec)\s+(?:le |les |l')?(?:github|tests?|envoi|d[ée]p[ôo]t))?\W*$"
+    r"|^\W*pourquoi\b.{0,30}\b(?:bloqu|parti?\b|[ée]chou|publi|envoy)", re.I)
+APRES_ECHEC_S = 3600
+
+
+def _apres_un_echec(question: str):
+    """Juste après un envoi bloqué : « tu peux y régler ? » relance la correction, « les erreurs sur GitHub » les redit."""
+    depot, suivi = next(((d, s) for d, s in list(_essais.items())
+                         if s["etat"] in ("echec", "impossible") and time.time() - s.get("fin", 0) < APRES_ECHEC_S), ("", None))
+    if not suivi:
+        return None
+    if _CORRIGE_LES_ERREURS.match(question):
+        return "Je m'en occupe : je relance les tests et je corrige ce qui échoue.\n\n" + _mettre_a_jour(depot)
+    if _QUELLES_ERREURS.search(question):
+        return suivi.get("annonce")
+    return None
+
+
+# Le parcours d'un envoi, étape par étape, pour la barre de la conversation et « Activité ».
+ETAPES_ENVOI = ("preparation", "outils", "tests", "correction", "accord", "envoi")
+ENVOI_VISIBLE_S = 600                 # une fois fini ou arrêté, la barre reste dix minutes
+_envoi = {}                           # {"id", "depot", "etape", "etat": en_cours | fini | echec, "vues", "detail", "fait", "total", "t0", "t_tests", "fin", "lien"}
+
+
+def _suivre_envoi(depot: str, etape: str = "", **infos):
+    """Avance la barre. « preparation » en commence une nouvelle ; un envoi que personne ne suit n'en ouvre pas."""
+    with _verrou:
+        if etape == "preparation":
+            _envoi.clear()
+            _envoi.update(id=int(time.time() * 1000), depot=depot.split("/")[-1].lower(), nom=depot.split("/")[-1], etat="en_cours", vues=[], detail="",
+                          fait=0, total=0, t0=time.time(), t_tests=0.0, fin=0.0, lien="")
+        elif _envoi.get("depot") != depot.split("/")[-1].lower():      # « carnet » ou « flo-dev/carnet » : le même
+            return
+        if etape:
+            if etape not in _envoi["vues"]:
+                _envoi["vues"].append(etape)
+            _envoi.update(etape=etape, detail="", etat="en_cours", fin=0.0)
+        _envoi.update(infos)
+        if _envoi["etat"] != "en_cours" and not _envoi["fin"]:
+            _envoi["fin"] = time.time()
+
+
+def envoi_pour_interface():
+    """L'envoi en cours, ou fini depuis peu ; None sinon."""
+    with _verrou:
+        e = dict(_envoi, vues=list(_envoi.get("vues", [])))
+    if not e.get("depot"):
+        return None
+    if e["etat"] == "en_cours" and e["etape"] == "accord":
+        import happy_registre
+        if happy_registre.en_attente().get("nom") != "github_publier" and _envoi.get("etape") == "accord":     # « non », ou ton accord a expiré
+            _suivre_envoi(e["depot"], etat="echec", detail="Rien n'est parti.")
+            e = dict(_envoi, vues=list(_envoi["vues"]))
+    if e["fin"] and time.time() - e["fin"] > ENVOI_VISIBLE_S:
+        return None
+    reste = 0
+    if e["etape"] == "tests" and e["fait"] >= 10 and e["etat"] == "en_cours":
+        reste = int((time.time() - e["t_tests"]) / e["fait"] * (e["total"] - e["fait"]))
+    return {"id": e["id"], "nom": e["nom"], "etape": e["etape"], "etat": e["etat"], "detail": e["detail"], "fait": e["fait"], "total": e["total"],
+            "etapes": [{"cle": c, "vue": c in e["vues"]} for c in ETAPES_ENVOI if c != "correction" or c in e["vues"]],
+            "duree_s": int((e["fin"] or time.time()) - e["t0"]), "reste_s": reste, "lien": e["lien"]}
+
+
+def _fil_essais(depot: str, e: dict, suivi: dict, titre: str):
+    def avance(fait, total):
+        suivi.update(fait=fait, total=total, etape="")
+        _suivre_envoi(depot, "tests", fait=fait, total=total, **({} if fait else {"t_tests": time.time()}))
+
+    def dire(t):
+        suivi["etape"] = t
+        _suivre_envoi(depot, "correction" if suivi["total"] else "outils", detail=t)
+        _core.notifier(t, "info")
+    _suivre_envoi(depot, "outils")
+    try:
+        r = happy_essais.essayer(_copie_a_tester(depot, e), _dossier_du_depot(depot), os.path.join(_dossier_github(), "essais"), avance,
+                                 dire, lambda consigne, contenu: _ia(consigne, contenu, "correction du code", 2500),
+                                 lambda: _copie_a_tester(depot, {}))
+        if r["ok"]:
+            if r["corrections"]:
+                _garder_corrections(depot, r["corrections"], suivi["cle"])
+                if any(f.get("corrige_pc") for f in (preparation().get(depot) or {}).get("fichiers", {}).values()):
+                    suivi["cle"] = _cle_essais(preparation()[depot])
+            seconds = f" (réussi au second essai : {', '.join(r['reprises'][:5])})" if r["reprises"] else ""
+            suivi["texte"] = f"{r['reussis']} tests réussis" + ("" if r.get("deja") else ", aucun échec") + seconds + (
+                ". J'ai corrigé " + " ; ".join(f"{c} ({raison})" for c, (_t, raison) in r["corrections"].items()) + ", aussi sur ton PC après ton « oui »"
+                if r["corrections"] else "") + (
+                f". Échouent aussi avec la version déjà en ligne, donc pas à cause de cet envoi : {', '.join(r['deja'][:6])}" if r.get("deja") else "")
+            suivi["etat"] = "ok"
+        else:
+            suivi["texte"] = (f"{len(r['echecs'])} test(s) en échec, {r['reussis']} réussi(s) :\n"
+                              + "\n".join("• " + happy_essais.expliquer(x) for x in r["echecs"][:6])
+                              + ("\nMon avis : " + " ; ".join(r["avis"][:3]) if r["avis"] else ""))
+            suivi["etat"] = "echec"
+            _suivre_envoi(depot, etat="echec", detail=f"{len(r['echecs'])} test(s) en échec : rien n'est parti.")
+    except Exception as ex:
+        if not isinstance(ex, (happy_essais.Impossible, ErreurGitHub)):
+            _core.logger.exception("Tests avant l'envoi.")
+        suivi.update(etat="impossible", texte=str(ex)[:300])
+        _suivre_envoi(depot, etat="echec", detail="Tests impossibles : rien n'est parti.")
+    suivi["fin"] = time.time()
+    try:
+        _dire_essais(depot, suivi, titre)
+    except Exception:
+        _core.logger.exception("Tests avant l'envoi : annonce impossible.")
+
+
+def _dire_essais(depot: str, suivi: dict, titre: str):
+    """La fin des tests : la demande de « oui », ou pourquoi rien n'est parti. Dans la conversation, en notification et à voix haute."""
+    nom = depot.split("/")[-1]
+    if _cle_essais(preparation().get(depot) or {}) != suivi["cle"]:
+        court_, long_ = f"Les tests de {nom} sont finis, mais l'envoi préparé a changé entre-temps. Redis « mets à jour le dépôt {nom} ».", ""
+    elif suivi["etat"] == "ok":
+        court_ = f"{suivi['texte']} : le code de {nom} est prêt. Réponds « oui » pour publier."
+        long_ = suivi["texte"] + ". " + _demander_publication(depot, titre or _titre_prepare(depot))
+    else:
+        court_ = (f"Rien n'est parti sur GitHub : des tests de {nom} échouent." if suivi["etat"] == "echec"
+                  else f"Rien n'est parti sur GitHub : je n'ai pas pu lancer les tests de {nom}.")
+        ensuite = "Dis « corrige les erreurs » pour que je réessaie."
+        if suivi["etat"] == "echec":
+            ensuite = f"Le détail est dans {os.path.join(_dossier_github(), 'essais', 'resultat-tests.json')}. " + ensuite
+        long_ = court_ + " " + suivi["texte"].rstrip(".") + ".\n" + ensuite + " Pour envoyer quand même : « publie sans les tests »."
+    suivi["annonce"] = long_ or court_
+    _core.historique_conversation.append({"role": "assistant", "content": suivi["annonce"]})
+    del _core.historique_conversation[:-_core.HISTORIQUE_MAX]
+    try:
+        _core.sauvegarder_memoire()
+        if _core.sortie_callback:
+            _core.sortie_callback(f"{_core.NOM_ASSISTANT} > {suivi['annonce']}")
+    except Exception:
+        _core.logger.exception("Tests avant l'envoi : conversation.")
+    import happy_taches_fond
+    happy_taches_fond._dire(court_)
+
+
+def _sans_tests_reflexe(m, texte_):
+    """« Publie sans les tests » : ta décision, dite telle quelle dans la demande de « oui »."""
+    for depot, e in preparation().items():
+        suivi = _essais.get(depot.lower())
+        if suivi and suivi["etat"] in ("echec", "impossible") and suivi["cle"] == _cle_essais(e):
+            suivi["etat"] = "force"
+            return _demander_publication(depot, _titre_prepare(depot))
+    return "Aucun envoi n'est bloqué par des tests."
+
+
+def _dire_etat_essais(depot: str) -> str:
+    """Pour la demande de « oui » : ce que les tests ont donné."""
+    s = _essais.get(depot.lower()) or {}
+    if s.get("cle") != _cle_essais(preparation().get(depot) or {}):
+        return ""
+    return f" ; tests : {s['texte']}" if s["etat"] == "ok" else f" ; ATTENTION, à ta demande, SANS tests réussis : {s['texte'][:200]}" if s["etat"] == "force" else ""
+
+
+def _garder_corrections(depot: str, corrections: dict, cle: str):
+    """Les corrections réussies entrent dans l'envoi préparé. Le PC n'est changé qu'après ton « oui » (_corriger_le_pc)."""
+    racine = _dossier_du_depot(depot)
+    with _verrou:
+        p = preparation()
+        if _cle_essais(p.get(depot) or {}) != cle:
+            return                                             # l'envoi préparé a changé pendant les tests : rien n'est mélangé
+        fichiers = p[depot]["fichiers"]
+        for chemin, (texte_, raison) in corrections.items():
+            if secrets_dans(texte_) or (not _sans_controle_perso(chemin) and donnees_perso_dans(texte_)):
+                raise ErreurGitHub(f"la correction de {chemin} contient un secret ou une information personnelle possible")
+            with open(os.path.join(racine, *chemin.split("/")), "rb") as f:
+                du_pc = _sha_git(f.read())
+            avant = fichiers.get(chemin) or {"sha_base": next((x.get("sha") for x in _arbre(depot) if x["chemin"] == chemin), None), "avant": None}
+            fichiers[chemin] = {**avant, "contenu": texte_, "depuis_pc": True, "raison": f"corrigé par HAPPY : {raison}",
+                                "corrige_pc": du_pc, "t": time.time()}
+        _sauver_prep(p)
+
+
+def _corriger_le_pc(depot: str, corriges: dict) -> str:
+    """Après la publication : la même correction sur le PC, avec une copie de l'ancien fichier. Un fichier changé entre-temps est laissé."""
+    racine, faits, laisses = _dossier_du_depot(depot), [], []
+    sauvegarde = os.path.join(_dossier_github(), "essais", "avant_correction", datetime.datetime.now().strftime("%Y%m%d-%H%M%S"))
+    for chemin, f in corriges.items():
+        local = os.path.join(racine, *chemin.split("/"))
+        try:
+            with open(local, "rb") as h:
+                data = h.read()
+            if _sha_git(data) != f["corrige_pc"]:
+                raise OSError("changé entre-temps")
+            copie = os.path.join(sauvegarde, *chemin.split("/"))
+            os.makedirs(os.path.dirname(copie), exist_ok=True)
+            with open(copie, "wb") as h:
+                h.write(data)
+            with open(local + ".nouveau", "wb") as h:
+                h.write(_octets(f))
+            os.replace(local + ".nouveau", local)
+            faits.append(chemin)
+        except OSError:
+            laisses.append(chemin)
+    return ((f" Corrigé aussi sur ton PC : {', '.join(faits)} (ancienne version gardée dans {sauvegarde}). Relance HAPPY pour l'utiliser." if faits else "")
+            + (f" Pas corrigé sur ton PC, car le fichier a changé : {', '.join(laisses)}." if laisses else ""))
+
+
 def github_publier(depot: str, titre: str = "") -> str:
+    """PUBLIE ce qui est préparé pour un dépôt : branche « happy/… » + commit + demande de fusion. Exige le « oui »."""
+    depot = _depot(depot)
+    corriges = {c: dict(f) for c, f in ((preparation().get(depot) or {}).get("fichiers") or {}).items() if f.get("corrige_pc")}
+    try:
+        r = _publier_prepare(depot, titre)
+    except Exception:
+        _suivre_envoi(depot, etat="echec", detail="GitHub a refusé ou n'a pas répondu.")
+        raise
+    if r.startswith("Publié sur GitHub"):
+        lien = re.search(r"https://\S+/pull/\d+", r)
+        _suivre_envoi(depot, etat="fini", lien=lien.group(0) if lien else "")
+    elif not r.startswith("Non publié pour l'instant"):
+        _suivre_envoi(depot, etat="echec", detail="Rien n'est parti.")
+    return r + _corriger_le_pc(depot, corriges) if corriges and r.startswith("Publié sur GitHub") else r
+
+
+def _publier_prepare(depot: str, titre: str = "") -> str:
     """PUBLIE ce qui est préparé pour un dépôt : branche « happy/… » + commit + demande de fusion. Exige le « oui »."""
     depot = _depot(depot)
     p = preparation()
@@ -2480,6 +2787,10 @@ def github_publier(depot: str, titre: str = "") -> str:
                 "Redemande la publication pour que l'utilisateur voie la version actuelle.")
     if e.get("projet"):
         return _publier_projet(depot, e, titre)
+    attente = _essayer(depot, titre)
+    if attente:
+        return "Non publié pour l'instant. " + attente
+    _suivre_envoi(depot, "envoi")
     fichiers = e.get("fichiers") or {}
     for chemin, f in fichiers.items():                       # dernière barrière : aucun secret ne sort
         if secrets_dans(_texte_prepare(f)):
@@ -3000,15 +3311,36 @@ def _demander_publication(depot: str, titre: str) -> str:
     r = str(_core._executer_appel_outil(appel))
     attente = happy_registre.en_attente()
     if "EN ATTENTE DE CONFIRMATION" in r and attente.get("nom") == "github_publier":
+        _suivre_envoi(depot, "accord")
         return f"Je vais {attente.get('description', 'publier')}. Réponds « oui » pour publier, ou « non »."
     return r
 
 
 def _titre_prepare(depot: str) -> str:
     """Le nom trouvé en préparant l'envoi, seulement si tout ce qui part vient de cet envoi."""
+    depot = _depot(depot)                                      # « carnet » ou « flo/carnet »
     e = next((v for k, v in preparation().items() if k.lower() == depot.lower()), {})
     tout = e.get("fichiers") and all(f.get("depuis_pc") for f in e["fichiers"].values())
     return (e.get("titre") if tout else "") or "Mise à jour depuis le PC"
+
+
+def _mettre_a_jour(depot: str, dossier: str = "") -> str:
+    """Prépare l'envoi des fichiers du PC, puis lance les tests ou demande le « oui »."""
+    if not any(s["etat"] == "en_cours" for s in list(_essais.values())):           # des tests tournent : leur barre reste
+        _suivre_envoi(depot, "preparation")
+    try:
+        prep = github_synchroniser_projet(depot, dossier)
+    except ErreurGitHub as ex:
+        _suivre_envoi(depot, etat="echec", detail="GitHub a refusé ou n'a pas répondu.")
+        return f"GitHub : {ex}."
+    except Exception as ex:
+        _suivre_envoi(depot, etat="echec", detail="Rien n'est parti.")
+        return f"GitHub : envoi impossible ({str(ex)[:160]})."
+    if not prep.startswith("Préparé"):
+        _suivre_envoi(depot, etat="echec" if "déjà à jour" not in prep else "fini", detail="Déjà à jour : rien à envoyer." if "déjà à jour" in prep else "Rien n'est parti.")
+        return prep
+    resume = prep.split(" Publie avec github_publier")[0]
+    return resume + "\n\n" + (_essayer(depot, _titre_prepare(depot)) or _demander_publication(depot, _titre_prepare(depot)))
 
 
 def _synchro_reflexe(m, texte_):
@@ -3016,16 +3348,7 @@ def _synchro_reflexe(m, texte_):
     depot = _depot_du_code(texte_)
     dossier = re.search(r"\bdossier\s+[«\"']?\s*([A-Za-z]:[\\/][^\"»\n]+?|~[\\/][^\"»\n]+?)\s*[»\"']?\s*$", texte_)
     if depot:
-        try:
-            prep = github_synchroniser_projet(depot, dossier.group(1).strip() if dossier else "")
-        except ErreurGitHub as ex:
-            return f"GitHub : {ex}."
-        except Exception as ex:
-            return f"GitHub : envoi impossible ({str(ex)[:160]})."
-        if not prep.startswith("Préparé"):
-            return prep
-        resume = prep.split(" Publie avec github_publier")[0]
-        return resume + "\n\n" + _demander_publication(depot, _titre_prepare(depot))
+        return _mettre_a_jour(depot, dossier.group(1).strip() if dossier else "")
     objectif = (texte_.strip() + f" — Dépôt : {depot or 'celui où le code de HAPPY est en ligne (cherche-le avec github_lister_depots)'}. "
                 "github_synchroniser_projet (dossier vide = celui déjà lié au dépôt, sinon HAPPY ; donne-le si je l'ai nommé), puis github_voir_modifications, puis github_publier "
                 "(demande de fusion, après le « oui »). Ne rédige rien d'autre.")
@@ -3128,6 +3451,7 @@ def enregistrer(core):
     core.CONFIG.setdefault("github_max_depots_audit", 15)
     core.CONFIG.setdefault("github_pseudo", "")
     core.CONFIG.setdefault("github_exclusions_projet", [])
+    core.INTERCEPTEURS_QUESTION.insert(0, _pendant_les_essais)
     D.declarer(core, D.Domaine(
         nom="github", titre="GitHub Manager",
         description="analyser, documenter et présenter les dépôts GitHub de l'utilisateur, préparer son profil pour un recruteur",
@@ -3142,6 +3466,7 @@ def enregistrer(core):
              _connexion_reflexe),
             (_CAPTURES, _captures_reflexe),
             (_SYNCHRO, _synchro_reflexe),
+            (re.compile(r"^\W*(?:(?:happy|jarvis)\W+)?(?:publie|envoie|pousse)(?:[- ]le)? (?:quand m[êe]me )?sans (?:faire |lancer |attendre )?les tests\W*$", re.I), _sans_tests_reflexe),
             (_PUBLIER_CODE, _publier_code),
             (_MISSIONS_DIRECTES, _mission_directe),
         ]))

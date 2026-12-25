@@ -83,6 +83,7 @@ function demarrer() {
     <div class="cq-voix"><span id="cq-voix">En veille</span><em id="cq-voix2"></em></div>
     <div id="cq-fil" aria-live="polite"></div>
     <div id="cq-docs" hidden></div>
+    <section id="cq-envoi" aria-label="Envoi sur GitHub" hidden><header><h4></h4><time></time><button type="button" class="cq-lien">Masquer</button></header><ol></ol><p aria-live="polite"></p><a target="_blank" rel="noopener" hidden>Ouvrir la demande de fusion</a></section>
     <form id="cq-saisie" autocomplete="off">
       <button type="button" id="cq-micro" class="cq-rond" title="Écouter maintenant (Ctrl+Espace)">●</button>
       <button type="button" id="cq-joindre" class="cq-rond" title="Joindre un document : HAPPY le lit et répond ici (ou glisse-le dans la conversation)">📎</button>
@@ -524,6 +525,45 @@ function demarrer() {
 
   /* ================= Repos : widgets sur les vraies données ================= */
   const minuteurs = { liste: [], t: 0 };
+  /* L'envoi sur GitHub, du début à la fin : une barre par étape, au-dessus du champ de saisie. */
+  const NOMS_ENVOI = { preparation: "Préparation", outils: "Outils de test", tests: "Tests", correction: "Correction", accord: "Ton « oui »", envoi: "Envoi" };
+  const AIDE_ENVOI = { preparation: "Je compare avec GitHub et je refais les photos.", outils: "Je prépare les outils de test.", tests: "Je lance les tests de GitHub sur une copie.",
+    correction: "Je corrige l'erreur trouvée.", accord: "Tout est prêt : réponds « oui » pour publier.", envoi: "J'envoie sur GitHub et je vérifie chaque fichier." };
+  const envoiActif = () => app.stats.envoi && app.stats.envoi.etat === "en_cours";
+  const partEnvoi = e => e.etape === "tests" && e.total ? e.fait / e.total : null;       // null : durée inconnue
+  function texteEnvoi(e) {
+    if (e.etat === "fini") return e.detail || "Envoyé : il reste à fusionner sur GitHub.";
+    if (e.detail) return e.detail;
+    if (e.etape === "tests" && e.total) {
+      const n = `${e.fait} tests sur ${e.total}`;
+      return e.reste_s >= 60 ? `${n} · encore ${Math.round(e.reste_s / 60)} min environ` : n;
+    }
+    return AIDE_ENVOI[e.etape] || "";
+  }
+  let envoiFerme = 0;
+  function majEnvoi() {
+    const e = app.stats.envoi, zone = $("#cq-envoi"), cache = !e || e.id === envoiFerme;
+    if (zone.hidden !== cache) { zone.hidden = cache; if (!cache) enBas(); }
+    if (cache) return;
+    zone.dataset.etat = e.etat === "en_cours" && e.etape === "accord" ? "accord" : e.etat;
+    const ici = e.etapes.findIndex(x => x.cle === e.etape), cles = e.etapes.map(x => x.cle).join();
+    const ol = zone.querySelector("ol");
+    if (ol.dataset.cles !== cles) { ol.dataset.cles = cles; ol.innerHTML = e.etapes.map(x => `<li><i><b></b></i><span>${NOMS_ENVOI[x.cle]}</span></li>`).join(""); }
+    // après une correction, les tests repartent : les étapes d'après ne comptent plus comme faites
+    [...ol.children].forEach((li, n) => {
+      const x = e.etapes[n], fini = e.etat === "fini" || n < ici || (x.cle === "correction" && x.vue && n !== ici);
+      li.className = e.etat === "echec" && n === ici ? "rate" : fini ? (x.vue ? "fait" : "fait passe") : n === ici ? "ici" : "";
+      const part = n === ici && e.etat === "en_cours" ? partEnvoi(e) : null;
+      li.classList.toggle("indet", li.classList.contains("ici") && part === null && x.cle !== "accord");
+      li.querySelector("b").style.width = part === null ? "" : Math.max(3, part * 100) + "%";
+      if (n === ici) li.setAttribute("aria-current", "step"); else li.removeAttribute("aria-current");
+    });
+    zone.querySelector("h4").textContent = `Envoi de ${e.nom} sur GitHub`;
+    zone.querySelector("time").textContent = fmt(e.duree_s);
+    const p = zone.querySelector("p"), t = texteEnvoi(e); if (p.textContent !== t) p.textContent = t;
+    const a = zone.querySelector("a"); a.hidden = !e.lien; if (e.lien) a.href = e.lien;
+    zone.querySelector("button").hidden = e.etat === "en_cours";
+  }
   function majWidgets() {
     const s = app.stats;
     // minuteurs (décompte local, resynchronisé à chaque « stats »)
@@ -543,13 +583,15 @@ function demarrer() {
     }
     // missions
     const tf = (s.taches_fond || []).filter(t => ["file", "en_cours", "attend_oui"].includes(t.etat));
-    const mi = [...tf.map(t => ({ objectif: `${t.titre || t.objectif} · ${t.pct || 0} %`, etape: t.etat === "attend_oui" ? "Attend ton « oui »" : t.etape })),
+    const mi = [...(envoiActif() ? [{ objectif: `Envoi de ${s.envoi.nom} sur GitHub`, etape: texteEnvoi(s.envoi) }] : []),
+                ...tf.map(t => ({ objectif: `${t.titre || t.objectif} · ${t.pct || 0} %`, etape: t.etat === "attend_oui" ? "Attend ton « oui »" : t.etape })),
                 ...(s.missions || []).filter(m => m.etat === "en_cours")];
     $("#cq-w-mi").textContent = mi.length;
     $("#cq-w-mi2").textContent = mi[0] ? mi[0].objectif : "Rien en cours";
     $("#cq-w-mi3").textContent = mi[1] ? mi[1].objectif : mi[0] ? (mi[0].etape || "") : "";
     $('.cq-w[data-w="missions"]').classList.toggle("chaud", tf.some(t => t.etat === "attend_oui"));
   }
+  $("#cq-envoi button").onclick = () => { envoiFerme = app.stats.envoi ? app.stats.envoi.id : 0; majEnvoi(); };
   setInterval(() => { majWidgets(); if (!$("#cq-centre").hidden) majCentre(); }, 1000);
   async function majMeteo() {
     const m = await H.api("meteo"); if (!m) return;
@@ -719,7 +761,9 @@ function demarrer() {
       att.push(`<li>Tâche ${t.id} · ${echapper(t.titre || t.objectif)}<em>Je peux ${echapper(t.question.libelle)} ?</em><span class="cq-tf-q"><button data-tf="${t.id}" data-oui="1">Oui</button><button data-tf="${t.id}" data-oui="0">Non</button></span></li>`);
     $("#cq-c-attente").innerHTML = att.join("") || `<li class="vide">Rien</li>`;
     const ecoule = (Date.now() - minuteurs.t) / 1000;
+    const envoi = envoiActif() ? app.stats.envoi : null, part = envoi && partEnvoi(envoi);
     const cours = [
+      ...(envoi ? [`<li>Envoi de ${echapper(envoi.nom)} sur GitHub<em>${echapper(texteEnvoi(envoi))}</em><div class="prog${part === null ? " indet" : ""}"><i style="width:${(part || 0) * 100}%"></i></div></li>`] : []),
       ...minuteurs.liste.map(m => { const r = Math.max(0, m.reste_s - ecoule); return `<li>Minuteur · ${echapper(m.libelle || "")}<small>${fmt(r)}</small><div class="prog"><i style="width:${m.duree_s ? 100 - r / m.duree_s * 100 : 0}%"></i></div></li>`; }),
       ...tfs.filter(t => t.etat === "en_cours" || t.etat === "file").map(t => `<li>Tâche ${t.id} · ${echapper(t.titre || t.objectif)}<em>${echapper(t.etape || "en cours")}</em><small>${t.pct || 0} %</small><div class="prog"><i style="width:${t.pct || 0}%"></i></div></li>`),
       ...(app.stats.missions || []).filter(m => m.etat === "en_cours").map(m => `<li>${echapper(m.objectif)}<em>${echapper(m.etape || "en cours")}</em><div class="prog indet"><i></i></div></li>`),
@@ -729,7 +773,7 @@ function demarrer() {
     const finies = [...tfs.filter(t => !["file", "en_cours", "attend_oui"].includes(t.etat)).map(t => ({ h: "", texte: `Tâche de fond ${t.etat === "terminee" ? "terminée" : t.etat} : ${t.titre || t.objectif}${t.resume ? " · " + t.resume : ""}` })),
       ...(app.stats.missions || []).filter(m => m.etat !== "en_cours").map(m => ({ h: "", texte: `Mission ${m.etat === "terminee" ? "terminée" : m.etat} : ${m.objectif}` }))];
     $("#cq-c-histo").innerHTML = [...app.histo, ...finies].slice(0, 30).map(x => `<li>${x.h ? `<b>${x.h}</b>` : ""}${echapper(x.texte)}</li>`).join("") || `<li class="vide">Rien pour l'instant</li>`;
-    const n = (app.mcp ? 1 : 0) + minuteurs.liste.length + (app.stats.missions || []).filter(m => m.etat === "en_cours").length
+    const n = (app.mcp ? 1 : 0) + (envoi ? 1 : 0) + minuteurs.liste.length + (app.stats.missions || []).filter(m => m.etat === "en_cours").length
       + tfs.filter(t => ["file", "en_cours", "attend_oui"].includes(t.etat)).length;
     $("#cq-nb").textContent = n || "";
   }
@@ -850,7 +894,7 @@ function demarrer() {
     else if (m.type === "reseau") { if (m.ouvrir) reseau(); else { rafraichirReseau(); chargerReseauWidget(); } }
     else if (m.type === "stats") {
       app.stats = m.stats || m; minuteurs.liste = app.stats.minuteurs || []; minuteurs.t = Date.now();
-      majMinuteursCartes(minuteurs.liste); majWidgets(); majCentre();
+      majMinuteursCartes(minuteurs.liste); majWidgets(); majCentre(); majEnvoi();
     } else if (m.type === "agenda") majAgendaWidget(m.agenda);
     else if (m.type === "ia") evenementDoc(m);
     else if (m.type === "mcp") majAttenteMcp(m.attente);

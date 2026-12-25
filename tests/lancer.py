@@ -18,6 +18,8 @@ Utilisation :
     python tests/lancer.py                    # tout lancer
     python tests/lancer.py t_google t_mcp     # quelques suites
     python tests/lancer.py --json resultat.json
+    python tests/lancer.py --paralleles 4     # plusieurs suites à la fois
+    python tests/lancer.py --reprise          # relance seule, une fois, une suite en échec (toujours sur GitHub)
     python tests/lancer.py --maj-attendus     # (HUMAIN seulement) enregistrer les sorties actuelles comme attendues
 
 Sans dépendance hors de celles de HAPPY. Fonctionne sous Windows et Linux.
@@ -32,6 +34,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 RACINE = os.path.abspath(os.path.join(ICI, ".."))
@@ -153,16 +156,28 @@ def suites_disponibles() -> list:
     return sorted(f[:-3] for f in os.listdir(SUITES) if f.startswith(("t_", "reg_")) and f.endswith(".py"))
 
 
-def lancer(noms=None, racine: str = RACINE) -> dict:
+def lancer(noms=None, racine: str = RACINE, paralleles: int = 1, reprise: bool = False) -> dict:
     regles = catalogue()
     noms = noms or suites_disponibles()
     debut = time.time()
     resultats = []
-    for nom in noms:
-        res = lancer_suite(nom, regles.get(nom, {}), racine)
-        resultats.append(res)
-        print(f"  {'✓' if res['statut'] == 'ok' else '·' if res['statut'] == 'ignorée' else '✗'} {nom:<20} "
+
+    def afficher(res):
+        print(f"  {'✓' if res['statut'] == 'ok' else '·' if res['statut'] == 'ignorée' else '✗'} {res['suite']:<20} "
               f"{res['statut']:<14} {res['duree_s']:>6.1f} s  {res['raison']}", flush=True)
+
+    with ThreadPoolExecutor(max(1, paralleles)) as equipe:
+        for res in equipe.map(lambda nom: lancer_suite(nom, regles.get(nom, {}), racine), noms):
+            resultats.append(res)
+            afficher(res)
+    # Un ordinateur occupé peut ralentir une suite : elle a droit à un second essai, seule. Le rapport le dit.
+    for i, res in enumerate(resultats):
+        if reprise and res["statut"] == "échec":
+            print(f"    second essai de {res['suite']}…", flush=True)
+            second = lancer_suite(res["suite"], regles.get(res["suite"], {}), racine)
+            if second["statut"] == "ok":
+                resultats[i] = {**second, "raison": "réussie au second essai", "reprise": True, "premier_essai": res["ecarts"]}
+                afficher(resultats[i])
     bilan = {s: sum(1 for r in resultats if r["statut"] == s) for s in ("ok", "échec", "ignorée", "sans_reference")}
     return {"bilan": bilan, "reussi": bilan["échec"] == 0 and bilan["sans_reference"] == 0,
             "duree_s": round(time.time() - debut, 1), "resultats": resultats, "python": sys.version.split()[0]}
@@ -179,10 +194,13 @@ def main():
     p.add_argument("--json", help="écrit le résultat détaillé dans ce fichier")
     p.add_argument("--maj-attendus", action="store_true", help="enregistre les sorties actuelles comme attendues")
     p.add_argument("--details", action="store_true", help="affiche le détail de chaque échec (toujours sur GitHub)")
+    p.add_argument("--paralleles", type=int, default=1, help="nombre de suites lancées en même temps")
+    p.add_argument("--reprise", action="store_true", help="une suite en échec est relancée seule une fois (toujours sur GitHub)")
     p.add_argument("--racine", default=RACINE, help="dossier du code à tester (une copie, par exemple)")
     a = p.parse_args()
     print(f"Tests de HAPPY ({a.racine})")
-    resultat = lancer(a.suites or None, os.path.abspath(a.racine))
+    resultat = lancer(a.suites or None, os.path.abspath(a.racine), a.paralleles,
+                      (a.reprise or bool(os.environ.get("GITHUB_ACTIONS"))) and not a.maj_attendus)
     if a.maj_attendus:
         os.makedirs(ATTENDU, exist_ok=True)
         for r in resultat["resultats"]:

@@ -27,6 +27,7 @@ import random
 import re
 import shutil
 import socket
+import stat
 import statistics
 import struct
 import subprocess
@@ -973,13 +974,26 @@ def _profils(base: str) -> list:
     return sortie
 
 
+def _est_lien(chemin: str) -> bool:
+    """Lien symbolique ou jonction de Windows (os.path.islink ne voit pas les jonctions, os.walk les suit avant Python 3.12)."""
+    try:
+        s = os.lstat(chemin)
+    except OSError:
+        return False
+    return stat.S_ISLNK(s.st_mode) or getattr(s, "st_reparse_tag", 0) == getattr(stat, "IO_REPARSE_TAG_MOUNT_POINT", 0xA0000003)
+
+
 def _vider(dossier: str, age_min_s: float = 0) -> int:
     """Supprime le CONTENU de `dossier` (jamais le dossier lui-même), sans suivre liens ni jonctions ;
     ignore les fichiers en cours d'utilisation. Renvoie les octets libérés."""
     libere, limite = 0, time.time() - age_min_s
-    if not os.path.isdir(dossier) or os.path.islink(dossier):
+    if not os.path.isdir(dossier) or _est_lien(dossier):
         return 0
-    for racine, dossiers, fichiers in os.walk(dossier, topdown=False, followlinks=False):
+    parcours = []
+    for racine, dossiers, fichiers in os.walk(dossier, followlinks=False):
+        dossiers[:] = [d for d in dossiers if not _est_lien(os.path.join(racine, d))]
+        parcours.append((racine, list(dossiers), fichiers))
+    for racine, dossiers, fichiers in reversed(parcours):
         for f in fichiers:
             p = os.path.join(racine, f)
             try:
@@ -993,8 +1007,6 @@ def _vider(dossier: str, age_min_s: float = 0) -> int:
         for d in dossiers:
             p = os.path.join(racine, d)
             try:
-                if os.path.islink(p):
-                    continue
                 os.rmdir(p)                       # seulement s'il est vide
             except OSError:
                 pass
