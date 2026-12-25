@@ -23,6 +23,7 @@ class Http(BaseHTTPRequestHandler):
         self.send_response(200); self.send_header("Content-Type", "text/event-stream"); self.send_header("Mcp-Session-Id", "S1"); self.end_headers(); self.wfile.write(corps.encode())
 srv = ThreadingHTTPServer(("127.0.0.1", 0), Http); threading.Thread(target=srv.serve_forever, daemon=True).start()
 import happy as j, happy_mcp as M
+M._SERVEURS_TECHPOWERUP = {}              # les bases TechPowerUp sont sur Internet : leurs outils arrivaient ou non selon la machine
 cfg = {"mcpServers": {
     "notion": {"command": sys.executable, "args": [os.path.join(SUITES, "faux_mcp.py")], "mots_cles": "notion page",
                "confiance": ["chercherPage", "outil_3"]},

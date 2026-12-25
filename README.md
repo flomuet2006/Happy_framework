@@ -54,60 +54,63 @@ I'm Florian Muet, a student in **BTS SIO, SLAM track** (a two-year French diplom
 <!-- nouveautes:debut -->
 ## What is new
 
-<!-- nouveautes:v 10.2 140761961a -->
-### 10.2 · 3D holograms, HAPPY acts in your apps, five life modes and five languages
+<!-- nouveautes:v 10.2 d1061059a5 -->
+### 10.2 · 3D holograms, HAPPY works in your apps, five lifestyles and five languages
 
-- Holograms are now a real module: "Hologram" in the menu, with your collection of 3D models, a rotating preview and a single bar to ask for what you want.
-- Ask for a 3D model and HAPPY installs it: "find me a 3D model of a dragon".
-- HAPPY also creates its own models: "create a 3D rocket with four fins".
-- Any model can be taken apart and labelled, just like the suits of armour.
-- HAPPY can act in your windows, with the mouse and keyboard: "take over and fix the rounding in this code", "click Next", "write hello in this window".
-- "Open Word and explain the OSI model": HAPPY opens Word and writes the explanation in front of you, with real headings, lists and tables.
-- "Happy, introduce yourself": HAPPY introduces itself in full screen, like in a film.
+- The hologram becomes a real module: “Hologram” in the menu, with your collection of 3D models, a rotating preview and a single bar to request what you want.
+- Request a 3D model, HAPPY installs it: “find me a 3D model of a dragon”.
+- HAPPY also creates its own models: “create a 3D rocket with four fins”.
+- Any model is disassembled and annotated like the armors.
+- HAPPY can act in your windows, with mouse and keyboard: “take the hand and fix the rounding in this code”, “click Next”, “type hello in this window”.
+- “Open Word and explain the OSI model to me”: HAPPY opens Word and writes the explanation before your eyes, with real headings, lists and tables.
+- “Happy, introduce yourself”: HAPPY presents itself in full screen, like in a movie.
+- “Make me a point”: the core transforms according to what HAPPY tells you.
+
+<details><summary>And 43 more</summary>
+
 - HAPPY speaks everywhere with a new natural male voice (Pocket TTS), generated on your PC: a real French narrator in French, a British voice in English.
-
-<details><summary>And 40 more</summary>
-
-- "Show me everything you have on Iron Man" gathers your models on that subject in the showcase, then searches the Internet for up to eight more, free, arriving one by one.
-- With a free Sketchfab account, HAPPY also searches the most recent models live: paste your key in Hologram › Sketchfab, cameras, folder and smoothness.
-- HAPPY really analyses a character or a suit of armour before taking it apart: it locates the head, arms, every finger, torso and legs by calculation, without your AI, and gives each part its real name.
-- Mark II and Mark VII: 175 parts, each with its real name (every finger, mask, visor, forearm).
-- The webcam sees your hands in a dark room: HAPPY removes the grain and brightens the image before looking for your hands (hologram and gesture control).
-- The showcase: your whole collection as holograms on glowing pedestals.
-- Hologram models look better: solid, glowing volumes instead of wires, transparent shells, and your own files come apart too when they have several parts.
-- Personal, Work, Focus, Silence and Night each have their own colours, fonts, sounds and home screen, on the PC and on the phone.
-- Each mode can be adjusted in Settings › Modes: colours, fonts, volume, brightness, notifications, answer length.
-- The light theme is redone: a soft blue-grey, with no glaring white.
-- High contrast helps you read in full sunlight.
-- HAPPY is available in French, English, Spanish, German and Japanese: Settings › General › Language.
-- Two hand claps are recognised from across the room.
-- Gesture control: five essential gestures, a detection area you set with your hand, a ring that fills before the action, and the list of gestures in Settings › System.
-- Action log: what HAPPY did, refused or missed, with the time, in Activity.
-- The AI page shows in one place the services, their state, the model, what you used today and what is left at Groq.
-- Projects: all your projects in one place, as cards, a list, a status board or a timeline, with a due date and a note.
+- “Give me everything you have on Iron Man” gathers your models on the showcase, then searches the Internet to add up to eight free ones, arriving one by one.
+- With a free Sketchfab account, HAPPY also searches live among the newest models: paste your key in Hologram › Sketchfab, cameras, folder and fluidity.
+- HAPPY truly analyses a character or armor before cutting it: it detects the head, arms, each finger, torso and legs by calculation, without your AI, and gives each piece its proper name.
+- Mark II and Mark VII: 175 pieces, each with its proper name (each finger, mask, visor, forearm).
+- The webcam sees your hands in a dark room: HAPPY removes grain and brightens the image before looking for your hands (hologram and gesture control).
+- The showcase: your entire collection in holograms on illuminated bases.
+- Hologram models look better: solid, luminous volumes instead of wires, transparent shells, and your files also disassemble when they have multiple pieces.
+- Personal, Work, Concentration, Silence and Night each have their own colors, fonts, sounds and home screen, on PC and phone.
+- Each mode is configured in Settings › Modes: colors, fonts, volume, brightness, notifications, answer length.
+- The light theme is redone: a soft bluish‑gray, without blinding white.
+- “Enhanced contrast” helps reading in full sunlight.
+- HAPPY exists in French, English, Spanish, German and Japanese: Settings › General › Language.
+- Two hand claps are recognized from the other side of the room.
+- Gesture control: five essential gestures, a detection zone adjustable with your hand, a ring that fills before the action, and the gesture list in Settings › System.
+- Action log: what HAPPY did, refused or missed, with timestamp, in “Activity”.
+- My AI shows in the same place the services, status, model, what you used today and what remains on Groq.
+- Projects: all your projects in one place, as cards, list, table by status or timeline, with a deadline and a note.
 - Projects and the Workshop share the same bar: all projects, files, editor, open project.
-- Saying "update the repository on GitHub" also adds the new features to the README, in French and in English.
-- Before sending code to GitHub, HAPPY runs the project's tests itself, on a copy of what is about to be sent.
+- “Update the repository on GitHub” also adds the new items to the README, in French and English.
+- Before a push to GitHub, HAPPY runs the project’s tests itself, on a copy of what will be sent.
 - An unknown face is offered its own profile.
-- "HAPPY creates the key" opens the service's page, creates the key, tests it and stores it (Groq, Gemini, OpenRouter, NVIDIA, DeepSeek).
-- A "Camera active" light comes on whenever HAPPY uses the webcam (gestures, face, hologram, PC protection) and goes off when it releases it.
-- The floating panel is easier to read on top of your windows: larger text, a compact size, and transparency that disappears as soon as HAPPY listens or answers.
-- The floating panel can shrink to a small Arc reactor on the desktop: Settings › System › Panel shape, or "HUD reactor".
-- Every application on the PC: HAPPY also finds Steam and Epic games, desktop shortcuts and portable apps, even if the name is misheard or only described ("open my editing software").
-- When HAPPY does not know, it searches the Internet, with just the Groq key if no search key is set.
-- "Tell me what is written on the screen": HAPPY reads the exact text of your window, even if its own is in front.
-- It also finds its way in an app nothing was planned for: "open Paint and take the red brush".
-- It asks for your "yes" before sending, publishing, paying, deleting, installing or running a command, and never types in a password or bank card field.
-- The core, the floating panel and the hologram show the real voice level, the gesture you are holding and the action performed.
-- Explainer videos on any subject, or from a course you paste: HAPPY writes the script and shows you every scene.
-- These videos come in vertical (TikTok, Reels) and 16:9 landscape (presentations), in three styles, in the five languages, with the voice you choose.
-- A natural voice for these videos, free and running on your PC: "Install" under the video settings, then "Listen to the voice".
-- An app created by HAPPY is tried out before it is shown to you.
-- "Happy, are you there?" switches on the holographic workshop.
-- In the workshop, with your hands: one pinch turns the model, two pinches enlarge it, a closed fist moves it (or takes a separated part), two fists pull the parts apart, and an open hand lets go of everything.
-- The introduction can be downloaded as a video: say "Make the video of your introduction", or go to Settings › Audio.
-- The holographic armour is easier to read and asks half as much work from the graphics card.
-- The hologram lowers its sharpness before losing smoothness, and calms down when nobody touches it.
+- “HAPPY creates the key” opens the service page, creates the key, tests it and stores it (Groq, Gemini, OpenRouter, NVIDIA, DeepSeek).
+- A “Camera active” indicator lights up as soon as HAPPY uses the webcam (gestures, face, hologram, PC protection) and turns off when it releases it.
+- The HUD is more readable over your windows: larger text, compact size, and transparency that disappears as soon as HAPPY listens or replies.
+- The HUD can shrink to a small Ark reactor placed on the desk: Settings › System › HUD Shape, or “HUD reactor”.
+- All PC applications: HAPPY also finds Steam and Epic games, Desktop shortcuts and portable apps, even if the name is misheard or only described (“open my video‑editing software”).
+- When HAPPY doesn’t know, it searches the Internet, using the Groq key only if no search key is set.
+- “Tell me what is written on the screen”: HAPPY reads the exact text of your window, even if its own window is in front.
+- It also manages an application that was not prepared for it: “open Paint and take the red brush”.
+- It asks for your “yes” before sending, publishing, paying, deleting, installing or launching a command, and never types into a password or credit‑card field.
+- The core, the HUD and the hologram show the true voice level, the gesture you are holding and the action performed.
+- Explanatory videos on any topic, or from a lesson you paste: HAPPY writes the script and shows you each scene.
+- These videos exist in vertical (TikTok, Reels) and landscape 16:9 (presentations), in three styles, in the five languages, with the voice of your choice.
+- Natural voice for these videos, free and on your PC: “Install” under video settings, then “Listen to voice”.
+- An app created by HAPPY is tested before being shown.
+- “Happy, are you there?” lights up the holographic workshop.
+- In the workshop, with the hands: one plier rotates the model, two pliers enlarge it, a closed fist moves it (or picks up a spaced piece), two fists separate the pieces, and an open hand drops everything.
+- A real conversation: HAPPY takes into account everything that has just been said, including its announcements and instant replies, and reacts to a remark (“makes sense, I’m on vacation”) instead of asking what it means.
+- “HOLIDAYS” or a public holiday in EcoleDirecte is no longer announced as a 0‑hour class.
+- The presentation is downloaded as video: say “Make the video of your presentation”, or go to Settings › Audio.
+- The holographic armor is more readable and requires half the GPU workload.
+- The hologram lowers its sharpness before losing fluidity, and calms down
 
 </details>
 
@@ -431,4 +434,4 @@ Third-party code and credits: [`LICENCES_TIERCES.md`](LICENCES_TIERCES.md).
 
 Copyright (C) 2026 Florian Muet
 
-<!-- capacites:vues 01004941 016c3e52 08c7567b 0d2522eb 11e7008e 147b4032 1bf7817f 1f0c59b6 206fa7a9 21038c8f 23bc3f52 241f372b 2c67b4d2 3042b4e5 35a5e9d4 42ae4314 4aeaa2d2 4fa20fec 54f4f25c 5642f219 5ce3af30 648ed55a 6d6ed67c 7488eb02 7621dcfd 7d8b5bae 7e618ac6 7f898b17 7fca1e94 84ac714d 8660816b 8c057b6a 970fe4b8 9f65d95a a308779f a3206706 a6851912 b2857c85 b36dff1b b86a76d3 bb25959c bc84d481 c17af329 c7e92d90 c87cfd5b cfe8c2f2 d4ae6cf0 de8f8346 e11c6b2d e643f638 e6efd898 e6fa4472 f81d7947 fb1e15bb -->
+<!-- capacites:vues 01004941 016c3e52 08c7567b 0d2522eb 11e7008e 147b4032 1bf7817f 1f0c59b6 206fa7a9 21038c8f 23bc3f52 241f372b 2c67b4d2 3042b4e5 35a5e9d4 42ae4314 4aeaa2d2 4fa20fec 54f4f25c 5642f219 5ab54343 5ce3af30 648ed55a 6d6ed67c 7488eb02 7621dcfd 7d8b5bae 7e618ac6 7f898b17 7fca1e94 84ac714d 8660816b 8c057b6a 970fe4b8 9f65d95a a308779f a3206706 a6851912 b2857c85 b36dff1b b86a76d3 bb25959c bc84d481 c17af329 c7e92d90 c87cfd5b ce702a57 cfe8c2f2 d4ae6cf0 de8f8346 e11c6b2d e643f638 e6efd898 e6fa4472 f81d7947 fb1e15bb -->

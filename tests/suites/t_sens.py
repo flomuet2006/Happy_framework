@@ -6,7 +6,7 @@ import sys, os, json, time, threading, re, unicodedata
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 os.environ["HOME"] = os.path.abspath("home_s_%d" % int(time.time())); os.makedirs(os.environ["HOME"], exist_ok=True)
 for v in ("JARVIS_SANS_MCP", "JARVIS_SANS_TELEGRAM", "JARVIS_SANS_VECTEURS"): os.environ[v] = "1"
-CONCEPTS = [("the", "boi", "boisson", "cafe", "matin"), ("voiture", "garage", "pneu", "vidange", "auto"),
+CONCEPTS = [("the", "boi", "boisson", "cafe", "matin"), ("voiture", "garage", "pneu", "vidange", "auto", "clio"),
             ("chat", "chien", "animal", "veterinaire", "vaccin"), ("loyer", "bail", "appartement", "logement", "proprietaire")]
 EMB = []
 def emb(t):

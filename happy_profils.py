@@ -186,6 +186,7 @@ def activer(ident: str) -> tuple:
         d["actif"] = ident
         _ecrire(d)
         _core.historique_conversation[:] = _core.charger_memoire()
+        getattr(_core, "oublier_fil", lambda: None)()        # ce qui s'est dit à l'autre personne ne la suit pas
         mem = getattr(_core, "_memoire", None)
         if mem is not None:
             mem._compteur_echanges = 0

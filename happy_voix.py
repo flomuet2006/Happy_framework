@@ -210,6 +210,8 @@ def parler(texte: str):
     _core._sortie(f"{_core.NOM_ASSISTANT} > {texte}")          # l'interface traduit elle-même ce qu'elle affiche
     if not texte:
         return
+    if getattr(_core._local_lecteur, "capture", None) is None:
+        _core.noter_dit(texte)                                 # l'IA saura que c'est dit : on peut rebondir dessus
     texte_ecrit, texte = texte, _core._dans_ma_langue(texte)
     # Demande venue du téléphone : la réponse part vers le téléphone, le PC se tait.
     capture = getattr(_core._local_lecteur, "capture", None)

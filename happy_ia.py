@@ -810,7 +810,8 @@ def _historique_pour_envoi(hist) -> list:
     """Derniers échanges, chacun plafonné, et le tout borné : un ancien rapport de mission
     ne doit pas peser 3 000 jetons dans CHAQUE demande. (L'historique complet reste sur le disque.)"""
     choisis, total = [], 0
-    for m in reversed(hist[-_core.HISTORIQUE_MAX:]):
+    hist = _core._fil_complet(hist)                    # avec les annonces et les réponses instantanées, à leur place
+    for m in reversed(hist[-2 * _core.HISTORIQUE_MAX:]):
         contenu = m.get("content") if isinstance(m.get("content"), str) else str(m.get("content") or "")
         if len(contenu) > _core.HISTO_MESSAGE_MAX and m is not hist[-1]:
             contenu = contenu[:_core.HISTO_MESSAGE_MAX] + " […]"
@@ -852,14 +853,23 @@ def _apprendre_limite_groq(e):
 
 def _tenir_dans_le_budget(messages, outils, debut_historique: int):
     """Retire les plus anciens échanges (après le prompt système) tant que la demande
-    dépasse sa part de la limite par minute. Le message en cours n'est jamais retiré."""
+    dépasse sa part de la limite par minute. Le message en cours n'est jamais retiré, et les
+    derniers échanges non plus : les outils suffisent souvent à remplir cette part, et HAPPY
+    oubliait alors toute la conversation. Ils sont raccourcis, et ne partent que si la demande
+    ne tiendrait vraiment plus dans la limite."""
     cible = int(_core._limite_groq() * _core.PART_REQUETE_ORDINAIRE)
     taille_outils = len(json.dumps(outils or [], ensure_ascii=False))
     estimer = lambda: int((len(json.dumps(messages, ensure_ascii=False)) + taille_outils) / 3.2)
-    while estimer() > cible and len(messages) > debut_historique + 1:
-        del messages[debut_historique]
-        while len(messages) > debut_historique + 1 and messages[debut_historique].get("role") != "user":
+    for plafond, garde in ((cible, _core.HISTO_GARDE), (int(_core._limite_groq() * _core.PART_REQUETE_MAX), 0)):
+        while estimer() > plafond and len(messages) > debut_historique + 1 + garde:
             del messages[debut_historique]
+            while len(messages) > debut_historique + 1 and messages[debut_historique].get("role") != "user":
+                del messages[debut_historique]
+        if garde and estimer() > plafond:
+            for i in range(debut_historique, len(messages) - 1):
+                c = messages[i].get("content")
+                if isinstance(c, str) and len(c) > _core.HISTO_COURT:
+                    messages[i] = {**messages[i], "content": c[:_core.HISTO_COURT] + " […]"}
 
 
 def _texte_brut(m) -> str:
@@ -874,10 +884,11 @@ def _outils_pour(messages) -> list:
     if not _core.CONFIG.get("outils_selection", True):
         return [t for t in _core.TOOLS if t["function"]["name"] in _core.OUTILS_DISTANT] if distant else _core.TOOLS
     noms = set(_core._OUTILS_SOCLE)
-    textes, users, assistants = [], 0, 0
+    textes, users, assistants, demande = [], 0, 0, ""
     for m in reversed(messages):
         role = m.get("role") if isinstance(m, dict) else getattr(m, "role", "")
         if role == "user" and users < 2:
+            demande = demande if users else _core._texte_brut(m)
             textes.append(_core._texte_brut(m)); users += 1
         elif role == "assistant" and assistants < 1:
             textes.append(_core._texte_brut(m)); assistants += 1
@@ -887,15 +898,29 @@ def _outils_pour(messages) -> list:
                 noms.add(tc["function"]["name"])
             except Exception:
                 pass
-    texte = " ".join(textes).lower()
-    for motif, outils in (*_core._GROUPES_OUTILS, *_core.GROUPES_OUTILS_MODULES):
-        if callable(outils):                    # choix dynamique d'un module (outils MCP...)
-            try:
-                noms |= set(outils(texte) or ())
-            except Exception:
-                _core.logger.exception("Choix d'outils d'un module en échec.")
-        elif re.search(motif, texte):
-            noms |= outils
+    def des_groupes(texte):
+        r = []
+        for motif, outils in (*_core._GROUPES_OUTILS, *_core.GROUPES_OUTILS_MODULES):
+            if callable(outils):                # choix dynamique d'un module (outils MCP...)
+                try:
+                    r.append(set(outils(texte) or ()))
+                except Exception:
+                    _core.logger.exception("Choix d'outils d'un module en échec.")
+            elif re.search(motif, texte):
+                r.append(set(outils))
+        return r
+    # Le message en cours a tous ses outils. Ceux que seuls les messages d'avant rappellent ne sont ajoutés que s'ils tiennent, les petits
+    # groupes d'abord : « Publié sur GitHub » suffisait à joindre 60 outils (8 000 jetons) à « logique, je suis en vacances », et la
+    # conversation n'avait plus de place. Un « oui » garde tout : il confirme ce qui vient d'être proposé.
+    import happy_domaines
+    noms = noms.union(*des_groupes(demande.lower()))
+    place = 10 ** 9 if happy_domaines.ACCORD.match(demande) else int(_core._limite_groq() * _core.PART_OUTILS_AUTOUR * 3.2)
+    for groupe in sorted(des_groupes(" ".join(textes).lower()), key=len):
+        for t in sorted((t for t in _core.TOOLS if t["function"]["name"] in groupe - noms), key=lambda t: not t["function"]["name"].endswith("_mission")):
+            place -= len(json.dumps(_core._schemas_compacts([t]), ensure_ascii=False))
+            if place < 0:
+                break
+            noms.add(t["function"]["name"])
     if distant:
         noms &= _core.OUTILS_DISTANT
     return [t for t in _core.TOOLS if t["function"]["name"] in noms]

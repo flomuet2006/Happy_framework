@@ -50,7 +50,9 @@
 - Une appli créée par HAPPY est essayée avant d'être montrée. Si elle plante ou n'affiche rien, il la corrige et la réessaie, avec Groq seul. Et il dit franchement quand il n'y arrive pas.
 - « Happy, t'es là ? » allume l'atelier holographique. « Ouvre un nouveau projet, appelle-le Mark 2 » crée un vrai projet et fait apparaître son armure, pièce par pièce. HAPPY demande s'il doit rester secret ; si tu dis oui, il refusera de le publier sur GitHub.
 - Dans l'atelier, avec les mains : une pince tourne le modèle, deux pinces l'agrandissent, un poing fermé le déplace (ou prend une pièce écartée), deux poings séparent les pièces, et la main ouverte lâche tout. Un geste commencé ne se change plus en un autre. La liste des gestes s'affiche à l'écran, celui qui est compris s'allume. À la voix : « écarte les pièces », « referme les pièces », « agrandis », « réduis », « remets-le au centre ».
-- La présentation se télécharge en vidéo : dis « Fais la vidéo de ta présentation », ou va dans Réglages › Audio. HAPPY se filme en arrière-plan, image par image, et le MP4 arrive dans Téléchargements. La musique est son rock original, libre à partager.
+- Une vraie conversation : HAPPY tient compte de tout ce qui vient d'être dit, y compris ses annonces et ses réponses instantanées, et réagit à une remarque (« logique, je suis en vacances ») au lieu de demander ce qu'elle veut dire. Vos derniers échanges ne sont plus oubliés quand une demande prend beaucoup de place.
+- « CONGÉS » ou un jour férié dans EcoleDirecte n'est plus annoncé comme un cours à 0 h.
+- La présentation se télécharge en vidéo : dis « Fais la vidéo de ta présentation », ou va dans Réglages › Audio. HAPPY se filme en arrière-plan, image par image, et le MP4 arrive dans Téléchargements. « Filme-toi avec Back in Black » met ton propre fichier du morceau dans la vidéo, à garder pour toi ; « Filme-toi avec ton rock original » en fait une que tu peux publier, « Filme-toi sans musique » une où ajouter un morceau ailleurs.
 - L'armure holographique est plus lisible et demande deux fois moins de travail à la carte graphique. Le suivi des mains est calculé à part de l'affichage : il ne le ralentit plus.
 - L'hologramme baisse sa netteté avant de perdre en fluidité, et se calme quand personne n'y touche. Réglages › Système affiche les images par seconde mesurées sur ton PC.
 
@@ -58,6 +60,7 @@
 - « Mode démo vidéo » et « Démo automatique » : la vidéo explicative animée les remplace. Tes anciennes vidéos restent dans Documents › HAPPY › Démos.
 
 **Corrigé**
+- Mac : la mesure des parties lentes voit enfin quelle tâche travaille, et HAPPY ne perd plus jusqu'à 35 secondes à ouvrir son serveur local sur certains Mac.
 - Mac et Linux : les clés des IA (Gemini, Mistral, OpenRouter…) ne s'enregistraient pas, car l'installation oubliait le module du trousseau. Relance `./installer.sh` pour l'ajouter.
 - GitHub lance maintenant les tests sous Linux et macOS, en plus de Windows. Si seul un autre système échoue, « corrige les erreurs » le dit au lieu d'accuser GitHub. Ces tests ne partent que si ton jeton GitHub a le droit « Workflows » : sinon, HAPPY envoie le reste et te dit où l'ajouter.
 - « Mets à jour le dépôt sur GitHub » refusait un envoi de plus de 150 fichiers. HAPPY vérifie maintenant que c'est le bon dossier, au lieu de compter, et la demande de « oui » annonce le vrai nombre de fichiers.

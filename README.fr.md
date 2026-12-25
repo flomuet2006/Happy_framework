@@ -54,7 +54,7 @@ Je suis Florian Muet, étudiant en **BTS SIO, option SLAM**. HAPPY est mon proje
 <!-- nouveautes:debut -->
 ## Nouveautés
 
-<!-- nouveautes:v 10.2 269768523e -->
+<!-- nouveautes:v 10.2 d1061059a5 -->
 ### 10.2 · Hologrammes 3D, HAPPY agit dans tes applis, cinq modes de vie et cinq langues
 
 - L'hologramme devient un vrai module : « Hologramme » dans le menu, avec ta collection de modèles 3D, un aperçu qui tourne et une seule barre pour demander ce que tu veux.
@@ -66,7 +66,7 @@ Je suis Florian Muet, étudiant en **BTS SIO, option SLAM**. HAPPY est mon proje
 - « Happy, présente-toi » : HAPPY se présente en plein écran, comme dans un film.
 - « Fais-moi un point » : le noyau se transforme selon ce que HAPPY te dit.
 
-<details><summary>Et 41 de plus</summary>
+<details><summary>Et 43 de plus</summary>
 
 - HAPPY parle partout avec une nouvelle voix d'homme naturelle (Pocket TTS), générée sur ton PC : un vrai narrateur français en français, une voix britannique en anglais.
 - « Sors-moi tout ce que tu as sur Iron Man » réunit tes modèles du sujet au présentoir, puis fouille Internet pour en ajouter jusqu'à huit, gratuits, qui arrivent un par un.
@@ -106,6 +106,8 @@ Je suis Florian Muet, étudiant en **BTS SIO, option SLAM**. HAPPY est mon proje
 - Une appli créée par HAPPY est essayée avant d'être montrée.
 - « Happy, t'es là ? » allume l'atelier holographique.
 - Dans l'atelier, avec les mains : une pince tourne le modèle, deux pinces l'agrandissent, un poing fermé le déplace (ou prend une pièce écartée), deux poings séparent les pièces, et la main ouverte lâche tout.
+- Une vraie conversation : HAPPY tient compte de tout ce qui vient d'être dit, y compris ses annonces et ses réponses instantanées, et réagit à une remarque (« logique, je suis en vacances ») au lieu de demander ce qu'elle veut dire.
+- « CONGÉS » ou un jour férié dans EcoleDirecte n'est plus annoncé comme un cours à 0 h.
 - La présentation se télécharge en vidéo : dis « Fais la vidéo de ta présentation », ou va dans Réglages › Audio.
 - L'armure holographique est plus lisible et demande deux fois moins de travail à la carte graphique.
 - L'hologramme baisse sa netteté avant de perdre en fluidité, et se calme quand personne n'y touche.
@@ -432,4 +434,4 @@ Code tiers et crédits : [`LICENCES_TIERCES.md`](LICENCES_TIERCES.md).
 
 Copyright (C) 2026 Florian Muet
 
-<!-- capacites:vues 01004941 016c3e52 08c7567b 0d2522eb 11e7008e 147b4032 1bf7817f 1f0c59b6 206fa7a9 21038c8f 23bc3f52 241f372b 2c67b4d2 3042b4e5 35a5e9d4 42ae4314 4aeaa2d2 4fa20fec 54f4f25c 5642f219 5ce3af30 648ed55a 6d6ed67c 7488eb02 7621dcfd 7d8b5bae 7e618ac6 7f898b17 7fca1e94 84ac714d 8660816b 8c057b6a 970fe4b8 9f65d95a a308779f a3206706 a6851912 b2857c85 b36dff1b b86a76d3 bb25959c bc84d481 c17af329 c7e92d90 c87cfd5b cfe8c2f2 d4ae6cf0 de8f8346 e11c6b2d e643f638 e6efd898 e6fa4472 f81d7947 fb1e15bb -->
+<!-- capacites:vues 01004941 016c3e52 08c7567b 0d2522eb 11e7008e 147b4032 1bf7817f 1f0c59b6 206fa7a9 21038c8f 23bc3f52 241f372b 2c67b4d2 3042b4e5 35a5e9d4 42ae4314 4aeaa2d2 4fa20fec 54f4f25c 5642f219 5ab54343 5ce3af30 648ed55a 6d6ed67c 7488eb02 7621dcfd 7d8b5bae 7e618ac6 7f898b17 7fca1e94 84ac714d 8660816b 8c057b6a 970fe4b8 9f65d95a a308779f a3206706 a6851912 b2857c85 b36dff1b b86a76d3 bb25959c bc84d481 c17af329 c7e92d90 c87cfd5b ce702a57 cfe8c2f2 d4ae6cf0 de8f8346 e11c6b2d e643f638 e6efd898 e6fa4472 f81d7947 fb1e15bb -->

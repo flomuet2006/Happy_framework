@@ -11,3 +11,14 @@ if os.name == "nt":
         raise OSError("rien ne s'ouvre pendant les tests")
     os.startfile = _rien_ne_s_ouvre
     webbrowser.open = lambda *_a, **_k: False
+
+# Sur Mac, les faux serveurs s'ouvrent avant HAPPY : même réglage que lui (happy_os), sinon 35 s d'attente chacun.
+import sys
+if sys.platform == "darwin":
+    import http.server
+    import socketserver
+
+    def _ouvrir_sans_nom(serveur):
+        socketserver.TCPServer.server_bind(serveur)
+        serveur.server_name, serveur.server_port = serveur.server_address[:2]
+    http.server.HTTPServer.server_bind = _ouvrir_sans_nom

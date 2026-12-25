@@ -3022,8 +3022,8 @@ def _publier_prepare(depot: str, titre: str = "") -> str:
         morceaux.append("Description/sujets : " + (entree.get("erreur_meta") or "appliqués et vérifiés") + ".")
     if cree:
         morceaux.append("Le dépôt de profil a été créé.")
-    morceaux.append("La branche principale n'a pas changé. (Pour information : si l'utilisateur le demande, annuler cette "
-                    "publication fermerait la demande de fusion.)")
+    morceaux.append("La branche principale n'a pas changé. Si tu changes d'avis, dis-le-moi : annuler "
+                    "cette publication fermera la demande de fusion.")
     return " ".join(morceaux)
 
 
