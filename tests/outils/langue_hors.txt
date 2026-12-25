@@ -391,6 +391,14 @@ rédige la présentation du projet pour un recruteur (github_rediger_document ty
 documente l'architecture (github_rediger_document type architecture)
 FICHIER {0} ({1}) {2}
 nouveautés du README
+Tu nommes un envoi de code pour l'historique GitHub du projet. Réponds en français par UNE ligne de 70 caractères…
+titre de l'envoi
+Met à jour
+Retire
+et 1 autre fichier
+et {0} autres fichiers
+Ne répète rien de ce qui est DÉJÀ ANNONCÉ, même avec d'autres mots
+DÉJÀ ANNONCÉ {0}
 capacités du README
 retiré:{0}
 DOMAINES {0} NOUVEAUTÉS {1}

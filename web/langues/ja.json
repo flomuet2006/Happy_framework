@@ -5270,6 +5270,7 @@
 "ajouté depuis le PC": "PCから追加されました",
 "liste des capacités non complétée (IA indisponible), HAPPY réessaiera au prochain envoi": "機能一覧を更新できませんでした（AI が利用できません）。次回の送信時に HAPPY が再試行します",
 "Capacités ajoutées à la liste du README : {0}. Relis-les avant ton « oui »": "README の一覧に追加した機能：{0}。「はい」と答える前に確認してください",
+"Nom de l'envoi : « {0} »": "送信の名前：「{0}」",
 "retiré": "削除",
 "retiré, plus utilisé": "削除（使われていないため）",
 "dont {0} fichier(s) retiré(s) du dépôt : {1}": "うちリポジトリから削除するファイル {0} 個：{1}",

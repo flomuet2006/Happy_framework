@@ -7,3 +7,5 @@ happy_demo.py
 happy_demo_pro.py
 tests/attendu/t_demo.txt
 tests/suites/t_demo.py
+happy_intonation.py
+happy_supertonic.py

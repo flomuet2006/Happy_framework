@@ -5270,6 +5270,7 @@
 "ajouté depuis le PC": "added from the PC",
 "liste des capacités non complétée (IA indisponible), HAPPY réessaiera au prochain envoi": "list of capabilities not completed (AI unavailable), HAPPY will try again at the next update",
 "Capacités ajoutées à la liste du README : {0}. Relis-les avant ton « oui »": "Capabilities added to the README list: {0}. Read them before your “yes”",
+"Nom de l'envoi : « {0} »": "Name of this update: “{0}”",
 "retiré": "removed",
 "retiré, plus utilisé": "removed, no longer used",
 "dont {0} fichier(s) retiré(s) du dépôt : {1}": "including {0} {0|file|files} removed from the repository: {1}",

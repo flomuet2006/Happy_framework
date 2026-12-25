@@ -660,8 +660,11 @@ def ia_readme(messages, tache, **k):
         if IA_ETAT["panne"]:
             raise RuntimeError("aucune IA disponible")
         contenu = re.sub(r"^(\d+)\. ", r"\1. EN ", u, flags=re.M)
+    elif "Tu nommes un envoi" in s:
+        contenu = IA_ETAT.get("titre", "« Ajoute l'export PDF des notes. »")
     elif "Tu résumes pour un README" in s:
         IA_README.append(("résumé", "+def exporter" in u))
+        IA_ETAT["deja"] = u.split("FICHIER ")[0]
         contenu = IA_ETAT["resume"]
     else:
         return completion(messages, tache, **k)
@@ -810,6 +813,38 @@ print("   après la fusion, README plus envoyés :", not [c for c in prepares() 
 ecrire_carnet("README.fr.md", TABLE_FR.replace("Lance-le.", "Lance-le deux fois."))
 outil("github_synchroniser_projet", depot="carnet")
 print("   README changé sur le PC, capacité ajoutée en ligne gardée :", len(lignes_cap("README.fr.md")), "deux fois" in prepares()["README.fr.md"]["contenu"], "| IA appelée :", IA_CAP)
+outil("github_retirer_modification", depot="carnet")
+ecrire_carnet("README.fr.md", TABLE_FR)
+ecrire_carnet("carnet.py", "def ranger_par_matiere():\n    pass\n")
+IA_CAP.clear()
+IA_ETAT["resume"] = "- Les notes se rangent en PDF par cours."
+r = outil("github_synchroniser_projet", depot="carnet")
+fr = prepares()["README.fr.md"]["contenu"]
+print("   fonction absente du CHANGELOG : en haut des nouveautés :", re.findall(r"^### (\S+)", fr, re.M)[:1] == [time.strftime("%Y-%m-%d")], "- Les notes se rangent en PDF par cours." in fr,
+      "| les versions restent dessous :", re.findall(r"^### (1\.\d)", fr, re.M), "| proposée à la liste des capacités :", IA_CAP, "| l'IA sait ce qui est déjà annoncé :", "DÉJÀ ANNONCÉ" in IA_ETAT["deja"])
+q = prepares()
+en_ligne_carnet(**{"README__md": q["README.md"]["contenu"], "README__fr__md": fr, "carnet__py": q["carnet.py"]["contenu"]})
+G._noter_envoyes("flo-dev/carnet", {c: sha_blob(q[c]["contenu"]) for c in q})
+outil("github_retirer_modification", depot="carnet")
+print("   après la fusion, elle reste en ligne :", "déjà à jour" in outil("github_synchroniser_projet", depot="carnet"))
+ecrire_carnet("carnet.py", "def colorier():\n    pass\n")
+IA_ETAT["resume"] = "- Les notes prennent des couleurs."
+outil("github_synchroniser_projet", depot="carnet")
+fr = prepares()["README.fr.md"]["contenu"]
+print("   deuxième envoi du jour, rien n'est perdu :", len(re.findall(r"^### \d{4}-", fr, re.M)), "(2)" in fr, "PDF par cours" in fr, re.findall(r"^### (1\.\d)", fr, re.M), "| capacité gardée :", len(lignes_cap("README.fr.md")))
+IA_ETAT["resume"] = "AUCUNE"
+outil("github_retirer_modification", depot="carnet")
+print("=== 15f) chaque envoi porte un nom qui dit ce qu'il change")
+_changes = [("carnet.py", b"", "def exporter():\n    pass\n", None), ("docs/a.md", b"", "a", None), ("tests/t.py", b"", "t = 1", None)]
+print("   nom de l'IA :", G._titre_envoi("flo-dev/carnet", _changes, {}, {}))
+for mauvais in ("Voici un titre :\nAjoute tout", "Ajoute https://exemple.test", "Ok", "x" * 200):
+    IA_ETAT["titre"] = mauvais
+    print("   réponse inutilisable :", G._titre_envoi("flo-dev/carnet", _changes, {}, {}))
+print("   sans IA :", G._titre_envoi("flo-dev/carnet", _changes[:1], {}, {}, False), "|", G._titre_envoi("flo-dev/carnet", [], {"vieux.py": "x"}, {}, False))
+IA_ETAT.pop("titre")
+ecrire_carnet("carnet.py", "def exporter():\n    pass\n")
+r = outil("github_synchroniser_projet", depot="carnet")
+print("   annoncé :", "Nom de l'envoi : « Ajoute l'export PDF des notes »" in r, "| utilisé pour la demande de fusion :", G._titre_prepare("flo-dev/carnet"))
 outil("github_retirer_modification", depot="carnet")
 print("=== 15e) un fichier abandonné quitte GitHub, pas le PC")
 en_ligne_carnet(vieux__py="x = 1\n", ailleurs__py="y = 2\n")

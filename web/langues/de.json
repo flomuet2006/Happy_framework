@@ -5270,6 +5270,7 @@
 "ajouté depuis le PC": "Vom PC hinzugefügt",
 "liste des capacités non complétée (IA indisponible), HAPPY réessaiera au prochain envoi": "Liste der Fähigkeiten nicht ergänzt (KI nicht verfügbar), HAPPY versucht es bei der nächsten Übertragung erneut",
 "Capacités ajoutées à la liste du README : {0}. Relis-les avant ton « oui »": "Zur README-Liste hinzugefügte Fähigkeiten: {0}. Lies sie vor deinem „Ja“ durch",
+"Nom de l'envoi : « {0} »": "Name der Veröffentlichung: „{0}“",
 "retiré": "entfernt",
 "retiré, plus utilisé": "entfernt, nicht mehr benutzt",
 "dont {0} fichier(s) retiré(s) du dépôt : {1}": "davon {0} aus dem Repository entfernt: {1}",
