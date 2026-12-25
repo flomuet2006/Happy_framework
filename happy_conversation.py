@@ -199,6 +199,16 @@ def _importer_navigateur():
     return happy_navigateur
 
 
+def _importer_pieces():
+    import happy_pieces
+    return happy_pieces
+
+
+def _importer_modeles3d():
+    import happy_modeles3d
+    return happy_modeles3d
+
+
 def _importer_hologramme():
     import happy_hologramme
     return happy_hologramme
@@ -299,11 +309,6 @@ def _importer_passerelle():
     return happy_passerelle
 
 
-def _importer_demo():
-    import happy_demo
-    return happy_demo
-
-
 def _importer_quotidien():
     import happy_quotidien
     return happy_quotidien
@@ -354,9 +359,24 @@ def _importer_kokoro():
     return happy_kokoro
 
 
+def _importer_pocket():
+    import happy_pocket
+    return happy_pocket
+
+
 def _importer_hud():
     import happy_hud
     return happy_hud
+
+
+def _importer_bureau():
+    import happy_bureau
+    return happy_bureau
+
+
+def _importer_copilote():
+    import happy_copilote
+    return happy_copilote
 
 
 def _importer_connaissances():
@@ -377,6 +397,21 @@ def _importer_focus():
 def _importer_accueil():
     import happy_accueil
     return happy_accueil
+
+
+def _importer_scene():
+    import happy_scene
+    return happy_scene
+
+
+def _importer_projets():
+    import happy_projets
+    return happy_projets
+
+
+def _importer_journal():
+    import happy_journal
+    return happy_journal
 
 
 def _importer_registre():
@@ -498,7 +533,10 @@ def effacer_memoire():
 
 
 def voix_piper_disponible() -> bool:
-    """True si la voix Piper du PC peut être envoyée au téléphone."""
+    """True si la voix du PC (voix d'homme ou Piper) peut être envoyée au téléphone."""
+    st = vars(_core).get("_pocket")
+    if st is not None and st.actif():
+        return True
     if not _core.PIPER_DISPONIBLE:
         return False
     try:
@@ -533,7 +571,7 @@ def voix_wav(texte: str) -> bytes:
 
 
 def transcrire_audio(octets: bytes, mime: str = "audio/webm") -> str:
-    """Transcrit un enregistrement en français : Whisper local si disponible, sinon Groq.
+    """Transcrit un enregistrement, dans la langue de l'interface : Whisper local si disponible, sinon Groq.
     Quand le mode local est activé, aucun repli réseau n'est autorisé."""
     ec = vars(_core).get("_ecoute")
     local_obligatoire = _core.transcription_locale_obligatoire()
@@ -554,7 +592,7 @@ def transcrire_audio(octets: bytes, mime: str = "audio/webm") -> str:
         else "mp3" if "mpeg" in mime or "mp3" in mime else "webm"
     modele = _core.CONFIG.get("modele_transcription") or "whisper-large-v3-turbo"
     rep = _core.client_ia.audio.transcriptions.create(
-        file=(f"audio.{ext}", octets), model=modele, language="fr",
+        file=(f"audio.{ext}", octets), model=modele, language=_core._langue_ecoute(),
         response_format="verbose_json", temperature=0.0)
     texte = (getattr(rep, "text", None) or (rep.get("text") if isinstance(rep, dict) else "") or "").strip()
     # Whisper « invente » parfois du texte sur du silence : on écarte les segments sans parole.
@@ -620,6 +658,14 @@ def _panneau(nom: str, **donnees):
         pass
 
 
+def _refuser_outil(nom: str, arguments: dict, texte: str) -> str:
+    """L'outil n'est pas lancé : le journal des actions le dit, et l'IA reçoit la raison."""
+    journal = vars(_core).get("_journal")
+    if journal is not None:
+        journal.noter_outil(nom, arguments, texte, ok=False)
+    return texte
+
+
 def _executer_appel_outil(appel) -> str:
     nom = appel.function.name
     try:
@@ -652,7 +698,7 @@ def _executer_appel_outil(appel) -> str:
             task_scope=getattr(_core._local_lecteur, "orchestration_scope", None))
         if not _decision_guardian["allowed"]:
             _core.logger.warning("Guardian : outil '%s' refusé (%s).", nom, _decision_guardian["reason"])
-            return "Action refusée par le Guardian : " + _decision_guardian["reason"] + "."
+            return _refuser_outil(nom, arguments, "Action refusée par le Guardian : " + _decision_guardian["reason"] + ".")
     except Exception:
         # Le garde-fou historique ci-dessous reste actif si le module Guardian
         # ne peut pas être chargé ; aucun élargissement des permissions.
@@ -662,19 +708,20 @@ def _executer_appel_outil(appel) -> str:
 
     if getattr(_core._local_lecteur, "distant", False) and nom not in _core.OUTILS_DISTANT:
         _core.logger.warning("Outil '%s' refusé depuis le téléphone.", nom)
-        return "Action indisponible depuis le téléphone (sécurité) : elle se fait sur le PC."
+        return _refuser_outil(nom, arguments, "Action indisponible depuis le téléphone (sécurité) : elle se fait sur le PC.")
     loc = vars(_core).get("_locuteurs")
     if loc is not None and nom not in _core.OUTILS_DISTANT and loc.voix_inconnue_recente():
         _core.logger.warning("Outil '%s' refusé : voix non reconnue (mode invité).", nom)
-        return ("Action refusée : je ne reconnais pas cette voix (mode invité). Seules les actions sans risque "
-                "sont permises ; le propriétaire peut la faire au clavier ou après avoir été reconnu.")
+        return _refuser_outil(nom, arguments,
+                              "Action refusée : je ne reconnais pas cette voix (mode invité). Seules les actions sans risque "
+                              "sont permises ; le propriétaire peut la faire au clavier ou après avoir été reconnu.")
     # Registre unique des outils : outils internes refusés, et « oui » de l'utilisateur
     # exigé avant les outils déclarés comme tels (suppressions, envoi de mail, routines...).
     _reg = vars(_core).get("_registre")
     if _reg is not None:
         _refus_registre = _reg.controler_appel(nom, arguments, role=getattr(_core._local_lecteur, "orchestration_role", None))
         if _refus_registre:
-            return _refus_registre
+            return _refuser_outil(nom, arguments, _refus_registre)
     muet_avant = getattr(_core._local_lecteur, "muet", False)
     _core._local_lecteur.muet = nom not in _core._OUTILS_QUI_PARLENT
     debut = time.time()
@@ -919,7 +966,7 @@ def demander_a_lia(question: str, on_phrase=None, arret=None) -> str:
         raison = decision.raison
         _core._local_lecteur.tache_routeur = decision.tache or "generale"
         try:
-            recherche_disponible = bool(_core._recherche and _core._recherche.cle_definie())
+            recherche_disponible = bool(_core._recherche and _core._recherche.peut_chercher())
             politique_verification = _core._ai_router.evaluer_verification(question, recherche_disponible)
         except Exception:
             politique_verification = {"requise": False, "domaine": "", "recherche_disponible": False}
@@ -981,9 +1028,9 @@ def demander_a_lia(question: str, on_phrase=None, arret=None) -> str:
     ]
     if suite and messages[-1].get("role") == "user":
         messages[-1] = {**messages[-1], "content": (
-            f"{question}\n\n(Je réponds à ta question « {suite['question'][:300]} ». Ma demande de départ : "
-            f"« {' ; '.join(suite['demandes'])[:600]} ». Fais-la maintenant avec cette précision, sans reposer "
-            "une question à laquelle j'ai déjà répondu.)")}
+            f"{question}\n\n(Tu venais de me demander « {suite['question'][:300]} ». Si ce message y répond, fais maintenant ma demande "
+            f"de départ « {' ; '.join(suite['demandes'])[:600]} » avec cette précision, sans reposer une question à laquelle j'ai "
+            "déjà répondu. S'il parle d'autre chose, laisse-la de côté et traite ce message comme une nouvelle demande.)")}
     # Les modèles locaux ont leur propre allègement (happy_local) ; pour Groq, on
     # vise la moitié de la limite par minute pour que deux demandes rapprochées passent.
     if not (loc is not None and loc.est_local(_core._modele_du_tour())):

@@ -1,6 +1,6 @@
 === 1) Groq seul : la demande tient dans SA limite (~8 000 jetons consigne + réponse)
    Appli « Petit minuteur » créée et ouverte (page Applis, écrite avec Groq). Pour la modifier : « ajoute … à mon appli Petit minuteur ».
-   jetons de réponse demandés à Groq : 7185 (avant : 8000 + la consigne, au-dessus de la limite)
+   jetons de réponse demandés à Groq : 6963 (avant : 8000 + la consigne, au-dessus de la limite)
    modifier une GROSSE appli avec Groq seul -> refusé honnêtement : trop gros pour Groq gratuit (une demande y est limitée à ~8 000 jetons) : ajoute Codestral ou OpenRouter dans la page Ap
 === 2) clés : testées avant d'être gardées, jamais renvoyées à l'interface
    Clé refusée ou service injoignable : Mistral Codestral : clé refusée (

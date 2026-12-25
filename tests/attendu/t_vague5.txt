@@ -6,7 +6,7 @@
   alerte en MP : 🔔 Minuteur pâtes terminé.
   réglages : {'proprietaire': 'flo', 'mp': True, 'alertes': True}
 === 2) hologramme (côté PC : voix, routes, tuiles, lieux, modèles)
-   Hologramme affiché. Pince avec les doigts pour saisir, écart | fenêtre : [True]
+   Hologramme affiché. Pince avec les doigts pour tourner, ferm | fenêtre : [True]
   commandes ignorées tant que la page n'est pas ouverte : True
   'Montre-moi Lyon'                -> 'Voici Lyon, France.'        [{'cmd': 'aller', 'nom': 'Lyon', 'pays': 'France', 'lat': 45.75, 'lon': 4.85, 'fuseau': 'Europe/Paris', 'population': 500000}]
   'zoome'                          -> 'Je zoome.'                  [{'cmd': 'zoomer'}]
@@ -69,6 +69,7 @@ Toi > bonjour
 === 5) claquements contre toux (5.7 ; réglé sur 1 200 vrais sons ESC-50, ici des sons fabriqués)
   deux claquements                   -> déclenché 1 | niveaux entendus [2, 2]
   deux claquements doux (tapotés)    -> déclenché 1 | niveaux entendus [2, 2]
+  deux claquements dans une pièce qui résonne -> déclenché 1 | niveaux entendus [2, 2]
   deux quintes de toux               -> déclenché 0 | niveaux entendus [0, 0]
   toux puis claquement               -> déclenché 0 | niveaux entendus [0, 2]
   tapotement continu (clavier)       -> déclenché 0 | niveaux entendus [2, 2, 2, 2, 2]
@@ -121,9 +122,6 @@ Toi > bonjour
   'Happy, quitte le mode cinéma'   -> Mode cinéma désactivé. | état : False
   'passe en mode cinéma'           -> Mode cinéma. | état : True
   réglage : état True | commande envoyée à la page : [{'cmd': 'cinema', 'actif': True}]
-  pendant une démo : True
-  après la démo (remis comme avant) : False
-  déjà en cinéma avant la démo, après : True
 === 10) hologramme : tuile grise d'Esri (« pas encore d'image ») reconnue (5.9.1)
   niveau 15 (image réelle) : b'\xff\xd8 image'
   niveau 17 : refusée -> pas d'image à ce niveau de zoom ici

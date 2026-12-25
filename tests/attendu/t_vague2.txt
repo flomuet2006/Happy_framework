@@ -48,6 +48,8 @@
   geste peu sûr         : []
   balayages             : ['suivant'] ['precedent']
   main qui tremble      : []
+  zone réglée           : {'x0': 0.0, 'x1': 0.7, 'y0': 0.04, 'y1': 0.96, 'min': 0.12, 'max': 0.36}
+  main dans la zone, dehors, loin, près : ['bien', 'dehors', 'loin', 'pres']
   actions : [('média', 'lecture'), ('média', 'suivant'), ('volume', 'monter'), ('écoute',)]
   à la voix : Contrôle par gestes activé : paume ouver
 === 7) outils proposés à l'IA

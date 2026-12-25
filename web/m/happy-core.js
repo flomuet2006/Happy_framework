@@ -6,6 +6,7 @@
 //
 // Images par seconde selon l'état : 30 au repos, 60 quand HAPPY travaille, écoute ou parle, 15 hors ligne,
 // 12 la nuit ou si l'appareil demande moins d'animations ; rien quand le noyau n'est pas à l'écran.
+// Option « largeurMax » : pixels dessinés au plus, quand le noyau remplit l'écran (la carte graphique d'un portable suit alors).
 // Option « economie » (fonction -> vrai ou faux) : 12 images au repos, 24 en activité, et une définition réduite.
 // Qualité adaptative : si les images arrivent en retard, la résolution puis la densité baissent par paliers ;
 // elles remontent quand l'appareil suit de nouveau.
@@ -25,7 +26,7 @@
   };
 
   HC.creer = function (toile, options) {
-    const o = Object.assign({ canal: "app", densite: 1200, audio: null, force2D: false, economie: () => false }, options || {});
+    const o = Object.assign({ canal: "app", densite: 1200, largeurMax: Infinity, audio: null, force2D: false, economie: () => false }, options || {});
     const pilote = new HC.Pilote(o.canal, { audio: o.audio });
     let cv = toile, rendu = null, mode = "", pertes = 0, palier = 0, prochain = 0, precedent = 0, retard = 1, cout = 0, lent = 0, rapide = 0, raf = 0;
 
@@ -72,7 +73,7 @@
       const ips = cadence();
       prochain = t + 1000 / ips - 3;
       if (ips < 40) sommeil = setTimeout(image, 1000 / ips - 13); else image();
-      const p = PALIERS[o.economie() ? Math.max(palier, 2) : palier], dpr = Math.min(devicePixelRatio || 1, 3) * p.res, w = Math.max(1, Math.round(cv.clientWidth * dpr));
+      const p = PALIERS[o.economie() ? Math.max(palier, 2) : palier], dpr = Math.min(devicePixelRatio || 1, 3) * p.res, w = Math.max(1, Math.round(Math.min(cv.clientWidth * dpr, o.largeurMax * p.res)));
       if (mode === "webgl") { if (cv.width !== w) cv.width = cv.height = w; rendu.taille(w, w); } else rendu.taille(w);
       const P = pilote.avancer(t), t0 = performance.now();
       P.clair = document.documentElement.dataset.mode === "clair" ? 1 : 0;      // sur fond clair, la lumière se dessine à l'encre

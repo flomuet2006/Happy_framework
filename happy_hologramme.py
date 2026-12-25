@@ -8,7 +8,7 @@ H.A.P.P.Y. -- HOLOGRAMME (façon atelier de super-ingénieur)
     * des FENÊTRES flottantes (météo, agenda, système, minuteurs, caméra) qu'on attrape et qu'on balaie ;
     * les FLUX DE CAMÉRAS : ta webcam, et d'autres caméras (adresses RTSP/HTTP dans les réglages).
 
-Contrôle : les MAINS devant la webcam (pincer pour saisir, deux mains pour zoomer), la VOIX et la SOURIS.
+Contrôle : les MAINS devant la webcam (pincer pour tourner, poing fermé pour déplacer, à deux mains pour agrandir ou séparer), la VOIX et la SOURIS.
 Le suivi des mains tourne SUR LE PC (MediaPipe, modèle de 8 Mo téléchargé une fois) ; les images de la
 webcam ne quittent pas le PC. Les images satellite passent par HAPPY (les tuiles Esri sont gratuites
 pour un usage personnel, avec la mention « Esri, Maxar, Earthstar Geographics » affichée).
@@ -51,6 +51,9 @@ _verrou_tuiles = threading.Lock()
 TUILES_MAX = 2500                            # ≈ 40 Mo de JPEG : revenir sur une zone déjà vue est instantané
 _session_http = {"s": None}
 _vides = {"compte": collections.Counter(), "connues": set()}   # empreintes de la tuile « pas encore d'image » d'Esri
+
+
+_mesures = {}               # fluidité de l'ouverture en cours : {"atelier"|"terre": {"n", "somme", "bas"}}
 
 
 def _norm(t: str) -> str:
@@ -566,7 +569,7 @@ def modeles() -> list:
             f for f in fichiers 
             if os.path.splitext(f)[1].lower() in EXTENSIONS_3D
         ]
-        return sorted(modeles_valides)[:50]
+        return sorted(modeles_valides)[:300]
     except OSError:
         return []
 
@@ -672,6 +675,58 @@ def image_pour_mains(cv2, image):
     return cv2.resize(image, (640, int(h * 640 / l)), interpolation=cv2.INTER_AREA)
 
 
+class Lumiere:
+    """Éclaircit l'image donnée à la recherche des mains quand il fait sombre (même méthode que web/holo-lumiere.js).
+    Un léger flou efface d'abord le grain de la webcam : éclaircir seul le grossit, et la main se voit encore moins."""
+
+    VISEE, GAIN_MAX = 112, 6.0
+
+    def __init__(self):
+        self.gain, self.gains, self.tour, self.points, self.t = 1.0, [1.0], 0, None, -1e9
+
+    def _borne(self, gain: float) -> float:
+        return max(1.0, min(self.GAIN_MAX, gain))
+
+    def _mesurer(self, cv2, image):
+        lum = cv2.cvtColor(cv2.resize(image, (48, 27), interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2GRAY)
+        if self.points:                                # une main est suivie : c'est elle qui doit être bien éclairée
+            vues = [int(lum[int(y * 27), int(x * 48)]) for x, y in self.points if 0 <= x < 1 and 0 <= y < 1]
+            if vues:
+                clarte = sum(vues) / len(vues)
+                self.gain += ((1.0 if clarte >= 90 else self._borne(self.VISEE / max(clarte, 1))) - self.gain) * 0.3
+            return
+        moyenne = max(float(lum.mean()), 1.0)
+        if moyenne >= 95:
+            self.gains = [1.0]
+            return
+        fort = self._borne(self.VISEE / moyenne)       # la main est sombre comme la pièce…
+        clairs = sorted(lum.ravel().tolist())[int(lum.size * 0.95)]
+        doux = self._borne(min(fort, 235 / max(clairs, 1)))         # … ou seule éclairée, devant un fond noir
+        self.gains = [doux]
+        for g in (fort, 1.0):
+            if all(max(x, g) / min(x, g) > 1.35 for x in self.gains):
+                self.gains.append(g)
+
+    def preparer(self, cv2, image):
+        maintenant = time.monotonic()
+        if maintenant - self.t >= 0.25:
+            self.t = maintenant
+            self._mesurer(cv2, image)
+        if not self.points:                            # aucune main vue : chaque réglage est essayé à son tour
+            self.gain = self.gains[(self.tour >> 1) % len(self.gains)]
+            self.tour += 1
+        if self.gain < 1.1:
+            return image
+        flou = 0 if self.gain < 1.25 else 1 if self.gain < 2.6 else 2 if self.gain < 3.6 else 3
+        if flou:
+            image = cv2.GaussianBlur(image, (0, 0), flou * image.shape[1] / 640)
+        return cv2.convertScaleAbs(image, alpha=self.gain)
+
+    def retour(self, mains) -> None:
+        """`mains` : pour chaque main vue, ses points (x, y) de 0 à 1."""
+        self.points = [p for main in mains for p in main] or None
+
+
 def ouvrir_webcam(cv2, index: int):
     """Webcam en MJPG 640×480 à 30 images/s, file d'attente minimale. Le MJPG évite aussi les bandes
     colorées que donnent certaines webcams sous Windows dans le format par défaut."""
@@ -689,6 +744,12 @@ def ouvrir_webcam(cv2, index: int):
 
 
 _nouvelle_image = threading.Condition()       # la fenêtre « caméra » est prévenue dès qu'une image est prête
+
+
+def _voyant(actif: bool):
+    gestes = getattr(_core, "_gestes", None)
+    if gestes is not None and hasattr(gestes, "signaler_camera"):
+        gestes.signaler_camera("hologramme", actif)
 
 
 def _boucle_camera(arret: threading.Event):
@@ -710,9 +771,10 @@ def _boucle_camera(arret: threading.Event):
         if not cam.isOpened():
             _etat["message"] = "Webcam introuvable ou déjà utilisée par une autre application."
             return
-        lecteur = LecteurWebcam(cam)
+        lecteur, lumiere = LecteurWebcam(cam), Lumiere()
         debut, n, t_fps, derniere, latences = time.monotonic(), 0, time.monotonic(), 0, collections.deque(maxlen=30)
         _etat["message"] = "Caméra active."
+        _voyant(True)
         while not arret.is_set():
             if time.time() - _etat["vivant"] > 12:                 # la page de l'hologramme est fermée
                 break
@@ -735,8 +797,9 @@ def _boucle_camera(arret: threading.Event):
                         base_options=BaseOptions(model_asset_path=_modele_mains()), running_mode=vision.RunningMode.VIDEO,
                         num_hands=2, min_hand_detection_confidence=0.5, min_tracking_confidence=0.5))
                     _etat["message"] = "Suivi des mains actif."
-                rgb = cv2.cvtColor(image_pour_mains(cv2, image), cv2.COLOR_BGR2RGB)
+                rgb = cv2.cvtColor(lumiere.preparer(cv2, image_pour_mains(cv2, image)), cv2.COLOR_BGR2RGB)
                 res = reco.detect_for_video(mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb), int((t_image - debut) * 1000))
+                lumiere.retour([[(p.x, p.y) for p in main] for main in res.hand_landmarks or []])
                 _evt("holo_mains", mains=mains_depuis_resultat(res))
                 _etat["mains_t"] = time.time()
                 latences.append(time.monotonic() - t_image)
@@ -762,6 +825,7 @@ def _boucle_camera(arret: threading.Event):
         if lecteur is not None:
             lecteur.fermer()
         cam.release()
+        _voyant(False)
         if reco is not None:
             reco.close()
         _etat.update(thread=None, image=None)
@@ -904,6 +968,9 @@ def http_get(handler, chemin: str, params: dict):
         if m:
             donnees = relief(int(m.group(1)), int(m.group(2)), int(m.group(3)))
             return handler._repondre(200, donnees, "image/png", {"Cache-Control": "private, max-age=2592000"})
+        if chemin == "/api/holo/musique":                 # la musique de la présentation (happy_musique)
+            import happy_musique
+            return happy_musique.servir(handler)
         if chemin == "/api/holo/date":                    # 6.3 : de quand datent les photos ici ?
             if q("s") == "nasa":
                 return handler._json({"date": date_nasa(), "source": "NASA VIIRS", "precision_m": 250, "nasa": True})
@@ -928,6 +995,9 @@ def http_get(handler, chemin: str, params: dict):
                 return handler._json({"erreur": "introuvable"}, 404)
             with open(fichier, "rb") as f:
                 return handler._repondre(200, f.read(), "application/octet-stream")
+        if chemin in ("/api/holo/collection", "/api/holo/chercher3d", "/api/holo/apercu", "/api/holo/vignette"):
+            import happy_modeles3d                        # la collection, la recherche et la création de modèles
+            return happy_modeles3d.http_get(handler, chemin, q)
         if chemin == "/api/holo":
             return handler._json(etat())
     except LookupError as e:
@@ -944,6 +1014,7 @@ def webcam_page(oui: bool):
     if oui == bool(_etat.get("webcam_page")):
         return
     _etat["webcam_page"] = oui
+    _voyant(oui)
     gestes = getattr(_core, "_gestes", None)
     if oui:
         _etat["gestes_rendre"] = bool(gestes is not None and _core.CONFIG.get("gestes_actif"))
@@ -960,7 +1031,39 @@ def webcam_page(oui: bool):
             _core.logger.exception("Hologramme : reprise des gestes impossible.")
 
 
+def _noter_mesure(m: dict):
+    """Images par seconde envoyées par la page (une moyenne toutes les 10 s, quand l'image bouge) : la moyenne et le
+    plus bas de cette ouverture, par vue. Gardées à la fermeture : on voit la fluidité réelle de CE PC dans les réglages."""
+    vue, ips = m.get("vue"), m.get("ips")
+    if vue not in ("atelier", "terre") or isinstance(ips, bool) or not isinstance(ips, (int, float)) or not 0 < ips < 500:
+        return
+    e = _mesures.setdefault(vue, {"n": 0, "somme": 0.0, "bas": ips})
+    e["n"] += 1
+    e["somme"] += ips
+    e["bas"] = min(e["bas"], ips)
+
+
+def _garder_mesures():
+    if not _mesures:
+        return
+    gardees = dict(_core.CONFIG.get("holo_mesures") or {})
+    gardees.update(mesures())
+    _core.CONFIG["holo_mesures"] = gardees
+    _mesures.clear()
+    _core.sauvegarder_config()
+
+
+def mesures() -> dict:
+    d = dict(_core.CONFIG.get("holo_mesures") or {})
+    d.update({v: {"moyenne": round(e["somme"] / e["n"]), "bas": round(e["bas"]), "le": time.strftime("%Y-%m-%d")}
+              for v, e in list(_mesures.items())})
+    return d
+
+
 def regler(cle: str, valeur=None) -> dict:
+    if str(cle).startswith("3d_"):
+        import happy_modeles3d
+        return happy_modeles3d.regler(cle, valeur)
     if cle == "vivant":                              # la page de l'hologramme est ouverte (toutes les 3 s)
         _etat["vivant"] = time.time()
         if isinstance(valeur, dict):
@@ -968,18 +1071,36 @@ def regler(cle: str, valeur=None) -> dict:
             _etat["camera"] = bool(valeur.get("camera"))
             webcam_page(bool(valeur.get("webcam_page")))
         _assurer_camera()
+    elif cle == "pret":                              # la page reçoit les événements : une scène peut commencer
+        _etat.update(vivant=time.time(), pret=True)
+    elif cle == "affiche" and isinstance(valeur, dict):      # ce que la page montre : « exporte-le », « suivant »…
+        _etat.update(objet_affiche=str(valeur.get("objet") or "")[:100], presentoir=bool(valeur.get("presentoir")))
+    elif cle == "mains_voulues":                     # tu les as allumées ou coupées toi-même : l'atelier s'en souvient
+        _core.CONFIG["holo_mains_auto"] = bool(valeur)
+        _core.sauvegarder_config()
+    elif cle in ("presentation_prete", "presentation_vue"):      # tout est chargé / l'atelier est à l'écran : happy_scene l'attend
+        _etat["vivant"] = time.time()
+        scene = vars(_core).get("_scene")
+        if scene is not None:
+            scene.page_dit(cle.split("_")[1], valeur)
+    elif cle == "presentation_stop":
+        _arreter_presentation()
     elif cle == "ferme":
-        _etat.update(vivant=0.0, mains=False, camera=False)
+        _etat.update(vivant=0.0, mains=False, camera=False, pret=False, objet_affiche="", presentoir=False)
+        _arreter_presentation()
         webcam_page(False)
         _assurer_camera()
+        _garder_mesures()
         _hud(True)
         if _fenetre["basculer"] is not None:            # bouton ✕ de la page : on ferme aussi la fenêtre
             threading.Thread(target=_fenetre["basculer"], args=(False,), daemon=True).start()
+    elif cle == "mesure" and isinstance(valeur, dict):
+        _noter_mesure(valeur)
     elif cle == "cameras" and isinstance(valeur, list):
         _core.CONFIG["holo_cameras"] = [{"nom": str(c.get("nom", ""))[:40], "url": str(c.get("url", ""))[:300]}
                                         for c in valeur if isinstance(c, dict) and c.get("url")][:6]
         _core.sauvegarder_config()
-    elif cle == "cinema":                            # mode cinéma : barre de boutons et aide masquées (démo vidéo)
+    elif cle == "cinema":                            # mode cinéma : barre de boutons et aide masquées
         _etat["cinema"] = bool(valeur)
         _evt("holo_cmd", cmd="cinema", actif=_etat["cinema"])
     elif cle == "ouvrir_dossier":
@@ -991,12 +1112,73 @@ def regler(cle: str, valeur=None) -> dict:
     return etat()
 
 
+def _arreter_presentation():
+    scene = vars(_core).get("_scene")
+    if scene is not None:
+        scene.arreter_presentation()
+
+
+def page_prete() -> bool:
+    """La page de l'hologramme est ouverte et reçoit les événements."""
+    return bool(_etat.get("pret")) and time.time() - _etat["vivant"] < 12
+
+
+def demander_scene(nom: str, son: bool):
+    """Avant d'ouvrir la page : elle commencera par cette scène au lieu du réacteur (voir happy_scene.py)."""
+    _etat["scene"] = (time.time(), nom, bool(son))
+
+
+def commande(cmd: str, **d):
+    _evt("holo_cmd", cmd=cmd, **d)
+
+
+def objet_affiche() -> str:
+    """Le fichier du modèle à l'écran, ou "" (hologramme fermé, modèle livré avec HAPPY, présentoir)."""
+    return _etat.get("objet_affiche") or "" if page_prete() else ""
+
+
+def presentoir_ouvert() -> bool:
+    return bool(_etat.get("presentoir")) and page_prete()
+
+
+def _commencer_par(quoi: dict, message: str) -> str:
+    """Montre un modèle ou le présentoir ; si l'hologramme est fermé, il s'ouvre directement dessus."""
+    if page_prete():
+        commande(**quoi)
+        return message
+    _etat["ouverture"] = (time.time(), quoi)
+    r = ouvrir(True)
+    return message if r.startswith("Hologramme") else r
+
+
+def montrer(nom: str) -> str:
+    return _commencer_par({"cmd": "objet", "nom": nom}, "Voilà.")
+
+
+def presentoir(sujet: str = "", fichiers: list = ()) -> str:
+    if sujet:                                             # seulement ces modèles-là, sous le nom du sujet
+        return _commencer_par({"cmd": "presentoir", "action": "montrer", "sujet": sujet, "fichiers": list(fichiers)}, "Voilà.")
+    return _commencer_par({"cmd": "presentoir", "action": "montrer"}, "Voici ta collection. Fais glisser avec la main pour passer d'un modèle à l'autre.")
+
+
+def presentoir_ajouter(sujet: str, fichiers: list):
+    """D'autres modèles de ce sujet sont arrivés : la rangée s'allonge, ou s'ouvrira déjà complète si la page n'est pas encore prête."""
+    if page_prete():
+        return commande("presentoir", action="ajouter", sujet=sujet, fichiers=fichiers)
+    prevu = (_etat.get("ouverture") or (0, None))[1] or {}
+    if prevu.get("sujet") == sujet:
+        prevu["fichiers"] = fichiers
+
+
 def etat() -> dict:
+    scene = _etat.get("scene") or (0, "", False)
+    scene = scene if time.time() - scene[0] < 20 else (0, "", False)
     return {"ouvert": time.time() - _etat["vivant"] < 12, "mains": _etat["mains"], "camera": _etat["camera"],
-            "message": _etat["message"], "fps": _etat["fps"], "cinema": bool(_etat.get("cinema")),
-            "effets_reduits": bool(_core.CONFIG.get("effets_reduits", False)),
+            "message": _etat["message"], "fps": _etat["fps"], "cinema": bool(_etat.get("cinema")), "mesures": mesures(),
+            "effets_reduits": bool(_core.CONFIG.get("effets_reduits", False)), "scene": scene[1], "son": scene[2],
             "latence_ms": _etat.get("latence_ms") if _etat["mains"] else None,
             "cameras": [{"n": i + 1, "nom": c.get("nom") or f"Caméra {i + 1}"} for i, c in enumerate(_core.CONFIG.get("holo_cameras") or [])],
+            "ouverture": (_etat.get("ouverture") or (0, None))[1] if time.time() - (_etat.get("ouverture") or (0, None))[0] < 20 else None,
             "modeles": modeles(), "cameras_brut": list(_core.CONFIG.get("holo_cameras") or []),
             # résultats d'une recherche de lieux faite juste avant l'ouverture de la page (l'événement est parti trop tôt)
             "lieux": (_etat.get("lieux") or (0, None))[1] if time.time() - (_etat.get("lieux") or (0, None))[0] < 90 else None}
@@ -1018,6 +1200,7 @@ _RE_COMMANDES = [
     (re.compile(r"\b(?:quitte|desactive|coupe|sors? du) (?:le )?mode cinema\b"), {"cmd": "cinema", "actif": False}),
     (re.compile(r"\bmode cinema\b"), {"cmd": "cinema", "actif": True}),
     (re.compile(r"\b(?:dezoome|recule|vue d'ensemble|vue globale|toute la terre)\b"), {"cmd": "dezoomer"}),
+    (re.compile(r"\b(?:recentre|(?:remets?|replace|ramene)(?:[- ]l[ea]s?)? (?:le modele |l'armure )?au (?:centre|milieu))\b"), {"cmd": "recentrer"}),
     (re.compile(r"\b(?:zoome|rapproche|plus pres)\b"), {"cmd": "zoomer"}),
     (re.compile(r"\b(?:fais tourner|tourne) (?:la terre|le globe)\b"), {"cmd": "tourner"}),
     (re.compile(r"\b(?:arrete de tourner|stop(?:pe)? la rotation)\b"), {"cmd": "fixer"}),
@@ -1031,14 +1214,18 @@ _RE_COMMANDES = [
     (re.compile(r"\b(?:affiche|ouvre|montre)(?:[- ]moi)? (?:les )?minuteurs?\b"), {"cmd": "fenetre", "nom": "minuteurs"}),
     (re.compile(r"\b(?:ferme|enleve|range)(?: toutes)? les fenetres\b"), {"cmd": "fermer_fenetres"}),
     (re.compile(r"\b(?:affiche|ouvre|montre)(?:[- ]moi)? (?:le |la |l')?(?:modele|objet) (.+)$"), {"cmd": "objet"}),
-    (re.compile(r"\b(?:affiche|ouvre|montre)(?:[- ]moi)? (?:le |la |l'|un |une )?(reacteur|drone|turbine|satellite|bras|moteur|chasseur|avion|adn|mark ?ii|mark ?2|iron ?man(?: mark ?(?:ii|2))?|armure (?:d'?iron ?man))\b"), {"cmd": "objet"}),
+    (re.compile(r"\b(?:affiche|ouvre|montre)(?:[- ]moi)? (?:le |la |l'|un |une )?(reacteur|drone|turbine|satellite|bras|moteur|chasseur|avion|adn|mark ?(?:vii|ii|2|7)|iron ?man(?: mark ?(?:vii|ii|2|7))?|armure (?:d'?iron ?man))\b"), {"cmd": "objet"}),
     (re.compile(r"\bvue eclatee\b|\b(?:demonte|desassemble|eclate) (?:le |la |l')?(?:modele|objet|drone|reacteur|turbine|satellite|bras|moteur|chasseur|avion|adn|mark ?ii|mark ?2|iron ?man(?: mark ?(?:ii|2))?|armure (?:d'?iron ?man))\b"), {"cmd": "eclater", "actif": True}),
     (re.compile(r"\b(?:assemble|remonte) (?:le |la |l')?(?:modele|objet|drone|reacteur|turbine|satellite|bras|moteur|chasseur|avion|adn|mark ?ii|mark ?2|iron ?man(?: mark ?(?:ii|2))?|armure (?:d'?iron ?man))\b"), {"cmd": "eclater", "actif": False}),
+    (re.compile(r"\b(?:ecarte|separe|demonte|detache) (?:toutes )?(?:les |ses )?pieces\b|^(?:ouvre|demonte)[ -]l[ea]$"), {"cmd": "eclater", "actif": True}),
+    (re.compile(r"\b(?:rassemble|assemble|remonte|remets|referme|recolle) (?:toutes )?(?:les |ses )?pieces\b|^(?:referme|remonte|rassemble|reassemble)[ -](?:le|la|tout)$|^(?:rassemble|referme)$"), {"cmd": "eclater", "actif": False}),
+    (re.compile(r"^(?:agrandis|grossis)(?:[ -]l[ea])?(?: (?:le |l')?(?:modele|objet|armure))?$|^plus grand$"), {"cmd": "agrandir", "sens": 1}),
+    (re.compile(r"^(?:reduis|rapetisse|retrecis)(?:[ -]l[ea])?(?: (?:le |l')?(?:modele|objet|armure))?$|^plus petit$"), {"cmd": "agrandir", "sens": -1}),
     (re.compile(r"\b(?:enleve|ferme|cache) (?:le |l')?(?:modele|objet)\b"), {"cmd": "fermer_objet"}),
     (re.compile(r"\b(?:quitte|desactive|coupe|ferme|sors? (?:de la|du)) (?:la |le )?(?:mode )?realite(?: augmentee)?\b"), {"cmd": "ar", "actif": False}),
     (re.compile(r"\b(?:mode )?realite augmentee\b|\bmode realite\b"), {"cmd": "ar", "actif": True}),
-    (re.compile(r"\b(?:active|allume) (?:le suivi des )?mains\b"), {"cmd": "mains", "actif": True}),
-    (re.compile(r"\b(?:desactive|coupe) (?:le suivi des )?mains\b"), {"cmd": "mains", "actif": False}),
+    (re.compile(r"\b(?:active|allume) (?:le suivi des |les |mes )?mains\b"), {"cmd": "mains", "actif": True}),
+    (re.compile(r"\b(?:desactive|coupe) (?:le suivi des |les |mes )?mains\b"), {"cmd": "mains", "actif": False}),
 ]
 
 
@@ -1061,6 +1248,9 @@ def _hud(visible: bool):
 
 def ouvrir(oui: bool = True) -> str:
     f = _fenetre["basculer"]
+    if not oui:
+        _etat["pret"] = False
+        _arreter_presentation()
     if f is None:
         _evt("holo_cmd", cmd="ouvrir" if oui else "fermer")
         return "Hologramme ouvert." if oui else "Hologramme fermé."
@@ -1069,7 +1259,7 @@ def ouvrir(oui: bool = True) -> str:
     except Exception as e:
         return f"L'hologramme n'a pas pu s'ouvrir ({str(e)[:80]})."
     _hud(not oui)
-    return ("Hologramme affiché. Pince avec les doigts pour saisir, écarte les deux mains pour zoomer, "
+    return ("Hologramme affiché. Pince avec les doigts pour tourner, ferme le poing pour déplacer, "
             "ou dis « montre-moi » et une ville." if oui else "Hologramme fermé.")
 
 
@@ -1136,7 +1326,7 @@ def traiter_reflexe(t: str, original: str = ""):
             if c["cmd"] == "cinema":
                 _etat["cinema"] = c["actif"]
             _evt("holo_cmd", **c)
-            return {"dezoomer": "Vue d'ensemble.", "zoomer": "Je zoome.", "fenetre": "Voilà.", "objet": "Voilà.",
+            return {"dezoomer": "Vue d'ensemble.", "recentrer": "Voilà.", "zoomer": "Je zoome.", "fenetre": "Voilà.", "objet": "Voilà.",
                     "fermer_fenetres": "Fenêtres rangées.", "rendu": "Rendu changé.", "tourner": "Rotation lancée.",
                     "fixer": "Rotation arrêtée.", "mode": "Voilà.", "fermer_objet": "Objet rangé.", "mains": "C'est fait.",
                     "cinema": "Mode cinéma." if c.get("actif") else "Mode cinéma désactivé.",

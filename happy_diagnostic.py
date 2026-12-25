@@ -145,7 +145,8 @@ def controles(core, ctrl=None, systeme=None, reseau=True) -> list:
             res.append(_c("micro", "Micro", PROBLEME, "Aucun micro détecté.", "Branche un micro, puis choisis-le dans Réglages > Audio."))
     # --- voix ---
     if getattr(core, "_piper_utilisable", None) and core._piper_utilisable():
-        res.append(_c("voix", "Voix de synthèse", OK, "Piper (hors-ligne) prête."))
+        st = getattr(core, "_pocket", None)
+        res.append(_c("voix", "Voix de synthèse", OK, "Voix naturelle (hors-ligne) prête." if st is not None and st.actif() else "Piper (hors-ligne) prête."))
     elif getattr(core, "moteur_voix", None):
         res.append(_c("voix", "Voix de synthèse", ATTENTION, "Piper indisponible : voix Windows de base utilisée.",
                       "Installe piper-tts et playsound pour une meilleure voix."))
@@ -250,7 +251,7 @@ def texte_rapport(core, res: list) -> str:
     cfg = getattr(core, "CONFIG", {})
     l = ["RAPPORT DE DIAGNOSTIC H.A.P.P.Y.", "=" * 40,
          f"Date        : {datetime.datetime.now():%Y-%m-%d %H:%M}",
-         f"Version     : {core.VERSION_AFFICHEE} ({core.VERSION_JARVIS})",
+         f"Version     : {core.VERSION_AFFICHEE} ({core.VERSION_JARVIS}), livraison {core.LIVRAISON}",
          f"Système     : {platform.platform()}",
          f"Python      : {platform.python_version()} ({'exe' if getattr(sys, 'frozen', False) else 'script'})",
          f"Modèle IA   : {getattr(core, 'MODELE_IA', '?')}", "", "CONTRÔLES", "-" * 40]

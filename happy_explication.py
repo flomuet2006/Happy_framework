@@ -26,20 +26,24 @@ import time
 
 import numpy as np
 
-L, H, IPS, TA = 1080, 1920, 30, 48000
+import happy_montage as montage
+import happy_video as V
+
+IPS, TA = 30, 48000
 _core = None
 _etat = {"en_cours": False, "progression": 0.0, "message": "", "dernier": "", "t": 0.0, "rapport": None}
+_apercu = {}                               # scénario en attente de ton « oui » : rien n'est exporté avant
 _verrou = threading.Lock()
 
 # ---------------------------------------------------------------- couleurs, polices, courbes
-C = {"fond_haut": (9, 15, 26), "fond_bas": (6, 10, 18), "texte": (236, 241, 248), "gris": (128, 144, 166),
-     "gris2": (78, 94, 116), "ligne": (52, 74, 100), "carte": (12, 20, 32), "carte2": (17, 27, 42),
-     "bleu": (92, 172, 235), "rouge": (236, 72, 84), "vert": (64, 212, 140), "ambre": (255, 182, 72), "cyan": (90, 216, 255)}
+C = dict(V.STYLES["hologramme"])           # la palette du style choisi (V.contexte la change le temps d'un rendu)
 ACCENTS = ("bleu", "rouge", "vert", "ambre", "cyan")
 _polices = {}
 
 
 def _fichier_police(genre: str) -> list:
+    if V.CTX["langue"] == "ja":
+        return V.police_japonaise(genre)
     win = os.path.join(os.environ.get("WINDIR", r"C:\Windows"), "Fonts")
     if genre == "titre":
         return [(os.path.join(win, "bahnschrift.ttf"), "Bold Condensed"), (os.path.join(win, "segoeuib.ttf"), None),
@@ -117,6 +121,7 @@ VISUELS = {
     "bouclier": "bouclier de sécurité + interrupteurs qui s'allument (params : lignes = 2 à 4 textes courts)",
     "cartes": "carte de révision qui se retourne + boîtes de répétition (params : question, reponse)",
     "liste": "liste de points qui se cochent (params : titre, items = 3 à 5 textes courts)",
+    "schema": "schéma : une idée au centre reliée à ses parties (params : centre = 1 à 3 mots, branches = 2 à 5 textes de 1 à 4 mots)",
 }
 
 PRESENTATION = [
@@ -156,11 +161,12 @@ def lignes_titre(titre: str) -> int:
     """Nombre de lignes que prend le titre à l'écran (police et largeur réelles)."""
     from PIL import Image, ImageDraw
     d = ImageDraw.Draw(Image.new("L", (8, 8)))
-    f, x, n = police(68, "titre"), 100, 1
-    for mot in str(titre).split():
-        w = d.textlength(mot + " ", font=f)
-        if x + w > L - 80 and x > 100:
-            n, x = n + 1, 100
+    x0, _y, droite, taille, _pas = V.mise()["texte"]
+    f, x, n = police(taille, "titre"), x0, 1
+    for mot in V.mots(titre):
+        w = d.textlength(mot + V.espace(), font=f)
+        if x + w > droite and x > x0:
+            n, x = n + 1, x0
         x += w
     return n
 
@@ -311,6 +317,8 @@ def valider(scenes) -> list:
             q = {"phrase": _texte(p.get("phrase"), 60)}
         elif vis == "bouclier":
             q = {"lignes": [_texte(x, 36) for x in (p.get("lignes") or []) if _texte(x, 36)][:4] or ["Sous ton contrôle"]}
+        elif vis == "schema":
+            q = {"centre": _texte(p.get("centre") or s.get("titre"), 24), "branches": [_texte(x, 30) for x in (p.get("branches") or []) if _texte(x, 30)][:5] or ["…"]}
         elif vis == "cartes":
             q = {"question": _texte(p.get("question"), 70), "reponse": _texte(p.get("reponse"), 40)}
         titre = _texte(s.get("titre"), 60)
@@ -356,7 +364,6 @@ def scenario_ia(sujet: str) -> list:
 
 # ---------------------------------------------------------------- dessin
 SS = 2                                     # sur-échantillonnage des illustrations (bords lisses)
-CARTE = (80, 236, 920, 680)                # x, y, largeur, hauteur de la zone d'illustration
 
 
 class Toile:
@@ -393,8 +400,8 @@ class Toile:
 
 def _couper(toile, texte, taille, largeur_max, genre="corps"):
     lignes, cour = [], ""
-    for mot in texte.split():
-        essai = (cour + " " + mot).strip()
+    for mot in V.mots(texte):
+        essai = (cour + V.espace() + mot).strip()
         if toile.largeur(essai, taille, genre) <= largeur_max or not cour:
             cour = essai
         else:
@@ -437,7 +444,7 @@ def v_titre(t, u, d, p, acc):
 
 
 def v_console(t, u, d, p, acc):
-    _cadre(t, acc, "HAPPY · console", "● EN LIGNE" if int(u * 2) % 2 or u < 0.5 else "○ EN LIGNE")
+    _cadre(t, acc, "HAPPY · console", ("● " if int(u * 2) % 2 or u < 0.5 else "○ ") + V.dit("EN LIGNE"))
     y, debut = 90, 0.25
     for i, (qui, txt) in enumerate(p["echanges"]):
         moi = qui == "toi"
@@ -471,7 +478,7 @@ def v_console(t, u, d, p, acc):
 
 
 def v_plan(t, u, d, p, acc):
-    _cadre(t, acc, "plan à valider", "4 étapes" if len(p["etapes"]) == 4 else f"{len(p['etapes'])} étapes")
+    _cadre(t, acc, V.dit("plan à valider") if V.CTX["happy"] else V.dit("étapes"), V.dit(f"{len(p['etapes'])} étapes"))
     t.texte(44, 84, p.get("titre") or "Plan", 32, _rvb("texte"), "titre")
     etapes = p["etapes"]
     pas = min(96, 420 / max(1, len(etapes)))
@@ -494,16 +501,18 @@ def v_plan(t, u, d, p, acc):
         else:
             t.texte(x0 + 38, y + (pas - 18) / 2, str(i + 1), 20, _rvb(coul, k), "mono", "mm")
         t.texte(x0 + 74, y + (pas - 18) / 2, e, 26, _rvb("texte", k), "corps", "lm")
+    if not V.CTX["happy"]:                                  # le bouton « Valider » n'a de sens que pour montrer HAPPY
+        return
     fin = _cl((u - 1.5 - len(etapes) * 0.45) / 0.3)
     bx, by = t.w - 270, t.h - 92
     pulse = 0.5 + 0.5 * math.sin(u * 5)
     coul = _melange(C[acc], C["vert"], fin)
     t.rect(bx, by, 226, 54, contour=_rvb(coul), fond=_rvb(coul, 0.18 + 0.12 * pulse * (1 - fin)), ep=2, r=10)
-    t.texte(bx + 113, by + 27, "VALIDÉ ✓" if fin > 0.5 else "VALIDER", 22, _rvb(coul), "mono", "mm")
+    t.texte(bx + 113, by + 27, V.dit("VALIDÉ") + " ✓" if fin > 0.5 else V.dit("VALIDER"), 22, _rvb(coul), "mono", "mm")
 
 
 def v_jauge(t, u, d, p, acc):
-    _cadre(t, acc, "docteur pc", "ANALYSE" + "." * (1 + int(u * 3) % 3))
+    _cadre(t, acc, V.dit("docteur pc") if V.CTX["happy"] else "", V.dit("ANALYSE") + "." * (1 + int(u * 3) % 3) if V.CTX["happy"] else "")
     cx, cy, r = 220, 350, 150
     k = sortie_douce((u - 0.2) / 1.6)
     v = p["valeur"] * k
@@ -526,7 +535,7 @@ def v_jauge(t, u, d, p, acc):
 
 
 def v_compteur(t, u, d, p, acc):
-    _cadre(t, acc, "compteur", "● LIVE")
+    _cadre(t, acc, V.dit("compteur") if V.CTX["happy"] else "", "● LIVE" if V.CTX["happy"] else "")
     k = sortie_douce((u - 0.2) / 1.8)
     v = int(round(p["valeur"] * k))
     s = f"{v:,}".replace(",", " ") + (" " + p["suffixe"] if p.get("suffixe") else "")
@@ -552,7 +561,7 @@ def v_telephone(t, u, d, p, acc):
         t.rect(px + 34, ny + 20, 38, 38, fond=_rvb(acc, k), r=10, ep=1)
         t.texte(px + 53, ny + 39, "H", 22, _rvb("fond_bas", k), "titre", "mm")
         t.texte(px + 86, ny + 26, p.get("titre", "HAPPY"), 20, _rvb("texte", k), "titre")
-        t.texte(pw + px - 34, ny + 28, "maintenant", 13, _rvb("gris", k), "mono", "ra")
+        t.texte(pw + px - 34, ny + 28, V.dit("maintenant"), 13, _rvb("gris", k), "mono", "ra")
         for j, l in enumerate(_couper(t, p.get("texte", ""), 19, pw - 70)[:3]):
             t.texte(px + 34, ny + 76 + j * 26, l, 19, _rvb("texte", k), "corps")
         tap = _cl((u - 1.9) / 0.5)
@@ -682,7 +691,7 @@ def v_cartes(t, u, d, p, acc):
     t.rect(cx - ww / 2, cy - h / 2 + 10, ww, h, contour=_rvb(coul), fond=_rvb("carte2"), ep=3, r=18)
     if ech > 0.35:
         a = _cl((ech - 0.35) / 0.4)
-        t.texte(cx, cy - h / 2 + 46, "QUESTION" if face else "RÉPONSE", 16, _rvb(coul, a), "mono", "mm")
+        t.texte(cx, cy - h / 2 + 46, V.dit("QUESTION" if face else "RÉPONSE"), 16, _rvb(coul, a), "mono", "mm")
         texte = p.get("question", "") if face else p.get("reponse", "")
         lignes = _couper(t, texte, 30 if face else 46, ww - 60)[:4]
         for j, l in enumerate(lignes):
@@ -703,7 +712,7 @@ def v_cartes(t, u, d, p, acc):
 
 
 def v_liste(t, u, d, p, acc):
-    _cadre(t, acc, p.get("titre") or "résumé", "✓")
+    _cadre(t, acc, p.get("titre") or V.dit("résumé"), "✓")
     items = p["items"]
     pas = min(110, 520 / max(1, len(items)))
     for i, it in enumerate(items):
@@ -729,7 +738,7 @@ def v_chapitre(t, u, d, p, acc):
     for i, (r, v) in enumerate(((210, 30), (180, -45))):
         a = u * v + i * 90
         t.arc(cx, cy, r, a, a + 300 * k, _rvb(acc, 0.5 - 0.15 * i), 3)
-    t.texte(cx, cy - 92, "CHAPITRE", 22, _rvb("gris", k), "mono", "mm")
+    t.texte(cx, cy - 92, V.dit("CHAPITRE"), 22, _rvb("gris", k), "mono", "mm")
     num = f"{p['numero']:02d}"
     taille = int(round((190 * (1 + 0.25 * (1 - k))) / 4) * 4)
     t.texte(cx, cy + 10, num, taille, _rvb("texte", k), "titre", "mm")
@@ -749,7 +758,7 @@ def v_chapitre(t, u, d, p, acc):
 
 
 def v_accroche(t, u, d, p, acc):
-    mots = (p.get("texte") or "").upper().split()
+    mots, esp = V.mots((p.get("texte") or "").upper()), V.espace()
     if not mots:
         return
     lignes, cour = [], []
@@ -767,7 +776,7 @@ def v_accroche(t, u, d, p, acc):
         t.rect(0, 0, t.w, t.h, fond=_rvb(acc, 0.10 * flash), r=14, ep=1)
     n = 0
     for i, ligne in enumerate(lignes):
-        larg = sum(t.largeur(m + " ", base) for m in ligne)
+        larg = sum(t.largeur(m + esp, base) for m in ligne)
         x = t.w / 2 - larg / 2
         for m in ligne:
             t0 = 0.12 + n * 0.2
@@ -779,7 +788,7 @@ def v_accroche(t, u, d, p, acc):
                 tremble = (math.sin(u * 90 + n) * 6 * (1 - k)) if k < 1 else 0
                 w = t.largeur(m, base)
                 t.texte(x + w / 2 + tremble, y0 + i * h_ligne, m, taille, _rvb(coul, min(1, k * 1.6)), "titre", "mm")
-            x += t.largeur(m + " ", base)
+            x += t.largeur(m + esp, base)
             n += 1
     for j in range(3):                                     # éclats « glitch »
         ph = (u * 3.1 + j * 0.37) % 1
@@ -790,7 +799,7 @@ def v_accroche(t, u, d, p, acc):
 
 def v_avant_apres(t, u, d, p, acc):
     mi = t.w / 2
-    for cote, (titre, items, coul, signe, t0) in enumerate((("AVANT", p["avant"], "rouge", "✕", 0.15), ("APRÈS", p["apres"], "vert", "✓", 1.1))):
+    for cote, (titre, items, coul, signe, t0) in enumerate(((V.dit("AVANT"), p["avant"], "rouge", "×", 0.15), (V.dit("APRÈS"), p["apres"], "vert", "✓", 1.1))):
         x0 = 30 if cote == 0 else mi + 14
         k = sortie_douce((u - t0) / 0.45)
         if k <= 0:
@@ -817,7 +826,7 @@ def v_avant_apres(t, u, d, p, acc):
 
 
 def v_barres(t, u, d, p, acc):
-    _cadre(t, acc, "comparatif", p.get("unite", "").upper())
+    _cadre(t, acc, V.dit("comparatif"), p.get("unite", "").upper())
     barres = p["barres"]
     vmax = max([b[1] for b in barres] + [1e-9])
     meilleur = max(range(len(barres)), key=lambda i: barres[i][1])
@@ -843,7 +852,7 @@ def v_chat(t, u, d, p, acc):
     t.cercle(px + 50, 65, 15, fond=_rvb(acc))
     t.texte(px + 50, 65, "H", 16, _rvb("fond_bas"), "titre", "mm")
     t.texte(px + 76, 65, "HAPPY", 18, _rvb("texte"), "titre", "lm")
-    t.texte(px + pw - 36, 65, "en ligne", 13, _rvb("vert"), "mono", "rm")
+    t.texte(px + pw - 36, 65, V.dit("en ligne"), 13, _rvb("vert"), "mono", "rm")
     y = 116
     for i, (qui, txt) in enumerate(p["messages"]):
         t0 = 0.3 + i * 1.0
@@ -891,6 +900,36 @@ def v_chronologie(t, u, d, p, acc):
     t.cercle(x0 + (x1 - x0) * k, y, 10 + 24 * ph, contour=_rvb(acc, 1 - ph), ep=2)
 
 
+def v_schema(t, u, d, p, acc):
+    """Une idée au centre, ses parties autour : les liens se tracent, puis chaque partie apparaît."""
+    branches, cx, cy = p["branches"], t.w / 2, t.h / 2
+    n = len(branches)
+    for i, b in enumerate(branches):
+        a = math.radians(-90 + 360 * i / n + (45 if n == 4 else 90 if n == 2 else 0))
+        k = sortie_douce((u - 0.6 - i * 0.3) / 0.5)
+        if k <= 0:
+            continue
+        lignes = _couper(t, b, 26, 210)[:2]
+        l, h = max(t.largeur(x, 26, "corps") for x in lignes) + 44, 26 + 36 * len(lignes)
+        x = min(max(cx + math.cos(a) * 310, l / 2 + 16), t.w - l / 2 - 16)
+        y = min(max(cy + math.sin(a) * 235, h / 2 + 16), t.h - h / 2 - 16)
+        t.ligne([(cx, cy), (cx + (x - cx) * k, cy + (y - cy) * k)], _rvb(acc, 0.7), 4)
+        ph = (u * 0.5 + i / n) % 1                                    # un point parcourt le lien
+        t.cercle(cx + (x - cx) * ph, cy + (y - cy) * ph, 5, fond=_rvb(acc, k * (1 - ph)))
+        kk = sortie_douce((u - 0.9 - i * 0.3) / 0.35)
+        if kk > 0:
+            t.rect(x - l / 2, y - h / 2, l, h, contour=_rvb(acc, 0.8 * kk), fond=(*C["carte"], int(255 * kk)), ep=2, r=14)
+            for j, x_ in enumerate(lignes):
+                t.texte(x, y + (j - (len(lignes) - 1) / 2) * 36, x_, 26, _rvb("texte", kk), "corps", "mm")
+    k = sortie_douce((u - 0.1) / 0.5)
+    lignes = _couper(t, p["centre"], 34, 250, "titre")[:3]
+    l, h = max(t.largeur(x, 34) for x in lignes) + 60, 40 + 44 * len(lignes)
+    if k > 0:
+        t.rect(cx - l / 2 * k, cy - h / 2 * k, l * k, h * k, fond=(*C[acc], int(255 * k)), r=18, ep=1)
+        for j, x_ in enumerate(lignes):
+            t.texte(cx, cy + (j - (len(lignes) - 1) / 2) * 44, x_, 34, _rvb("fond_haut", _cl(k * 2 - 1)), "titre", "mm")
+
+
 def besoin(sc) -> float:
     """Temps (s) dont l'illustration a besoin pour jouer toute son animation (elle est accélérée si la scène est plus courte)."""
     p, v = sc["params"], sc["visuel"]
@@ -898,12 +937,12 @@ def besoin(sc) -> float:
     return {"chapitre": 1.2, "accroche": 0.45 + 0.2 * len((p.get("texte") or "").split()), "plan": 1.9 + 0.45 * n("etapes"),
             "liste": 1.0 + 0.3 * n("items"), "bouclier": 1.7 + 0.4 * n("lignes"), "chronologie": 1.1 + 0.45 * n("etapes"),
             "chat": 0.6 + 1.0 * n("messages"), "console": 1.3 + 1.5 * n("echanges"), "cartes": 2.9, "telephone": 2.4,
-            "avant_apres": 2.6, "barres": 1.4 + 0.18 * n("barres"), "jauge": 1.8, "compteur": 2.0}.get(v, 1.5)
+            "avant_apres": 2.6, "barres": 1.4 + 0.18 * n("barres"), "jauge": 1.8, "compteur": 2.0, "schema": 1.4 + 0.3 * n("branches")}.get(v, 1.5)
 
 
 DESSINS = {"chapitre": v_chapitre, "accroche": v_accroche, "avant_apres": v_avant_apres, "barres": v_barres, "chat": v_chat, "chronologie": v_chronologie,
            "titre": v_titre, "console": v_console, "plan": v_plan, "jauge": v_jauge, "compteur": v_compteur,
-           "telephone": v_telephone, "globe": v_globe, "voix": v_voix, "bouclier": v_bouclier, "cartes": v_cartes, "liste": v_liste}
+           "telephone": v_telephone, "globe": v_globe, "voix": v_voix, "bouclier": v_bouclier, "cartes": v_cartes, "liste": v_liste, "schema": v_schema}
 
 
 # ---------------------------------------------------------------- image complète
@@ -912,6 +951,9 @@ class Rendu:
         from PIL import Image, ImageDraw
         self.Image, self.ImageDraw = Image, ImageDraw
         self.scenes, self.temps, self.mots, self.duree = scenes, temps, mots, duree
+        self.m = m = V.mise()
+        self.L, self.H, self.carte = m["L"], m["H"], m["carte"]
+        L, H = self.L, self.H
         self.fond = self._fond()
         rng = np.random.default_rng(graine)
         self.particules = [(rng.uniform(0, L), rng.uniform(0, H), rng.uniform(6, 22), rng.uniform(1, 2.6), rng.uniform(0, 6.3)) for _ in range(46)]
@@ -928,8 +970,8 @@ class Rendu:
         if acc not in self.halos:
             from PIL import ImageFilter
             m = 60
-            a = self.Image.new("L", (CARTE[2] + 2 * m, CARTE[3] + 2 * m), 0)
-            self.ImageDraw.Draw(a).rounded_rectangle([m, m, m + CARTE[2], m + CARTE[3]], radius=24, outline=90, width=26)
+            a = self.Image.new("L", (self.carte[2] + 2 * m, self.carte[3] + 2 * m), 0)
+            self.ImageDraw.Draw(a).rounded_rectangle([m, m, m + self.carte[2], m + self.carte[3]], radius=24, outline=90, width=26)
             a = a.filter(ImageFilter.GaussianBlur(26))
             img = self.Image.new("RGBA", a.size, (*C[acc], 0))
             img.putalpha(a)
@@ -939,7 +981,7 @@ class Rendu:
     def _faisceau(self):
         """Balayage lumineux des changements de scène : une bande douce et inclinée (préparée une fois)."""
         from PIL import ImageFilter
-        w, h = 520, CARTE[3] + 160
+        w, h = 520, self.carte[3] + 160
         a = self.Image.new("L", (w, h), 0)
         dd = self.ImageDraw.Draw(a)
         dd.polygon([(300, 0), (360, 0), (160, h), (100, h)], fill=120)
@@ -950,6 +992,8 @@ class Rendu:
         return img
 
     def _fond(self):
+        L, H = self.L, self.H
+        clair = sum(C["fond_haut"]) > 380                       # sur un fond clair, ni lueurs ni bords sombres
         y = np.linspace(0, 1, H, dtype=np.float32)[:, None]
         x = np.linspace(0, 1, L, dtype=np.float32)[None, :]
         haut, bas = np.array(C["fond_haut"], np.float32), np.array(C["fond_bas"], np.float32)
@@ -957,9 +1001,9 @@ class Rendu:
         rouge = np.exp(-(((x - 0.95) / 0.45) ** 2 + ((y - 0.82) / 0.3) ** 2))[..., None] * np.array([46, 8, 14], np.float32)
         bleu = np.exp(-(((x - 0.15) / 0.5) ** 2 + ((y - 0.2) / 0.35) ** 2))[..., None] * np.array([6, 22, 40], np.float32)
         vignette = (1 - 0.45 * ((x - 0.5) ** 2 * 2.2 + (y - 0.5) ** 2 * 1.6))[..., None]
-        img = (img + rouge + bleu) * vignette
-        img[::96, :, :] += 5
-        img[:, ::96, :] += 5
+        img = np.repeat(img, L, axis=1) if clair else (img + rouge + bleu) * vignette
+        img[::96, :, :] += -5 if clair else 5
+        img[:, ::96, :] += -5 if clair else 5
         return self.Image.fromarray(np.clip(img, 0, 255).astype(np.uint8), "RGB")
 
     def scene_a(self, tg):
@@ -969,6 +1013,7 @@ class Rendu:
         return k, tg - self.temps[k][0], self.temps[k][1]
 
     def image(self, tg):
+        L, H, m = self.L, self.H, self.m
         img = self.fond.copy()
         d = self.ImageDraw.Draw(img, "RGBA")
         # --- vie du fond : particules, traits de lumière, barre de progression
@@ -979,42 +1024,41 @@ class Rendu:
             yy = (y + tg * v) % (H + lg) - lg
             d.line([(x, yy), (x, yy + lg)], fill=(120, 170, 220, 40), width=2)
         prog = _cl(tg / max(0.1, self.duree))
-        d.line([(690, 160), (990, 160)], fill=(90, 110, 140, 110), width=2)
-        d.line([(690, 160), (690 + 300 * prog, 160)], fill=(*C["rouge"], 230), width=3)
-        d.ellipse([686 + 300 * prog, 156, 694 + 300 * prog, 164], fill=(*C["texte"], 255))
-        d.line([(120, 160), (300, 160)], fill=(90, 110, 140, 90), width=1)
+        b0, b1, by = m["barre"]
+        bx = b0 + (b1 - b0) * prog
+        d.line([(b0, by), (b1, by)], fill=(90, 110, 140, 110), width=2)
+        d.line([(b0, by), (bx, by)], fill=(*C["rouge"], 230), width=3)
+        d.ellipse([bx - 4, by - 4, bx + 4, by + 4], fill=(*C["texte"], 255))
         # --- scène
         k, u, dur = self.scene_a(tg)
         ch = [c for c in self.chapitres if c[0] <= k]
         if ch and k < len(self.scenes) - 1:
             _i, num, tot, titre = ch[-1]
-            d.text((120, 136), f"CH {num}/{tot} · {titre.upper()}"[:40], font=police(18, "mono"), fill=(*C["texte"], 210))
-        else:
-            d.text((120, 136), f"HAPPY · {time.strftime('%d.%m')}", font=police(18, "mono"), fill=(130, 150, 175, 200))
+            d.text(m["tete"], f"CH {num}/{tot} · {titre.upper()}"[:40], font=police(18, "mono"), fill=(*C["texte"], 210))
         sc = self.scenes[k]
         entree = sortie_douce(u / 0.55)
         sortie = 1 - douce((u - (dur - 0.3)) / 0.3) if k + 1 < len(self.scenes) else 1.0
         alpha = entree * sortie
         acc = sc["couleur"]
-        toile = Toile(CARTE[2], CARTE[3])
+        toile = Toile(self.carte[2], self.carte[3])
         vitesse = max(1.0, besoin(sc) / max(0.8, dur - 0.5))      # l'animation finit toujours avant la fin de la scène
         DESSINS[sc["visuel"]](toile, u * vitesse, dur * vitesse, sc["params"], acc)
         carte = toile.rendu()
         z = 1.0 + 0.035 * douce(u / max(1.0, dur))                 # zoom lent : la « caméra » avance
         if z > 1.001:
-            cw, ch = int(CARTE[2] * z), int(CARTE[3] * z)
+            cw, ch = int(self.carte[2] * z), int(self.carte[3] * z)
             carte = carte.resize((cw, ch), self.Image.BILINEAR)
         else:
-            cw, ch = CARTE[2], CARTE[3]
+            cw, ch = self.carte[2], self.carte[3]
         halo = self._halo(acc)
         if alpha < 1:
             a = carte.getchannel("A").point(lambda v: int(v * alpha))
             carte.putalpha(a)
             halo = halo.copy()
             halo.putalpha(halo.getchannel("A").point(lambda v: int(v * alpha)))
-        img.paste(halo, (CARTE[0] - 60, int(CARTE[1] - 60 + (1 - entree) * 50)), halo)
-        img.paste(carte, (CARTE[0] - (cw - CARTE[2]) // 2, int(CARTE[1] - (ch - CARTE[3]) // 2 + (1 - entree) * 50)), carte)
-        x0, y0, cw, ch = CARTE[0], int(CARTE[1] + (1 - entree) * 50), CARTE[2], CARTE[3]
+        img.paste(halo, (self.carte[0] - 60, int(self.carte[1] - 60 + (1 - entree) * 50)), halo)
+        img.paste(carte, (self.carte[0] - (cw - self.carte[2]) // 2, int(self.carte[1] - (ch - self.carte[3]) // 2 + (1 - entree) * 50)), carte)
+        x0, y0, cw, ch = self.carte[0], int(self.carte[1] + (1 - entree) * 50), self.carte[2], self.carte[3]
         coul = (*C[acc], int(230 * alpha))
         for (cx, cy, sx, sy) in ((x0 - 12, y0 - 12, 1, 1), (x0 + cw + 12, y0 - 12, -1, 1), (x0 - 12, y0 + ch + 12, 1, -1), (x0 + cw + 12, y0 + ch + 12, -1, -1)):
             d.line([(cx, cy + sy * 34), (cx, cy), (cx + sx * 34, cy)], fill=coul, width=3)       # coins lumineux
@@ -1022,30 +1066,33 @@ class Rendu:
         d.line([(x0 + 14, ys), (x0 + cw - 14, ys)], fill=(*C[acc], int(26 * alpha)), width=2)
         if u < 0.8 and k > 0:                               # balayage lumineux du changement de scène
             bx = int(-520 + (L + 520) * douce(u / 0.8))
-            img.paste(self.faisceau, (bx, CARTE[1] - 80), self.faisceau)
+            img.paste(self.faisceau, (bx, self.carte[1] - 80), self.faisceau)
         self._textes(d, sc, u, alpha)
         self._sous_titres(d, tg)
-        d.text((40, 1862), "Généré avec HAPPY", font=police(22, "corps"), fill=(160, 175, 195, 170))
-        d.text((L - 40, 1862), "H.A.P.P.Y.", font=police(30, "titre"), fill=(*C["texte"], 230), anchor="ra")
+        mention, f = V.dit(V.MENTION), police(24, "corps")         # toujours visible, dans la langue de la vidéo
+        x, y = m["mention"]
+        d.rounded_rectangle([x, y - 19, x + d.textlength(mention, font=f) + 28, y + 19], radius=19, fill=(*C["carte"], 235), outline=(*C["gris"], 255), width=2)
+        d.text((x + 14, y), mention, font=f, fill=(*C["texte"], 255), anchor="lm")
+        d.text((L - 40, m["pied"]), "H.A.P.P.Y.", font=police(30, "titre"), fill=(*C["texte"], 230), anchor="ra")
         return img
 
     def _textes(self, d, sc, u, alpha):
         if sc["visuel"] == "chapitre":                     # la carte dit déjà tout
             return
         acc = C[sc["couleur"]]
-        y = 960
+        x0, y, droite, taille, pas = self.m["texte"]
         if sc["etape"]:
             a = int(255 * alpha * _cl(u / 0.4))
-            d.ellipse([84, y + 9, 96, y + 21], fill=(*acc, a))
-            d.text((108, y + 15), sc["etape"], font=police(26, "mono"), fill=(*acc, a), anchor="lm")
-            d.line([(80, y - 6), (80, y + 200)], fill=(*acc, int(150 * alpha)), width=3)
-        f = police(68, "titre")
-        x, ligne_y, lignes = 100, y + 48, [[]]
-        for mot in sc["titre"].split():
-            w = d.textlength(mot + " ", font=f)
-            if x + w > L - 80 and lignes[-1]:
+            d.ellipse([x0 - 16, y + 9, x0 - 4, y + 21], fill=(*acc, a))
+            d.text((x0 + 8, y + 15), sc["etape"], font=police(26, "mono"), fill=(*acc, a), anchor="lm")
+            d.line([(x0 - 20, y - 6), (x0 - 20, y + 200)], fill=(*acc, int(150 * alpha)), width=3)
+        f = police(taille, "titre")
+        x, ligne_y, lignes = x0, y + 48, [[]]
+        for mot in V.mots(sc["titre"]):
+            w = d.textlength(mot + V.espace(), font=f)
+            if x + w > droite and lignes[-1]:
                 lignes.append([])
-                x = 100
+                x = x0
             lignes[-1].append((mot, x, w))
             x += w
         cles = {c.lower() for c in sc["cles"]}
@@ -1054,25 +1101,25 @@ class Rendu:
             for mot, x, w in ligne:
                 kk = sortie_douce((u - 0.15 - n * 0.06) / 0.35) * alpha
                 n += 1
-                yy = ligne_y + i * 78 + (1 - kk) * 14
+                yy = ligne_y + i * pas + (1 - kk) * 14
                 d.text((x, yy), mot, font=f, fill=(*C["texte"], int(255 * kk)))
                 if mot.strip(".,!?:;«»").lower() in cles or any(c in mot.lower() for c in cles if len(c) > 3):
                     s = _cl((u - 0.7) / 0.5)
                     lw = d.textlength(mot, font=f)
-                    d.line([(x, yy + 80), (x + lw * s, yy + 80)], fill=(*acc, int(255 * alpha)), width=5)
-        sy = ligne_y + len(lignes) * 78 + 22
+                    d.line([(x, yy + taille + 12), (x + lw * s, yy + taille + 12)], fill=(*acc, int(255 * alpha)), width=5)
+        sy = ligne_y + len(lignes) * pas + 22
         f2 = police(28, "mono")
-        mots, cour, lg = sc["sous_titre"].split(), "", []
+        mots, cour, lg = V.mots(sc["sous_titre"]), "", []
         for m in mots:
-            if d.textlength((cour + " " + m).strip(), font=f2) > L - 200 and cour:
+            if d.textlength((cour + V.espace() + m).strip(), font=f2) > droite - x0 - 20 and cour:
                 lg.append(cour)
                 cour = m
             else:
-                cour = (cour + " " + m).strip()
+                cour = (cour + V.espace() + m).strip()
         lg.append(cour)
         a = int(200 * alpha * _cl((u - 0.45) / 0.4))
         for i, l in enumerate(lg[:3]):
-            d.text((100, sy + i * 38), l, font=f2, fill=(170, 184, 204, a))
+            d.text((x0, sy + i * 38), l, font=f2, fill=(*C["texte2"], a))
 
     def _sous_titres(self, d, tg):
         mots = self.mots
@@ -1087,8 +1134,8 @@ class Rendu:
         f = police(60, "titre")
         larg = [d.textlength(m[2], font=f) + 36 for _, m in groupe]
         total = sum(larg) + 16 * (len(groupe) - 1)
-        x = L / 2 - total / 2
-        y = 1430
+        x = self.L / 2 - total / 2
+        y = self.m["sous_titres"]
         for (i, m), w in zip(groupe, larg):
             visible = tg >= m[0] - 0.02
             if not visible:
@@ -1113,7 +1160,7 @@ VOIX_VIDEO = {"voix_vitesse": 1.12, "voix_piper_longueur": 0.96, "voix_piper_pau
 
 
 def texte_pour_voix(texte: str) -> str:
-    for motif, dit in PRONONCIATION:
+    for motif, dit in PRONONCIATION if V.CTX["langue"] == "fr" else ():
         texte = re.sub(motif, dit, texte)
     return getattr(_core, "_texte_pour_voix", lambda x: x)(texte) or texte
 
@@ -1122,18 +1169,20 @@ _verrou_voix = threading.Lock()
 
 
 def _voix_scene(texte: str, dossier: str, i: int):
-    """La réplique dite par HAPPY (Kokoro si installé, sinon Piper), un peu plus vive qu'en conversation -> 48 kHz, ou None."""
-    import happy_demo as D
+    """La réplique dite par HAPPY (voix d'homme naturelle si installée, sinon Kokoro ou Piper), un peu plus vive qu'en conversation -> 48 kHz, ou None."""
     chemin = os.path.join(dossier, f"voix_{i}.wav")
     cfg = _core.CONFIG
     with _verrou_voix:
         avant = {k: cfg.get(k) for k in VOIX_VIDEO}
         cfg.update(VOIX_VIDEO)
         try:
-            if not _core._synthese_piper_vers(texte_pour_voix(texte), chemin):
+            import happy_langue
+            with happy_langue.en_langue(V.CTX["langue"]):
+                a_dire = texte_pour_voix(texte)
+            if not V.synthese(_core, a_dire, chemin):
                 return None
-            a, taux = D._lire_wav(chemin)
-            return D._reechantillonner(a, taux)
+            a, taux = montage.lire_wav(chemin)
+            return montage.reechantillonner(a, taux)
         except Exception:
             _core.logger.warning("Vidéo explicative : voix indisponible pour la scène %d.", i + 1)
             return None
@@ -1148,7 +1197,7 @@ def _voix_scene(texte: str, dossier: str, i: int):
 def _norm_mot(m: str) -> str:
     import unicodedata
     m = unicodedata.normalize("NFD", m.lower())
-    return re.sub(r"[^a-z0-9]", "", "".join(c for c in m if unicodedata.category(c) != "Mn"))
+    return re.sub(r"[\W_]", "", "".join(c for c in m if unicodedata.category(c) != "Mn"))
 
 
 def aligner(a, mots: list):
@@ -1162,7 +1211,7 @@ def aligner(a, mots: list):
         if m is None:
             return None
         audio16 = np.asarray(a[::3], dtype=np.float32)
-        segs, _info = m.transcribe(audio16, language="fr", word_timestamps=True, beam_size=1, condition_on_previous_text=False)
+        segs, _info = m.transcribe(audio16, language=V.CTX["langue"], word_timestamps=True, beam_size=1, condition_on_previous_text=False)
         dits = [(w.start, w.end, _norm_mot(w.word)) for s in segs for w in (s.words or []) if _norm_mot(w.word)]
         if not dits:
             return None
@@ -1212,7 +1261,7 @@ def calculer(scenes, dossier: str, avec_voix: bool = True):
         a = _voix_scene(sc["voix"], dossier, i) if avec_voix else None
         debut_voix = 0.45 if i == 0 else 0.28                 # rythme réseau social : la voix arrive tout de suite
         liste = []
-        for m in sc["voix"].split():                           # « majordome ? » : la ponctuation reste collée au mot
+        for m in V.mots(sc["voix"]):                           # « majordome ? » : la ponctuation reste collée au mot
             if liste and re.fullmatch(r"[?!:;»…]+", m):
                 liste[-1] += "\u202f" + m
             else:
@@ -1224,7 +1273,7 @@ def calculer(scenes, dossier: str, avec_voix: bool = True):
             duree = debut_voix + duree_parole + 0.32
             align = aligner(a, liste)
         else:
-            duree_parole = max(1.2, len(liste) / 2.9)
+            duree_parole = max(1.2, len(sc["voix"]) / 7.5 if V.CTX["langue"] == "ja" else len(liste) / 2.9)
             duree = debut_voix + duree_parole + 0.4
             align = None
         duree = max(duree, {"accroche": 2.2, "titre": 2.8}.get(sc["visuel"], 2.6))
@@ -1246,7 +1295,6 @@ def calculer(scenes, dossier: str, avec_voix: bool = True):
 
 
 def bande_son(temps, voix, duree):
-    import happy_demo_pro as P
     n = int(duree * TA) + TA
     mix = np.zeros(n, np.float32)
     parole = np.zeros(n, np.float32)
@@ -1258,14 +1306,14 @@ def bande_son(temps, voix, duree):
         mix[i:i + len(a)] += a * 0.95
         parole[i:i + len(a)] = np.maximum(parole[i:i + len(a)], 1.0)
     try:
-        musique = P.musique(duree + 1.0)[:n]
+        musique = montage.musique(duree + 1.0)[:n]
     except Exception:
         musique = np.zeros(n, np.float32)
     k = int(0.25 * TA)
     lisse = np.convolve(parole, np.ones(k, np.float32) / k, mode="same")
     mix[:len(musique)] += musique * (0.32 - 0.22 * np.clip(lisse[:len(musique)], 0, 1))
     try:
-        w = P.whoosh() * 0.5
+        w = montage.whoosh() * 0.5
         for t0, _d in temps[1:]:
             i = max(0, int((t0 - 0.15) * TA))
             mix[i:i + len(w)] += w[: max(0, n - i)]
@@ -1279,13 +1327,32 @@ def bande_son(temps, voix, duree):
 
 
 # ---------------------------------------------------------------- fabrication
-def fabriquer(scenes, sortie: str, progression=None, avec_voix: bool = True, limite_s: float = None) -> dict:
+def fabriquer(scenes, sortie: str, progression=None, avec_voix: bool = True, limite_s: float = None, options: dict = None) -> dict:
+    """La vidéo MP4, dans le format, le style, la langue et avec la voix choisis (`options`, voir happy_video)."""
+    with V.contexte(V.options(options), C, _polices):
+        return _fabriquer(scenes, sortie, progression, avec_voix, limite_s)
+
+
+def apercus(scenes, options: dict, largeur: int = 0) -> list:
+    """Une image JPEG par scène, animation finie : ce que la vidéo montrera, sans rien exporter."""
+    import io
+    with V.contexte(V.options(options), C, _polices):
+        temps, _voix, mots, duree = calculer(scenes, "", avec_voix=False)
+        rendu, r = Rendu(scenes, temps, mots, duree), []
+        for t0, d in temps:
+            img = rendu.image(t0 + max(d * 0.5, d - 0.7))
+            l = largeur or (640 if img.width > img.height else 360)
+            f = io.BytesIO()
+            img.resize((l, round(img.height * l / img.width))).save(f, "JPEG", quality=82)
+            r.append(f.getvalue())
+    return r
+
+
+def _fabriquer(scenes, sortie, progression, avec_voix, limite_s) -> dict:
     import tempfile
     import wave
     import shutil
-    import happy_demo as D
-    import happy_demo_pro as P
-    ffmpeg = D.trouver_ffmpeg()
+    ffmpeg = montage.trouver_ffmpeg()
     if not ffmpeg:
         return {"ok": False, "message": "ffmpeg introuvable : installe le paquet « imageio-ffmpeg »."}
     prog = progression or (lambda x: None)
@@ -1304,10 +1371,10 @@ def fabriquer(scenes, sortie: str, progression=None, avec_voix: bool = True, lim
             w.writeframes((audio * 32767).astype("<i2").tobytes())
         prog(0.05)
         rendu = Rendu(scenes, temps, mots, duree)
-        cmd = [ffmpeg, "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{L}x{H}", "-r", str(IPS), "-i", "-",
+        cmd = [ffmpeg, "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{V.mise()['L']}x{V.mise()['H']}", "-r", str(IPS), "-i", "-",
                "-i", chemin_audio, "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p",
-               "-c:a", "aac", "-b:a", "160k", "-shortest", "-movflags", "+faststart", sortie]
-        proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stderr=subprocess.PIPE, **P._options())
+               "-c:a", "aac", "-b:a", "160k", "-shortest", "-metadata", f"comment={V.dit(V.MENTION)} (HAPPY)", "-metadata", f"title={scenes[0]['titre']}", "-movflags", "+faststart", sortie]
+        proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stderr=subprocess.PIPE, **montage.options_processus())
         nb = int(duree * IPS)
         couverture = None
         try:
@@ -1339,39 +1406,187 @@ def fabriquer(scenes, sortie: str, progression=None, avec_voix: bool = True, lim
 
 
 def _dossier_sortie() -> str:
-    import happy_demo as D
-    return D.dossier_demos()
+    d = _core.CONFIG.get("demo_dossier") or os.path.join(__import__("happy_chemins").dossier_documents(), "Démos")
+    os.makedirs(d, exist_ok=True)
+    return d
 
 
-def lancer(sujet: str = "", format_: str = "auto", duree: str = "courte") -> dict:
-    """En arrière-plan : scénario (présentation, ou le STUDIO sur le sujet) puis rendu. Une seule à la fois."""
+def _dire(message: str):
+    _etat["message"] = message
+    _evenement()
+
+
+def _ecrire(sujet: str, format_: str, duree: str, o: dict, source: str) -> dict:
+    """{"scenes", "rapport"} : la présentation fournie, ou le studio. ValueError avec une phrase claire si l'IA ne donne rien d'utilisable."""
+    toute_faite = PRESENTATION if duree == "courte" else PRESENTATION_LONGUE
+    if not (sujet or source or format_ not in ("", "auto") or o["langue"] != "fr"):
+        return {"scenes": toute_faite, "rapport": None}
+    import happy_studio as ST
+    if ST._core is None:
+        ST.enregistrer(_core)
+    try:
+        with V.contexte(o, C, _polices):                        # la longueur des titres se mesure dans le bon format
+            if duree == "courte":
+                return ST.ecrire(sujet, format_, _dire, source)
+            return ST.ecrire_long(sujet, format_, duree, _dire, source)
+    except Exception as e:
+        _core.logger.warning("Vidéo explicative : le studio n'a rien d'utilisable (%s).", e)
+        if o["happy"] and o["langue"] == "fr":                  # un sujet sur HAPPY : la présentation écrite à la main convient
+            _dire("Scénario inutilisable : je propose la présentation de HAPPY.")
+            return {"scenes": toute_faite, "rapport": None}
+        raise ValueError("L'IA n'a pas donné de scénario utilisable sur ce sujet. Réessaie, ou colle un extrait de cours.")
+
+
+def lancer(sujet: str = "", format_: str = "auto", duree: str = "courte", options: dict = None, source: str = "") -> dict:
+    """En arrière-plan : le scénario et un aperçu de chaque scène. La vidéo n'est fabriquée qu'après ton « oui » (exporter)."""
+    import happy_studio as ST
     with _verrou:
         if _etat["en_cours"]:
             return {"ok": False, "message": "Une vidéo explicative est déjà en cours de fabrication."}
-        _etat.update(en_cours=True, progression=0.0, message="Écriture du scénario…", t=time.time())
+        _etat.update(en_cours=True, progression=0.0, message="Écriture du scénario…", t=time.time(), rapport=None)
+        _apercu.clear()
+    sujet, source = _texte(sujet, 200), str(source or "").strip()[:12000]
+    duree = duree if duree in DUREES else "courte"
+    o = V.options(dict(options or {}, happy=not source and ST.sur_happy(sujet)))
     _evenement()
 
     def tache():
         try:
-            _etat["rapport"] = None
-            duree_ = duree if duree in DUREES else "courte"
-            if _texte(sujet, 200) or format_ not in ("", "auto"):
-                try:
-                    import happy_studio as ST
-                    if ST._core is None:
-                        ST.enregistrer(_core)
-                    def dire(m):
-                        _etat["message"] = m
-                        _evenement()
-                    r_st = ST.ecrire(sujet, format_, dire) if duree_ == "courte" else ST.ecrire_long(sujet, format_, duree_, dire)
-                    scenes, _etat["rapport"] = r_st["scenes"], r_st["rapport"]
-                except Exception as e:
-                    _core.logger.warning("Vidéo explicative : le studio n'a rien d'utilisable (%s), présentation de HAPPY à la place.", e)
-                    _etat["message"] = "Scénario inutilisable : je fais la présentation de HAPPY."
-                    scenes = PRESENTATION if duree_ == "courte" else PRESENTATION_LONGUE
-            else:
-                scenes = PRESENTATION if duree_ == "courte" else PRESENTATION_LONGUE
-            _etat["message"] = "Rendu image par image…"
+            r = _ecrire(sujet, format_, duree, o, source)
+            scenes = valider(r["scenes"])
+            _dire("Dessin de l'aperçu…")
+            images = apercus(scenes, o)
+            _apercu.update(id=f"{time.time():.3f}", scenes=scenes, options=o, images=images, sujet=sujet, rapport=r["rapport"], t=time.time(), tours=0,
+                           verifier=not o["happy"] and not source, voix=_voix_prevue(o))
+            message, ok = f"Aperçu prêt : {len(scenes)} scènes. Regarde-le dans Réglages › Système, puis dis « oui » pour exporter la vidéo ou « non » pour l'abandonner.", True
+        except ValueError as e:
+            message, ok = str(e), False
+        except Exception as e:
+            _core.logger.exception("Vidéo explicative : aperçu impossible.")
+            message, ok = f"Vidéo explicative impossible : {e}", False
+        _etat.update(en_cours=False, progression=1.0, message=message, rapport=_apercu.get("rapport"))
+        _evenement()
+        _prevenir(message, ok)
+
+    threading.Thread(target=tache, daemon=True, name="jarvis-explication").start()
+    return {"ok": True, "message": "J'écris le scénario. Je te montre un aperçu avant de fabriquer la vidéo."}
+
+
+def _voix_prevue(o: dict) -> str:
+    """La voix qui parlera, ou "" si aucune voix de cette langue n'est installée (vidéo avec sous-titres seulement)."""
+    if o["voix"] == "muette":
+        return "muette"
+    try:
+        la = V.voix_possibles(_core, o["langue"])
+    except Exception:
+        _core.logger.exception("Vidéo explicative : voix illisibles.")
+        la = []
+    return o["voix"] if o["voix"] in la else (la[0] if la else "")
+
+
+EXTRAIT = {"fr": "Bonjour. Je suis HAPPY. Voici ma voix pour tes vidéos.", "en": "Hello. I am HAPPY. This is my voice for your videos.",
+           "es": "Hola. Soy HAPPY. Esta es mi voz para tus vídeos.", "de": "Hallo. Ich bin HAPPY. Das ist meine Stimme für deine Videos.",
+           "ja": "こんにちは。HAPPYです。これが動画の声です。"}
+
+
+def ecouter_voix(v: dict) -> dict:
+    """Un court extrait de la voix choisie, joué par la page."""
+    import base64
+    import tempfile
+    o = V.options({"langue": v.get("langue"), "voix": v.get("voix")})
+    if o["voix"] == "muette":
+        return {"ok": False, "message": "« Sans voix » : il n'y a rien à écouter."}
+    if _etat["en_cours"]:
+        return {"ok": False, "message": "Une vidéo est en préparation : écoute les voix juste après."}
+    with tempfile.TemporaryDirectory() as d, _verrou_voix:
+        chemin, avant = os.path.join(d, "extrait.wav"), dict(V.CTX)
+        try:
+            V.CTX.update(langue=o["langue"], voix=o["voix"])
+            if not V.synthese(_core, EXTRAIT[o["langue"]], chemin):
+                return {"ok": False, "message": "Aucune voix de cette langue n'est installée."}
+            with open(chemin, "rb") as f:
+                return {"ok": True, "son": "data:audio/wav;base64," + base64.b64encode(f.read()).decode("ascii")}
+        finally:
+            V.CTX.clear()
+            V.CTX.update(avant)
+
+
+def _prevenir(message: str, ok: bool):
+    try:
+        _core.notifier(("🎬 " if ok else "") + message, "info" if ok else "alerte")
+    except Exception:
+        pass
+
+
+def _noter(libelle: str, detail: str, statut: str = "fait"):
+    j = getattr(_core, "_journal", None)
+    if j is not None:
+        j.noter(libelle, detail, statut)
+
+
+def apercu() -> dict:
+    """Le scénario en attente, avec une image par scène, pour la page."""
+    import base64
+    if not _apercu:
+        return {"ok": False, "message": "Aucun aperçu en attente."}
+    return {"ok": True, "id": _apercu["id"], "options": _apercu["options"], "sujet": _apercu["sujet"], "verifier": _apercu["verifier"], "voix": _apercu["voix"],
+            "problemes": (_apercu.get("rapport") or {}).get("problemes_restants") or [],
+            "scenes": [{"titre": s["titre"], "sous_titre": s["sous_titre"], "voix": s["voix"], "image": "data:image/jpeg;base64," + base64.b64encode(i).decode("ascii")}
+                       for s, i in zip(_apercu["scenes"], _apercu["images"])]}
+
+
+def modifier(v: dict) -> dict:
+    """Change le titre, le sous-titre ou la voix d'une scène de l'aperçu, ou la retire ; redessine son image."""
+    if not _apercu or _etat["en_cours"]:
+        return {"ok": False, "message": "Aucun aperçu en attente."}
+    scenes = [dict(s) for s in _apercu["scenes"]]
+    try:
+        i = int(v.get("scene"))
+        scenes[i]
+    except (TypeError, ValueError, IndexError):
+        return {"ok": False, "message": "Scène inconnue."}
+    if v.get("retirer"):
+        if len(scenes) < 2:
+            return {"ok": False, "message": "Il faut garder au moins une scène."}
+        scenes.pop(i)
+        _apercu["images"].pop(i)
+        _apercu["scenes"] = scenes
+        return apercu()
+    for cle in ("titre", "sous_titre", "voix"):
+        if isinstance(v.get(cle), str) and (v[cle].strip() or cle == "sous_titre"):
+            if cle == "titre" and scenes[i]["visuel"] in ("accroche", "chapitre"):     # le grand texte de l'image dit la même chose
+                p = "texte" if scenes[i]["visuel"] == "accroche" else "titre"
+                scenes[i]["params"] = dict(scenes[i]["params"], **{p: v[cle]})
+            scenes[i][cle] = v[cle]
+    scenes = valider(scenes)
+    _apercu["images"][i] = apercus([scenes[i]], _apercu["options"])[0]
+    _apercu["scenes"] = scenes
+    return apercu()
+
+
+def annuler() -> dict:
+    if not _apercu:
+        return {"ok": False, "message": "Aucun aperçu en attente."}
+    _apercu.clear()
+    _etat["message"] = ""
+    _evenement()
+    return {"ok": True, "message": "Vidéo abandonnée, rien n'a été exporté."}
+
+
+def exporter(id_: str = "") -> dict:
+    """Après ton « oui » : fabrique la vidéo de l'aperçu montré (celui-là, pas un autre)."""
+    with _verrou:
+        if not _apercu or (id_ and id_ != _apercu["id"]):
+            return {"ok": False, "message": "Aucun aperçu en attente."}
+        if _etat["en_cours"]:
+            return {"ok": False, "message": "Une vidéo explicative est déjà en cours de fabrication."}
+        a = dict(_apercu)
+        _apercu.clear()
+        _etat.update(en_cours=True, progression=0.0, message="Rendu image par image…", t=time.time())
+    _evenement()
+
+    def tache():
+        try:
             nom = time.strftime("explication_%Y-%m-%d_%Hh%M")
             sortie, n = os.path.join(_dossier_sortie(), nom + ".mp4"), 2
             while os.path.exists(sortie):
@@ -1381,22 +1596,24 @@ def lancer(sujet: str = "", format_: str = "auto", duree: str = "courte") -> dic
                 _etat["progression"] = round(float(x), 3)
                 if int(x * 100) % 5 == 0:
                     _evenement()
-            r = fabriquer(scenes, sortie, prog)
+            r = fabriquer(a["scenes"], sortie, prog, options=a["options"])
             if r.get("ok"):                                   # le scénario à côté de la vidéo (pour le relire ou le refaire)
                 with open(os.path.splitext(sortie)[0] + "_scenario.json", "w", encoding="utf-8") as f:
-                    json.dump({"scenes": valider(scenes), "rapport": _etat.get("rapport")}, f, ensure_ascii=False, indent=1)
+                    json.dump({"scenes": a["scenes"], "options": a["options"], "genere_par_ia": True, "rapport": a["rapport"]}, f, ensure_ascii=False, indent=1)
+                _noter("Vidéo explicative exportée", os.path.basename(sortie))
         except Exception as e:
             _core.logger.exception("Vidéo explicative impossible.")
             r = {"ok": False, "message": f"Vidéo explicative impossible : {e}"}
+        if not r.get("ok"):
+            _noter("Vidéo explicative exportée", r["message"], "echec")
+            if not _apercu:
+                _apercu.update(a)                              # rien n'est perdu : tu peux réessayer
         _etat.update(en_cours=False, progression=1.0, message=r["message"], dernier=r.get("chemin", _etat["dernier"]))
         _evenement()
-        try:
-            _core.notifier(("🎬 " if r.get("ok") else "") + r["message"], "info" if r.get("ok") else "alerte")
-        except Exception:
-            pass
+        _prevenir(r["message"], bool(r.get("ok")))
 
     threading.Thread(target=tache, daemon=True, name="jarvis-explication").start()
-    return {"ok": True, "message": "Je prépare la vidéo explicative (1 à 3 minutes). Je te préviens quand elle est prête."}
+    return {"ok": True, "message": "Je fabrique la vidéo (1 à 3 minutes). Je te préviens quand elle est prête. Rien n'est publié."}
 
 
 def _evenement():
@@ -1407,36 +1624,98 @@ def _evenement():
 
 
 # ---------------------------------------------------------------- branchement
-_RE_DEMANDE = re.compile(r"\b(?:fais|cr[ée]e|g[ée]n[èe]re|pr[ée]pare|monte)[- ]?(?:moi)?\s+(?:une\s+)?vid[ée]o\s+(?:(?:longue|moyenne|courte|compl[eè]te)\s+)?(?:explicative|anim[ée]e|de pr[ée]sentation|fa[çc]on tiktok)"
-                         r"(?:\s+(?:sur|de|pour|qui explique)\s+(.+))?$", re.I)
+_RE_DEMANDE = re.compile(r"\b(?:fais|cr[ée]e|g[ée]n[èe]re|pr[ée]pare|monte)[- ]?(?:moi)?\s+(?:une\s+)?vid[ée]o\s+(?:(?:longue|moyenne|courte|compl[eè]te)\s+)?"
+                         r"(?:(?:explicative|anim[ée]e|de pr[ée]sentation|fa[çc]on tiktok)(?:\s+(?:sur|de|pour|qui explique)\s+(.+))?|(?:sur|qui explique)\s+(.+))$", re.I)
+_RE_LANGUE = re.compile(r"\s*,?\s*\ben (fran[çc]ais|anglais|espagnol|allemand|japonais)\s*$", re.I)
+_RE_FORMAT = re.compile(r"\s*,?\s*(?:\b(?:en|au)\s+(?:format\s+)?(paysage|horizontale?|16[:/]9|vertical|portrait|9[:/]16)|\bpour (?:une|ma|la) (pr[ée]sentation))\s*$", re.I)
+_RE_OUI = re.compile(r"^\W*(?:(?:happy)\W+)?(?:oui|ouais|ok|d'accord|vas[- ]y|go|valide|c'est bon|exporte)\b(?:\W+(?:exporte|valide|fais)?[- ]*(?:la|cette)?\s*(?:vid[ée]o)?)?\W*$", re.I)
+_RE_NON = re.compile(r"^\W*(?:(?:happy)\W+)?(?:non|annule|abandonne|laisse tomber)\b(?:\W+(?:merci|(?:la|cette)\s+vid[ée]o))?\W*$", re.I)
+
+
+def nouveau_tour():
+    if _apercu:
+        _apercu["tours"] = _apercu.get("tours", 0) + 1
+
+
+def _reponse_apercu(t: str):
+    """« oui » ou « non » à l'aperçu : juste après l'annonce, ou en nommant la vidéo."""
+    if not _apercu:
+        return None
+    nommee = re.search(r"vid[ée]o", t, re.I)
+    if not nommee and (_apercu.get("tours", 0) > 1 or time.time() - _apercu["t"] > 600):
+        return None
+    if _RE_OUI.match(t):
+        return exporter()["message"]
+    if _RE_NON.match(t):
+        return annuler()["message"]
+    return None
 
 
 def traiter_reflexe(t: str, original: str = ""):
-    m = _RE_DEMANDE.search((original or t or "").strip(" .!?"))
+    phrase = (original or t or "").strip(" .!?")
+    r = _reponse_apercu(phrase)
+    if r:
+        return r
+    m = _RE_DEMANDE.search(phrase)
     if not m:
         return None
-    sujet = (m.group(1) or "").strip()
+    sujet, o = (m.group(1) or m.group(2) or "").strip(), {}
     texte = (original or t or "").lower()
     duree = "longue" if re.search(r"\blongue\b|\bcompl[eè]te\b|\b[23] ?min", texte) else "moyenne" if re.search(r"\bmoyenne\b|\b1 ?min", texte) else "courte"
-    sujet = re.sub(r"\s*,?\s*(?:en version\s+)?(?:longue|moyenne|courte|compl[eè]te|de [123] ?minutes?)\s*$", "", sujet, flags=re.I).strip()
+    for _ in range(3):                                         # les précisions de la fin, dans n'importe quel ordre
+        sujet = re.sub(r"\s*,?\s*(?:en version\s+)?(?:longue|moyenne|courte|compl[eè]te|de [123] ?minutes?)\s*$", "", sujet, flags=re.I).strip()
+        l, f = _RE_LANGUE.search(sujet), _RE_FORMAT.search(sujet)
+        if l:
+            o["langue"], sujet = next(c for c, n in V.LANGUES.items() if n[:3] == l.group(1).lower()[:3]), sujet[:l.start()].strip()
+        elif f:
+            o["format"], sujet = "vertical" if re.match(r"vert|port|9", (f.group(1) or "").lower()) else "paysage", sujet[:f.start()].strip()
     if re.fullmatch(r"(?:happy|toi|toi-m[êe]me|kairo|jarvis)", sujet, re.I):
         sujet = ""
-    return lancer(sujet, "auto", duree)["message"]
+    return lancer(sujet, "auto", duree, dict(_defauts(), **o))["message"]
+
+
+def _defauts() -> dict:
+    """Les derniers choix faits dans les réglages (format, style, voix) ; la langue est celle de HAPPY."""
+    d = _core.CONFIG.get("video_options")
+    l = getattr(_core, "_langue", None)
+    return dict({k: d[k] for k in ("format", "style", "voix") if k in d} if isinstance(d, dict) else {}, langue=l.active() if l is not None else "fr")
 
 
 def etat() -> dict:
     rap = _etat.get("rapport") or {}
     return {"en_cours": _etat["en_cours"], "progression": _etat["progression"], "message": _etat["message"],
-            "dernier": os.path.basename(_etat["dernier"] or ""), "visuels": list(VISUELS),
+            "dernier": os.path.basename(_etat["dernier"] or ""), "visuels": list(VISUELS), "apercu": _apercu.get("id", ""), "options": _defauts(),
             "rapport": {"format": rap.get("format"), "duree": rap.get("duree", "courte"), "chapitres": rap.get("chapitres"),
                         "note": rap.get("note"), "tours": len(rap.get("tours") or []),
                         "problemes_restants": rap.get("problemes_restants") or []} if rap else None}
 
 
 def regler(cle: str, valeur=None) -> dict:
+    v = valeur if isinstance(valeur, dict) else {}
     if cle == "lancer":
-        v = valeur if isinstance(valeur, dict) else {"sujet": valeur}
-        return lancer(str(v.get("sujet") or ""), str(v.get("format") or "auto"), str(v.get("duree") or "courte"))
+        if not v:
+            v = {"sujet": valeur}
+        o = V.options(dict(_defauts(), **{k: v[k2] for k, k2 in (("format", "cadre"), ("style", "style"), ("langue", "langue"), ("voix", "voix")) if v.get(k2)}))
+        _core.CONFIG["video_options"] = {k: o[k] for k in ("format", "style", "voix")}
+        _core.sauvegarder_config()
+        return lancer(str(v.get("sujet") or ""), str(v.get("format") or "auto"), str(v.get("duree") or "courte"), o, str(v.get("source") or ""))
+    if cle == "voix":
+        o = V.options({"langue": valeur})
+        st = getattr(_core, "_pocket", None)
+        return {"ok": True, "voix": V.voix_possibles(_core, o["langue"]), "homme": st.etat(o["langue"]) if st is not None and o["langue"] in st.LANGUES else None}
+    if cle == "voix_homme":
+        st = getattr(_core, "_pocket", None)
+        return st.telecharger(V.options({"langue": valeur})["langue"]) if st is not None else {"ok": False, "message": "Voix indisponible."}
+    if cle == "ecouter":
+        return ecouter_voix(v)
+    if cle == "apercu":
+        return apercu()
+    if cle == "modifier":
+        return modifier(v)
+    if cle == "exporter":
+        return exporter(str(valeur or ""))
+    if cle == "annuler":
+        return annuler()
     return {"ok": False, "message": "Action inconnue."}
 
 

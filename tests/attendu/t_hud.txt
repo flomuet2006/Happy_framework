@@ -1,0 +1,32 @@
+=== 1) place à l'écran
+  première fois            -> (1566, 24)
+  sa place gardée          -> (200, 300)
+  sur le second écran      -> (2000, 40)
+  second écran débranché   -> (1566, 24)
+  sous l'écran             -> (1566, 24)
+  écran de gauche          -> (-900, 10)
+  écrans inconnus          -> (40, 40)
+=== 2) opacité et taille
+  opaque par défaut : 100
+  par la page : True [75]
+  HAPPY parle, puis se tait : [75, 100, 75]
+  opacité demandée 60 -> 60 ;  opacité demandée 10 -> 50 ;  opacité demandée 400 -> 100 ;  opacité demandée x -> 100 ;  opacité demandée None -> 100 ;
+  compact : (330, 150) | fenêtre : [True, False, True]
+  'mets le HUD en opaque'        -> HUD opaque.
+  'rends le hud translucide'     -> HUD translucide au repos, opaque quand je te parle.
+  'HUD compact'                  -> HUD compact.
+  'affiche le HUD en grand'      -> HUD complet.
+  'cache le HUD'                 -> HUD masqué.
+  'un petit bonjour'             -> None
+  fermé par Alt+F4 : actif False | HUD affiché. True
+=== 3) un geste reconnu se voit partout
+   [('geste_fait', {'libelle': '👊 Silence'})]
+=== 4) fluidité de l'hologramme mesurée sur ce PC
+  jamais ouvert : {}
+  en cours : {'atelier': (60, 60), 'terre': (45, 40)} | gardé : False
+  fermé : {'atelier': (60, 60), 'terre': (45, 40)} | gardé : ['atelier', 'terre']
+=== 5) affichage agrandi : le HUD reste à l'écran
+  écran 1920 x 1080 à 125 % : (1182, 24) | x réel, à droite du bord : True
+  ancienne place, hors écran   -> (1507, 30)
+  trop bas                     -> (100, 560)
+  déjà bien placé              -> (1400, 30)

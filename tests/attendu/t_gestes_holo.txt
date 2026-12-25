@@ -1,0 +1,9 @@
+tourner : 25 essais sur 25
+agrandir : 25 essais sur 25
+deplacer : 25 essais sur 25
+separer : 25 essais sur 25
+main ouverte : rien : True
+une main lâche : rien ne part : True
+puis les pièces se séparent, sans changer de taille : True
+à la voix : ['recentrer', 'recentrer', 'recentrer']
+erreurs de la page : []

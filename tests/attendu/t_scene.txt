@@ -1,0 +1,81 @@
+=== 1) « Mark 2 », même mal transcrit
+['mark2', 'mark2', 'mark2', 'mark2', 'mark7', 'mark7', 'mark2', 'mark2']
+rien d'autre : ['', '', '', '', '']
+=== 2) les phrases qui ne concernent pas la scène passent leur chemin
+[None, None, None, None, None, None, None] | ouvert : []
+=== 3) « t'es là ? » : l'atelier s'allume
+Pour toi, Flo, toujours.
+fenêtre : [True] | la page saura par quoi commencer : allumage | prête : True
+Pour toi, Flo, toujours. | déjà ouvert, il se rallume : True | pas de deuxième fenêtre : [True]
+=== 4) un nouveau projet, son armure, son secret
+Projet Mark 2 créé. Je le garde secret, Flo, sur ce PC uniquement ?
+{'nom': 'Mark 2', 'nouveau': True, 'modele': 'mark2', 'modele_nom': 'Iron Man Mark II', 'secret': None, 'mains': False} | HAPPY › Projets › Mark 2
+dossier créé : True | dans la liste : ['Mark 2']
+On travaille sur un projet secret, Flo ? Je n'en publierai rien. Dis « active les mains », et il est à toi.
+{'cmd': 'projet_acces', 'secret': True}
+GitHub Manager : {'plan.py': 'privé (.happyprive)', 'src/bras.py': 'privé (.happyprive)', 'README.md': 'privé (.happyprive)'}
+Projet Mark 2 ouvert, Flo. Il reste secret. Pour le prendre en main, dis « active les mains ».
+rouvert, pas recréé : False | toujours secret : True | dossiers : ['Mark 2']
+=== 5) en deux temps, avec un « non », avec les mains
+Bien sûr, Flo. Sous quel nom ?
+Projet Mark 7 créé. Je le garde secret, Flo, sur ce PC uniquement ?
+mains : True
+Très bien. Je le publierai seulement si tu me le demandes.
+{'cmd': 'projet_acces', 'secret': False} | .happyprive : False
+None | la question est finie
+Projet « Site du lycée » créé dans Documents › HAPPY › Projets.
+Bien sûr, Flo. Sous quel nom ?
+Projet « Jeu de l'oie » créé dans Documents › HAPPY › Projets.
+une minute plus tard, « oui » ne répond plus à la question : None
+=== 6) « présente-toi »
+14 étapes : intro mails cours pc documents appli video github reseau docteur telephone mains mark2 fin
+outils annoncés : True | Bonjour. Je m'appelle HAPPY, et je travaille pour Flo. Laisse-moi te montrer.
+Par quoi on commence, Flo ?
+début : prepare | étapes : 14 | fin : fin | dans l'ordre : True
+Échap : Je m'arrête là. | tout de suite : True | fin envoyée : fin | libre : True
+pendant la présentation, une phrase au hasard ne coupe rien : '' | « stop » coupe : stop
+=== 7) ce qui est annoncé est vrai
+lignes de code : True | écart raisonnable : True
+chaque étape a son dessin : True | vignettes signalées : True
+en manque : []
+es manque : []
+de manque : []
+ja manque : []
+en anglais, rien ne reste en français : [] | Good evening. My name is HAPPY, and I work for Flo. Let me show you.
+=== la musique de la présentation
+sans fichier : /sons/atelier_rock.ogg | True
+ton fichier : /api/holo/musique | 07 - Back_in_Black.MP3
+servi : 200 20000 audio/mpeg
+{'ok': False, 'message': 'Choisis un fichier audio (mp3, m4a, wav, ogg ou flac).'} {'ok': False, 'message': 'Ce fichier est vide ou trop lourd.'}
+{'ok': True, 'message': 'Musique enregistrée : elle accompagnera la présentation.'} | Back in Black.m4a | {'choix': 'auto', 'texte': 'Trouvée sur ton PC : Back in Black.m4a'}
+aucune : ''
+servi : 404 {'erreur': 'introuvable'}
+=== la même, par Spotify
+dans les réglages : Ton Spotify la jouera sur ce PC pendant la présentation.
+rien ne joue avant le début : True | True
+la page ne joue rien : '' | sur le PC, pas sur le téléphone : [('play', ['spotify:track:08mG3Y1vljYA6bvDt4Wqkj'], 'pc')]
+il parle, puis se tait : [18, 60]
+la fin : [('volume', 15), ('volume', 6), ('pause', None), ('volume', 60)] | oubliée : True
+compte gratuit, HAPPY se débrouille : /api/holo/musique | Trouvée sur ton PC : Back in Black.m4a
+la vraie présentation : Par quoi on commence, Flo ?
+   [''] ['play', 'pause']
+=== sans rien connecter : l'appli Spotify de Windows
+fermé : True | en attente : Spotify Free | lien fenêtre | réduit : True | premier plan rendu : True
+   au début : AC/DC - Back In Black | la page joue : ''
+   il parle, il se tait : 0.24 0.79 | fin : Spotify Free | volume rendu : 0.8 | fondu : True
+à froid, le premier lien ne joue pas : True | en attente : Spotify Free | lien lien fenêtre | réduit : True | premier plan rendu : True
+   au début : AC/DC - Back In Black | la page joue : ''
+   il parle, il se tait : 0.24 0.79 | fin : Spotify Free | volume rendu : 0.8 | fondu : True
+un autre morceau jouait : True | en attente : Spotify Free | fenêtre lien fenêtre | réduit : True | premier plan rendu : True
+   au début : AC/DC - Back In Black | la page joue : ''
+   il parle, il se tait : 0.24 0.79 | fin : Spotify Free | volume rendu : 0.8 | fondu : True
+la fenêtre n'écoute pas : True | en attente : Spotify Free | lien fenêtre clavier | réduit : True | premier plan rendu : True
+   au début : AC/DC - Back In Black | la page joue : ''
+   il parle, il se tait : 0.24 0.79 | fin : Spotify Free | volume rendu : 0.8 | fondu : True
+il faut appuyer sur lecture : True | en attente : Spotify Free | lien lien bouton fenêtre | réduit : True | premier plan rendu : True
+   au début : AC/DC - Back In Black | la page joue : ''
+   il parle, il se tait : 0.24 0.79 | fin : Spotify Free | volume rendu : 0.8 | fondu : True
+rien à faire : False | en attente : Spotify Free | lien lien bouton bouton bouton | réduit : True | premier plan rendu : True
+   au début : Spotify Free | la page joue : '/sons/atelier_rock.ogg'
+   Spotify s'est ouvert, mais la musique n'est pas partie. Vérifie que tu es connecté dans l'appli Spotify. | True
+   Spotify opened, but the music didn't start. Check that you are signed in to the Spotify app. Where shall we start, Flo?

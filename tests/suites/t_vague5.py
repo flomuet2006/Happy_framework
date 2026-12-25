@@ -207,12 +207,16 @@ def toux(a=0.5):          # souffle grave : attaque brusque, ~250 ms, énergie s
     n = int(0.25 * SR); t = np.arange(n) / SR
     b = np.convolve(rng.normal(0, 1, n), np.ones(12) / 12, mode="same")          # filtre passe-bas grossier
     return b * a * 3 * np.exp(-t / 0.08) * np.minimum(1, t / 0.003)
+def piece(son, n=4800):   # à 2 m : le son direct, puis l'écho qui s'éteint en 0,3 s, plus fort que lui
+    echo = rng.normal(0, 1, n) * np.exp(-6.9 * np.arange(n) / n); echo /= np.sqrt((echo ** 2).sum())
+    r = np.convolve(son, np.concatenate([[0.5], np.zeros(63), echo])); return r[:n]
 def compter(sig, sens=50):
     x = (np.clip(sig, -1, 1) * 32767).astype(np.int16); d = AC.DetecteurClaquements(sens)
     n = sum(d.ajouter(x[i:i + 480]) for i in range(0, len(x) - 480, 480)); return n, [s["niveau"] for s in d.journal]
 c = np.concatenate
 for nom, sig in [("deux claquements", c([fond(1.2), clap(), fond(0.4), clap(), fond(1.5)])),
                  ("deux claquements doux (tapotés)", c([fond(1.2), clap(0.08), fond(0.4), clap(0.08), fond(1.5)])),
+                 ("deux claquements dans une pièce qui résonne", c([fond(1.2), piece(clap()), fond(0.3), piece(clap()), fond(1.8)])),
                  ("deux quintes de toux", c([fond(1.2), toux(), fond(0.3), toux(), fond(1.5)])),
                  ("toux puis claquement", c([fond(1.2), toux(), fond(0.3), clap(), fond(1.5)])),
                  ("tapotement continu (clavier)", c([fond(1.2)] + [c([clap(0.3), fond(0.25)]) for _ in range(8)] + [fond(1.5)]))]:
@@ -276,10 +280,6 @@ EVTS.clear()
 HO2.regler("cinema", True)
 print("  réglage : état", HO2.etat()["cinema"], "| commande envoyée à la page :", [e[1] for e in EVTS if e[1].get("cmd") == "cinema"])
 HO2.regler("cinema", False)
-import happy_demo as DE
-DE._cinema(True); print("  pendant une démo :", HO2.etat()["cinema"])
-DE._cinema(False); print("  après la démo (remis comme avant) :", HO2.etat()["cinema"])
-HO2.regler("cinema", True); DE._cinema(True); DE._cinema(False); print("  déjà en cinéma avant la démo, après :", HO2.etat()["cinema"])
 HO2.regler("cinema", False)
 
 print("\n=== 10) hologramme : tuile grise d'Esri (« pas encore d'image ») reconnue (5.9.1)")

@@ -15,7 +15,7 @@ HAPPY répond à la voix ou à l'écrit, retient ce qui compte pour toi, tient t
 
 ## Ce que HAPPY sait faire
 
-92 capacités, rangées par domaine. Clique sur un domaine pour l'ouvrir. Tu parles normalement : les phrases sont des exemples, pas des commandes à apprendre.
+102 capacités, rangées par domaine. Clique sur un domaine pour l'ouvrir. Tu parles normalement : les phrases sont des exemples, pas des commandes à apprendre.
 
 <sub><sup>10.1</sup> et <sup>10.2</sup> : il faut au moins cette version. La [page des versions](https://github.com/flomuet2006/happy_release/releases) montre celle que l'installeur te donne aujourd'hui. <sup>installeur seulement</sup> : absent de ce dépôt, voir [les différences](#installeur-et-code-source--les-différences).</sub>
 
@@ -27,12 +27,13 @@ HAPPY répond à la voix ou à l'écrit, retient ce qui compte pour toi, tient t
 | | | Tu peux dire |
 |---|---|---|
 | **Mot de réveil** | Il attend son nom, puis t'écoute. | « Happy, mets un minuteur de 10 minutes » |
-| **Voix naturelles hors ligne** | Piper et Kokoro parlent depuis ton PC, sans Internet. |  |
+| **Voix naturelles hors ligne** | Pocket TTS, Piper et Kokoro parlent depuis ton PC, sans Internet. |  |
 | **Écoute sur le PC** | En option, Whisper ou Parakeet transcrit ta voix sur place : le son ne part pas en ligne. |  |
 | **Conversation naturelle** | Coupe-lui la parole : il s'arrête et répond à ta nouvelle demande. | « Attends, et pour samedi ? » |
 | **Reconnaître qui parle** | Chacun apprend sa voix à HAPPY, qui passe tout seul sur le bon profil. | « Apprends ma voix » |
 | **Cinq langues** <sup>10.2</sup> | Français, anglais, espagnol, allemand et japonais, à l'écran comme à la voix. |  |
 | **L'accueil** | Une phrase ou deux claquements de mains : ta routine, l'heure, la météo et tes mails. | « Happy, je suis rentré » |
+| **Il se présente** <sup>10.2</sup> | En plein écran, comme dans un film. La présentation s'exporte aussi en vidéo. | « Happy, présente-toi » |
 | **Sa personnalité** | Règle son humour, de sobre à très sarcastique. | « Sois plus sarcastique » |
 
 </details>
@@ -71,11 +72,12 @@ HAPPY répond à la voix ou à l'écrit, retient ce qui compte pour toi, tient t
 </details>
 
 <details>
-<summary><b>Piloter ton PC</b> : applis, fenêtres, fichiers, texte sélectionné, écran, routines</summary>
+<summary><b>Piloter ton PC</b> : applis, jeux, fenêtres, fichiers, texte sélectionné, écran, routines</summary>
 
 | | | Tu peux dire |
 |---|---|---|
 | **Applis et fenêtres** | Ouvrir, fermer, ranger à gauche ou à droite. | « Ouvre Word » |
+| **Toutes tes applis et tes jeux** <sup>10.2</sup> | Steam, Epic, raccourcis et applis portables, même si le nom est mal entendu. | « Ouvre mon logiciel de montage » |
 | **Retrouver un fichier** | Par son nom ou par ce qu'il contient. | « Retrouve le PDF du contrat de location » |
 | **Agir sur le texte sélectionné** | Corriger, résumer ou traduire, dans n'importe quelle appli. | « Traduis ça en anglais et remplace » |
 | **Lire ton écran** | Un message d'erreur incompréhensible ? Il le lit et te l'explique. | « Regarde mon écran » |
@@ -111,6 +113,7 @@ HAPPY répond à la voix ou à l'écrit, retient ce qui compte pour toi, tient t
 | **Missions de recherche** <sup>installeur seulement</sup> | Il lit plusieurs sites, recoupe, puis rend un rapport avec ses sources. | « Compare trois PC portables à moins de 1 000 € » |
 | **Agent web** <sup>installeur seulement</sup> | Il navigue sous tes yeux, dans une fenêtre à part. Jamais de mot de passe ni de paiement. | « Trouve-moi les dates des vacances sur le site du lycée » |
 | **Veille sur une page** | Un prix, un résultat, une sortie : il revérifie et t'alerte. | « Préviens-moi quand le prix passe sous 300 € » |
+| **Il cherche quand il ne sait pas** <sup>10.2</sup> | Il se renseigne sur Internet, essaie autrement, et te dit franchement s'il n'y arrive pas. |  |
 | **Surveille pour moi** | Tes propres règles : disque, batterie, mails, agenda. | « Préviens-moi si mon prof m'envoie un mail » |
 | **Demandes programmées** | Une question posée chaque jour à ta place. | « Chaque matin à 7 h, résume-moi l'actualité tech » |
 | **Compétences** | Un plan réussi devient une recette que tu peux relancer. | « Enregistre ce plan comme compétence » |
@@ -178,15 +181,22 @@ HAPPY répond à la voix ou à l'écrit, retient ce qui compte pour toi, tient t
 </details>
 
 <details>
-<summary><b>Le voir en grand</b> : globe satellite, lieux autour de toi, objets 3D, gestes, cinq ambiances</summary>
+<summary><b>Le voir en grand</b> : globe satellite, hologrammes 3D à démonter, lieux autour de toi, gestes, cinq ambiances</summary>
 
 | | | Tu peux dire |
 |---|---|---|
 | **Globe en relief** | De l'espace jusqu'à la montagne, en photos satellite. | « Montre-moi le Mont Blanc » |
 | **Lieux autour de toi** | Pharmacie, gare ou magasin, affichés sur le globe. | « Où est la pharmacie la plus proche ? » |
 | **Objets 3D dans les mains** | Saisis, tourne et agrandis tes modèles devant la webcam. | « Affiche l'hologramme » |
+| **Présentoir 3D** <sup>10.2</sup> | Ta collection sur des socles lumineux. Tu la parcours avec les mains, la souris ou la voix. | « Montre ma collection » |
+| **Trouver un modèle 3D** <sup>10.2</sup> | Parmi plus de 260 000 modèles gratuits, ou en direct sur Sketchfab avec une clé gratuite. | « Trouve-moi un modèle 3D de dragon » |
+| **Créer un objet 3D** <sup>10.2</sup> | Assemblé pièce par pièce : tu peux le modifier, puis l'exporter pour une imprimante 3D. | « Crée une fusée à quatre ailerons en 3D » |
+| **Démonter un modèle** <sup>10.2</sup> | Il repère les pièces, les nomme et explique leur rôle. Les noms peuvent être corrigés. | « Isole la main gauche » |
 | **Contrôle par gestes** | Pause, volume ou silence d'un geste. Les images ne quittent pas le PC. | « Active le contrôle par gestes » |
 | **Petit panneau flottant** | L'heure, la météo et ta conversation, par-dessus tes fenêtres. | « Affiche le HUD » |
+| **Réacteur Ark** <sup>10.2</sup> | Le HUD réduit à un petit réacteur sur le bureau. Un clic pour écrire à HAPPY. | « HUD réacteur » |
+| **Agir à l'écran** <sup>10.2</sup> | HAPPY clique et écrit dans tes fenêtres. Ton « oui » avant tout envoi, Échap pour l'arrêter. | « Prends la main et corrige l'arrondi dans ce code » |
+| **Écrire dans Word** <sup>10.2</sup> | Aussi dans PowerPoint, Excel et le Bloc-notes, avec titres et tableaux. | « Ouvre Word et explique-moi le modèle OSI » |
 | **Cinq modes de vie** <sup>10.2</sup> | Perso, Travail, Concentration, Silence, Nuit : couleurs, sons et façon de répondre. | « Mode concentration pendant 50 minutes » |
 | **Thème clair reposant** <sup>10.2</sup> | Un gris bleuté doux, avec un contraste renforcé si besoin. |  |
 
@@ -217,9 +227,27 @@ HAPPY répond à la voix ou à l'écrit, retient ce qui compte pour toi, tient t
 <!-- nouveautes:debut -->
 ## Nouveautés
 
-<!-- nouveautes:v 10.2 3c6ff171aa -->
-### 10.2 · Cinq modes de vie, un thème clair reposant et HAPPY en cinq langues
+<!-- nouveautes:v 10.2 3dd5016cde -->
+### 10.2 · Hologrammes 3D, HAPPY agit dans tes applis, cinq modes de vie et cinq langues
 
+- L'hologramme devient un vrai module : « Hologramme » dans le menu, avec ta collection de modèles 3D, un aperçu qui tourne et une seule barre pour demander ce que tu veux.
+- Demande un modèle 3D, HAPPY l'installe : « trouve-moi un modèle 3D de dragon ».
+- HAPPY crée aussi ses propres modèles : « crée une fusée à quatre ailerons en 3D ».
+- N'importe quel modèle se démonte et s'annote comme les armures.
+- HAPPY peut agir dans tes fenêtres, avec la souris et le clavier : « prends la main et corrige l'arrondi dans ce code », « clique sur Suivant », « écris bonjour dans cette fenêtre ».
+- « Ouvre Word et explique-moi le modèle OSI » : HAPPY ouvre Word et y écrit l'explication sous tes yeux, avec de vrais titres, listes et tableaux.
+- « Happy, présente-toi » : HAPPY se présente en plein écran, comme dans un film.
+- HAPPY parle partout avec une nouvelle voix d'homme naturelle (Pocket TTS), générée sur ton PC : un vrai narrateur français en français, une voix britannique en anglais.
+
+<details><summary>Et 39 de plus</summary>
+
+- « Sors-moi tout ce que tu as sur Iron Man » réunit tes modèles du sujet au présentoir, puis fouille Internet pour en ajouter jusqu'à huit, gratuits, qui arrivent un par un.
+- Avec un compte Sketchfab gratuit, HAPPY cherche aussi en direct parmi les modèles les plus récents : colle ta clé dans Hologramme › Sketchfab, caméras, dossier et fluidité.
+- HAPPY analyse vraiment un personnage ou une armure avant de le découper : il repère la tête, les bras, chaque doigt, le torse et les jambes par le calcul, sans ton IA, et donne à chaque pièce son vrai nom.
+- Mark II et Mark VII : 175 pièces, chacune avec son vrai nom (chaque doigt, masque, visière, avant-bras).
+- La webcam voit tes mains dans une pièce sombre : HAPPY efface le grain et éclaircit l'image avant d'y chercher tes mains (hologramme et contrôle par gestes).
+- Le présentoir : toute ta collection en hologrammes sur des socles lumineux.
+- Les modèles de l'hologramme sont plus beaux : des volumes pleins et lumineux au lieu de fils, des coques transparentes, et tes fichiers se démontent aussi quand ils ont plusieurs pièces.
 - Perso, Travail, Concentration, Silence et Nuit ont chacun leurs couleurs, leurs caractères, leurs sons et leur écran d'accueil, sur le PC et le téléphone.
 - Chaque mode se règle dans Réglages › Modes : couleurs, caractères, volume, luminosité, notifications, longueur des réponses.
 - Le thème clair est refait : un gris bleuté doux, sans blanc éblouissant.
@@ -228,9 +256,6 @@ HAPPY répond à la voix ou à l'écrit, retient ce qui compte pour toi, tient t
 - Deux claquements de mains sont reconnus à l'autre bout de la pièce.
 - Contrôle par gestes : cinq gestes essentiels, une zone de détection réglable avec ta main, un anneau qui se remplit avant l'action, et la liste des gestes dans Réglages › Système.
 - Journal des actions : ce que HAPPY a fait, refusé ou manqué, avec l'heure, dans « Activité ».
-
-<details><summary>Et 14 de plus</summary>
-
 - Mes IA montre au même endroit les services, l'état, le modèle, ce que tu as utilisé aujourd'hui et ce qu'il reste chez Groq.
 - Projets : tous tes projets au même endroit, en cartes, en liste, en tableau par état ou en chronologie, avec une échéance et une note.
 - Projets et l'Atelier ont la même barre : tous les projets, fichiers, éditeur, projet ouvert.
@@ -239,11 +264,21 @@ HAPPY répond à la voix ou à l'écrit, retient ce qui compte pour toi, tient t
 - « HAPPY crée la clé » ouvre la page du service, crée la clé, la teste et la range (Groq, Gemini, OpenRouter, NVIDIA, DeepSeek).
 - Un voyant « Caméra active » s'allume dès que HAPPY utilise la webcam (gestes, visage, hologramme, protection du PC) et s'éteint quand il la rend.
 - Le HUD est plus lisible par-dessus tes fenêtres : textes plus grands, une taille compacte, et une transparence qui disparaît dès que HAPPY écoute ou répond.
+- Le HUD peut se réduire à un petit réacteur Ark posé sur le bureau : Réglages › Système › Forme du HUD, ou « HUD réacteur ».
+- Toutes les applications du PC : HAPPY trouve aussi les jeux Steam et Epic, les raccourcis du Bureau et les applications portables, même si le nom est mal entendu ou seulement décrit (« ouvre mon logiciel de montage »).
+- Quand HAPPY ne sait pas, il cherche sur Internet, avec la seule clé Groq si aucune clé de recherche n'est réglée.
+- « Dis-moi ce qui est marqué sur l'écran » : HAPPY lit le texte exact de ta fenêtre, même si la sienne est devant.
+- Il se débrouille aussi dans une application que rien ne prévoyait : « ouvre Paint et prends le pinceau rouge ».
+- Il demande ton « oui » avant d'envoyer, publier, payer, supprimer, installer ou lancer une commande, et n'écrit jamais dans un champ de mot de passe ou de carte bancaire.
 - Le noyau, le HUD et l'hologramme montrent le vrai niveau de la voix, le geste que tu tiens et l'action faite.
 - Vidéos explicatives sur tous les sujets, ou à partir d'un cours que tu colles : HAPPY écrit le scénario et te montre chaque scène.
 - Ces vidéos existent en vertical (TikTok, Reels) et en paysage 16:9 (présentations), en trois styles, dans les cinq langues, avec la voix de ton choix.
-- Voix d'homme naturelle pour ces vidéos (posée, grave ou plus vive), gratuite et sur ton PC : « Installer » sous les réglages de la vidéo, puis « Écouter la voix » pour choisir.
+- Voix naturelle pour ces vidéos, gratuite et sur ton PC : « Installer » sous les réglages de la vidéo, puis « Écouter la voix ».
 - Une appli créée par HAPPY est essayée avant d'être montrée.
+- « Happy, t'es là ? » allume l'atelier holographique.
+- Dans l'atelier, avec les mains : une pince tourne le modèle, deux pinces l'agrandissent, un poing fermé le déplace (ou prend une pièce écartée), deux poings séparent les pièces, et la main ouverte lâche tout.
+- La présentation se télécharge en vidéo : dis « Fais la vidéo de ta présentation », ou va dans Réglages › Audio.
+- L'armure holographique est plus lisible et demande deux fois moins de travail à la carte graphique.
 - L'hologramme baisse sa netteté avant de perdre en fluidité, et se calme quand personne n'y touche.
 
 </details>
@@ -313,6 +348,7 @@ Ce dépôt contient le cœur de HAPPY. L'installeur, publié dans [happy_release
 | Appli téléphone | ❌ | ✅ |
 | Agent qui navigue seul sur le web | ❌ | ✅ |
 | Missions de recherche autonomes | ❌ | ✅ |
+| Catalogue de 260 000 modèles 3D et armures de l'hologramme | ❌ (fichiers trop lourds pour ce dépôt) | ✅ (10.2) |
 
 Ces trois modules sont privés (`happy_mobile.py`, `happy_cerveau_agent.py`, `happy_missions.py`). Quelques gros fichiers tiers ne sont pas non plus dans le dépôt : les diagrammes et le suivi des mains dans le navigateur demandent donc l'installeur. Pour les mêmes raisons, `build_web.bat` ne peut pas fabriquer l'installeur à partir de ce seul dépôt.
 
@@ -351,3 +387,5 @@ En ouvrant une pull request, tu acceptes que ta contribution soit publiée sous 
 Code tiers et crédits : [`LICENCES_TIERCES.md`](LICENCES_TIERCES.md).
 
 Copyright (C) 2026 Florian Muet
+
+<!-- capacites:vues 01004941 016c3e52 08c7567b 0d2522eb 11e7008e 147b4032 1bf7817f 1f0c59b6 206fa7a9 21038c8f 23bc3f52 241f372b 2c67b4d2 3042b4e5 35a5e9d4 42ae4314 4aeaa2d2 4fa20fec 54f4f25c 5642f219 5ce3af30 648ed55a 6d6ed67c 7488eb02 7621dcfd 7d8b5bae 7e618ac6 7f898b17 7fca1e94 84ac714d 8660816b 8c057b6a 9f65d95a a308779f a6851912 b2857c85 b36dff1b b86a76d3 bb25959c bc84d481 c17af329 c7e92d90 c87cfd5b cfe8c2f2 d4ae6cf0 de8f8346 e11c6b2d e643f638 e6efd898 e6fa4472 f81d7947 fb1e15bb -->

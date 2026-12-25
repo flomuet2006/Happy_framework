@@ -254,8 +254,10 @@ def _wav_en_tableau(octets: bytes):
 VOCABULAIRE = "hologramme, mode Réalité, Docteur PC, scanner, Boost, Spotify, agenda, minuteur"
 
 
-def amorce() -> str:
+def amorce(langue: str = "fr") -> str:
     nom = str(getattr(_core, "NOM_ASSISTANT", "Happy") or "Happy").title()
+    if langue != "fr":                       # le vocabulaire est français : il ferait écrire Whisper en français
+        return f"{nom}."
     mots = str((_core.CONFIG.get("whisper_vocabulaire") if _core else None) or VOCABULAIRE).strip()
     return f"{nom}. {mots}." if mots else f"{nom}."
 
@@ -280,14 +282,15 @@ def gain_auto(audio):
     return np.clip(audio * min(8.0, 0.5 / pic), -1.0, 1.0).astype(np.float32)
 
 
-def transcrire(audio, langue: str = "fr", indice: str = None) -> str:
+def transcrire(audio, langue: str = None, indice: str = None) -> str:
     """`audio` : tableau numpy float32 (16 kHz mono), octets d'un fichier audio (webm, ogg,
     mp4, wav...) ou chemin. Renvoie le texte ("" si on n'entend que du bruit).
     Lève une exception si le modèle local est indisponible (l'appelant revient alors en ligne).
     `indice` : amorce donnée à Whisper (par défaut le nom de l'assistant) pour qu'il écrive bien « Happy »
     même prononcé à la française."""
     audio = gain_auto(audio)
-    if moteur() == "parakeet":
+    langue = langue or getattr(_core, "_langue_ecoute", lambda: "fr")()
+    if moteur() == "parakeet" and langue != "ja":            # Parakeet parle 25 langues d'Europe, pas le japonais
         texte = _transcrire_parakeet(audio)
         if texte is not None:
             return texte
@@ -297,7 +300,7 @@ def transcrire(audio, langue: str = "fr", indice: str = None) -> str:
         _etat["erreur"] = str(e)[:400]
         raise
     if indice is None:
-        indice = amorce()
+        indice = amorce(langue)
     if m is None:
         raise RuntimeError(_etat["erreur"] or "Whisper local indisponible.")
     # un enregistrement (téléphone, Telegram...) passe par le filtre de silence ; le micro du PC est déjà découpé

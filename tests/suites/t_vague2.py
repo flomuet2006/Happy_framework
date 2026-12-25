@@ -100,6 +100,9 @@ print("  pouce levé puis V     :", jouer([("Thumb_Up", 0.9, 0.5, 8), ("Victory"
 print("  geste peu sûr         :", jouer([("Thumb_Up", 0.4, 0.5, 16)]))
 print("  balayages             :", jouer([("Open_Palm", 0.9, 0.8 - 0.1 * i, 1) for i in range(5)]), jouer([("Open_Palm", 0.9, 0.2 + 0.1 * i, 1) for i in range(5)]))
 print("  main qui tremble      :", jouer([("None", 0.0, 0.5 + (0.2 if i % 2 else -0.2), 1) for i in range(10)]))
+Z = G.zone_depuis([(0.3, 0.5, 0.2)] * 5)
+print("  zone réglée           :", Z)
+print("  main dans la zone, dehors, loin, près :", [G.place(p, Z) or "bien" for p in [(0.35, 0.5, 0.2), (0.9, 0.5, 0.2), (0.35, 0.5, 0.08), (0.35, 0.5, 0.5)]])
 FAIT = []
 j.OUTILS_DISPONIBLES["controle_media"] = lambda action="": FAIT.append(("média", action))
 j.OUTILS_DISPONIBLES["regler_volume"] = lambda action="", niveau=None: FAIT.append(("volume", action))

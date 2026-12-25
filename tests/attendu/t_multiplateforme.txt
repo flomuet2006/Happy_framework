@@ -51,6 +51,10 @@
    programmée : eteindre
    annule : Extinction annulée. | programmée : None
    annule encore : Aucune extinction en cours.
+   « éteins le pc dans 30 minutes » : Tu veux vraiment éteindre l'ordinateur dans 30 minutes ? Dis oui pour confirmer. | délai retenu : 1800
+   « redémarre le pc dans HH:MM » : Tu veux vraiment redémarrer l'ordinateur dans 1 h 30 ? Dis oui pour confirmer. | délai retenu : 5400
+   « éteins le pc quand le téléchargement est fini » : Je ne sais pas attendre cela. Dis-moi plutôt « dans 30 minutes » ou « à 23h ». | délai retenu : None
+   « éteins le pc dans 3 jours » : Je peux le programmer dans les 24 heures qui viennent, pas au-delà. | délai retenu : None
    veille confirmée (immédiate) -> Mise en veille.
         $ systemctl suspend
    macOS, hibernation : Je ne peux pas mettre l'ordinateur en hibernation sous macOS.
@@ -95,3 +99,8 @@
    Linux wav : ['paplay', 'TEMP'] | mp3 : None
    macOS mp3 : ['afplay', 'TEMP']
 FIN
+=== sans libxcb-cursor0, HAPPY s'ouvre dans le navigateur au lieu de s'arrêter net
+   linux sans X11 -> fenêtre False
+   linux libxcb-cursor.so.0 X11 -> fenêtre True
+   linux sans WAYLAND_DISPLAY -> fenêtre True
+   win32 sans X11 -> fenêtre True

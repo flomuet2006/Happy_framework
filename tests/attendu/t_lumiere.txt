@@ -1,0 +1,10 @@
+pièce claire : l'image est prise telle quelle : True
+pièce sombre : une copie plus claire, l'original ne change pas : True 640×360
+main éclairée par l'écran, fond noir : elle n'est pas brûlée : True 1
+main à contre-jour : c'est elle qu'on éclaire : True
+aucune main vue, fond noir : plusieurs réglages essayés : True
+le flou monte avec l'éclaircissement : 0 1 2 3
+main partie : on cherche de nouveau : True
+webcam lente en HD : {'demandes': ['1280×720', '640×480'], 'change': 1, 'largeur': 640, 'vit': True, 'gain': 2, 'rendue': True}
+webcam rapide en HD : {'demandes': ['1280×720'], 'change': 0, 'largeur': 1280, 'vit': True, 'gain': 2, 'rendue': True}
+erreurs de la page : []

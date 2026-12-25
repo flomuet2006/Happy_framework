@@ -744,6 +744,9 @@ input[type=range] { accent-color: var(--accent); }
 .ap-item b { font-size: 13.5px; display: block; } .ap-item small { font-size: 11px; color: var(--muted); }
 .ap-outils { display: flex; gap: 6px; padding: 10px 14px 0; } .ap-outils .champ { flex: 1; }
 .ap-cadre { flex: 1; border: 0; margin: 10px 14px 14px; background: #fff; border-radius: 2px; min-height: 0; }
+.ap-essai { position: fixed; right: 18px; bottom: 18px; z-index: 60; width: 320px; padding: 8px; background: var(--card); border: 1px solid var(--accent); border-radius: var(--r-p, 0); pointer-events: none; }
+.ap-essai p { margin: 0 0 6px; font-size: 12px; } .ap-essai > div { width: 302px; height: 227px; overflow: hidden; background: #fff; }
+.ap-essai iframe { width: 800px; height: 600px; border: 0; transform: scale(.3775); transform-origin: 0 0; }
 #ap-titre { text-transform: none; letter-spacing: .08em; }
 @media (max-width: 1100px) { #p-applis { flex-direction: column; overflow-y: auto; } .ap-vue { min-height: 520px; flex: none; } }
 
@@ -768,11 +771,13 @@ input[type=range] { accent-color: var(--accent); }
 .mia-liste { display: flex; flex-direction: column; gap: 8px; }
 .mia-ligne { border: 1px solid var(--a20); background: var(--card2); padding: 10px 12px; }
 .mia-ligne.grand { padding: 16px 16px; }
-.mia-tete { display: flex; align-items: center; gap: 12px; }
+.mia-tete { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .mia-point { width: 10px; height: 10px; border-radius: 50%; flex: none; box-shadow: 0 0 8px currentColor; }
-.mia-nom { flex: 1; display: flex; flex-direction: column; gap: 2px; } .mia-nom b { font-size: 15px; } .mia-nom small { font-size: 12px; }
+.mia-nom { flex: 1 1 240px; display: flex; flex-direction: column; gap: 2px; } .mia-nom b { font-size: 15px; } .mia-nom small { font-size: 12px; }
 .mia-ligne.grand .btn { height: 46px; font-size: 12px; padding: 0 22px; }
 .btn.grand { height: 52px; font-size: 13px; padding: 0 34px; }
+.mia-usage { color: var(--muted); } .mia-premier { font-size: 11px; font-weight: 400; color: var(--accent); margin-left: 6px; }
+.mia-quota { display: block; height: 4px; max-width: 260px; margin-top: 4px; background: var(--a20); } .mia-quota i { display: block; height: 100%; background: var(--accent); }
 .mia-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; flex: none; }
 .mia-zone:not(:empty) { margin-top: 10px; } .mia-pas { display: grid; gap: 8px; }
 .mia-pas .btn.danger:not(:hover) { color: var(--red); border-color: color-mix(in srgb, var(--red) 55%, transparent); }
@@ -954,3 +959,12 @@ button.mcp-outil.integre { cursor: default; }
 .rg-vol[data-rg="couts"] .si-moteur { grid-template-columns: auto 1fr auto; }
 .cq-colonnes { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
 @media (max-width: 700px) { .cq-colonnes { grid-template-columns: 1fr; } }
+/* 10.2 : vidéos explicatives, l'aperçu à valider */
+#ex-zone .vx-l { gap: 8px; padding: 4px 0; flex-wrap: wrap; } #ex-sujet { flex: 1; min-width: 220px; }
+.vx-jauge { height: 5px; border-radius: 3px; background: var(--line); overflow: hidden; } .vx-jauge i { display: block; height: 100%; width: 0; background: var(--accent); }
+.vx-cours summary { cursor: pointer; color: var(--muted); font-size: 12px; padding: 4px 0; } .vx-cours textarea { width: 100%; resize: vertical; }
+.vx-note { margin: 4px 0; padding: 6px 10px; border-left: 3px solid var(--gold); background: color-mix(in srgb, var(--gold) 10%, transparent); font-size: 12px; }
+.vx-scenes { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+.vx-scenes li { display: flex; gap: 10px; align-items: flex-start; padding: 8px; border: 1px solid var(--line); border-radius: 10px; }
+.vx-scenes img { width: 130px; border-radius: 6px; flex: none; } .vx-scenes.paysage li { flex-direction: column; } .vx-scenes.paysage img { width: 100%; }
+.vx-scenes li > div { flex: 1; min-width: 0; width: 100%; display: grid; gap: 6px; } .vx-scenes textarea { width: 100%; resize: vertical; font-size: 12px; }

@@ -1,4 +1,5 @@
 import os as _os
+import re
 RACINE = _os.environ.get("JARVIS_RACINE") or _os.path.abspath(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..", ".."))
 # Multiplateforme : HAPPY sous macOS et Linux (happy_os). Aucune commande réelle : le système est simulé, les commandes
 # qui seraient lancées sont seulement notées. Le test passe pareil sous Windows, macOS et Linux.
@@ -115,6 +116,12 @@ montrer("« oui » au tour suivant", P.confirmer_alimentation())
 print("   programmée :", O.alimentation_programmee())
 print("   annule :", P.annuler_alimentation(), "| programmée :", O.alimentation_programmee())
 print("   annule encore :", P.annuler_alimentation())
+for phrase in ("éteins le pc dans 30 minutes", "redémarre le pc dans 1h30", "éteins le pc quand le téléchargement est fini",
+               "éteins le pc dans 3 jours"):
+    P.nouveau_tour()
+    reponse, delai = P.traiter_reflexe(phrase, phrase), (P._attente_alim or {}).get("delai")
+    print("   «", phrase, "» :", re.sub(r", à \d.*? \?", " ?", reponse), "| délai retenu :", delai)
+    P.annuler_alimentation()
 P.nouveau_tour()
 P.demander_alimentation("veille")
 P.nouveau_tour()
@@ -193,3 +200,12 @@ print("   Linux wav :", O.lecteur_audio("/tmp/a.wav"), "| mp3 :", O.lecteur_audi
 systeme("macos", {"afplay"})
 print("   macOS mp3 :", O.lecteur_audio("/tmp/a.mp3"))
 print("FIN")
+
+print("\n=== sans libxcb-cursor0, HAPPY s'ouvre dans le navigateur au lieu de s'arrêter net")
+import ctypes.util, happy_web
+from unittest import mock
+for plateforme, lib, env in (("linux", None, {}), ("linux", "libxcb-cursor.so.0", {}), ("linux", None, {"WAYLAND_DISPLAY": "wayland-0"}), ("win32", None, {})):
+    with mock.patch("sys.platform", plateforme), mock.patch("ctypes.util.find_library", return_value=lib), mock.patch.dict("os.environ", env):
+        if not env:
+            os.environ.pop("WAYLAND_DISPLAY", None); os.environ.pop("QT_QPA_PLATFORM", None)
+        print("  ", plateforme, lib or "sans", " ".join(env) or "X11", "-> fenêtre", happy_web.fenetre_possible())

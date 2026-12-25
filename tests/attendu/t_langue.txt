@@ -1,10 +1,13 @@
 === 1. Chaque texte du code a sa traduction, ou une raison de ne pas en avoir
-langues : en | des milliers de textes relevés : True | tous traduits : True
+langues : de, en, es, ja | des milliers de textes relevés : True | tous traduits : True
 === 2. Un texte nouveau ne passe pas inaperçu
 page    : ['Le four est encore chaud', 'Couper le gaz', '{0} plat{1} au four', 'Ajouter du sel', 'sel']
 serveur : ['Il reste {0} minute{1} de cuisson', 'Four éteint'] | refusés sans traduction : True
 === 3. Les catalogues sont complets et bien formés
+de : 0 problème(s) [] | champs manquants : [] | jours et mois : 7 12
 en : 0 problème(s) [] | champs manquants : [] | jours et mois : 7 12
+es : 0 problème(s) [] | champs manquants : [] | jours et mois : 7 12
+ja : 0 problème(s) [] | champs manquants : [] | jours et mois : 7 12
 outils décrits sans traduction : []
 === 4. Les règles : ce qui entoure, dates et heures, nombres, pluriels, morceaux
   ⚠ Rien de prévu. -> ⚠ Nothing planned.
@@ -34,16 +37,16 @@ outils décrits sans traduction : []
 les heures, à la minute près : [True, True, True]
 sans traduction, ou en français, le texte ne change pas : True True
 === 5. Choisir la langue
-au départ : fr fr | ['Français', 'English']
+au départ : fr fr | ['Français', 'English', 'Español', 'Deutsch', '日本語']
 Langue : English. Il manque la voix de cette langue : je réponds par écrit (Réglages › Audio pour la télécharger). | gardée : en | page prévenue : [('langue', 'en')]
 inconnue : False Je ne parle pas encore cette langue (tlh). | reste : en
 automatique, sur un Windows en anglais : auto -> en
 automatique, sur un Windows en français : fr
   "Mets l'interface en anglais" -> 'Langue : English. Il manque la voix de cette langue : je réponds par écrit (Réglages › Audio pour la télécharger).' | en
   'repasse en français' -> 'Langue : Français.' | fr
+  'Happy, passe en japonais' -> 'Langue : 日本語. Il manque la voix de cette langue : je réponds par écrit (Réglages › Audio pour la télécharger).' | ja
   'switch to English' -> 'Langue : English. Il manque la voix de cette langue : je réponds par écrit (Réglages › Audio pour la télécharger).' | en
   'traduis ce texte en anglais' -> None | en
-  'Happy, passe en japonais' -> 'Je ne parle pas encore cette langue (日本語).' | en
 la page dit sa langue dès l'ouverture : b'<!doctype html><html lang="fr" data-langue="en" data-mode="clair">' True b'<html lang="fr">'
 === 6. L'IA répond dans la langue choisie
 en français, rien ne change : True

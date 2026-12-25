@@ -61,6 +61,7 @@ INTERDITS = {
     "supprimer_note", "supprimer_evenement", "supprimer_routine", "creer_routine", "oublier_souvenir",
     "regler_personnalite", "regler_proactivite", "mode_silencieux", "valider_amelioration", "proteger_pc",
     "naviguer", "traiter_selection", "regarder_ecran", "proposer_plan", "oublier_contact_whatsapp",
+    "agir_sur_pc", "ecrire_dans_application",
 }
 PSEUDO = {"rediger", "enregistrer_document", "envoyer_au_telephone"}     # outils propres à l'agent
 AUTORISES = LECTURE | ECRITURE | ACTION

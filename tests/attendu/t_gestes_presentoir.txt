@@ -1,0 +1,11 @@
+pincer et glisser vers la gauche : un ou deux modèles plus loin : au moins 32 fois sur 40
+pincer et glisser vers la droite : au moins 32 fois sur 40
+balayer main ouverte vers la gauche : le suivant : au moins 32 fois sur 40
+balayer puis ramener la main : toujours le suivant : au moins 32 fois sur 40
+deux balayages, la main revient entre les deux : deux plus loin : au moins 32 fois sur 40
+main ouverte posée : rien : au moins 32 fois sur 40
+main ouverte qui se promène : rien : au moins 32 fois sur 40
+la main arrive dans l'image puis repart : rien : au moins 32 fois sur 40
+pince longue sans bouger : rien : au moins 32 fois sur 40
+pince brève au milieu : le modèle s'ouvre : au moins 32 fois sur 40
+erreurs de la page : []

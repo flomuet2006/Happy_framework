@@ -170,3 +170,37 @@ for _ in range(50):
 print("demande", n, "->", V._etat["reponse"])
 print("annuler pendant un scan :", V.regler("annuler") is not None, V._etat["annuler"])
 V._etat.update(en_cours="", annuler=False)
+
+print("\n=== 7. Visage inconnu : un profil proposé, et rien d'enregistré sans « oui »")
+V.capturer = lambda duree=3.0, mouvement=False, inscription=False: CAPT["r"]
+SIGNAUX = []
+j.HOOKS_INTERFACE.append(lambda t, d: SIGNAUX.append((t, d)) if t in ("visage", "camera") else None)
+propose = lambda: any(t == "visage" and d.get("nouveau") for t, d in SIGNAUX)
+trace = lambda: (sorted(V._lire()), sorted(p["nom"] for p in P.tous()))
+def bien_vu(base, n=12, **k):
+    CAPT["r"] = {"empreintes": [visage(base) for _ in range(n)], "lacets": [0.0, -0.2, 0.2] * 4, "plusieurs": False, "erreur": "", **k}
+def attendre(n):
+    for _ in range(100):
+        if (V._etat["reponse"] or {}).get("demande") == n: return V._etat["reponse"]["message"]
+        time.sleep(0.05)
+bien_vu(INCONNU); avant, actif = trace(), P.actif_id()
+V._avec_ecran(V.reconnaitre); print("proposé :", propose(), "| rien d'écrit :", trace() == avant, "| profil en cours gardé :", P.actif_id() == actif)
+print("sans « oui » :", V.regler("nouveau_profil", {"nom": "Sam"})["message"], "| rien d'écrit :", trace() == avant)
+print("nom déjà pris :", attendre(V.regler("nouveau_profil", {"nom": "léa", "oui": True})["demande"]))
+CAPT["r"] = {"empreintes": [], "lacets": [], "plusieurs": False, "erreur": V.MSG_ANNULE}
+print("scan annulé :", attendre(V.regler("nouveau_profil", {"nom": "Sam", "oui": True})["demande"]), "| ni profil ni visage :", trace() == avant)
+bien_vu(FLO); print("visage d'un autre profil :", attendre(V.regler("nouveau_profil", {"nom": "Sam", "oui": True})["demande"]), "| ni profil ni visage :", trace() == avant)
+bien_vu(INCONNU); print("oui :", attendre(V.regler("nouveau_profil", {"nom": "Sam", "oui": True})["demande"]))
+print("profil actif :", P.trouver(P.actif_id())["nom"], "| visage enregistré :", P.actif_id() in V._lire())
+SIGNAUX.clear(); print("reconnu ensuite :", V._avec_ecran(V.reconnaitre)["message"], "| proposé :", propose())
+AUTRE = [random.gauss(0, 1) for _ in range(128)]
+bien_vu(AUTRE, plusieurs=True); V._avec_ecran(V.reconnaitre); print("deux personnes, proposé :", propose())
+V.regler("nouveaux", False); bien_vu(AUTRE); V._avec_ecran(V.reconnaitre); print("option éteinte, proposé :", propose())
+
+print("\n=== 8. Le voyant suit la webcam")
+while V._webcams[0]: time.sleep(0.2)          # la webcam « coupée » de la partie 5 finit par être rendue : le voyant l'attend aussi
+V.capturer = CAPTURER; V.OUVERTURE_S, V.SANS_IMAGE_S = 2.0, 1.5
+for mode in ("ok", "sans_image", "fermee"):
+    MODE["v"] = mode; SIGNAUX.clear(); CAPTURER(0.5); time.sleep(0.5)
+    suite = [bool(d["qui"]) for t, d in SIGNAUX if t == "camera"]
+    print(f"{mode:11} : allumé puis éteint :", suite)

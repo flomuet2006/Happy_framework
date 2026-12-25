@@ -1,0 +1,42 @@
+=== 1) installation
+   graphes livrés : ['fr.npy', 'pas.onnx', 'recette.json', 'son.onnx'] | voix française : (1024,)
+   recette : {'pas': 116, 'son': 44} | langues : ('fr', 'en', 'es', 'de') | empreintes : {64}
+   avant : [] | {'modele': False, 'telechargement': False, 'pourcent': 0, 'possible': True, 'message': ''} | en japonais : None
+   fichier modifié en route : Téléchargement impossible : fichier reçu différent de celui attendu | rien de gardé : [] | l'ancienne voix attend : True
+   Voix naturelle prête. | ['entree.npz', 'lettres.json', 'pas.bin', 'pas.onnx', 'son.bin', 'son.onnx'] | l'ancienne voix est effacée : True | présentation : ['a_moi.wav']
+   poids allégés, relus à 1 % près : True | anglais : Voix naturelle prête. (7, 2, 2, 2, 3)
+   après : ['homme'] | en japonais : False False
+   un fichier à toi dans l'ancien dossier reste : ['a_moi.txt']
+=== 2) choix de la voix et repli
+   auto         True [('fr', 'Bonjour, voici OSI.')]
+   homme        True [('fr', 'Bonjour, voici OSI.')]
+   piper        True [('piper', 'Bonjour – voici « OSI »')]
+   muette       False []
+   fichier : 24000 Hz, un son faible remonté à 0.115
+   un ancien choix de vidéo : auto
+   ne s'arrête pas, puis trop longue, puis juste : True [7, 11, 23]
+   modèle en panne : True [('piper', 'Bonjour.')]
+   texte long coupé en 7 morceaux de 150 caractères au plus, rien de perdu : True
+   la vitesse change la durée, pas la hauteur : [(0.7, 1.5, True), (1.0, 1.0, True), (1.5, 0.7, True)]
+   la présence de la voix : ['aucun', 'leger', 'marque'] | aucun : le son d'origine : True | même volume : True | même durée : True
+=== 3) écouter un extrait
+   True data:audio/wav;base64,UklGRoS1 | réglages de la vidéo gardés : homme
+   {'ok': False, 'message': "« Sans voix » : il n'y a rien à écouter."}
+=== 4) c'est aussi la voix de HAPPY
+   choisie d'office : homme aucun | active : True | au téléphone : True
+   Piper choisi à la place : False
+   Il est quatorze heures trente, il reste quarante-cinq virgule cinq gigaoctets.
+   Quatre-vingt-sept mails, mille cinq cent soixante-trois lignes, quatre-vingt mille pages, le premier.
+   Happy range tes applications, ton pécé va bien vraiment.
+   Un document perdu?? Où est-il? Tu veux que je cherche??
+   en anglais : 87 files at 10.5. A lost document?? Where is it?
+   une question se dit d'un trait : ['Un document perdu??', 'Je cherche dedans.']
+   dit : True
+     - Tu as trois mails importants ce matin,
+     - dont un du lycée sur le conseil de classe, et un autre du transporteur.
+     - Le colis arrive demain matin.
+     - Veux-tu que je réponde ?
+   rien de perdu : True
+   « stop » après la première : 1 morceau dit
+   réponse en flux : ["C'est fait, Flo.", 'Autre chose?']
+   réponse courte déjà dite, recalculée : False

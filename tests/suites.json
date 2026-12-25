@@ -80,30 +80,6 @@
    ]
   ]
  },
- "t_demo": {
-  "necessite": [
-   "imageio_ffmpeg",
-   "numpy"
-  ],
-  "masques": [
-   [
-    "prête : .*\\.mp4",
-    "prête : CHEMIN.mp4"
-   ],
-   [
-    "\\(\\d+ secondes maximum\\)",
-    "(N secondes maximum)"
-   ],
-   [
-    "Démo de \\d+ secondes",
-    "Démo de N secondes"
-   ],
-   [
-    "il y est [^,]+,",
-    "il y est HEURE,"
-   ]
-  ]
- },
  "t_archives": {
   "masques": [
    [
@@ -225,6 +201,11 @@
    "imageio_ffmpeg"
   ]
  },
+ "t_applis_essai": {
+  "necessite": [
+   "playwright"
+  ]
+ },
  "t_page": {
   "necessite": [
    "playwright"
@@ -247,6 +228,41 @@
    "playwright",
    "numpy",
    "PIL"
+  ]
+ },
+ "t_gestes_holo": {
+  "necessite": [
+   "playwright"
+  ]
+ },
+ "t_hologramme_page": {
+  "necessite": [
+   "playwright"
+  ]
+ },
+ "t_lumiere": {
+  "necessite": [
+   "playwright"
+  ]
+ },
+ "t_gestes_presentoir": {
+  "necessite": [
+   "playwright"
+  ]
+ },
+ "t_pieces": {
+  "necessite": [
+   "playwright"
+  ]
+ },
+ "t_scene_page": {
+  "necessite": [
+   "playwright"
+  ]
+ },
+ "t_connexions": {
+  "necessite": [
+   "happy_mobile"
   ]
  }
 }

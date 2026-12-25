@@ -346,9 +346,14 @@ def migrer_demarrage() -> bool:
                     continue
                 winreg.DeleteValue(cle, ancien)
                 trouve = True
+            if not trouve:                                       # démarrage avec Windows : il doit lancer CETTE version
+                try:
+                    trouve = winreg.QueryValueEx(cle, _NOM_RUN)[0] != commande_demarrage()
+                except OSError:
+                    pass
             if trouve:
                 winreg.SetValueEx(cle, _NOM_RUN, 0, winreg.REG_SZ, commande_demarrage())
-                core.logger.info("Démarrage automatique : ancienne entrée JARVIS remplacée par HAPPY.")
+                core.logger.info("Démarrage automatique : ancienne entrée remplacée par cette version.")
             return trouve
     except OSError:
         core.logger.exception("Démarrage automatique : migration de l'ancienne entrée impossible.")
@@ -477,7 +482,7 @@ def enregistrer_instance(port: int, jeton: str):
     try:
         os.makedirs(core.DOSSIER_DONNEES, exist_ok=True)
         with open(CHEMIN_INSTANCE, "w", encoding="utf-8") as f:
-            json.dump({"port": port, "jeton": jeton, "pid": os.getpid()}, f)
+            json.dump({"port": port, "jeton": jeton, "pid": os.getpid(), "livraison": core.LIVRAISON, "dossier": DOSSIER}, f)
     except OSError:
         core.logger.exception("Impossible d'écrire instance.json")
 
@@ -512,6 +517,33 @@ def instance_existante():
         return int(d["port"]), str(d["jeton"])
     except Exception:
         return None
+
+
+def ceder_la_place() -> bool:
+    """Un HAPPY d'une autre livraison (ou d'un autre dossier) tourne encore, souvent caché près de l'horloge : on le quitte, pour
+    que ce que tu viens de lancer soit bien ce qui s'ouvre. Avant, l'ancienne fenêtre revenait simplement au premier plan.
+    True si la place est libre."""
+    try:
+        with open(CHEMIN_INSTANCE, "r", encoding="utf-8") as f:
+            d = json.load(f)
+        if d.get("livraison") == core.LIVRAISON and os.path.normcase(str(d.get("dossier"))) == os.path.normcase(DOSSIER):
+            return False
+        core.logger.info("HAPPY d'une autre version encore ouvert (%s) : je le ferme.", d.get("dossier") or "dossier inconnu")
+        _appel_instance(d["port"], d["jeton"], "quitter", {}, 5.0)
+        import psutil
+        try:
+            ancien = psutil.Process(int(d["pid"]))
+            try:
+                ancien.wait(8)
+            except psutil.TimeoutExpired:                       # il a répondu avec son jeton : c'est bien lui
+                ancien.terminate()
+                ancien.wait(5)
+        except psutil.NoSuchProcess:
+            pass
+        return True
+    except Exception:
+        core.logger.exception("L'ancien HAPPY n'a pas pu être fermé.")
+        return False
 
 
 def montrer_instance(port: int, jeton: str) -> bool:

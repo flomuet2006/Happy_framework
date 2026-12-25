@@ -1,0 +1,31 @@
+=== 1) outils de l'IA
+volume : [('Réglage du volume', 'fait', 'pc')] | détail : 30
+site en panne : [("Ouverture d'un site", 'echec', 'pc')]
+une lecture n'est pas notée : True
+attend un oui : [("Suppression d'une note", 'attente', 'pc')]
+non : [('Action annulée par toi', 'refuse', 'pc')]
+refusé depuis le téléphone : [("Fermeture d'un programme", 'refuse', 'telephone')]
+contenu d'une note jamais repris : ''
+=== 2) ordres directs
+question et module d'information, rien de noté : True
+extinction : [('PC', 'attente', 'pc')]
+=== 3) boutons de l'interface, sans aucune clé
+clé Groq : [('Connexion à Groq', 'fait', 'pc')]
+GitHub : [('Connexion à GitHub', 'echec', 'pc')]
+un réglage courant n'est pas noté : True
+visage : [("Effacement d'un visage", 'fait', 'pc')]
+clé écrite dans le fichier : False
+=== 4) Mes IA : tout au même endroit, et la déconnexion efface la clé
+Mistral est connecté. [('IA connectée', 'fait', 'pc')]
+ligne : {'etat': 'ok', 'modele': 'mistral-small-latest', 'aujourdhui': {'appels': 3, 'echecs': 1, 'jetons': 1200}, 'premier': False} | création possible hors de l'application : False
+modèles : {'ok': True, 'modeles': ['mistral-medium-latest', 'mistral-small-latest', 'autre-modele']}
+bon modèle : Mistral répond maintenant avec mistral-medium-latest. [("Modèle d'IA changé", 'fait', 'pc')]
+modèle en panne : False | gardé : mistral-medium-latest
+créer la clé de Cloudflare : HAPPY ne sait pas créer la clé de ce service : colle-la toi-même.
+Mistral est déconnecté : sa clé est effacée de ce PC. [('IA déconnectée, clé effacée', 'fait', 'pc')] | coffre : {}
+=== 5) voix, relecture, limites, effacement
+Actions notées aujourd'hui : 13, dont 2 en échec. Le journal est ouvert à l'écran. | page ouverte : True
+relu du fichier : True
+vieille ligne et ligne coupée ignorées : True
+jamais plus de 2000 : 2000
+{'ok': True, 'message': 'Journal effacé.'} 0 0

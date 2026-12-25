@@ -1,0 +1,543 @@
+{
+ "bras": {
+  "v": 1,
+  "niveau": 0,
+  "nombre": 29,
+  "source": "livre",
+  "objet": "Bras robotique industriel à six axes",
+  "avant": "A",
+  "zones": [
+   "Poignet",
+   "Avant-bras",
+   "Bras",
+   "Base"
+  ],
+  "a_detailler": [],
+  "fusions": [
+   [
+    5,
+    28
+   ],
+   [
+    8,
+    25
+   ],
+   [
+    0,
+    18
+   ],
+   [
+    4,
+    6
+   ],
+   [
+    15,
+    20,
+    26,
+    27
+   ]
+  ],
+  "pieces": {
+   "19": {
+    "nom": "Pince",
+    "base": "Pince",
+    "role": "Saisit et relâche les pièces",
+    "zone": "Poignet"
+   },
+   "5": {
+    "nom": "Poignet",
+    "base": "Poignet",
+    "role": "Oriente la pince dans tous les sens",
+    "zone": "Poignet"
+   },
+   "10": {
+    "nom": "Avant-bras",
+    "base": "Avant-bras",
+    "role": "Porte le poignet au bout du geste",
+    "zone": "Avant-bras"
+   },
+   "8": {
+    "nom": "Carter de l'avant-bras",
+    "base": "Carter de l'avant-bras",
+    "role": "",
+    "zone": "Avant-bras"
+   },
+   "3": {
+    "nom": "Boîtier des moteurs du poignet",
+    "base": "Boîtier des moteurs du poignet",
+    "role": "Fait contrepoids à l'avant-bras",
+    "zone": "Avant-bras"
+   },
+   "22": {
+    "nom": "Moteur du poignet 1",
+    "base": "Moteur du poignet",
+    "role": "",
+    "zone": "Avant-bras"
+   },
+   "23": {
+    "nom": "Moteur du poignet 2",
+    "base": "Moteur du poignet",
+    "role": "",
+    "zone": "Avant-bras"
+   },
+   "24": {
+    "nom": "Moteur du poignet 3",
+    "base": "Moteur du poignet",
+    "role": "",
+    "zone": "Avant-bras"
+   },
+   "17": {
+    "nom": "Gaine de l'avant-bras",
+    "base": "Gaine de l'avant-bras",
+    "role": "Protège les câbles jusqu'à la pince",
+    "zone": "Avant-bras"
+   },
+   "0": {
+    "nom": "Coude",
+    "base": "Coude",
+    "role": "Lève et baisse l'avant-bras",
+    "zone": "Bras"
+   },
+   "16": {
+    "nom": "Moteur du coude",
+    "base": "Moteur du coude",
+    "role": "",
+    "zone": "Bras"
+   },
+   "4": {
+    "nom": "Bras inférieur",
+    "base": "Bras inférieur",
+    "role": "Avance et recule la charge",
+    "zone": "Bras"
+   },
+   "15": {
+    "nom": "Faisceau de câbles",
+    "base": "Faisceau de câbles",
+    "role": "Alimente les moteurs du haut",
+    "zone": "Bras"
+   },
+   "13": {
+    "nom": "Épaule",
+    "base": "Épaule",
+    "role": "",
+    "zone": "Base"
+   },
+   "7": {
+    "nom": "Flasque de l'épaule · côté gauche",
+    "base": "Flasque de l'épaule",
+    "role": "",
+    "zone": "Base"
+   },
+   "9": {
+    "nom": "Flasque de l'épaule · côté droit",
+    "base": "Flasque de l'épaule",
+    "role": "",
+    "zone": "Base"
+   },
+   "14": {
+    "nom": "Moteur de l'épaule",
+    "base": "Moteur de l'épaule",
+    "role": "",
+    "zone": "Base"
+   },
+   "2": {
+    "nom": "Tourelle",
+    "base": "Tourelle",
+    "role": "Tourne tout le bras sur sa base",
+    "zone": "Base"
+   },
+   "12": {
+    "nom": "Vérin d'équilibrage",
+    "base": "Vérin d'équilibrage",
+    "role": "Soutient le poids du bras",
+    "zone": "Base"
+   },
+   "21": {
+    "nom": "Tige du vérin",
+    "base": "Tige du vérin",
+    "role": "",
+    "zone": "Base"
+   },
+   "11": {
+    "nom": "Socle",
+    "base": "Socle",
+    "role": "",
+    "zone": "Base"
+   },
+   "1": {
+    "nom": "Semelle",
+    "base": "Semelle",
+    "role": "Se boulonne au sol",
+    "zone": "Base"
+   }
+  }
+ },
+ "drone": {
+  "v": 1,
+  "niveau": 0,
+  "nombre": 22,
+  "source": "livre",
+  "objet": "Drone DJI Mavic 3",
+  "avant": "B",
+  "zones": [
+   "Nacelle",
+   "Fuselage",
+   "Bras avant",
+   "Bras arrière"
+  ],
+  "a_detailler": [],
+  "fusions": [
+   [
+    18,
+    19,
+    20,
+    21
+   ],
+   [
+    1,
+    16,
+    17
+   ],
+   [
+    0,
+    15
+   ]
+  ],
+  "pieces": {
+   "7": {
+    "nom": "Caméra stabilisée",
+    "base": "Caméra stabilisée",
+    "role": "Filme et reste droite pendant le vol",
+    "zone": "Nacelle"
+   },
+   "18": {
+    "nom": "Lentille",
+    "base": "Lentille",
+    "role": "",
+    "zone": "Nacelle"
+   },
+   "1": {
+    "nom": "Capot supérieur",
+    "base": "Capot supérieur",
+    "role": "Protège l'électronique et le GPS",
+    "zone": "Fuselage"
+   },
+   "0": {
+    "nom": "Batterie et ventre",
+    "base": "Batterie et ventre",
+    "role": "Donne une quarantaine de minutes de vol",
+    "zone": "Fuselage"
+   },
+   "9": {
+    "nom": "Guide de la batterie · côté droit",
+    "base": "Guide de la batterie",
+    "role": "",
+    "zone": "Fuselage"
+   },
+   "10": {
+    "nom": "Guide de la batterie · côté gauche",
+    "base": "Guide de la batterie",
+    "role": "",
+    "zone": "Fuselage"
+   },
+   "5": {
+    "nom": "Flanc",
+    "base": "Flanc",
+    "role": "",
+    "zone": "Fuselage"
+   },
+   "8": {
+    "nom": "Bras avant",
+    "base": "Bras avant",
+    "role": "Se déplie avant le vol",
+    "zone": "Bras avant"
+   },
+   "2": {
+    "nom": "Moteur avant · côté droit",
+    "base": "Moteur avant",
+    "role": "",
+    "zone": "Bras avant"
+   },
+   "6": {
+    "nom": "Moteur avant · côté gauche",
+    "base": "Moteur avant",
+    "role": "",
+    "zone": "Bras avant"
+   },
+   "13": {
+    "nom": "Bout de pale avant 1",
+    "base": "Bout de pale avant",
+    "role": "",
+    "zone": "Bras avant"
+   },
+   "14": {
+    "nom": "Bout de pale avant 2",
+    "base": "Bout de pale avant",
+    "role": "",
+    "zone": "Bras avant"
+   },
+   "3": {
+    "nom": "Moteur arrière · côté gauche",
+    "base": "Moteur arrière",
+    "role": "",
+    "zone": "Bras arrière"
+   },
+   "4": {
+    "nom": "Moteur arrière · côté droit",
+    "base": "Moteur arrière",
+    "role": "",
+    "zone": "Bras arrière"
+   },
+   "11": {
+    "nom": "Bout de pale arrière · côté droit",
+    "base": "Bout de pale arrière",
+    "role": "",
+    "zone": "Bras arrière"
+   },
+   "12": {
+    "nom": "Bout de pale arrière · côté gauche",
+    "base": "Bout de pale arrière",
+    "role": "",
+    "zone": "Bras arrière"
+   },
+   "8000": {
+    "nom": "Boîtier de la caméra",
+    "base": "Boîtier de la caméra",
+    "role": "",
+    "zone": "Nacelle"
+   },
+   "8002": {
+    "nom": "Objectif principal",
+    "base": "Objectif principal",
+    "role": "Grand capteur pour les photos et les films",
+    "zone": "Nacelle"
+   },
+   "8014": {
+    "nom": "Téléobjectif",
+    "base": "Téléobjectif",
+    "role": "Rapproche les sujets lointains",
+    "zone": "Nacelle"
+   },
+   "8005": {
+    "nom": "Façade de la caméra",
+    "base": "Façade de la caméra",
+    "role": "",
+    "zone": "Nacelle"
+   },
+   "8001": {
+    "nom": "Bras de la nacelle",
+    "base": "Bras de la nacelle",
+    "role": "Compense les mouvements du drone",
+    "zone": "Nacelle"
+   },
+   "8003": {
+    "nom": "Moteur de la nacelle · côté droit",
+    "base": "Moteur de la nacelle",
+    "role": "",
+    "zone": "Nacelle"
+   },
+   "8004": {
+    "nom": "Moteur de la nacelle · côté gauche",
+    "base": "Moteur de la nacelle",
+    "role": "",
+    "zone": "Nacelle"
+   },
+   "3000": {
+    "nom": "Moyeu d'hélice avant · côté droit",
+    "base": "Moyeu d'hélice avant",
+    "role": "",
+    "zone": "Bras avant"
+   },
+   "3001": {
+    "nom": "Pale avant · côté droit 1",
+    "base": "Pale avant",
+    "role": "",
+    "zone": "Bras avant"
+   },
+   "3002": {
+    "nom": "Pale avant · côté droit 2",
+    "base": "Pale avant",
+    "role": "",
+    "zone": "Bras avant"
+   },
+   "3003": {
+    "nom": "Moteur avant · côté droit",
+    "base": "Moteur avant",
+    "role": "Fait tourner l'hélice",
+    "zone": "Bras avant"
+   },
+   "3004": {
+    "nom": "Pied avant · côté droit",
+    "base": "Pied avant",
+    "role": "Porte le drone au sol",
+    "zone": "Bras avant"
+   },
+   "3006": {
+    "nom": "Bout du bras avant · côté droit",
+    "base": "Bout du bras avant",
+    "role": "",
+    "zone": "Bras avant"
+   },
+   "7000": {
+    "nom": "Moteur avant · côté gauche",
+    "base": "Moteur avant",
+    "role": "Fait tourner l'hélice",
+    "zone": "Bras avant"
+   },
+   "7001": {
+    "nom": "Bras avant · côté gauche",
+    "base": "Bras avant",
+    "role": "Se déplie avant le vol",
+    "zone": "Bras avant"
+   },
+   "7002": {
+    "nom": "Pied avant · côté gauche",
+    "base": "Pied avant",
+    "role": "Porte le drone au sol",
+    "zone": "Bras avant"
+   },
+   "7003": {
+    "nom": "Moyeu d'hélice avant · côté gauche",
+    "base": "Moyeu d'hélice avant",
+    "role": "",
+    "zone": "Bras avant"
+   },
+   "7004": {
+    "nom": "Pale avant · côté gauche 1",
+    "base": "Pale avant",
+    "role": "",
+    "zone": "Bras avant"
+   },
+   "7006": {
+    "nom": "Pale avant · côté gauche 2",
+    "base": "Pale avant",
+    "role": "",
+    "zone": "Bras avant"
+   },
+   "4000": {
+    "nom": "Bras arrière · côté gauche",
+    "base": "Bras arrière",
+    "role": "Se déplie avant le vol",
+    "zone": "Bras arrière"
+   },
+   "4001": {
+    "nom": "Pale arrière · côté gauche",
+    "base": "Pale arrière",
+    "role": "",
+    "zone": "Bras arrière"
+   },
+   "4002": {
+    "nom": "Moteur arrière · côté gauche",
+    "base": "Moteur arrière",
+    "role": "Fait tourner l'hélice",
+    "zone": "Bras arrière"
+   },
+   "4003": {
+    "nom": "Moyeu d'hélice arrière · côté gauche",
+    "base": "Moyeu d'hélice arrière",
+    "role": "",
+    "zone": "Bras arrière"
+   },
+   "5001": {
+    "nom": "Bras arrière · côté droit",
+    "base": "Bras arrière",
+    "role": "Se déplie avant le vol",
+    "zone": "Bras arrière"
+   },
+   "5000": {
+    "nom": "Pale arrière · côté droit",
+    "base": "Pale arrière",
+    "role": "",
+    "zone": "Bras arrière"
+   },
+   "5002": {
+    "nom": "Moteur arrière · côté droit",
+    "base": "Moteur arrière",
+    "role": "Fait tourner l'hélice",
+    "zone": "Bras arrière"
+   },
+   "5003": {
+    "nom": "Moyeu d'hélice arrière · côté droit",
+    "base": "Moyeu d'hélice arrière",
+    "role": "",
+    "zone": "Bras arrière"
+   }
+  },
+  "details": {
+   "7": [
+    [
+     8000,
+     8007,
+     8010,
+     8011,
+     8012,
+     8013,
+     8015,
+     8016,
+     8017
+    ],
+    [
+     8001,
+     8006
+    ],
+    [
+     8003,
+     8009
+    ],
+    [
+     8004,
+     8008
+    ]
+   ],
+   "2": [
+    [
+     3003,
+     3005,
+     3007,
+     3008
+    ]
+   ],
+   "6": [
+    [
+     7000,
+     7009,
+     7010
+    ],
+    [
+     7001,
+     7005,
+     7007,
+     7008,
+     7011
+    ],
+    [
+     7003,
+     7012
+    ]
+   ],
+   "3": [
+    [
+     4001,
+     4009
+    ],
+    [
+     4003,
+     4004,
+     4005,
+     4006,
+     4007,
+     4008
+    ]
+   ],
+   "4": [
+    [
+     5002,
+     5004,
+     5005,
+     5006,
+     5007
+    ]
+   ]
+  }
+ }
+}

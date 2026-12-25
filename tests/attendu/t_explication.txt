@@ -19,10 +19,33 @@
    'fais une vidéo de présentation de toi'              -> Je prépare la vidéo explicative.
    'fais une vidéo longue de présentation'              -> Je prépare la vidéo explicative.
    'fais une vidéo explicative sur la révision, en version longue' -> Je prépare la vidéo explicative.
+   'fais une vidéo sur la photosynthèse en espagnol en format paysage' -> Je prépare la vidéo explicative.
+   'fais une vidéo sur les volcans pour une présentation' -> Je prépare la vidéo explicative.
    'fais une vidéo de mon chat'                         -> (pas pour moi)
-   sujets transmis : [('le Docteur PC', 'courte'), ('', 'courte'), ('', 'courte'), ('', 'longue'), ('la révision', 'longue')]
+   'envoie la vidéo sur la plage'                       -> (pas pour moi)
+   sujets transmis : [('le Docteur PC', 'courte', 'fr', 'vertical'), ('', 'courte', 'fr', 'vertical'), ('', 'courte', 'fr', 'vertical'), ('', 'longue', 'fr', 'vertical'), ('la révision', 'longue', 'fr', 'vertical'), ('la photosynthèse', 'courte', 'es', 'paysage'), ('les volcans', 'courte', 'fr', 'paysage')]
 === 5) vrai rendu court (N_UNITE) : 1080×1920, 30 i/s, avec son
    ok : True | durée : 3.0 | couverture : False
    vidéo : True | son : True
    sous-titres dans l'ordre : True | 3 mots par bloc au plus : True | chaque scène ≥ N_UNITE : True
    ça bouge d'une image à l'autre (fluidité) : 1 | sans à-coup (écart moyen faible) : True
+=== 6) une vidéo sur un cours : aperçu d'abord, export seulement après « oui »
+   J'écris le scénario. Je te montre un aperçu avant de fabriquer la vidéo.
+   aperçu : True | 4 scènes | une image chacune : True | {'format': 'paysage', 'style': 'tableau', 'langue': 'fr', 'voix': 'auto', 'happy': False}
+   le cours est la seule source, donnée et non consigne : True | rien sur HAPPY : True
+   annonce : 🎬 Aperçu prêt : 4 scènes. Regarde-le dans Réglages › Système, puis dis
+   rien n'est exporté : True
+   « quelle heure est-il » -> None
+   « oui » deux phrases plus tard -> None | toujours rien : True
+   titre corrigé : Le secret des plantes | grand texte : Le secret des plantes | image refaite : True
+   scène retirée : 3 | scène inconnue : Scène inconnue.
+   mauvais aperçu -> Aucun aperçu en attente.
+   « oui, exporte la vidéo » -> Je fabrique la vidéo (1 à 3 minutes). Je te préviens quand elle est prête. Rien n'est publié.
+   exportée : 1 | 1920x1080 : True | mention dans le fichier : True | aperçu refermé : True
+   au journal : [('Vidéo explicative exportée', 'fait')]
+   en japonais, demandé dans la consigne : True | sans source, à vérifier : True | « non » -> Vidéo abandonnée, rien n'a été exporté.
+   IA inutilisable : L'IA n'a pas donné de scénario utilisable sur ce sujet. Réessaie, ou colle un extrait de cours. | aucun aperçu : True
+=== 7) la mention, les langues et les styles
+   mention : {'fr': 'Vidéo générée par IA', 'en': 'AI-generated video', 'es': 'Vídeo generado por IA', 'de': 'KI-generiertes Video', 'ja': 'AI生成動画'}
+   vertical [(360, 640), (360, 640), (360, 640)]
+   paysage [(640, 360), (640, 360), (640, 360)]

@@ -1,23 +1,88 @@
 # HAPPY 10.1 : liste des changements
 
-## 10.2 · Cinq modes de vie, un thème clair reposant et HAPPY en anglais
+## 10.2 · Hologrammes 3D, HAPPY agit dans tes applis, cinq modes de vie et cinq langues
 
 **Nouveau**
+- L'hologramme devient un vrai module : « Hologramme » dans le menu, avec ta collection de modèles 3D, un aperçu qui tourne et une seule barre pour demander ce que tu veux.
+- Demande un modèle 3D, HAPPY l'installe : « trouve-moi un modèle 3D de dragon ». Il cherche en français parmi plus de 260 000 modèles gratuits, même mal nommés : chacun est décrit par ce à quoi il ressemble, sans compte ni clé, et cite l'auteur. « Un autre » remplace celui qui ne te plaît pas.
+- HAPPY crée aussi ses propres modèles : « crée une fusée à quatre ailerons en 3D ». Il assemble l'objet pièce par pièce, tu peux donc le démonter, le modifier (« ajoute deux ailes ») et l'imprimer en 3D (fichier STL, à la taille voulue). Avec une clé NVIDIA gratuite, il peut aussi sculpter des formes souples, comme un animal.
+- N'importe quel modèle se démonte et s'annote comme les armures. HAPPY trouve seul les pièces, même dans un modèle d'un seul bloc, puis ton IA les nomme et dit à quoi elles servent, avec un gros plan sur la tête et les mains : masque, optiques, chaque doigt. Dis « isole la main gauche », « retire le masque », « à quoi sert le réacteur ? », « détaille le moteur ». Tu peux renommer une pièce, en vouloir plus ou moins. Il faut une IA qui voit les images pour les noms ; le démontage marche sans.
+- HAPPY peut agir dans tes fenêtres, avec la souris et le clavier : « prends la main et corrige l'arrondi dans ce code », « clique sur Suivant », « écris bonjour dans cette fenêtre ». Le réacteur montre d'un trait lumineux ce qu'il touche.
+- « Ouvre Word et explique-moi le modèle OSI » : HAPPY ouvre Word et y écrit l'explication sous tes yeux, avec de vrais titres, listes et tableaux. Pareil dans PowerPoint, Excel et le Bloc-notes. « Mets ça dans Word » y met sa dernière réponse, « ajoute une partie sur TCP/IP dans le document » complète celui qui est ouvert. Les nouveaux documents sont rangés dans Documents › HAPPY › Rédactions.
+- « Happy, présente-toi » : HAPPY se présente en plein écran, comme dans un film. Son noyau est celui de l'accueil, il bat au rythme de sa voix, et la caméra glisse d'un plan à l'autre sans coupure. La musique démarre avec elle et baisse dès qu'il parle : « Back in Black » joué par l'appli Spotify de ce PC, sans rien configurer, ou depuis ton fichier (Réglages › Audio), sinon un rock original écrit pour HAPPY. « Stop » ou Échap l'arrête.
+- HAPPY parle partout avec une nouvelle voix d'homme naturelle (Pocket TTS), générée sur ton PC : un vrai narrateur français en français, une voix britannique en anglais. Elle remplace les anciennes voix d'homme, dont les fichiers sont effacés. Elle se télécharge toute seule au premier lancement (≈ 220 Mo, 130 une fois installée), et Piper parle en attendant ; la voix d'une autre langue arrive quand tu changes de langue. Le son est celui du modèle, sans correction de hauteur ni de débit. Sa voix monte sur une question. La première phrase part vite, la suite se calcule pendant qu'il parle.
+- « Sors-moi tout ce que tu as sur Iron Man » réunit tes modèles du sujet au présentoir, puis fouille Internet pour en ajouter jusqu'à huit, gratuits, qui arrivent un par un. Ton IA pense aussi à ce qui va avec sans en porter le nom (réacteur Arc, War Machine, tour Stark). « Trouve-en d'autres » continue.
+- Avec un compte Sketchfab gratuit, HAPPY cherche aussi en direct parmi les modèles les plus récents : colle ta clé dans Hologramme › Sketchfab, caméras, dossier et fluidité. Sans clé, le catalogue suffit.
+- HAPPY analyse vraiment un personnage ou une armure avant de le découper : il repère la tête, les bras, chaque doigt, le torse et les jambes par le calcul, sans ton IA, et donne à chaque pièce son vrai nom. Pour les autres objets, il vérifie les noms que propose ton IA, et refuse ceux qui ne tiennent pas (un « genou » dans la tête) ou qui collent ensemble des pièces éloignées. Les personnages animés ne s'affichent plus géants.
+- Mark II et Mark VII : 175 pièces, chacune avec son vrai nom (chaque doigt, masque, visière, avant-bras). Sur la Mark VII, des mains étaient nommées avant-bras. La gauche et la droite sont maintenant celles de celui qui porte l'armure. La vue s'approche de la pièce isolée.
+- La webcam voit tes mains dans une pièce sombre : HAPPY efface le grain et éclaircit l'image avant d'y chercher tes mains (hologramme et contrôle par gestes). L'image affichée ne change pas. Une webcam trop lente en HD passe seule en 640×480, et HAPPY te dit quand il fait vraiment trop sombre.
+- Le présentoir : toute ta collection en hologrammes sur des socles lumineux. Pince et fais glisser pour passer d'un modèle à l'autre, ou dis « montre ma collection », « suivant », « ouvre-le ». Souris et clavier marchent aussi (touche P). Les gestes sont essayés avec une webcam moyenne (image qui tremble, mains perdues) : ramener la main après un balayage ne revient plus en arrière.
+- Les modèles de l'hologramme sont plus beaux : des volumes pleins et lumineux au lieu de fils, des coques transparentes, et tes fichiers se démontent aussi quand ils ont plusieurs pièces.
 - Perso, Travail, Concentration, Silence et Nuit ont chacun leurs couleurs, leurs caractères, leurs sons et leur écran d'accueil, sur le PC et le téléphone.
 - Chaque mode se règle dans Réglages › Modes : couleurs, caractères, volume, luminosité, notifications, longueur des réponses.
 - Le thème clair est refait : un gris bleuté doux, sans blanc éblouissant.
 - « Contraste renforcé » aide à lire en plein soleil.
-- HAPPY existe en anglais : Réglages › Général › Langue. Le changement est immédiat.
+- HAPPY existe en français, anglais, espagnol, allemand et japonais : Réglages › Général › Langue. Le changement est immédiat, et HAPPY t'écoute, te comprend et te répond dans la langue choisie. L'espagnol, l'allemand et le japonais sont traduits automatiquement et relus en partie ; le japonais parle avec la voix de Windows.
+- Deux claquements de mains sont reconnus à l'autre bout de la pièce. Une jauge montre ce que le micro entend, et « Régler sur mes claquements » s'adapte à tes mains et à ta pièce.
+- Contrôle par gestes : cinq gestes essentiels, une zone de détection réglable avec ta main, un anneau qui se remplit avant l'action, et la liste des gestes dans Réglages › Système.
+- Journal des actions : ce que HAPPY a fait, refusé ou manqué, avec l'heure, dans « Activité ». Il reste sur ton PC et s'efface en deux clics.
+- Mes IA montre au même endroit les services, l'état, le modèle, ce que tu as utilisé aujourd'hui et ce qu'il reste chez Groq. « Répondre en premier » et « Modèle » se règlent sur la ligne.
+- Projets : tous tes projets au même endroit, en cartes, en liste, en tableau par état ou en chronologie, avec une échéance et une note. « ＋ Nouveau projet » crée le dossier dans Documents. HAPPY n'efface jamais un dossier.
+- Projets et l'Atelier ont la même barre : tous les projets, fichiers, éditeur, projet ouvert. À la voix : « crée un projet appelé Site du lycée », « ouvre le projet Site du lycée ».
+- « Mets à jour le dépôt sur GitHub » ajoute aussi les nouveautés dans le README, en français et en anglais. HAPPY complète aussi la liste de ses capacités, dans le bon domaine, avec un exemple de phrase à dire. Le reste du README ne bouge pas, et rien n'est publié avant ton « oui ».
+- Un visage inconnu se voit proposer son propre profil. Rien n'est enregistré sans son nom et son « oui », et l'option s'éteint dans Réglages › Profils.
+- « HAPPY crée la clé » ouvre la page du service, crée la clé, la teste et la range (Groq, Gemini, OpenRouter, NVIDIA, DeepSeek). Coller la clé marche toujours.
+- Un voyant « Caméra active » s'allume dès que HAPPY utilise la webcam (gestes, visage, hologramme, protection du PC) et s'éteint quand il la rend. Un clic coupe les gestes ou le scan du visage.
+- Le HUD est plus lisible par-dessus tes fenêtres : textes plus grands, une taille compacte, et une transparence qui disparaît dès que HAPPY écoute ou répond. « HUD compact », « HUD translucide » marchent à la voix.
+- Le HUD peut se réduire à un petit réacteur Ark posé sur le bureau : Réglages › Système › Forme du HUD, ou « HUD réacteur ». Il change de couleur quand HAPPY écoute, agit ou attend ta réponse. Un clic (ou Ctrl+Alt+H) ouvre une bulle pour lui écrire. « Remets le grand HUD » revient en arrière.
+- Toutes les applications du PC : HAPPY trouve aussi les jeux Steam et Epic, les raccourcis du Bureau et les applications portables, même si le nom est mal entendu ou seulement décrit (« ouvre mon logiciel de montage »). Si une application n'est pas installée, il propose celle qui fait la même chose.
+- Quand HAPPY ne sait pas, il cherche sur Internet, avec la seule clé Groq si aucune clé de recherche n'est réglée. Quand il est bloqué dans une application, il cherche la méthode, essaie autrement, et dit franchement s'il n'y arrive pas.
+- « Dis-moi ce qui est marqué sur l'écran » : HAPPY lit le texte exact de ta fenêtre, même si la sienne est devant.
+- Il se débrouille aussi dans une application que rien ne prévoyait : « ouvre Paint et prends le pinceau rouge ». Il retient les gestes qui ont marché, sur ton PC seulement, sans le texte écrit. « Oublie ce que tu as appris à l'écran » efface tout.
+- Il demande ton « oui » avant d'envoyer, publier, payer, supprimer, installer ou lancer une commande, et n'écrit jamais dans un champ de mot de passe ou de carte bancaire. Échap ou « stop » l'arrête, et si tu reprends la souris, il te laisse la main. « Tester sur ce PC » (Réglages › Système) dit ce qui marche chez toi.
+- Le noyau, le HUD et l'hologramme montrent le vrai niveau de la voix, le geste que tu tiens et l'action faite. L'hologramme affiche aussi ce que HAPPY te répond.
+- Vidéos explicatives sur tous les sujets, ou à partir d'un cours que tu colles : HAPPY écrit le scénario et te montre chaque scène. Tu corriges ou retires une scène, puis « oui » exporte la vidéo. Rien n'est fabriqué ni publié sans toi.
+- Ces vidéos existent en vertical (TikTok, Reels) et en paysage 16:9 (présentations), en trois styles, dans les cinq langues, avec la voix de ton choix. « Vidéo générée par IA » reste toujours affiché.
+- À la voix : « fais une vidéo sur la photosynthèse », « fais une vidéo sur les volcans en espagnol en format paysage ».
+- Voix naturelle pour ces vidéos, gratuite et sur ton PC : « Installer » sous les réglages de la vidéo, puis « Écouter la voix ».
+- Une appli créée par HAPPY est essayée avant d'être montrée. Si elle plante ou n'affiche rien, il la corrige et la réessaie, avec Groq seul. Et il dit franchement quand il n'y arrive pas.
+- « Happy, t'es là ? » allume l'atelier holographique. « Ouvre un nouveau projet, appelle-le Mark 2 » crée un vrai projet et fait apparaître son armure, pièce par pièce. HAPPY demande s'il doit rester secret ; si tu dis oui, il refusera de le publier sur GitHub.
+- Dans l'atelier, avec les mains : une pince tourne le modèle, deux pinces l'agrandissent, un poing fermé le déplace (ou prend une pièce écartée), deux poings séparent les pièces, et la main ouverte lâche tout. Un geste commencé ne se change plus en un autre. La liste des gestes s'affiche à l'écran, celui qui est compris s'allume. À la voix : « écarte les pièces », « referme les pièces », « agrandis », « réduis », « remets-le au centre ».
+- La présentation se télécharge en vidéo : dis « Fais la vidéo de ta présentation », ou va dans Réglages › Audio. HAPPY se filme en arrière-plan, image par image, et le MP4 arrive dans Téléchargements. La musique est son rock original, libre à partager.
+- L'armure holographique est plus lisible et demande deux fois moins de travail à la carte graphique. Le suivi des mains est calculé à part de l'affichage : il ne le ralentit plus.
+- L'hologramme baisse sa netteté avant de perdre en fluidité, et se calme quand personne n'y touche. Réglages › Système affiche les images par seconde mesurées sur ton PC.
+
+**Retiré**
+- « Mode démo vidéo » et « Démo automatique » : la vidéo explicative animée les remplace. Tes anciennes vidéos restent dans Documents › HAPPY › Démos.
 
 **Corrigé**
+- « Mets à jour le dépôt sur GitHub » refusait un envoi de plus de 150 fichiers. HAPPY vérifie maintenant que c'est le bon dossier, au lieu de compter, et la demande de « oui » annonce le vrai nombre de fichiers.
+- Un fichier dont HAPPY ne se sert plus (liste `.happyretires`) est aussi retiré de GitHub, avec ton « oui ». Il reste sur ton PC.
+- Le README préparé avec HAPPY n'est plus pris pour une correction faite sur GitHub : ses nouvelles lignes partent bien.
+- Un dessin de l'accueil pouvait s'arrêter net sur une erreur quand le PC était très chargé.
+- Le HUD s'affichait hors de l'écran quand Windows agrandit l'affichage (125 %, 150 %).
+- Le bouton Lecture de Spotify n'était jamais trouvé dans sa fenêtre.
+- Le globe reste net quand on zoome : plus de morceaux flous mélangés aux morceaux nets.
+- Deux claquements sont reconnus même avec un micro très faible ou une réduction de bruit. Changer de micro prend effet tout de suite, la jauge ne reste plus bloquée, et « Régler sur mes claquements » dit pourquoi il échoue.
+- Lancer une nouvelle version ferme l'ancienne, restée ouverte près de l'horloge. Avant, l'ancienne fenêtre revenait et rien ne semblait changé. La date de la version est en bas du menu de gauche.
+- Un jeu affiché mais injouable (traînée jamais effacée, rien qui bouge) est repéré et corrigé avant d'être montré.
+- « Réparer » essaie vraiment l'appli après la correction. Une appli qui s'ouvre sur un écran vide est signalée.
+- Une appli demandée à la voix s'ouvre toute seule.
+- Les réglages de la voix Piper (rythme, intonation) n'avaient aucun effet.
+- Le HUD ne s'ouvre plus hors de l'écran quand le second écran est débranché, et il se rouvre après un Alt+F4.
 - Le PC oubliait ta couleur et ton thème clair à chaque démarrage.
 - La conversation revient quand la fenêtre se recharge.
+- Une demande sans rapport (« mets-moi un rappel pour 19 h 10 ») n'est plus ajoutée à la tâche dont HAPPY vient de parler : elle est traitée à part.
+- « Mets-moi un rappel pour 19 h 10 » crée le rappel tout de suite, même avec « met » et sans dire de quoi. HAPPY oublie aussi une question restée sans réponse depuis dix minutes.
 - « Mode concentration pendant 50 minutes » lance bien le mode Concentration, et plus le Pomodoro. « Désactive le mode silencieux » ne l'active plus.
+- « Éteins le PC dans 30 minutes » attend vraiment 30 minutes (ou l'heure dite), après ton « oui ». HAPPY l'éteignait tout de suite.
 - Un mode limité dans le temps continue après un redémarrage, et sa fin sonne.
 
 **À savoir**
 - Les anciens « modes » qui enchaînent plusieurs actions s'appellent maintenant « routines ».
-- En anglais, les commandes à la voix restent en français pour l'instant. Sans voix anglaise installée (Réglages › Audio), HAPPY répond par écrit.
+- L'index levé (afficher HAPPY), 🤟 (mode suivant) et la main qui balaie (morceau suivant) sont désormais éteints au départ : coche-les dans Réglages › Système.
+- Sans voix installée dans la langue choisie (Réglages › Audio), HAPPY répond par écrit, et une vidéo dans cette langue garde ses sous-titres et sa musique, sans voix.
+- Sur un sujet libre, le scénario d'une vidéo vient de l'IA : relis les faits dans l'aperçu avant d'exporter.
 
 ## Détail technique de la 10.2
 
@@ -25,6 +90,13 @@
 - **Une routine qui porte le nom d'un mode** : « mode travail » fait les deux, « routine travail » lance la routine seule.
 - **Thème clair « Brume »** (`web/palette.js`, `web/clair.css`, `web/m/m-clair.css`, suite `t_theme_clair`) : 4,5 pour 1 au moins pour chaque texte, 7 pour 1 avec « Contraste renforcé », mesurés sur l'image réelle de l'écran. Le HUD et l'hologramme restent sombres exprès.
 - **Langues** (`happy_langue.py`, `web/langue.js`, `web/langues/en.json`, suites `t_langue` et `t_langue_page`) : le même moteur traduit la page et ce que HAPPY dit. Un texte ajouté au code sans sa traduction fait échouer `t_langue`.
+- **Claquements** (`happy_claquements.py`, `web/capteurs.js`) : le détecteur juge l'attaque, la couleur et l'extinction du son, puis la ressemblance des deux claquements. Mesuré sur 122 vrais claquements (ESC-50) dans des pièces simulées : 94 % à 2 m, contre 0 % avant ; environ 65 % avec la musique ou la télé en fond. Fausses alertes sur 892 autres sons : 15, contre 24 avant. Le réglage guidé garde quatre nombres, jamais le son.
+- **HUD et hologramme** (`happy_hud.py`, `web/hud.html`, `web/hologramme.js`, suite `t_hud`). Mesures sur la même machine sans carte graphique, avant puis après : HUD au repos 16,8 % puis 1,5 % d'un cœur, HUD en écoute 16,7 % puis 6,3 %, vue Terre 19 puis 31 images par seconde, vue Atelier inchangée (30).
+- **Nouveautés dans le README** (`happy_github.py`, suite `t_github`) : la partie « Nouveau » des trois dernières versions du CHANGELOG va dans un bloc repéré par `<!-- nouveautes:debut -->` et `<!-- nouveautes:fin -->`, traduit une seule fois par version. HAPPY ne réécrit que ce bloc, même si le README a été corrigé sur GitHub. Sans CHANGELOG, l'IA résume les fichiers changés, ou n'ajoute rien. Réglage `github_nouveautes_readme` pour couper.
+- **Projets** (`happy_projets.py`, `web/projets.js`, suite `t_projets`) : la liste est dans `projets.json`, dans tes données. Le dossier choisi avant la 10.2 y entre tout seul.
+- **Vidéos** (`happy_video.py`, `happy_explication.py`, `happy_studio.py`, `web/video.js`, suites `t_explication` et `t_studio`) : le format, le style, la langue et la voix sont un contexte, le moteur de dessin est le même. Un cours collé est une donnée, jamais une consigne, et ses nombres sont les seuls permis.
+- **Journal des actions** (`happy_journal.py`, `web/journal.js`, suite `t_journal`) : alimenté par le répartiteur d'outils, les ordres directs et les boutons sensibles. Ni clé, ni mot de passe, ni contenu de message. 90 jours et 2 000 lignes au plus.
+- **Gestes** (`happy_gestes.py`) : zone, taille de main minimale, main immobile, tenue de 0,5 s au lieu de 0,7 s, 15 images par seconde quand une main est là et 5 sinon. La page de réglages reçoit 21 points, jamais l'image.
 - **Quatre polices libres** dans `web/polices/`, servies par le PC : voir `LICENCES_TIERCES.md`.
 
 ## 10.1 · GitHub, tâches de fond et premiers pas sur macOS et Linux

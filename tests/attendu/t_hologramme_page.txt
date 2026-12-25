@@ -1,0 +1,25 @@
+=== 1) le module
+dans le menu : ◬Hologramme | plus dans Réglages : True
+modèles livrés : ['Réacteur', 'Iron Man Mark II', 'Iron Man Mark VII', 'Drone', 'Bras robotique', 'Moteur', 'Chasseur', 'Turbine', 'Satellite', 'ADN'] | Réacteur
+créé, choisi, affiché : Lampe de bureau | Créé par HAPPY · 10 pièces | ['Modifier', 'Imprimer en 3D', 'Renommer', 'Supprimer']
+sa vignette est dessinée et gardée
+recherche : True | Knight Helmet | Auto_Potato · CC BY 4.0
+installé en un clic : Auto_Potato · CC BY 4.0 · 51 056 triangles
+supprimé après confirmation
+rien ne dépasse : True | sans nom : []
+page quittée, plus rien n'est dessiné : True
+=== 2) le présentoir
+la voix l'ouvre, l'armure est là : Iron Man Mark II | Armures | 1 / 11
+clavier : Lampe de bureau | Créé par HAPPY · 10 pièces
+posé sur le socle, à la bonne taille : [True, True]
+la souris fait glisser la rangée
+« suivant » : Voilà.
+la main pincée la fait glisser aussi : [True, 'Faire défiler']
+Entrée l'ouvre dans l'atelier, sans le recharger : True | on peut le démonter : True
+P ouvre, Échap revient à l'atelier
+un sujet : Voici ce que j'ai sur Iron Man : 3 modèles. J'en cherche d'autres sur Internet, ils arrivent un par un.
+  les tiens puis ceux d'Internet : ['Réacteur', 'Iron Man Mark II', 'Iron Man Mark VII'] | True | ['Iron Man', 'Toute ma collection']
+  retour à toute la collection
+HAPPY sait ce qui est affiché : Lampe de bureau.glb False
+les modèles livrés sont pleins, coques transparentes : [True, True, True]
+erreurs de page : []

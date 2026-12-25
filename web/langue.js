@@ -174,6 +174,7 @@
     if (!/\p{L}{2}|\d,\d|\d[\u00a0\u202f ]?(?:[%\dh]|o\/s)|^\s*à(?: \d|\s*$)/u.test(s)) return s;
     r = traduireBrut(s, 0);
     if (r == null) { if (mots(s).length) manques.add(serrer(s)); r = nombres(s); }
+    if (cat.meta.point) r = r.replace(/(?<=[\u3040-\u30ff\u4e00-\u9fff」）)])\.(?=\s|$) ?/g, cat.meta.point);      // le point final du japonais
     if (memo.size > 6000) memo.clear();
     memo.set(s, r); return r;
   }

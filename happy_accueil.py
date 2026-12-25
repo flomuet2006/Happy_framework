@@ -10,25 +10,28 @@ qui arrive à la maison (Réglages › Modes › Automatisations) déclenchent :
     3. un message d'accueil court, sans IA (instantané) : salutation, heure, météo,
        ce qui reste à l'agenda aujourd'hui, mails non lus.
 
-Claquements : un petit détecteur écoute le micro (désactivé par défaut, Réglages › Audio).
-Il reconnaît DEUX claquements secs à 0,15-0,8 s d'intervalle, dans une pièce calme ; la
-musique, la voix ou les applaudissements ne le déclenchent pas. Il n'utilise aucune IA et
-n'envoie rien sur Internet. Après un déclenchement, il se tait 2 minutes.
+Claquements : désactivés par défaut (Réglages › Audio) ; le détecteur est dans happy_claquements.py, son réglage
+guidé et la jauge en direct sont ici.
 """
 import datetime
+import math
 import re
 import threading
 import time
 import unicodedata
 
+from happy_claquements import RAISONS, DetecteurClaquements
+
 _core = None
 _etat = {"dernier": 0.0, "thread": None, "arret": None, "message": "", "detections": 0}
-DELAI_REPOS = 120                     # secondes sans nouveau déclenchement après un accueil
+DELAI_REPOS = 30                      # secondes sans nouveau déclenchement après un accueil
 
 _RE_RENTRE = re.compile(r"^(?:(?:hey |dis |ok )?(?:jarvis|kairo|happy)[ ,]+)?(?:je suis (?:rentre|rentree|de retour|a la maison|la)|"
                         r"me (?:revoila|voila)|c'est moi|bonsoir (?:jarvis|kairo|happy) je suis rentre|wake up,? daddy'?s home|"
                         r"(?:lance |demarre )?(?:la )?sequence d'accueil|welcome home)"
                         r"(?:[ ,]+(?:a la maison|chez moi|(?:jarvis|kairo|happy)|monsieur|enfin|ca y est))*$", re.I)
+
+_RE_CLAQUEMENTS = re.compile(r"\b(active|allume|reactive|desactive|coupe|eteins|arrete) (?:la detection des |l'ecoute des |les )claquements(?: de mains?)?$")
 
 
 def _norm(t: str) -> str:
@@ -151,119 +154,92 @@ def traiter_reflexe(t: str, original: str = ""):
     """« Happy, je suis rentré » → séquence d'accueil, sans passer par l'IA."""
     if _RE_RENTRE.match(_norm(original or t)):
         return accueillir("phrase", dire=False)
+    m = _RE_CLAQUEMENTS.search(_norm(original or t))
+    if m:
+        oui = m.group(1) in ("active", "allume", "reactive")
+        activer_claquements(oui)
+        return ("Détection des claquements activée : claque deux fois des mains pour lancer l'accueil."
+                if oui else "Détection des claquements désactivée.")
     return None
 
 
 # ============================================================
-# 2. LE DÉTECTEUR DE CLAQUEMENTS (numpy, sans IA)
+# 2. LES CLAQUEMENTS DE MAINS (le détecteur est dans happy_claquements)
 # ============================================================
-class DetecteurClaquements:
-    """Reçoit des blocs audio (int16, 16 kHz, ~30 ms) ; renvoie True quand il entend un DOUBLE claquement.
+CLAQUEMENTS_A_MESURER = 6             # réglage guidé : trois doubles claquements
+_guide = {}                           # réglage guidé en cours
 
-    Version 5.7, réglée sur 1 200 sons réels (jeu de données ESC-50 : applaudissements, toux, éternuements,
-    rires, clavier, coups à la porte). Chaque son brusque est examiné :
-        * durée (au-dessus de 25 % de son pic) : un claquement dure ~6 ms, une toux ~30 ms ;
-        * brillance (centre de gravité du spectre) : claquement ~1 700 Hz, toux ~800 Hz, coup à la porte ~350 Hz.
-    Claquement net : brillance >= 1 200 Hz ET durée <= 20 ms (72 % des claquements, 6 % des toux, 0 % des coups
-    à la porte) ; moins franc : >= 1 000 Hz et <= 26 ms, ou >= 2 000 Hz et <= 80 ms (pièce qui résonne) :
-    86 % des claquements, 11 % des toux. Il faut deux claquements dont au moins un net. Puis la règle du DOUBLE : deux claquements espacés de 0,15 à
-    0,8 s, et aucun autre son brusque dans la seconde d'avant, entre les deux ni dans la seconde qui suit (une frappe au
-    clavier n'est jamais isolée, des applaudissements non plus), ni 3 sons brusques ou plus dans les 3 s d'avant."""
 
-    PAS = 32                      # enveloppe toutes les 2 ms
-    BRILLANCE_MIN, DUREE_MAX_MS = 1200.0, 20           # claquement « net »
-    BRILLANCE_SOUPLE, DUREE_SOUPLE_MS = 1000.0, 26     # claquement « un peu moins franc »
-    BRILLANCE_ECHO, DUREE_ECHO_MS = 2000.0, 80         # très brillant mais allongé par l'écho de la pièce
+def _ecran(**donnees):
+    """La jauge en direct : seulement pendant que Réglages › Audio est affiché."""
+    if time.time() < _etat.get("jauge", 0.0):
+        try:
+            _core.evenement_interface("claquement", **donnees)
+        except Exception:
+            pass
 
-    def __init__(self, sensibilite: int = 50, taux: int = 16000, bloc: int = 480):
-        import numpy as np
-        s = max(0, min(100, int(sensibilite)))
-        self.seuil = 0.045 * (0.25 ** (s / 50))   # niveau minimal (RMS sur 2 ms) : 0,045 .. 0,011 (défaut) .. 0,003
-        self.taux = taux
-        self.x = np.zeros(0, dtype=np.float32)    # derniers échantillons (≈ 1 s)
-        self.origine = 0                          # n° d'échantillon du début de self.x
-        self.vu = 0                               # n° de trame d'enveloppe déjà examinée
-        self.env = np.zeros(0, dtype=np.float32)
-        self.claps = []                           # instants (s) des claquements confirmés
-        self.niveaux = {}                         # instant -> 1 (moins franc) ou 2 (net)
-        self.journal = []                         # derniers sons brusques entendus (pour Réglages : « ce que j'ai entendu »)
-        self.autres = []                          # instants (s) des autres sons brusques
-        self.dernier_debut = -1.0
 
-    def _evaluer(self, i: int):
-        """Son brusque qui commence à la trame i : (instant, niveau) ; niveau 2 = claquement net,
-        1 = claquement moins franc, 0 = autre chose (toux, voix, coup sourd…)."""
-        import numpy as np
-        env, P = self.env, self.PAS
-        j = i + int(np.argmax(env[i:i + 10]))
-        p = float(env[j])
-        k = j
-        while k < len(env) - 1 and env[k] > 0.25 * p and k - j < 60:
-            k += 1
-        duree = (k - j) * 2
-        a = i * P - 32
-        seg = self.x[max(0, a): a + 512]
-        spec = np.abs(np.fft.rfft(seg * np.hanning(len(seg)))) ** 2
-        f = np.fft.rfftfreq(len(seg), 1 / self.taux)
-        brillance = float(np.sum(f * spec) / (np.sum(spec) + 1e-12))
-        t = (self.origine + i * P) / self.taux
-        niveau = self._niveau(brillance, duree)
-        self.journal = (self.journal + [{"heure": time.strftime("%H:%M:%S"), "niveau": niveau,
-                                         "brillance": int(brillance), "duree_ms": int(duree)}])[-5:]
-        return t, niveau
+def _pour_cent(volume: float) -> int:
+    """Volume (0..1) en hauteur de jauge : 0 = -60 dB, 100 = micro saturé."""
+    return max(0, min(100, round(100 + 100 / 60 * 20 * math.log10(max(volume, 1e-6)))))
 
-    def _niveau(self, brillance: float, duree: float) -> int:
-        if brillance >= self.BRILLANCE_MIN and duree <= self.DUREE_MAX_MS:
-            return 2
-        souple = ((brillance >= self.BRILLANCE_SOUPLE and duree <= self.DUREE_SOUPLE_MS)
-                  or (brillance >= self.BRILLANCE_ECHO and duree <= self.DUREE_ECHO_MS))
-        return 1 if souple else 0
 
-    def ajouter(self, bloc) -> bool:
-        import numpy as np
-        P = self.PAS
-        self.x = np.concatenate([self.x, np.asarray(bloc, dtype=np.float32) / 32768.0])
-        n = len(self.x) // P
-        self.env = np.sqrt(np.mean(np.square(self.x[:n * P].reshape(n, P)), axis=1))
-        fond = float(np.median(self.env)) + 1e-5 if n else 1.0
-        # on examine les trames qui ont assez d'avance derrière elles (80 ms) pour mesurer durée et brillance
-        i = max(self.vu, 15)
-        while i < n - 40:
-            avant = float(self.env[i - 15:i - 3].mean()) + 1e-5
-            e = float(self.env[i])
-            if e > self.seuil and e > 8 * fond and e > 5 * avant and fond < 0.05:
-                t, niveau = self._evaluer(i)
-                if t - self.dernier_debut > 0.12:
-                    (self.claps if niveau else self.autres).append(t)
-                    if niveau:
-                        self.niveaux[t] = niveau
-                    self.dernier_debut = t
-                i += 60                           # 120 ms : un seul événement par son
-            else:
-                i += 1
-        self.vu = i
-        # on garde ~1 s d'audio (les trames déjà examinées et un peu d'avance)
-        trop = len(self.x) - self.taux
-        if trop > 0:
-            trop -= trop % P
-            self.x, self.origine, self.vu = self.x[trop:], self.origine + trop, max(15, self.vu - trop // P)
-        maintenant = (self.origine + len(self.x)) / self.taux
-        self.claps = [c for c in self.claps if maintenant - c < 4.5]
-        self.niveaux = {c: n for c, n in self.niveaux.items() if c in self.claps}
-        self.autres = [c for c in self.autres if maintenant - c < 4.5]
-        # deux claquements espacés de 0,15 à 0,8 s, rien d'autre autour, puis 1 s de calme
-        if len(self.claps) >= 2:
-            a, b = self.claps[-2], self.claps[-1]
-            if maintenant - b >= 1.0:
-                isoles = not [o for o in self.autres if a - 1.0 <= o <= b + 1.0] and not [c for c in self.claps[:-2] if c >= a - 1.0]
-                # quelqu'un tape au clavier, bricole ou applaudit : trop de sons brusques dans les 3 s d'avant
-                agitation = len([o for o in self.autres + self.claps[:-2] if a - 3.0 <= o < a - 1.0]) >= 3
-                isoles = isoles and not agitation
-                # au moins un des deux doit être un claquement net (deux sons « moins francs » : toux, rires…)
-                isoles = isoles and max(self.niveaux.get(a, 0), self.niveaux.get(b, 0)) == 2
-                self.claps = []
-                return bool(0.15 <= b - a <= 0.8 and isoles)
+def _detecteur():
+    guide = bool(_guide)
+    det = DetecteurClaquements(75 if guide else int(_core.CONFIG.get("claquements_sensibilite", 50)),
+                               profil=None if guide else _core.CONFIG.get("claquements_profil"))
+    det.libre = guide
+    return det
+
+
+def _guider(det):
+    """Réglage guidé : 2,5 s de silence pour mesurer la pièce, puis trois doubles claquements."""
+    maintenant = time.time()
+    if _guide["etape"] == "silence":
+        if maintenant >= _guide["fin"]:
+            _guide.update(etape="claque", fond=float(sorted(det.e)[int(0.95 * len(det.e))]) if len(det.e) else 0.001,
+                          fin=maintenant + 25, depuis=det.origine / det.taux + len(det.x) / det.taux)
+        return
+    for s in det.sons:
+        if s["t"] > _guide["depuis"] and s["niveau"]:
+            _guide["depuis"] = s["t"]
+            _guide["claps"].append({c: s[c] for c in ("volume", "brillance", "duree", "etalement", "bandes")})
+        elif s["t"] > _guide["depuis"]:                       # entendu, mais refusé : la conclusion dira pourquoi
+            _guide["depuis"] = s["t"]
+            _guide["refus"] = max(_guide.get("refus", 0.0), s["volume"])
+    _guide["crete"] = max(_guide.get("crete", 0.0), float(det.e[-15:].max()) if len(det.e) else 0.0)
+    if len(_guide["claps"]) >= CLAQUEMENTS_A_MESURER or maintenant >= _guide["fin"]:
+        _conclure(_guide["claps"], _guide["fond"])
+
+
+def _conclure(claps: list, fond: float) -> bool:
+    """Enregistre quatre nombres (jamais le son) si les claquements mesurés sortent bien du bruit de la pièce."""
+    crete = _guide.get("crete", 1.0)
+    _guide.clear()
+    _etat["refaire"] = True
+    if claps:                                                  # une porte ou une voix pendant la mesure ne compte pas
+        repere = sorted(x["volume"] for x in claps)[len(claps) // 2]
+        claps = [x for x in claps if repere / 4 <= x["volume"] <= repere * 4]
+    if len(claps) < 4:
+        if crete < 0.0005:
+            _etat["message"] = "Ce micro n'envoie presque aucun son, rien n'a changé. Choisis-en un autre dans « Micro », en haut de cette page."
+        elif crete < 4 * fond:
+            _etat["message"] = ("Le micro entend ta pièce, mais tes claquements n'en sortent pas : un antibruit les efface. Dans Windows, ouvre Paramètres › "
+                                "Système › Son, choisis ton micro et coupe « Améliorations audio ». Rien n'a changé ici.")
+        else:
+            _etat["message"] = (f"J'ai entendu {len(claps)} claquements sur {CLAQUEMENTS_A_MESURER}, rien n'a changé. Relance le réglage et claque un peu plus "
+                                "lentement, d'un coup sec.")
         return False
+    milieu = {c: float(sorted(x[c] for x in claps)[len(claps) // 2]) for c in ("volume", "brillance", "duree", "etalement", "bandes")}
+    if milieu["volume"] < 4 * fond:
+        _etat["message"] = "Ta pièce est trop bruyante pour régler maintenant, rien n'a changé. Réessaie au calme."
+        return False
+    _core.CONFIG["claquements_profil"] = {**{c: round(v, 5) for c, v in milieu.items()}, "fond": round(fond, 5)}
+    _core.CONFIG["claquements_sensibilite"] = 50
+    _core.sauvegarder_config()
+    _etat["message"] = "C'est réglé sur tes claquements. Essaie : claque deux fois des mains."
+    _etat["essai"] = time.time() + 60
+    return True
 
 
 def _ecouter(arret: threading.Event):
@@ -273,59 +249,155 @@ def _ecouter(arret: threading.Event):
     except ImportError:
         _etat["message"] = "numpy manquant : claquements indisponibles."
         return
+    def attendre(secondes):
+        """Avant un nouvel essai, sans faire patienter si tu choisis un autre micro."""
+        micro, fin = _core.CONFIG.get("micro_index"), time.time() + secondes
+        while not arret.wait(0.3) and time.time() < fin and _core.CONFIG.get("micro_index") == micro:
+            pass
+
     while not arret.is_set():
         if not getattr(_core, "VOIX_DISPONIBLE", False):
             _etat["message"] = "Micro indisponible."
-            arret.wait(30)
+            _guide.clear()
+            _ecran(muet=True)
+            attendre(30)
             continue
+        micro = _core.CONFIG.get("micro_index")
         try:
-            det = DetecteurClaquements(int(_core.CONFIG.get("claquements_sensibilite", 50)))
             with _core._ouvrir_micro(sample_rate=16000, chunk_size=480) as source:
-                _etat["message"] = "À l'écoute des claquements."
-                while not arret.is_set():
-                    bloc = np.frombuffer(source.stream.read(480), dtype=np.int16)
-                    declenche = det.ajouter(bloc)
-                    _etat["sons"] = det.journal
-                    if declenche and time.time() - _etat["dernier"] > DELAI_REPOS:
-                        _etat["detections"] += 1
-                        threading.Thread(target=accueillir, args=("claquements",), daemon=True).start()
+                if getattr(source, "stream", None) is None:
+                    raise OSError("ce micro ne s'ouvre pas")
+                det, vus, blocs, pic, sature = _detecteur(), None, 0, 0.0, 0
+                if not _guide and not _etat.get("essai"):
+                    _etat["message"] = "À l'écoute des claquements."
+                while not arret.is_set() and _core.CONFIG.get("micro_index") == micro:      # autre micro choisi : on le rouvre
+                    if _etat.pop("refaire", False):
+                        det, vus = _detecteur(), None
+                    declenche = det.ajouter(np.frombuffer(source.stream.read(480), dtype=np.int16))
+                    if arret.is_set():
+                        return
+                    _etat["bloc"] = time.time()
+                    if _guide:
+                        try:
+                            _guider(det)
+                        except KeyError:                                   # réglage relancé ou annulé pendant la mesure
+                            pass
+                        declenche = False
+                    if det.journal and det.journal[-1] is not vus:
+                        vus = det.journal[-1]
+                        _etat["sons"] = det.journal
+                        _ecran(son=vus["niveau"], raison=RAISONS.get(vus["raison"], ""))
+                    pic, blocs = max(pic, float(det.e[-15:].max()) if len(det.e) else 0.0), blocs + 1
+                    if blocs % 3 == 0:                                     # onze fois par seconde
+                        _ecran(volume=_pour_cent(pic), seuil=_pour_cent(det.seuil_actuel()), guide=_etat_guide())
+                        sature = sature + 1 if pic > 0.5 else 0
+                        if sature == 33:                                   # trois secondes à fond : ce n'est pas une pièce
+                            _etat["message"] = "Ce micro envoie un son très fort sans arrêt : choisis-en un autre, ou baisse son volume dans Windows."
+                        pic = 0.0
+                    if declenche:
+                        _double_entendu()
+                    if not _utile():
+                        return
         except Exception as e:
-            _etat["message"] = f"Micro indisponible pour les claquements ({str(e)[:60]}) : nouvel essai dans 30 s."
+            if arret.is_set():
+                return
+            _guide.clear()
+            _etat["message"] = f"Micro indisponible pour les claquements ({str(e)[:60]}). Choisis-en un autre, ou attends : nouvel essai dans 30 s."
             _core.logger.warning("Claquements : %s", e)
-            arret.wait(30)
+            _ecran(muet=True)
+            attendre(30)
+
+
+def _utile() -> bool:
+    """Le micro n'est écouté que si la fonction est activée, ou pendant un réglage ou un essai."""
+    if _etat.get("essai", 0) and time.time() > _etat["essai"]:
+        _etat["essai"] = 0
+        _etat["message"] = ""
+    return bool(_core.CONFIG.get("claquements_actif") or _guide or _etat.get("essai"))
+
+
+def _double_entendu():
+    if getattr(_core, "parle_pendant", None) and _core.parle_pendant(time.time() - 1.5):
+        return                                                 # c'est peut-être la voix de HAPPY dans les enceintes
+    _etat["detections"] += 1
+    if _etat.get("essai"):                                     # essai : on le montre, sans lancer l'accueil
+        _etat["message"] = "Reconnu : deux claquements. L'accueil n'est pas lancé pendant l'essai."
+        _ecran(double="essai")
+    elif time.time() - _etat["dernier"] > DELAI_REPOS:
+        _ecran(double="accueil")
+        threading.Thread(target=accueillir, args=("claquements",), daemon=True).start()
+    else:
+        _etat["message"] = "Reconnu, mais l'accueil vient d'avoir lieu : attends une demi-minute."
+        _ecran(double="repos")
+
+
+def _demarrer():
+    fil = _etat["thread"]
+    if fil is not None and fil.is_alive() and _etat["arret"] is not None and not _etat["arret"].is_set():
+        _etat["refaire"] = True
+        return
+    arret = threading.Event()
+    _etat["arret"] = arret
+    _etat["thread"] = threading.Thread(target=_ecouter, args=(arret,), daemon=True, name="jarvis-claquements")
+    _etat["thread"].start()
 
 
 def activer_claquements(actif: bool) -> dict:
     _core.CONFIG["claquements_actif"] = bool(actif)
     _core.sauvegarder_config()
-    if _etat["arret"] is not None:
-        _etat["arret"].set()
-        _etat["arret"], _etat["thread"] = None, None
+    _guide.clear()
+    _etat["essai"] = 0
     if actif:
-        arret = threading.Event()
-        _etat["arret"] = arret
-        _etat["thread"] = threading.Thread(target=_ecouter, args=(arret,), daemon=True, name="jarvis-claquements")
-        _etat["thread"].start()
+        _demarrer()
     else:
-        _etat["message"] = ""
+        if _etat["arret"] is not None:
+            _etat["arret"].set()
+        _etat["arret"], _etat["thread"], _etat["message"] = None, None, ""
     return etat()
+
+
+def _etat_guide() -> dict:
+    return {"etape": _guide.get("etape", ""), "entendus": len(_guide.get("claps", [])), "voulus": CLAQUEMENTS_A_MESURER}
 
 
 def etat() -> dict:
     return {"claquements": bool(_core.CONFIG.get("claquements_actif", False)),
             "sensibilite": int(_core.CONFIG.get("claquements_sensibilite", 50)),
-            "mode": str(_core.CONFIG.get("accueil_mode", "accueil")), "message": _etat["message"],
-            "detections": _etat["detections"], "sons": list(_etat.get("sons") or [])}
+            "personnel": bool(_core.CONFIG.get("claquements_profil")), "guide": _etat_guide(), "essai": bool(_etat.get("essai")),
+            "mode": str(_core.CONFIG.get("accueil_mode", "accueil")), "message": _etat["message"], "detections": _etat["detections"],
+            "sons": [{**s, "raison": RAISONS.get(s["raison"], "")} for s in (_etat.get("sons") or [])]}
 
 
 def regler(cle: str, valeur) -> dict:
     if cle == "claquements":
         return activer_claquements(bool(valeur))
     if cle == "sensibilite":
-        _core.CONFIG["claquements_sensibilite"] = max(0, min(100, int(valeur or 50)))
+        _core.CONFIG["claquements_sensibilite"] = max(0, min(100, int(50 if valeur is None else valeur)))
         _core.sauvegarder_config()
-        if _core.CONFIG.get("claquements_actif"):
-            activer_claquements(True)                  # relance avec la nouvelle sensibilité
+        _etat["refaire"] = True
+    elif cle == "jauge":                                       # la page affiche la jauge : elle le redit toutes les 2 s
+        _etat["jauge"] = time.time() + 5
+        if _utile() and _etat.get("bloc") and time.time() - _etat["bloc"] > 4 and time.time() - _etat.get("relance", 0) > 10:
+            _etat["relance"] = time.time()                     # le micro ne répond plus (débranché, veille) : on repart avec un flux neuf
+            _core.logger.warning("Claquements : le micro n'envoie plus rien, je le rouvre.")
+            if _etat["arret"] is not None:
+                _etat["arret"].set()
+            _guide.clear()
+            _demarrer()
+    elif cle == "calibrer":
+        _guide.clear()
+        _guide.update(etape="silence", fin=time.time() + 2.5, claps=[])
+        _etat["message"] = ""
+        _demarrer()
+    elif cle == "essayer":
+        _etat["essai"] = time.time() + 60 if valeur else 0
+        _etat["message"] = "Essai d'une minute : claque deux fois des mains, l'accueil ne se lancera pas." if valeur else ""
+        if valeur:
+            _demarrer()
+    elif cle == "oublier":
+        _core.CONFIG["claquements_profil"] = None
+        _core.sauvegarder_config()
+        _etat.update(refaire=True, message="Réglage d'origine remis.")
     elif cle == "mode":
         _core.CONFIG["accueil_mode"] = re.sub(r"\s+", " ", str(valeur or "accueil")).strip()[:40] or "accueil"
         _core.sauvegarder_config()
@@ -349,6 +421,7 @@ def enregistrer(core):
     _core = core
     core.CONFIG.setdefault("claquements_actif", False)
     core.CONFIG.setdefault("claquements_sensibilite", 50)
+    core.CONFIG.setdefault("claquements_profil", None)          # réglage guidé : volume, brillance, durée, bruit de la pièce
     core.CONFIG.setdefault("accueil_mode", "accueil")
     core.OUTILS_DISPONIBLES["sequence_accueil"] = lambda **_: accueillir("ia", dire=False)
     if "sequence_accueil" not in {t["function"]["name"] for t in core.TOOLS}:

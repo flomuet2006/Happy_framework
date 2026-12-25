@@ -37,15 +37,65 @@ def _voix_langue() -> dict:
     return l.voix() if l is not None else {}
 
 
+def _voix_homme(langue: str = ""):
+    """La voix naturelle (happy_pocket) quand c'est elle qui parle, sinon None."""
+    st = vars(_core).get("_pocket")
+    return st if st is not None and st.actif(langue) else None
+
+
 def _sans_voix() -> bool:
     """Autre langue, sans voix pour elle sur ce PC : HAPPY répond par écrit, il ne lit pas de l'anglais avec un accent français."""
     v = _core._voix_langue()
     if not v:
         return False
+    if _voix_homme(v["langue"]):
+        return False
     kok = vars(_core).get("_kokoro")
     if v.get("kokoro") and kok is not None and kok.actif():
         return False
-    return not _core.voix_piper_presente()
+    return not _core.voix_piper_presente() and not _core._voix_systeme(v["langue"])
+
+
+_voix_video = {}                              # voix Piper d'une vidéo dans une autre langue {chemin: voix}
+_voix_francaise = {"id": None}                # la voix de Windows choisie avant qu'une autre langue ne la change
+
+
+def _voix_systeme(langue: str) -> str:
+    """Identifiant d'une voix de Windows (ou du système) qui parle cette langue, ou "" : le japonais n'a pas de voix Piper."""
+    if not _core.TTS_DISPONIBLE:
+        return ""
+    noms = {"en": "english", "es": "spanish", "de": "german", "ja": "japanese"}
+    try:
+        moteur = _core._initialiser_moteur_voix()
+        for x in (moteur.getProperty("voices") or []) if moteur is not None else []:
+            codes = " ".join(c.decode("ascii", "ignore") if isinstance(c, bytes) else str(c) for c in (getattr(x, "languages", None) or []))
+            if re.search(rf"\b{langue}[-_]|{noms.get(langue, langue)}", f"{x.id} {x.name} {codes}", re.I):
+                return x.id
+    except Exception:
+        _core.logger.exception("Voix de Windows : liste illisible.")
+    return ""
+
+
+def _synthese_systeme(texte: str, chemin: str, langue: str) -> bool:
+    """La phrase dite par une voix de Windows de cette langue, dans un fichier WAV. False s'il n'y en a pas."""
+    voix = _core._voix_systeme(langue)
+    if not voix:
+        return False
+    try:
+        with _core.verrou_voix:
+            moteur = _core._initialiser_moteur_voix()
+            avant = moteur.getProperty("voice")
+            try:
+                moteur.setProperty("voice", voix)
+                moteur.save_to_file(texte, chemin)
+                moteur.runAndWait()
+            finally:
+                if avant:
+                    moteur.setProperty("voice", avant)
+        return os.path.isfile(chemin) and os.path.getsize(chemin) > 1000
+    except Exception:
+        _core.logger.exception("Voix de Windows : enregistrement impossible.")
+        return False
 
 
 def _texte_pour_voix(texte: str) -> str:
@@ -157,9 +207,6 @@ def parler(texte: str):
     # propre phrase avant de rendre la main à l'IA.
     if getattr(_core._local_lecteur, "muet", False):
         return
-    if _core.DEMO_EN_COURS.is_set() and threading.current_thread().name.startswith(_core._FILS_SPONTANES):
-        _core.notifier(texte)                                # pas dans la vidéo de démo
-        return
     _core._sortie(f"{_core.NOM_ASSISTANT} > {texte}")          # l'interface traduit elle-même ce qu'elle affiche
     if not texte:
         return
@@ -175,6 +222,9 @@ def parler(texte: str):
     lecteur = getattr(_core._local_lecteur, "lecteur", None)
     if lecteur is not None and lecteur.actif():
         lecteur.ajouter(texte)
+        return
+    scene = vars(_core).get("_scene")
+    if scene is not None and scene.en_cours():          # « présente-toi » : une alerte s'affiche, elle ne coupe pas la présentation
         return
     if _core.ARRET_TOUR.is_set() or _core.VOIX_COUPEE.is_set():     # bouton Stop / Mute : le texte reste affiché, mais plus de voix
         return
@@ -260,6 +310,9 @@ def decider_interruption(texte: str) -> str:
     if _core._est_interruption(texte):
         _core.logger.info("Interruption vocale : « %s »", texte)
         return "stop"
+    scene = vars(_core).get("_scene")
+    if scene is not None and scene.en_cours():      # « présente-toi » : une voix dans la pièce ne la coupe pas, seul « stop » le fait
+        return ""
     if _core.CONFIG.get("interruption_naturelle", True) and len((texte or "").split()) >= 2 and not _core.est_echo(texte):
         _core.logger.info("Interruption naturelle : « %s »", texte)
         _core._INTERRUPTION.update(texte=texte, t=time.time())
@@ -276,7 +329,7 @@ def prendre_interruption(age_max_s: float = 20.0) -> str:
 
 def _prononcer(a_dire: str):
     """Prononce un texte DÉJÀ préparé (voir _texte_pour_voix), sans rien
-    afficher : cascade Kokoro (si choisie) -> Piper -> voix Windows. Partagé par
+    afficher : voix d'homme ou Kokoro (selon le choix) -> Piper -> voix Windows. Partagé par
     parler() et par la lecture en flux."""
     if _core.VOIX_COUPEE.is_set():
         return
@@ -287,8 +340,8 @@ def _prononcer(a_dire: str):
 
 def _prononcer_sans_suivi(a_dire: str):
     kok = vars(_core).get("_kokoro")
-    if kok is not None and kok.actif() and _core.LECTURE_AUDIO_DISPONIBLE and _core._parler_piper(a_dire):
-        return                                  # Kokoro (la synthèse locale le choisit d'elle-même)
+    if (_voix_homme() or (kok is not None and kok.actif())) and _core.LECTURE_AUDIO_DISPONIBLE and _core._parler_piper(a_dire):
+        return                                  # voix d'homme ou Kokoro (la synthèse locale les choisit d'elle-même)
     if _core.CONFIG.get("utiliser_piper", True) or _core.CONFIG.get("voix_moteur") == "piper":
         if not _core.PIPER_DISPONIBLE:
             _core._avertir_une_fois("Piper indisponible (import échoué) : "
@@ -304,6 +357,12 @@ def _prononcer_sans_suivi(a_dire: str):
                 return
             _core._pyttsx3_en_cours.set()
             try:
+                langue = _core._voix_langue().get("langue")
+                if _voix_francaise["id"] is None:
+                    _voix_francaise["id"] = moteur.getProperty("voice") or ""
+                choisie = _core._voix_systeme(langue) if langue else _voix_francaise["id"]
+                if choisie:
+                    moteur.setProperty("voice", choisie)
                 if vars(_core).get("_modes") is not None:
                     moteur.setProperty("volume", _core._modes.volume())
                 moteur.say(a_dire)
@@ -355,6 +414,10 @@ def telecharger_voix_piper() -> dict:
     """Télécharge la voix Piper de la langue affichée (en arrière-plan). Renvoie l'état tout de suite."""
     if _core._telechargement_piper["en_cours"]:
         return dict(_core._telechargement_piper)
+    if _core._voix_langue() and not _core._voix_langue().get("piper_url"):
+        _core._telechargement_piper["message"] = ("Cette langue parle avec la voix de Windows : ajoute-la dans Paramètres › Heure et langue › "
+                                                  "Voix › Ajouter des voix, puis relance HAPPY.")
+        return dict(_core._telechargement_piper)
     url = str(_core._voix_langue().get("piper_url") or _core.CONFIG.get("piper_url_voix", "") or _core.URL_VOIX_PIPER)
     dossier = os.path.join(_core.DOSSIER_DONNEES, "voix")
 
@@ -398,8 +461,13 @@ def telecharger_voix_piper() -> dict:
 
 
 def _verifier_voix_piper_au_demarrage():
-    """Au lancement : si Piper est installé mais sans voix, on la télécharge une fois (désactivable)."""
+    """Au lancement : la voix choisie manque ? On la télécharge une fois (désactivable). Piper parle en attendant."""
     time.sleep(20)
+    st = vars(_core).get("_pocket")
+    if (st is not None and _core.CONFIG.get("voix_moteur") in st.VOIX and _core.CONFIG.get("voix_homme_telechargement_auto", True)
+            and st.langue_parlee() in st.LANGUES and not st.modele_present()):
+        _core.logger.info("Voix naturelle choisie mais absente : téléchargement automatique.")
+        st.telecharger()
     if (_core.PIPER_DISPONIBLE and _core.CONFIG.get("piper_telechargement_auto", True)
             and not _core.voix_piper_presente() and _core._charger_module_piper()):
         _core.logger.info("Aucune voix Piper trouvée : téléchargement automatique.")
@@ -408,7 +476,13 @@ def _verifier_voix_piper_au_demarrage():
 
 def _charger_voix_piper():
     """Charge le modèle .onnx une seule fois (le chargement prend ~1 s)."""
-    pass
+    import happy_langue
+    if happy_langue.langue_du_fil():                                   # une vidéo dans une autre langue : sa voix, sans toucher à celle de la conversation
+        chemin = _core._trouver_modele_piper()
+        if chemin not in _voix_video:
+            _voix_video.clear()
+            _voix_video[chemin] = _core.PiperVoice.load(chemin)
+        return _voix_video[chemin]
     if _core._voix_piper is None:
         if not _core._charger_module_piper():
             raise RuntimeError("Le moteur Piper est indisponible : " + (_core.PIPER_ERREUR or "paquet absent"))
@@ -488,8 +562,33 @@ def _appliquer_sensibilite(r):
         r.energy_threshold = max(50.0, min(8000.0, r.energy_threshold * 2 ** ((50 - s) / 25)))
 
 
+def _entrees_audio() -> list:
+    """Les vrais micros, une fois chacun. PyAudio donne aussi les haut-parleurs, et répète chaque micro pour chaque pilote de
+    Windows ; seuls ceux du pilote MME s'ouvrent à coup sûr à 16 kHz. Le nom complet vient des autres pilotes (MME le coupe à 31 lettres)."""
+    try:
+        audio = _core.sr.Microphone.get_pyaudio().PyAudio()
+    except Exception:
+        return []
+    try:
+        appareils = [audio.get_device_info_by_index(i) for i in range(audio.get_device_count())]
+        appareils = [a for a in appareils if int(a.get("maxInputChannels") or 0) > 0 and a.get("name")]
+        mme = {h["index"] for h in (audio.get_host_api_info_by_index(i) for i in range(audio.get_host_api_count())) if h.get("name") == "MME"}
+    except Exception:
+        return []
+    finally:
+        audio.terminate()
+    choisi = _core.CONFIG.get("micro_index")                   # celui déjà choisi reste dans la liste, quel que soit son pilote
+    gardes = [a for a in appareils if a.get("hostApi") in mme or a["index"] == choisi] if mme else appareils
+    noms = [str(a["name"]) for a in appareils]
+    return [(int(a["index"]), max([n for n in noms if n.startswith(str(a["name"]))], key=len)) for a in gardes
+            if not re.search(r"mappeur|mapper|pilote de capture audio principal|primary sound capture", str(a["name"]), re.I)]
+
+
 def lister_micros() -> list:
     """[(index, nom)] des entrées audio ; vide si PyAudio est absent."""
+    entrees = _entrees_audio()
+    if entrees:
+        return entrees
     try:
         noms = _core.sr.Microphone.list_microphone_names()
     except Exception:
@@ -550,7 +649,7 @@ def niveau_parole():
 
 
 def _reveil_ignore() -> bool:
-    """Le mot de réveil doit être ignoré (démo en cours ou micro coupé)."""
+    """Le mot de réveil doit être ignoré (sourdine posée ou micro coupé)."""
     return _core.SOURDINE_REVEIL.is_set() or _core.MICRO_COUPE.is_set()
 
 
@@ -564,7 +663,7 @@ def _prevenir(crochets, *args):
 
 def _au_volume_du_mode(chemin: str) -> str:
     """Le même fichier, plus doux quand le mode de vie le demande (happy_modes). "" : volume à zéro, rien à jouer.
-    L'original ne change pas : la démo vidéo le reprend tel quel, l'orbe en suit le niveau."""
+    L'original ne change pas : l'orbe en suit le niveau."""
     modes = vars(_core).get("_modes")
     volume = modes.volume() if modes is not None else 1.0
     if volume >= 1 or not chemin.lower().endswith(".wav"):
@@ -683,9 +782,13 @@ def _synthese_piper_vers(texte: str, chemin: str, silence_avant: float = 0.0, pi
     rythme plus variables, et un vrai silence entre les phrases (Piper les
     enchaîne sinon quasi sans respirer).
 
-    Si la voix Kokoro est choisie (happy_kokoro), c'est elle qui synthétise ; en cas d'échec, Piper."""
+    Si la voix naturelle (happy_pocket) ou Kokoro (happy_kokoro) est choisie, c'est elle qui synthétise ;
+    en cas d'échec, Piper."""
     _core._TEXTE_WAV[chemin] = texte
-    kok = None if piper_seul else vars(_core).get("_kokoro")      # piper_seul : démo automatique (ta voix = Piper)
+    homme = None if piper_seul else _voix_homme()
+    if homme is not None and homme.parole_vers(texte, chemin, silence_avant):
+        return True
+    kok = None if piper_seul else vars(_core).get("_kokoro")      # piper_seul : « Piper » choisi pour une vidéo
     if kok is not None and kok.actif() and kok.synthese_vers(texte, chemin, silence_avant):
         return True
     if not _core._charger_module_piper():
@@ -731,9 +834,41 @@ def _synthese_piper_vers(texte: str, chemin: str, silence_avant: float = 0.0, pi
 def _parler_piper(texte: str) -> bool:
     """Synthèse locale via Piper -> WAV -> lecture. Retourne False en cas
     d'échec pour que `parler()` retombe sur la voix Windows."""
+    if _voix_homme():
+        return _parler_par_phrases(texte)
     if not _core._synthese_piper_vers(texte, _core.CHEMIN_AUDIO_PIPER):
         return False
     return _core._jouer_fichier_audio(_core.CHEMIN_AUDIO_PIPER)
+
+
+def _parler_par_phrases(texte: str) -> bool:
+    """Dit la première phrase dès qu'elle est prête, et calcule la suivante pendant ce temps : une longue réponse
+    ne fait pas attendre plus qu'une courte. « Stop » abandonne ce qui reste."""
+    gen, prets = _core._GENERATION_PAROLE, queue.Queue(maxsize=1)
+    base = _core.CHEMIN_AUDIO_PIPER[:-4]
+
+    def calculer():
+        ok = True
+        for i, (morceau, silence) in enumerate(_core._pocket.couper_parole(texte)):
+            if gen != _core._GENERATION_PAROLE or not ok:
+                break
+            chemin = f"{base}_{i % 4}.wav"
+            try:
+                ok = _core._synthese_piper_vers(morceau, chemin, silence)
+            except Exception:
+                ok = False
+                _core.logger.exception("Synthèse par phrases impossible.")
+            prets.put(chemin if ok else "")
+        prets.put(None)
+
+    threading.Thread(target=calculer, daemon=True, name="jarvis-voix-phrases").start()
+    dit = False
+    while (chemin := prets.get()) is not None:
+        if gen != _core._GENERATION_PAROLE:
+            dit = True                                             # interrompu : on vide la file sans rien dire
+        elif chemin:
+            dit = _core._jouer_fichier_audio(chemin) or dit
+    return dit
 
 
 def _sans_raisonnement_flux(brut: str) -> str:
@@ -811,9 +946,9 @@ class DecoupeurPhrases:
 
 
 def _piper_utilisable() -> bool:
-    """Mêmes conditions que parler() pour choisir une voix locale (Kokoro ou Piper)."""
+    """Mêmes conditions que parler() pour choisir une voix locale (voix d'homme, Kokoro ou Piper)."""
     kok = vars(_core).get("_kokoro")
-    if kok is not None and kok.actif() and _core.LECTURE_AUDIO_DISPONIBLE:
+    if (_voix_homme() or (kok is not None and kok.actif())) and _core.LECTURE_AUDIO_DISPONIBLE:
         return True
     return bool((_core.CONFIG.get("utiliser_piper", True) or _core.CONFIG.get("voix_moteur") == "piper")
                 and _core.PIPER_DISPONIBLE and _core.LECTURE_AUDIO_DISPONIBLE)
@@ -887,15 +1022,19 @@ class LecteurPhrases:
             if self._gen != _core._GENERATION_PAROLE:
                 continue                      # interrompu : on vide la file sans synthétiser
             try:
-                item = ("texte", texte)
-                if self._piper:
-                    chemin = next(self._chemins)
-                    if _core._synthese_piper_vers(texte, chemin, 0.0 if premier else pause):
-                        item = ("wav", chemin)
-                    else:
-                        self._piper = False   # Piper en échec : repli pour la suite
-                premier = False
-                self._audios.put(item)
+                homme = _voix_homme() if premier else None         # sa première phrase, si elle est longue, part dès une virgule
+                for morceau, silence in homme.couper_parole(texte) if homme else [(texte, 0.0 if premier else pause)]:
+                    item = ("texte", morceau)
+                    if self._gen != _core._GENERATION_PAROLE:
+                        break
+                    if self._piper:
+                        chemin = next(self._chemins)
+                        if _core._synthese_piper_vers(morceau, chemin, silence):
+                            item = ("wav", chemin)
+                        else:
+                            self._piper = False   # Piper en échec : repli pour la suite
+                    premier = False
+                    self._audios.put(item)
             except Exception:
                 _core.logger.exception("Synthèse en flux impossible.")
 
@@ -952,6 +1091,14 @@ def transcription_locale_obligatoire() -> bool:
     return bool(ec is not None and hasattr(ec, "locale_obligatoire") and ec.locale_obligatoire())
 
 
+def _langue_ecoute(google: bool = False) -> str:
+    """La langue que HAPPY écoute : celle de l'interface (« fr », ou « fr-FR » pour la reconnaissance de Google)."""
+    l = vars(_core).get("_langue")
+    if l is None:
+        return "fr-FR" if google else "fr"
+    return l.code_google() if google else l.active()
+
+
 def _reconnaitre_texte(r, audio) -> str:
     ec = vars(_core).get("_ecoute")
     local_obligatoire = _core.transcription_locale_obligatoire()
@@ -971,7 +1118,7 @@ def _reconnaitre_texte(r, audio) -> str:
                 raise _core.sr.RequestError("La transcription locale a échoué ; aucun audio n'a été envoyé en ligne.") from e
             _core.logger.warning("Whisper local indisponible (%s) : reconnaissance en ligne.", str(e)[:200])
             _core._signaler_une_fois("whisper_ko", "La transcription locale ne fonctionne pas : je passe par Google.", 3600)
-    texte = r.recognize_google(audio, language="fr-FR")
+    texte = r.recognize_google(audio, language=_core._langue_ecoute(True))
     if ec is not None and hasattr(ec, "fantome_seul") and ec.fantome_seul(texte):
         raise _core.sr.UnknownValueError()
     return texte
@@ -980,7 +1127,8 @@ def _reconnaitre_texte(r, audio) -> str:
 def _est_interruption(texte: str) -> bool:
     """Court (4 mots max) ET contient un mot d'arrêt : une phrase longue qui
     contient « stop » est du contenu, pas un ordre."""
-    t = (texte or "").lower().strip()
+    l = vars(_core).get("_langue")
+    t = (l.commande(texte or "") if l is not None else texte or "").lower().strip()
     return 0 < len(t.split()) <= 4 and bool(_core._RE_STOP_VOCAL.search(t))
 
 
@@ -1355,6 +1503,7 @@ def trouver_mot_reveil(texte: str, mot: str = None) -> tuple:
     Souple sur l'orthographe (« Jarvisse », « Djarvis », « j'arvis », « jar vis ») mais pas au point de
     confondre « j'arrive » ou « Travis » (ressemblance >= 85 % sur le mot entier)."""
     import difflib
+    texte = re.sub(r"ハッピー?|はっぴー?", " Happy ", texte or "")            # le japonais l'écrit comme il l'entend
     mot = _core._normaliser_reveil(mot or _core.MOT_REVEIL)
     variantes = {mot} | set(_core._VARIANTES_REVEIL.get(mot, ()))
     jetons = [(m.group(0), m.end()) for m in re.finditer(r"[^\s,.!?;:]+", texte or "")]
@@ -1399,7 +1548,7 @@ def _alternatives_google(r, audio) -> list:
             return []
         if len(audio.frame_data) / float(audio.sample_rate * audio.sample_width) > 3.0:
             return []
-        rep = r.recognize_google(audio, language="fr-FR", show_all=True)
+        rep = r.recognize_google(audio, language=_core._langue_ecoute(True), show_all=True)
         alts = rep.get("alternative", []) if isinstance(rep, dict) else []
         return [str(a.get("transcript", "")) for a in alts[1:6] if a.get("transcript")]
     except Exception:

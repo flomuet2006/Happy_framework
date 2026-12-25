@@ -166,7 +166,9 @@ def connecter(ident: str, mdp: str) -> dict:
                 return _reussi(s, j, ident, mdp, None)
             if j.get("code") == 250:
                 if (j.get("data") or {}).get("totp"):
-                    return {"etat": "erreur", "message": "Ton compte demande un code d'application (double authentification) : HAPPY ne sait pas encore le gérer."}
+                    return {"etat": "erreur", "message": "Ton compte demande le code d'une application. EcoleDirecte ne "
+                            "dit pas comment l'envoyer depuis un autre logiciel : HAPPY ne peut pas s'y connecter pour l'instant. Rien n'a été enregistré. "
+                            "Si ton lycée donne un lien de calendrier (iCal), colle-le dans Réglages › Agenda."}
                 q = _poster(s, "connexion/doubleauth.awp", {}, {"verbe": "get"})
                 d = q.get("data") or {}
                 if q.get("code") != 200 or not d.get("propositions"):

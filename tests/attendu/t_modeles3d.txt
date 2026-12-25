@@ -1,0 +1,89 @@
+=== 1) la forge : chaque forme est fermée, tournée vers l'extérieur
+boite : fermée True | volume positif True | lumière du bon côté True
+sphere : fermée True | volume positif True | lumière du bon côté True
+cylindre : fermée True | volume positif True | lumière du bon côté True
+tube : fermée True | volume positif True | lumière du bon côté True
+tore : fermée True | volume positif True | lumière du bon côté True
+capsule : fermée True | volume positif True | lumière du bon côté True
+revolution : fermée True | volume positif True | lumière du bon côté True
+extrusion : fermée True | volume positif True | lumière du bon côté True
+engrenage : fermée True | volume positif True | lumière du bon côté True
+tuyau : fermée True | volume positif True | lumière du bon côté True
+l'exemple : 10 pièces | relu sans perte : True | STL : posé sur le plateau True | 15 cm 150
+miroir : [2.0, -2.0]
+toutes les erreurs d'un coup : pièce 1 (Pièce 1) : « forme » inconnue ; formes possibles : boite, sphere, cylindre, tube, tore, capsule, revolution, extrusion, engrenage, tuyau ; pièce 2 (Pièce 2) : « taille » doit contenir 3 nombres ; pièce 3 (Pièce 3) : « rayon » vaut -1, il doit être entre 0.0001 et 1000
+trop lourd : pièce 3 (Pièce 3) : le modèle est trop lourd : moins de copies ou de pièces ; pièce 4 (Pièce 4) : le modèle est trop lourd : moins de copies ou de pièces ; pièce 5 (Pièce 5) : le modèle est trop lourd : moins de copies ou de pièces
+=== 2) un fichier abîmé ou dépendant n'est jamais gardé
+["ce n'est pas un modèle 3D .glb", 'le fichier est incomplet', 'le fichier est incomplet']
+=== 3) chercher en français
+un dragon : ['dragón', 'Bone Dragon', 'Dragon flying']
+casque de chevalier : ['Knight Helmet', 'Knights Helmet', 'Knights Helmet']
+la tour Eiffel : ['EIFFEL TOWER', 'Eiffel Tower', 'Eiffel Tower - Toshueyi']
+crâne humain : ['Human Skull', 'Free Human Skull', 'Human skull FREE']
+Millennium Falcon : ['Millennium Falcon', 'Millennium Falcon', 'Millennium Falcon']
+sabre laser : ['Lightsaber', 'Lightsaber', 'Old lightsaber']
+zzzqx : []
+de quoi citer l'auteur : Auto_Potato | CC BY 4.0 | True | tout est libre : True
+trouvé par son apparence, sans que le nom le dise : ['Robotic Eye', 'Spiderman with black suit-fan art']
+les idées de l'IA : ['war machine', 'arc reactor', 'hulkbuster'] ['Iron Man', 'Iron Man Bleeding Edge', 'WAR MACHINE', 'Iron Man Helmet', 'LEGO Iron Man', 'Arc Reactor', 'Iron Man', 'Iron Man, Dead', 'Hulk Buster Iron Man']
+une adresse inventée : ce modèle n'est pas dans le catalogue | ce modèle n'est pas dans le catalogue
+=== 4) installer
+Je cherche « dragon » sur Internet. Je te préviens quand c'est installé.
+le premier était abîmé, le suivant est installé : True | True | ['Bone Dragon']
+J'en cherche un autre.
+il prend la place du premier : 1 | la page a suivi : True
+=== 5) créer, modifier, imprimer
+Je crée une lampe de bureau en 3D. Je te préviens quand c'est prêt. -> « Lampe de bureau » est prêt, en 10 pièces.
+le plan refusé est renvoyé avec ses erreurs : True
+Je modifie « Lampe de bureau ». -> « Lampe de bureau » est modifié. | le même fichier : ['Lampe de bureau.glb']
+un travail à la fois : Je travaille déjà sur « une fusée ». Laisse-moi finir.
+« Lampe de bureau.stl » est prêt pour l'imprimante 3D. True
+un fichier hors du dossier : Ce modèle n'est plus là. | les modèles livrés avec HAPPY ne s'exportent pas, choisis un modèle de ta collection
+sans clé NVIDIA : La sculpture par IA a besoin d'une clé NVIDIA gratuite, dans la page Mes IA.
+une fausse vignette est refusée : True
+« Lampe de bureau » est supprimé. None
+=== 6) à la voix
+« télécharge un hologramme de la tour Eiffel » : Je cherche « tour Eiffel » sur Internet. Je te préviens quand c'est installé. [('chercher', 'tour Eiffel')]
+« cherche une voiture de course en 3D » : Je cherche une voiture de course sur Internet. Je te préviens quand c'est installé. [('chercher', 'une voiture de course')]
+« crée une fusée à quatre ailerons en 3D » : Je crée une fusée à quatre ailerons en 3D. Je te préviens quand c'est prêt. [('créer', 'une fusée à quatre ailerons')]
+« modélise un château fort » : Je crée un château fort en 3D. Je te préviens quand c'est prêt. [('créer', 'un château fort')]
+« montre ma collection » : Voici ta collection. Fais glisser avec la main pour passer d'un modèle à l'autre. [('fenêtre', True)]
+« affiche le modèle drone » : Voici Drone. [('fenêtre', True)]
+« montre-moi un requin en 3D » : Je ne l'ai pas encore : je le cherche sur Internet et je l'affiche. [('chercher', 'requin'), ('fenêtre', True)]
+« affiche l'hologramme » : None []
+« affiche l'hologramme de la terre » : None []
+« ajoute du lait à la liste de courses » : None []
+« crée une appli de notes en 3D » : None []
+« suivant » : None []
+« un autre café » : None []
+« dessine-moi un logo » : None []
+« mets de la musique » : None []
+« ouvre le dossier » : None []
+la page s'ouvrira sur : {'cmd': 'objet', 'nom': 'drone'}
+au présentoir : ['Voilà.', 'Voilà.', 'Voilà.'] [('aller', 1), ('aller', -1), ('ouvrir', None)]
+présentoir fermé, « suivant » repart vers la musique : None
+=== 7) tout sur un sujet
+Voici ce que j'ai sur Iron Man : 3 modèles. J'en cherche d'autres sur Internet, ils arrivent un par un.
+  ouvre : {'cmd': 'presentoir', 'action': 'montrer', 'sujet': 'Iron Man', 'fichiers': ['reacteur', 'mark2', 'mark7', 'Iron Man.glb', 'Iron Man Bleeding Edge.glb', 'WAR MACHINE.glb', 'Iron Man Helmet.glb', 'LEGO Iron Man.glb', 'Arc Reactor.glb', 'Iron Man Dead.glb', 'Hulk Buster.glb']} | J'ai ajouté 8 modèles sur Iron Man.
+  réunis : 11 | aucun nom en double : True | auteurs cités : True
+Voici ce que j'ai sur Iron Man : 11 modèles. J'en cherche d'autres sur Internet, ils arrivent un par un.
+Voici ce que j'ai sur Iron Man : 19 modèles. Dis « trouve-en d'autres » pour continuer sur Internet.
+puis « trouve-en d'autres » : Voici ce que j'ai sur Iron Man : 19 modèles. J'en cherche d'autres sur Internet, ils arrivent un par un.
+  J'ai ajouté 8 modèles sur Iron Man. | sans jamais reprendre le même : True
+  ils arrivent un par un : [20, 21, 22, 23, 24, 25, 26, 27]
+sans rien d'avance : Je n'ai encore rien sur Star Wars : je cherche sur Internet et je te montre.
+  J'ai ajouté 8 modèles sur Star Wars.
+sans Internet : Voici ce que j'ai sur Iron Man : 27 modè | Je n'ai encore rien sur Batman : je cherche sur Internet et je te montre.
+  « Batman » : pas de connexion, ou le site ne répond pas
+un cours n'est pas un hologramme : [None, None, None]
+=== 8) Sketchfab en direct
+sans clé, rien n'est demandé : []
+["Cette clé n'a pas la bonne forme. Copie le « API token » en entier.", 'Sketchfab refuse cette clé.', 'Sketchfab est connecté : je cherche aussi parmi les modèles récents.'] | True | clé jamais en clair dans config.json : True
+mêlés au catalogue : ['Iron Man', 'Iron Man 2026', 'Iron Man Bleeding Edge', 'Iron Man libre'] | les autres licences sont écartées : ['Iron Man 2026', 'Iron Man libre']
+la photo : https://media.sketchfab.com/1.jpeg
+« Iron Man 2026 » de Zoé est dans ta collection. https://exemple.invalid/ https://sketchfab.com/3d-models/00000000000000000000000000000001
+« Iron Man libre » : Sketchfab demande d'attendre un peu avant d'autres téléchargements
+il n'insiste pas : True
+en panne, le catalogue répond quand même : 12
+Sketchfab est déconnecté, ta clé est effacée. False
+déclaré : ('ecriture', 'aucune', '') | avant l'hologramme : True

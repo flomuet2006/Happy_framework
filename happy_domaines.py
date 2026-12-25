@@ -37,6 +37,8 @@ et le socle le branche PARTOUT où HAPPY contrôle un outil, sans rien dupliquer
 import inspect
 import re
 import sys
+import time
+import unicodedata
 import threading
 from dataclasses import dataclass, field
 
@@ -303,6 +305,62 @@ def _est_question(msg) -> bool:
     return isinstance(msg, dict) and msg.get("role") == "assistant" and _texte_msg(msg).rstrip(" .»*_)").endswith("?")
 
 
+# Une demande qui se suffit à elle-même : « mets-moi un rappel pour 19 h 10 » n'est pas la réponse à « quel dépôt ? ».
+_DEBUT = r"^\W*(?:(?:dis|hey|ok|et|sinon|au fait|happy|jarvis|kairo|tu peux|peux[- ]tu|est[- ]ce que tu peux|s'il te pla[iî]t|stp)\W+)*"
+_ORDRE = re.compile(_DEBUT + r"(?:ouvr|ferm|lanc|d[ée]marr|arr[êe]t|coup|jou|cherch|rappel|r[ée]veill|envoi|envoy|appel|[ée]teins|[ée]teindre|allum|mont|baiss|affich|"
+                    r"montr|cach|tradui|calcul|racont|lis\b|lire\b|supprim|dessin|dis[- ]moi|donn|note\b|noter\b|active|d[ée]sactiv|"
+                    r"quel|qui\b|que\b|qu'|combien|comment|pourquoi|quand\b|o[uù] (?:est|sont|en)\b|c'est (?:quoi|qui|quand|o[uù])\b|il est quelle)", re.I)
+_QUOTIDIEN = re.compile(r"\b(?:rappels?|minuteurs?|minuterie|alarmes?|r[ée]veil|chrono(?:m[èe]tre)?|m[ée]t[ée]o|musique|chanson|playlist|volume|luminosit[ée]|"
+                        r"agenda|rendez[- ]vous|rdv|courses|mails?|sms|heure|actualit[ée]s?|spotify|youtube|hud|hologramme|mode (?:nuit|travail|silence|concentration|perso\w*))\b", re.I)
+_VIDES = {"pour", "dans", "avec", "cette", "faire", "fais", "veux", "peux", "quel", "quelle", "quels", "quelles", "moi", "donne", "montre", "tout", "tous", "plus",
+          "mets", "tache", "fond", "reponds"}
+
+
+def _mots_forts(t: str) -> set:
+    t = "".join(c for c in unicodedata.normalize("NFD", t.lower()) if unicodedata.category(c) != "Mn")
+    return {m[:6] for m in re.findall(r"[a-z][a-z0-9_.-]{3,}", t) if m not in _VIDES}
+
+
+def nouvelle_demande(texte: str, question: str, demandes=()) -> bool:
+    """Vrai si `texte` est une demande à part, sans rapport avec la question que HAPPY vient de poser."""
+    sujet = " ".join([question, *demandes])
+    quotidien = {m.group(0).lower()[:6] for m in _QUOTIDIEN.finditer(texte)}
+    if quotidien and not quotidien & {m.group(0).lower()[:6] for m in _QUOTIDIEN.finditer(sujet)}:
+        return True
+    return bool(_ORDRE.match(texte)) and not _mots_forts(texte) & _mots_forts(sujet)
+
+
+# Un bout de phrase (« un README bilingue », « les deux », « pour le premier ») complète une demande ; une phrase entière, non.
+_FRAGMENT = re.compile(r"^\W*(?:l['’]|(?:le|la|les|un|une|des|du|de|en|pour|sur|avec|sans|juste|seulement|plut[ôo]t|tout|toute?s?|tous|celui|celle|ceux|"
+                       r"plus|moins|public|priv[ée]|\d+)\b)", re.I)
+_PHRASE = re.compile(r"^\W*(?:j['’]|(?:je|tu|il|elle|on|nous|vous|ils|elles|y a|c['’]est|[çc]a)\b)|^\W*\w+[- ](?:moi|nous)\b", re.I)
+_suivi = {"fin": None, "t": 0.0, "question": True}      # la question de HAPPY est-elle encore fraîche ?
+QUESTION_VALABLE_S = 600
+
+
+def nouveau_tour():
+    """Au début de chaque demande faite au PC. La question de HAPPY n'attend une réponse que si elle vient d'être posée : passé
+    dix minutes, ou après une autre demande traitée entre-temps, le message suivant est lu pour lui-même."""
+    hist = getattr(_core, "historique_conversation", None) or [None]
+    maintenant, fin = time.monotonic(), hist[-1]
+    _suivi["question"] = fin is not _suivi["fin"] and _suivi["t"] > 0 and maintenant - _suivi["t"] < QUESTION_VALABLE_S
+    _suivi.update(fin=fin, t=maintenant)
+
+
+def question_fraiche(historique) -> bool:
+    """Vrai si on ne sait rien (téléphone, chat à part) ou si la question vient d'être posée."""
+    if historique is not getattr(_core, "historique_conversation", None) or not _suivi["t"]:
+        return True
+    return _suivi["question"] or bool(historique) and historique[-1] is not _suivi["fin"]
+
+
+def _complete(texte: str, sujet: str, motif) -> bool:
+    """Assez sûr pour lancer SEUL un travail : le message parle du même sujet, ou n'est qu'un bout de phrase."""
+    if motif.search(texte) or _mots_forts(texte) & _mots_forts(sujet):
+        return True
+    return not _PHRASE.match(texte) and (bool(_FRAGMENT.match(texte)) or len(texte.split()) <= 2)
+
+
 def demande_d_origine(historique, texte: str):
     """Si `texte` répond à la question que HAPPY vient de poser : {"question", "demandes"} (la demande de départ et les
     précisions déjà données, dans l'ordre). Sinon None. `historique` : la conversation AVANT `texte`."""
@@ -312,17 +370,22 @@ def demande_d_origine(historique, texte: str):
     if ACCORD.match(texte) and (len(texte.split()) <= 3 or _accord_attendu()):
         return None                                  # un simple « oui » (ou un « oui » attendu) reste une confirmation
     hist = [m for m in list(historique or [])[-10:] if isinstance(m, dict) and m.get("role") in ("user", "assistant")]
-    if not hist or not _est_question(hist[-1]):
+    if not hist or not _est_question(hist[-1]) or not question_fraiche(historique):
         return None
-    demandes = []
-    for msg in reversed(hist[:-1]):
+    demandes, miettes = [], []
+    for i in range(len(hist) - 2, -1, -1):
+        msg, dit = hist[i], _texte_msg(hist[i]).strip()[:600]
         if msg.get("role") == "assistant" and not _est_question(msg):
             break                                   # échange déjà conclu : on ne remonte pas plus loin
-        if msg.get("role") == "user" and _texte_msg(msg).strip():
-            demandes.insert(0, _texte_msg(msg).strip()[:600])
-            if len(demandes) >= 3:
-                break
-    if not demandes:
+        if msg.get("role") == "user" and dit:
+            if len(dit.split()) <= 3 and (ACCORD.match(dit) or NON_SUITE.match(dit) or dit.endswith("?")):
+                miettes.append(dit)                 # « C'est ça. », un bout de voix mal compris : rien à faire de plus
+                continue
+            demandes.insert(0, dit)
+            if len(demandes) >= 3 or (i and _est_question(hist[i - 1]) and nouvelle_demande(dit, _texte_msg(hist[i - 1]))):
+                break                               # la demande de départ est trouvée
+    demandes = demandes or miettes[-1:]
+    if not demandes or nouvelle_demande(texte, _texte_msg(hist[-1]), demandes):
         return None
     return {"question": _texte_msg(hist[-1]).strip()[:600], "demandes": demandes}
 
@@ -338,7 +401,8 @@ def suite_mission(texte: str):
         if not d.mission:
             continue
         motif = re.compile(d.motif, re.I)
-        if motif.search(o["question"]) and any(motif.search(x) for x in o["demandes"]):
+        if (motif.search(o["question"]) and any(motif.search(x) for x in o["demandes"])
+                and _complete(texte, " ".join([o["question"], *o["demandes"]]), motif)):
             objectif = " ; ".join(o["demandes"]) + " ; précision : " + texte.strip()
             for motif_r, f_r in d.reflexes:          # un réflexe du domaine reconnaît la demande complète ?
                 m = motif_r.search(objectif)

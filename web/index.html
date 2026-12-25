@@ -7,10 +7,12 @@
 <meta name="jarvis-jeton" content="__JETON__">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="code.css">
+<link rel="stylesheet" href="hologrammes.css">
 <link rel="stylesheet" href="interface.css">
 <link rel="stylesheet" href="coque.css">
 <link rel="stylesheet" href="clair.css">
 <link rel="stylesheet" href="modes.css">
+<link rel="stylesheet" href="capteurs.css">
 <script src="langue.js"></script>
 </head>
 <body data-page="chat">
@@ -56,6 +58,7 @@
       <button data-page="memoire"><i>◉</i>Mémoire</button>
       <button data-page="revision"><i>❖</i>Révision<span class="badge-maj cache" id="nav-rev">0</span></button>
       <div class="nav-groupe">Créer et chercher</div>
+      <button data-page="hologramme"><i>◬</i>Hologramme</button>
       <button data-page="agent"><i>◎</i>Agent IA</button>
       <button data-page="atelier"><i>⌘</i>Atelier</button>
       <button data-page="projets"><i>▤</i>Projets</button>
@@ -69,7 +72,7 @@
       <button data-page="console"><i>◈</i>Console</button>
       <button data-page="reglages"><i>⚙</i>Réglages</button>
     </nav>
-    <div class="pied-rail"><div class="ia" id="rail-ia">Moteur IA</div><div id="rail-modele" style="margin-top:5px"></div><a class="essai-maquette" id="essai-coque" href="#" hidden></a></div>
+    <div class="pied-rail"><div class="ia" id="rail-ia">Moteur IA</div><div id="rail-modele" style="margin-top:5px"></div><div id="rail-version" style="margin-top:5px"></div><a class="essai-maquette" id="essai-coque" href="#" hidden></a></div>
   </aside>
 
   <main id="principal">
@@ -134,6 +137,8 @@
 
     <!-- ===== ATELIER ===== -->
     <section class="page" id="p-atelier">
+      <div class="pj-barre" data-barre="atelier"></div>
+      <div class="pj-corps">
       <div class="carte col" id="at-colg"><div class="halo"></div>
         <div class="tete">Éditeur<span class="extra" id="at-fichier"></span></div>
         <div class="barre-outils">
@@ -158,14 +163,43 @@
         <div class="rangee"><button class="btn" id="at-appliquer" disabled>⤓ <span class="lib">Appliquer le code</span></button>
           <button class="btn" id="at-copier" disabled>⧉ <span class="lib">Copier la réponse</span></button></div>
       </div>
+      </div>
+    </section>
+
+    <!-- ===== HOLOGRAMME ===== -->
+    <section class="page" id="p-hologramme">
+      <div class="hg-scene">
+        <canvas id="hg-toile" role="img" aria-label="Aperçu du modèle choisi"></canvas>
+        <div class="hg-fiche"><h2 id="hg-nom" translate="no"></h2><p id="hg-detail"></p>
+          <div class="hg-actions"><button class="btn primaire" id="hg-afficher" type="button">Voir en hologramme</button><span id="hg-plus"></span></div>
+          <form id="hg-modifier" hidden><input class="champ" maxlength="300" placeholder="Que faut-il changer ? (ajoute deux ailes, peins-la en rouge…)" aria-label="Ce qu'il faut changer" autocomplete="off"><button class="btn primaire">Modifier</button></form></div>
+      </div>
+      <div class="carte col hg-colonne"><div class="halo"></div>
+        <form id="hg-demande"><input class="champ" id="hg-champ" maxlength="200" placeholder="Un dragon, une fusée à quatre ailerons, la tour Eiffel…" aria-label="Le modèle que tu veux" autocomplete="off">
+          <button class="btn primaire" type="submit">Chercher</button><button class="btn" id="hg-creer" type="button" title="HAPPY assemble le modèle pièce par pièce : on peut ensuite le démonter et le modifier">Créer</button></form>
+        <div id="hg-travail" role="status" hidden><span></span><i><b></b></i></div>
+        <div class="hg-onglets" role="group" aria-label="Modèles 3D"><button type="button" data-vue="collection" aria-pressed="true">Ma collection</button><button type="button" data-vue="internet" aria-pressed="false">Internet</button>
+          <button type="button" class="btn" id="hg-presentoir">Ouvrir le présentoir</button></div>
+        <div id="hg-grille"></div>
+        <details class="hg-reglages"><summary>Sketchfab, caméras, dossier et fluidité</summary>
+          <form class="rangee" id="hg-sketchfab"><input class="champ" type="password" maxlength="100" placeholder="Clé Sketchfab (API token)" aria-label="Clé Sketchfab" autocomplete="off"><button class="btn">Connecter</button><button class="btn danger" id="hg-sk-oublier" type="button" hidden>Déconnecter Sketchfab</button></form>
+          <p class="sous">Avec un compte gratuit, HAPPY cherche aussi en direct sur Sketchfab, modèles récents compris. <a href="https://sketchfab.com/settings/password" target="_blank" rel="noopener">Ouvrir la page de ma clé</a>, copie « API token », colle-le ici. La clé reste chiffrée sur ce PC.</p>
+          <p class="sous" id="ho-mesures"></p>
+          <div class="rangee"><textarea class="champ" id="ho-cameras" rows="2" aria-label="Autres caméras" placeholder="Autres caméras (une par ligne) : Nom | rtsp://… ou http://…" spellcheck="false"></textarea><button class="btn" id="ho-cameras-ok" type="button">OK</button></div>
+          <div class="rangee"><button class="btn" id="ho-dossier" type="button">Ouvrir le dossier des modèles</button><button class="btn" id="ho-ouvrir" type="button">Ouvrir l'atelier 3D</button><span class="sous" id="ho-val"></span></div>
+          <p class="sous">Dépose tes fichiers .glb, .stl ou .obj dans ce dossier, ils apparaissent ici. Dans l'atelier, « montre-moi Lyon » ouvre le globe satellite.</p>
+        </details>
+      </div>
     </section>
 
     <!-- ===== PROJETS ===== -->
     <section class="page" id="p-projets">
+      <div class="pj-barre" data-barre="projets"></div>
+      <div class="pj-accueil carte col" id="pj-accueil"></div>
+      <div class="pj-corps">
       <div class="carte col" id="pr-colg"><div class="halo"></div>
-        <div class="tete">Projet</div>
+        <div class="tete">Fichiers du projet</div>
         <div class="pr-dossier"><div id="pr-chemin" class="chemin">Aucun dossier choisi</div><button class="btn pt" id="pr-choisir">Choisir…</button></div>
-        <div class="rangee cache" id="pr-saisie-bloc"><input class="champ" id="pr-saisie" placeholder="C:\chemin\vers\le\projet" autocomplete="off"><button class="btn pt primaire" id="pr-ok">OK</button></div>
         <div class="rangee-h"><input class="champ" id="pr-recherche" placeholder="Rechercher dans le code (Entrée)…" autocomplete="off"></div>
         <div id="pr-liste" class="arbre"></div>
       </div>
@@ -184,6 +218,7 @@
           <button class="btn primaire" id="pr-go">▶ <span class="lib">Demander</span></button>
           <button class="btn danger cache" id="pr-stop">■ <span class="lib">Stop</span></button></div>
         <div class="rangee"><button class="btn pt" id="pr-nouvelle">Nouvelle discussion</button></div>
+      </div>
       </div>
     </section>
 
@@ -274,7 +309,7 @@
       <div class="carte ap-vue"><div class="halo"></div>
         <div class="tete"><span id="ap-titre">Aucune appli ouverte</span><span class="extra"></span></div>
         <div class="ap-outils" id="ap-outils" hidden><input class="champ" id="ap-modif" placeholder="Modifier : « ajoute un bouton pause », « mets-la en vert »…"><button class="btn" id="ap-modifier">Modifier</button><button class="btn" id="ap-revenir">Revenir</button><button class="btn danger" id="ap-supprimer">Supprimer</button></div>
-        <div class="ap-erreur" id="ap-erreur" hidden><span>⚠ L'appli a planté : <b id="ap-erreur-texte"></b></span><button class="btn pt primaire" id="ap-reparer">Réparer</button></div>
+        <div class="ap-erreur" id="ap-erreur" hidden><span><span id="ap-erreur-debut">⚠ L'appli a planté :</span> <b id="ap-erreur-texte"></b></span><button class="btn pt primaire" id="ap-reparer">Réparer</button></div>
         <iframe id="ap-cadre" class="ap-cadre" sandbox="allow-scripts allow-forms allow-modals" referrerpolicy="no-referrer" title="Mini-appli"></iframe>
       </div>
     </section>
@@ -576,6 +611,7 @@
   <div class="bascule"><span>· En veille et en conversation, ignorer les voix inconnues (un cours, la télé…)</span><button class="btn" id="lo-connues">—</button></div>
   <div id="lo-liste"></div>
   <div class="bascule"><span>Reconnaître qui est devant le PC à l'ouverture de HAPPY (visage) <b id="vi-val"></b></span><button class="btn" id="vi-ouverture">—</button></div>
+  <div class="bascule"><span>Proposer un profil à un visage inconnu (rien n'est enregistré sans son oui)</span><button class="btn" id="vi-nouveaux">—</button></div>
   <div id="vi-liste"></div>
   <p class="sous">Comme sur un téléphone : « Configurer », puis regarde la webcam et tourne lentement la tête. Empreinte de 128 nombres, pas de photo, gardée sur ce PC dans un fichier protégé par ton compte ; elle s'efface avec le profil. Une webcam ordinaire n'a pas de capteur infrarouge : une bonne vidéo de toi pourrait la tromper.</p>
   <p class="sous" id="lo-msg">« Apprends ma voix » (ou le bouton ci-dessus), puis dis 3 phrases au micro du PC. L'empreinte reste sur ce PC, protégée de la même façon ; ce n'est pas une serrure (une voix imitée ou enregistrée peut tromper).</p>
@@ -670,12 +706,19 @@
   <div class="bascule" style="flex-wrap:wrap"><span>Sensibilité du micro <b id="a-sens-val"></b></span><input type="range" id="a-sens" min="0" max="100" step="5" style="width:100%;margin-top:6px"></div>
   <div class="bascule"><span>Nom de l'assistant<small class="sous" style="display:block">Comment tu l'appelles (vide = HAPPY)</small></span><span><input class="champ" id="a-nom" style="width:120px" maxlength="20" autocomplete="off" placeholder="HAPPY"> <label class="sous" title="Utiliser aussi ce nom pour le réveiller"><input type="checkbox" id="a-nom-reveil" checked> réveil</label> <button class="btn" id="a-nom-ok">OK</button></span></div>
   <div class="bascule"><span>Mot de réveil</span><span><input class="champ" id="a-mot" style="width:120px" maxlength="20" autocomplete="off"> <button class="btn" id="a-mot-ok">OK</button></span></div>
-  <div class="bascule"><span>Moteur de voix</span><select class="champ court" id="a-moteur"><option value="auto">Automatique (Piper)</option><option value="kokoro">Kokoro (plus naturelle)</option><option value="windows">Voix Windows</option></select></div>
+  <div class="bascule"><span>Moteur de voix</span><select class="champ court" id="a-moteur"><option value="homme">Voix naturelle</option><option value="auto">Automatique (Piper)</option><option value="kokoro">Kokoro (plus naturelle)</option><option value="windows">Voix Windows</option></select></div>
+  <div class="bascule" id="a-effet-zone"><span>Présence de la voix<small class="sous" style="display:block">La voix naturelle plus claire et plus proche, sans écho</small></span><select class="champ court" id="a-effet"><option value="aucun">Aucun</option><option value="leger">Léger</option><option value="marque">Marqué</option></select></div>
+  <div class="rangee" id="a-homme-zone" style="padding:0 0 4px" hidden><span class="sous" id="a-homme-etat" style="flex:1"></span><button class="btn" id="a-homme-dl">Télécharger la voix (≈ 220 Mo)</button></div>
   <div class="rangee" id="a-kokoro-zone" style="padding:0 0 4px" hidden><span class="sous" id="a-kokoro-etat" style="flex:1"></span><button class="btn" id="a-kokoro-dl">Télécharger Kokoro (≈ 120 Mo)</button></div>
   <p class="sous" id="a-piper-etat"></p>
   <div class="rangee" style="padding:0 0 4px" id="a-piper-zone" hidden><button class="btn primaire" id="a-piper-dl">Télécharger la voix Piper (≈ 60 Mo)</button></div>
   <div class="bascule" style="flex-wrap:wrap"><span>Vitesse de la voix <b id="a-vit-val"></b></span><input type="range" id="a-vit" min="0.7" max="1.5" step="0.05" style="width:100%;margin-top:6px"></div>
   <div class="rangee" style="padding:8px 0 0"><button class="btn" id="a-test">▶ Écouter un exemple</button></div>
+  <div class="bascule"><span>Musique de la présentation<small class="sous" style="display:block">Pendant « Happy, présente-toi »</small></span><select class="champ court" id="a-musique"><option value="auto">Back in Black</option><option value="originale">Rock original de HAPPY</option><option value="aucune">Aucune</option></select></div>
+  <p class="sous" id="a-musique-etat"></p>
+  <div class="rangee" style="padding:0 0 4px" id="a-musique-zone"><button class="btn" id="a-musique-choisir">Choisir mon fichier</button><input type="file" id="a-musique-fichier" class="cache" accept="audio/*,.mp3,.m4a,.flac,.ogg,.wav"></div>
+  <div class="bascule"><span>Vidéo de la présentation<small class="sous" style="display:block">Un MP4 à garder ou à envoyer, dans Téléchargements</small></span><span><button class="btn" id="a-film-voir" hidden>Regarder</button> <button class="btn" id="a-film">Créer la vidéo</button></span></div>
+  <p class="sous" id="a-film-etat" role="status"></p>
   <h3>Transcription sur le PC (Whisper)</h3>
   <p class="sous" id="a-ec-etat" style="white-space:pre-line"></p>
   <div class="bascule"><span>Transcrire ma voix sur le PC</span><button class="btn" id="a-ec">—</button></div>
@@ -702,7 +745,13 @@
   <h3>Accueil « Welcome home »</h3>
   <p class="sous">Quand tu dis « Happy, je suis rentré » (ou deux claquements de mains, ou l'arrivée de ton téléphone à la maison) : l'animation d'Iron Man, ta routine d'accueil (applis, musique d'entrée, volume…), puis l'heure, la météo, l'agenda et les mails. Elle s'appelle « accueil » par défaut : crée-la dans Réglages › Modes (modèle « Je suis rentré »).</p>
   <div class="bascule"><span>Deux claquements de mains déclenchent l'accueil <b id="ac-val"></b></span><button class="btn" id="ac-claps">—</button></div>
-  <div class="bascule" style="flex-wrap:wrap"><span>Sensibilité aux claquements <b id="ac-sens-val"></b></span><input type="range" id="ac-sens" min="0" max="100" step="5" style="width:100%;margin-top:6px"></div>
+  <div class="clap-jauge" id="ac-jauge" hidden>
+    <div class="clap-barre" role="img" aria-label="Volume du micro et niveau à dépasser"><i id="ac-niveau"></i><b id="ac-seuil"></b></div>
+    <span class="clap-mains" aria-hidden="true"><i id="ac-un">👏</i><i id="ac-deux">👏</i></span>
+    <p class="sous" id="ac-direct" aria-live="polite">Claque des mains : la barre doit dépasser le trait.</p>
+  </div>
+  <div class="rangee" style="padding:4px 0"><button class="btn primaire" id="ac-calibrer">🎯 Régler sur mes claquements</button><button class="btn" id="ac-essayer">👏 Essayer sans lancer l'accueil</button><button class="btn" id="ac-oublier" hidden>Réglage d'origine</button></div>
+  <div class="bascule" style="flex-wrap:wrap"><span>Sensibilité aux claquements <b id="ac-sens-val"></b></span><input type="range" id="ac-sens" min="0" max="100" step="5" aria-label="Sensibilité aux claquements" style="width:100%;margin-top:6px"></div>
   <div class="rangee" style="padding:0 0 4px"><input class="champ" id="ac-mode" placeholder="Nom de la routine d'accueil (ex : accueil)" autocomplete="off"><button class="btn" id="ac-mode-ok">OK</button><button class="btn primaire" id="ac-test">▶ Tester l'accueil</button></div>
   <p class="sous" id="ac-msg"></p>
   <p class="sous" id="ac-sons"></p>
@@ -930,38 +979,27 @@
   <div class="bascule" style="flex-wrap:wrap"><span>Volume des sons <b id="v-sons-val"></b></span><input type="range" id="v-sons-vol" min="0" max="100" step="5" style="width:100%;margin-top:6px"></div>
   <div class="bascule"><span>Mode Économie (fond fixe, moins d'animations, caméra et gestes ralentis) <b id="v-reduit-raison"></b></span><button class="btn" id="v-reduit" type="button">—</button></div>
   <div class="bascule"><span>HUD holographique (petit panneau toujours au premier plan) <b id="hu-info"></b></span><button class="btn" id="hu-actif">—</button></div>
-  <div class="bascule"><span>HUD translucide (expérimental)</span><button class="btn" id="hu-transp">—</button></div>
-  <div class="bascule"><span>Hologramme 3D <b id="ho-val"></b></span><span style="display:flex;gap:8px"><button class="btn primaire" id="ho-ouvrir">Ouvrir</button><button class="btn" id="ho-dossier">Mes modèles 3D</button></span></div>
-  <p class="sous">« Affiche l'hologramme » : globe satellite (« montre-moi Lyon »), objets 3D (tes fichiers .glb, .stl, .obj), fenêtres et caméras, à la main devant la webcam, à la voix ou à la souris. Échap pour fermer.</p>
-  <div class="rangee" style="padding:0 0 4px"><textarea class="champ" id="ho-cameras" rows="2" placeholder="Autres caméras (une par ligne) : Nom | rtsp://… ou http://…" spellcheck="false" style="resize:vertical"></textarea><button class="btn" id="ho-cameras-ok">OK</button></div>
-  <div class="bascule"><span>🎬 Mode démo vidéo <b id="de-info"></b></span><span style="display:flex;gap:8px"><button class="btn primaire" id="de-rec">Enregistrer</button><button class="btn" id="de-dossier">Mes démos</button></span></div>
-  <p class="sous">« Happy, enregistre une démo » … « arrête la démo » : vidéo verticale 1080×1920 (Reels, TikTok, Shorts) avec ton écran, vos deux voix bien propres et de gros sous-titres. L'écran entier est filmé : ferme ce qui ne doit pas apparaître. Rien n'est publié, le fichier reste dans Documents › HAPPY › Démos.</p>
-  <div class="bascule"><span>Durée maximale <b id="de-max-val"></b></span><input type="range" id="de-max" min="15" max="300" step="15" style="width:160px"></div>
-  <div class="bascule"><span>Couper les blancs au montage (rythme de vraie conversation : la vidéo va droit au but)</span><button class="btn" id="de-blancs">—</button></div>
-  <div class="bascule"><span><b>Montage pro</b> (cadrage intelligent, sous-titres façon TikTok, musique, accroche et fin)</span><button class="btn" id="de-pro">—</button></div>
-  <div id="de-options-pro">
-    <div class="rangee" style="padding:0 0 6px"><input class="champ" id="de-accroche" maxlength="120" placeholder="Accroche (en gros au début) — vide : pas d'accroche" spellcheck="false"></div>
-    <div class="rangee" style="padding:0 0 6px"><input class="champ" id="de-fin" maxlength="120" placeholder="Texte de fin (une question fait réagir en commentaire : « Tu lui demanderais quoi ? »)" spellcheck="false"><button class="btn" id="de-pro-ok">OK</button></div>
-    <div class="bascule"><span>Cadrage intelligent (zoome et suit ce qui bouge)</span><button class="btn" id="de-cadrage">—</button></div>
-    <div class="bascule"><span>Musique générée (libre de droits, baisse quand on parle) <b id="de-vol-val"></b></span><span style="display:flex;gap:8px;align-items:center"><input type="range" id="de-vol" min="0" max="100" step="5" style="width:110px"><button class="btn" id="de-musique">—</button></span></div>
-    <div class="bascule"><span>Style de musique</span><button class="btn" id="de-style-musique">—</button></div>
-    <div class="bascule"><span>Ouverture choc (le moment le plus spectaculaire en premier, 2,5 s)</span><button class="btn" id="de-ouverture">—</button></div>
-    <div class="bascule"><span>Effets sonores (whoosh, impacts)</span><button class="btn" id="de-effets">—</button></div>
-    <div class="bascule"><span>Miniature (image de couverture à côté de la vidéo)</span><button class="btn" id="de-miniature">—</button></div>
-  </div>
-  <div class="bascule"><span>✨ Vidéo explicative animée <b id="ex-info"></b></span><button class="btn primaire" id="ex-lancer">Créer</button></div>
-  <div class="rangee" style="padding:0 0 4px;gap:8px"><input class="champ" id="ex-sujet" maxlength="200" placeholder="Sujet (vide = présentation de HAPPY) : « le Docteur PC », « réviser avec HAPPY »…" spellcheck="false" style="flex:1">
-    <select class="champ court" id="ex-format" title="Format de la vidéo"><option value="auto">Format auto</option><option value="accroche">Accroche choc</option><option value="raisons">3 raisons</option><option value="avant_apres">Avant / après</option><option value="tuto">Tuto express</option><option value="saviez_vous">Le saviez-vous</option></select>
-    <select class="champ court" id="ex-duree" title="Durée de la vidéo"><option value="courte">Courte (≈ 40 s)</option><option value="moyenne">Moyenne (≈ 1 min 30, 4 chapitres)</option><option value="longue">Longue (≈ 3 min, 6 chapitres)</option></select></div>
-  <p class="sous" id="ex-etat">Une vidéo façon vulgarisation : illustrations animées, titres, sous-titres mot à mot, la voix de HAPPY et une musique générée. Avec un sujet, le studio de HAPPY écrit le scénario, le fait critiquer par un autre modèle, le corrige et le vérifie. Tout est dessiné sur ton PC (2 à 4 minutes), rien n'est publié. Ou dis : « Happy, fais une vidéo explicative sur le Docteur PC », ou « fais une vidéo longue de présentation ».</p>
-  <div class="bascule"><span>🤖 Démo automatique <b id="de-auto-info"></b></span><button class="btn primaire" id="de-auto">Lancer</button></div>
-  <p class="sous">HAPPY joue tout seul les scènes cochées : tes questions avec la voix Piper (seulement dans la vidéo), ses réponses avec sa voix, les vraies commandes à l'écran, une intro, une conclusion et un titre par scène. Ne touche à rien pendant la démo.</p>
-  <div id="de-scenes" style="display:flex;flex-wrap:wrap;gap:6px;padding:0 0 8px"></div>
-  <div class="rangee" style="padding:0 0 6px"><input class="champ" id="de-intro" placeholder="Intro dite par HAPPY" spellcheck="false"></div>
-  <div class="rangee" style="padding:0 0 6px"><input class="champ" id="de-conclusion" placeholder="Conclusion dite par HAPPY" spellcheck="false"></div>
-  <div class="rangee" style="padding:0 0 4px"><textarea class="champ" id="de-perso" rows="2" placeholder="Tes propres questions (une par ligne, 6 au plus) : scène « À vous »" spellcheck="false" style="resize:vertical"></textarea><button class="btn" id="de-textes-ok">OK</button></div>
+  <div class="bascule"><label for="hu-forme">Forme du HUD</label><select class="champ" id="hu-forme" style="width:auto"><option value="panneau">Grand panneau</option><option value="reacteur">Réacteur Ark seulement</option></select></div>
+  <div class="bascule" id="hu-reacteur-l"><label for="hu-reacteur">Taille du réacteur</label><select class="champ" id="hu-reacteur" style="width:auto"><option value="petit">Petit</option><option value="moyen">Moyen</option><option value="grand">Grand</option></select></div>
+  <p class="sous" id="hu-reacteur-aide">Clic : écrire à HAPPY (ou Ctrl+Alt+H, partout). Clic droit : le menu. Il se déplace à la souris.</p>
+  <div class="bascule" id="hu-compact-l"><span>HUD compact (heure, état et dernier échange)</span><button class="btn" id="hu-compact" type="button">—</button></div>
+  <div class="bascule" id="hu-transp-l"><span>HUD translucide au repos, opaque quand HAPPY te parle</span><button class="btn" id="hu-transp">—</button></div>
+  <div class="bascule" id="hu-opacite-l"><label for="hu-opacite">Opacité du HUD au repos <b id="hu-opacite-val"></b></label><input type="range" id="hu-opacite" min="50" max="95" step="5" style="width:160px"></div>
+  <div class="bascule"><span>HAPPY peut piloter mon PC (souris et clavier) <b id="co-info"></b></span><button class="btn" id="co-actif" type="button">—</button></div>
+  <p class="sous">« Clique sur Suivant », « prends la main et corrige l'arrondi dans ce code ». HAPPY lit la fenêtre affichée et l'envoie à ton IA pour choisir ses gestes. Il demande ton « oui » avant d'envoyer, publier, payer, supprimer ou installer, et n'écrit jamais dans un champ de mot de passe. Échap l'arrête.</p>
+  <div class="rangee" style="padding:0 0 4px"><button class="btn" id="co-essai" type="button">Tester sur ce PC</button><span class="sous" id="co-essai-etat"></span></div>
+  <div id="co-essai-liste"></div>
+  <div class="bascule"><span>✨ Vidéo explicative animée</span></div>
+  <div id="ex-zone"></div>
+  <h3 id="ge-titre">Contrôle par gestes</h3>
   <div class="bascule"><span>Contrôle par gestes (webcam) <b id="ge-info"></b></span><button class="btn" id="ge-actif">—</button></div>
-  <p class="sous" id="ge-etat">✋ paume tenue = pause/lecture · 👊 poing = silence · ✌ V = il t'écoute · 👍/👎 = volume · ☝ index = affiche HAPPY · main qui balaie = morceau suivant/précédent. Les images restent sur le PC.</p>
+  <p class="sous" id="ge-etat">Mets ta main dans la zone et garde le geste une demi-seconde, sans bouger : un anneau se remplit, puis l'action part. Les images restent sur le PC et ne sont jamais enregistrées : cet aperçu ne montre que la forme de ta main.</p>
+  <div class="gestes">
+    <div id="ge-apercu" hidden><canvas id="ge-toile" width="320" height="240" role="img" aria-label="Ta main et la zone de détection"></canvas>
+      <p class="sous" id="ge-direct" aria-live="polite">Montre ta main à la webcam.</p>
+      <div class="rangee" style="padding:0"><button class="btn primaire" id="ge-calibrer">🎯 Régler la zone avec ma main</button><button class="btn" id="ge-oublier" hidden>Zone d'origine</button></div></div>
+    <div id="ge-liste" role="group" aria-labelledby="ge-titre"></div>
+  </div>
   <div id="sec-windows">
   <h3>Utilisation quotidienne</h3>
   <div class="bascule" data-win="1"><span>Raccourci global : <b id="v-raccourci">—</b></span><span><button class="btn" id="v-rac-changer">Changer</button> <button class="btn" id="v-rac-off">Désactiver</button></span></div>
@@ -1031,6 +1069,8 @@
   </main>
 </div>
 
+<div id="voyant-camera" role="status" hidden><i aria-hidden="true"></i><span>Caméra active</span><button class="btn pt" id="voyant-couper">Couper</button></div>
+<div id="anneau-geste" aria-hidden="true" hidden><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="19"/><circle cx="22" cy="22" r="19" class="fait"/></svg><b></b><span></span></div>
 <div id="toasts"></div>
 <div id="minuteurs" class="cache" aria-live="polite"></div>
 <script src="palette.js"></script>

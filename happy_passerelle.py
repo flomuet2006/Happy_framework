@@ -636,7 +636,14 @@ def connecter(f: str, cle: str = "") -> dict:
     _marquer_reconnecter(f, False)
     _pause.pop(f, None)
     _sauver()
+    _au_journal("IA connectée", _nom(f))
     return {"ok": True, "message": f"{_nom(f)} est connecté."}
+
+
+def _au_journal(libelle: str, detail: str, statut: str = "fait"):
+    journal = getattr(_core, "_journal", None)
+    if journal is not None:
+        journal.noter(libelle, detail, statut)
 
 
 def deconnecter(f: str) -> dict:
@@ -664,6 +671,7 @@ def deconnecter(f: str) -> dict:
         _core.CONFIG["ia_principale"] = ""
     _sauver()
     _core.logger.info("Mes IA : %s déconnecté, clé effacée de ce PC.", _nom_assist(f))
+    _au_journal("IA déconnectée, clé effacée", _nom_assist(f))
     return {"ok": True, "message": f"{_nom_assist(f)} est déconnecté : sa clé est effacée de ce PC."}
 
 
@@ -767,7 +775,92 @@ def _connecter_groq(cle: str) -> dict:
     if r.status_code >= 400:
         return {"ok": False, "message": "Groq ne répond pas pour l'instant : réessaie dans une minute."}
     _core.definir_cle_api(cle)
+    _au_journal("IA connectée", "Groq")
     return {"ok": True, "message": "Groq est connecté."}
+
+
+# ------------------------------------------------------------------ clé créée par HAPPY, dans sa propre fenêtre
+def _creation_possible(f: str) -> bool:
+    """Seulement un service dont les clés ont une forme reconnaissable : HAPPY ne prend jamais un autre texte de la page."""
+    if f not in FORMES_CLE:
+        return False
+    import happy_cles_auto
+    return happy_cles_auto.dispo()
+
+
+def creation_etat(f: str) -> dict:
+    import happy_connexion_auto
+    return {"possible": _creation_possible(f), **happy_connexion_auto.etat("ia_" + f)}
+
+
+def creer_cle(f: str) -> dict:
+    """L'utilisateur vient de cliquer sur « HAPPY crée la clé » : la fenêtre s'ouvre sur la page de clés du service."""
+    if f not in FORMES_CLE or f not in ["groq"] + list(_four.FOURNISSEURS):
+        return {"ok": False, "message": "HAPPY ne sait pas créer la clé de ce service : colle-la toi-même."}
+    import happy_connexion_auto
+    return happy_connexion_auto.lancer(
+        "ia_" + f, _nom_assist(f), _url_assist(f), FORMES_CLE[f],
+        lambda cle: bool((_connecter_groq(cle) if f == "groq" else connecter(f, cle)).get("ok")),
+        "Je n'ai pas réussi à créer la clé. Crée-la toi-même sur la page du service, puis colle-la ici.",
+        "La clé créée a été refusée par le service. Réessaie, ou colle-la toi-même.", delai_s=600)
+
+
+# ------------------------------------------------------------------ modèle de chaque service
+def modeles_de(f: str) -> dict:
+    if not _deja_connecte(f):
+        return {"ok": False, "modeles": [], "message": "Connecte d'abord ce service."}
+    try:
+        liste = (_core.lister_modeles_groq() if f == "groq"
+                 else _four.classer(f, _four.lister_modeles(f, coffre_lire(f) or "")))
+    except Exception as e:
+        return {"ok": False, "modeles": [], "message": _four.expliquer(f, e) if f != "groq" else "Groq ne donne pas sa liste pour l'instant."}
+    return {"ok": True, "modeles": [str(m) for m in liste][:60]}
+
+
+def choisir_modele(f: str, modele: str) -> dict:
+    """Le modèle est essayé (outils compris) avant d'être gardé : HAPPY ne reste jamais sur un modèle qui ne marche pas."""
+    modele = modele.strip()[:120]
+    if not modele or not _deja_connecte(f):
+        return {"ok": False, "message": "Choisis un modèle d'un service connecté."}
+    if f == "groq":
+        _core.choisir_modele_manuel(modele)
+    else:
+        outil = [{"type": "function", "function": {"name": "test", "description": "test",
+                                                    "parameters": {"type": "object", "properties": {}}}}]
+        try:
+            _four.completion_vers(f, coffre_lire(f) or "", modele, [{"role": "user", "content": "Dis ok."}], max_tokens=32,
+                                  tools=outil, tool_choice="auto")
+        except Exception as e:
+            if classer(e) != "quota":
+                return {"ok": False, "message": f"Ce modèle ne convient pas à HAPPY, je garde l'ancien. {_four.expliquer(f, e)}"}
+        _core.CONFIG["passerelle_modeles"] = {**(_cfg("passerelle_modeles", {}) or {}), f: modele}
+        _sauver()
+    _au_journal("Modèle d'IA changé", f"{_nom_assist(f)} : {modele}")
+    return {"ok": True, "message": f"{_nom_assist(f)} répond maintenant avec {modele}."}
+
+
+# ------------------------------------------------------------------ ce qui a été utilisé aujourd'hui
+_usage_cache = {"t": 0.0, "v": {}}
+
+
+def _usage_du_jour() -> dict:
+    """{service: {appels, echecs, jetons}} depuis minuit, relu au plus toutes les 20 secondes."""
+    if time.time() - _usage_cache["t"] > 20:
+        import happy_compteur
+        v = {}
+        for d in happy_compteur._lire(happy_compteur._debut_jour(time.time())):
+            u = v.setdefault(d.get("f", "?"), {"appels": 0, "echecs": 0, "jetons": 0})
+            u["appels"] += 1
+            u["echecs"] += 0 if d.get("ok") else 1
+            u["jetons"] += int(d.get("je", 0) or 0) + int(d.get("js", 0) or 0)
+        _usage_cache.update(t=time.time(), v=v)
+    return _usage_cache["v"]
+
+
+def _quota_groq() -> dict:
+    import happy_compteur
+    q = happy_compteur.quota_groq()
+    return {"pourcent": q.get("jetons_jour_pourcent"), "restantes": q.get("requetes_restantes"), "limite": q.get("requetes_limite")}
 
 
 def _avancer():
@@ -926,6 +1019,14 @@ def etat() -> dict:
     else:
         actif = ""
     tous = [groq] + lignes
+    usage = _usage_du_jour()
+    for l in tous:
+        l["creation"] = creation_etat(l["id"])
+        if l["etat"] != "absent":
+            l["aujourdhui"] = usage.get(l["id"], {"appels": 0, "echecs": 0, "jetons": 0})
+            l["premier"] = l["id"] == (choisie or "groq")
+    if groq_cle:
+        groq["quota"] = _quota_groq()
     connectes = [l for l in tous if l["etat"] != "absent"]
     premier = next((l for l in connectes if l.get("id") == choisie), None) if choisie else None
     premier = premier or (connectes[0] if connectes else None)
@@ -954,6 +1055,13 @@ def regler(cle: str, valeur=None) -> dict:
         return {"ok": True}
     if cle == "tester":
         return tester()
+    if cle == "creer_cle":
+        return creer_cle(str(valeur or ""))
+    if cle == "modeles":
+        return modeles_de(str(valeur or ""))
+    if cle == "modele":
+        v = valeur if isinstance(valeur, dict) else {}
+        return choisir_modele(str(v.get("fournisseur", "")), str(v.get("modele", "")))
     if cle == "assistant_demarrer":
         v = valeur if isinstance(valeur, dict) else {}
         return assistant_demarrer(v.get("services"), v.get("autorise") is True)

@@ -86,7 +86,8 @@ echo
 [ -n "$ECHECS" ] && echo "Fonctions désactivées (module absent) :$ECHECS"
 if [ "$SYSTEME" = "Linux" ]; then
     echo "Pour piloter tout le PC, ces outils du système sont utiles (facultatifs) :"
-    echo "  sudo apt install xdg-utils playerctl brightnessctl wmctrl xdotool xprintidle libnotify-bin espeak-ng portaudio19-dev"
+    echo "  sudo apt install xdg-utils playerctl brightnessctl wmctrl xdotool xprintidle libnotify-bin espeak-ng portaudio19-dev libxcb-cursor0"
+    echo "  (la fenêtre a besoin de libxcb-cursor0 ; sans elle, HAPPY s'ouvre dans le navigateur)"
     echo "  (le micro a besoin de portaudio19-dev AVANT l'installation de pyaudio : relance ./installer.sh après)"
 else
     echo "Micro : si pyaudio a échoué, fais « brew install portaudio » puis relance ./installer.sh."

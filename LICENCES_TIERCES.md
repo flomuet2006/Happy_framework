@@ -49,6 +49,13 @@ Le chargeur KTX2 et ses utilitaires (`KTX2Loader.js`, `WorkerPool.js`, `ktx-pars
 - `web/modeles/drone-mavic-3.glb` : modèle « Mavic 3 Cine » par aurumjuda747, sous licence [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). Modèle source : [Sketchfab](https://sketchfab.com/3d-models/mavic-3-cine-60d4a042a6eb4a1e944b1af2d4e9368b) ; version GLB optimisée distribuée par [SceneView](https://github.com/sceneview/sceneview.github.io/blob/main/web-demo/models/dji_mavic_3_v2.glb). Le fichier du modèle n'est pas modifié ; HAPPY adapte son échelle et son apparence à l'écran holographique.
 - `web/modeles/bras-industriel.glb` : « Industrial Robot Arm » par tevy.dev, sous licence [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Source : [tevy.dev](https://tevy.dev/models/robot-arm). HAPPY affiche la chaîne d'articulations du bras sans la cellule d'usine qui l'accompagne dans la scène d'origine.
 
+### Modèles trouvés sur Internet et créés par HAPPY
+
+- **Catalogue** (`web/modeles/catalogue3d.npz`) : noms, auteurs et licences de 268 110 modèles, tirés d'**Objaverse 1.0** (Allen Institute for AI, licence ODC-By 1.0, huggingface.co/datasets/allenai/objaverse). La description de l'apparence de chaque modèle vient de **Cap3D** (Tiange Luo et al., licence ODC-By 1.0, huggingface.co/datasets/tiange/Cap3D). `tests/outils/catalogue_3d.py` le refabrique. Aucun de ces modèles n'est livré avec HAPPY : ils sont téléchargés à la demande depuis Hugging Face.
+- **Chaque modèle garde la licence de son auteur** (Sketchfab) : CC BY 4.0, CC BY-SA 4.0 ou CC0. Les licences qui interdisent l'usage commercial ou les modifications sont exclues du catalogue. HAPPY affiche l'auteur et la licence, avec un lien vers la page d'origine. Cite l'auteur si tu publies une image ou une impression du modèle.
+- **Sketchfab en direct** (facultatif, avec ta clé) : les mots recherchés sont envoyés à Sketchfab. Seuls les modèles CC BY, CC BY-SA et CC0 téléchargeables sont proposés, avec leur auteur. Les conditions d'utilisation de Sketchfab s'appliquent.
+- **Sculpture par IA** (facultative, avec ta clé NVIDIA) : service **TRELLIS** de Microsoft, hébergé par NVIDIA. La description de l'objet lui est envoyée ; ses conditions d'utilisation s'appliquent.
+
 ## Hologramme : images satellite et lieux
 
 - **Images satellite** : service Esri World Imagery, gratuit pour un usage personnel non commercial, à condition d'afficher la source. L'hologramme affiche en permanence : « Images satellite : Esri, Maxar, Earthstar Geographics et la communauté des utilisateurs SIG · Powered by Esri ». Les tuiles ne sont gardées qu'en mémoire, pendant que HAPPY tourne, et ne sont pas exportées.
@@ -58,6 +65,10 @@ Le chargeur KTX2 et ses utilitaires (`KTX2Loader.js`, `WorkerPool.js`, `ktx-pars
 
 `happy_locuteurs.py` utilise **sherpa-onnx** (k2-fsa, licence Apache 2.0) et le modèle **TitaNet small** de NVIDIA NeMo (licence CC BY 4.0), converti par le projet sherpa-onnx et téléchargé au premier usage dans ~/.happy/modeles.
 
-## Mode démo vidéo
+## Vidéos explicatives
 
-`happy_demo.py` encode les vidéos avec **FFmpeg** (licence LGPL/GPL selon la compilation ; celle fournie par **imageio-ffmpeg**, licence BSD-2, inclut libx264 et relève donc de la GPL v3). FFmpeg est lancé comme programme séparé ; son code source est disponible sur ffmpeg.org.
+La voix naturelle (`happy_pocket.py`, téléchargée une fois par langue) est **Pocket TTS** de Kyutai : code sous licence MIT, modèle sous licence **CC BY 4.0** (huggingface.co/kyutai/pocket-tts-without-voice-cloning). HAPPY le modifie après l'avoir reçu : poids passés sur 8 et 16 bits, calcul exporté en ONNX. Son usage interdit d'imiter la voix de quelqu'un sans son accord et de faire passer une voix générée pour vraie : les vidéos de HAPPY indiquent qu'elles sont générées par IA.
+
+Voix utilisées : en français, un lecteur de livres audio du domaine public de **LibriVox** (locuteur 5790 du corpus **CML-TTS**, licence CC BY 4.0, repris par huggingface.co/kyutai/tts-voices) ; son empreinte a été calculée avec l'encodeur publié sous CC BY 4.0 par huggingface.co/zephxs/pocket-tts-onnx-fr-6l. En anglais, espagnol et allemand, le locuteur p259 du corpus **VCTK** (Université d'Édimbourg, licence CC BY 4.0), fourni avec le modèle.
+
+`happy_explication.py` encode les vidéos avec **FFmpeg** (licence LGPL/GPL selon la compilation ; celle fournie par **imageio-ffmpeg**, licence BSD-2, inclut libx264 et relève donc de la GPL v3). FFmpeg est lancé comme programme séparé ; son code source est disponible sur ffmpeg.org.
