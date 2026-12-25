@@ -5270,6 +5270,7 @@
 "ajouté depuis le PC": "agregado desde el PC",
 "liste des capacités non complétée (IA indisponible), HAPPY réessaiera au prochain envoi": "lista de capacidades sin completar (IA no disponible), HAPPY lo intentará de nuevo en el próximo envío",
 "Capacités ajoutées à la liste du README : {0}. Relis-les avant ton « oui »": "Capacidades añadidas a la lista del README: {0}. Reléelas antes de tu «sí»",
+"Nom de l'envoi : « {0} »": "Nombre del envío: «{0}»",
 "retiré": "retirado",
 "retiré, plus utilisé": "retirado, ya no se usa",
 "dont {0} fichier(s) retiré(s) du dépôt : {1}": "incluidos {0} archivos retirados del repositorio: {1}",

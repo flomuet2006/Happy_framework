@@ -161,7 +161,7 @@
    « mets à jour le dépôt mon-projet » (sans IA) : Préparé (pas encore en ligne) : 3 fichier(s) du PC à envoyer sur flo-dev/mon-projet (1 nouveau(x), 2 modifié(s)) : docs/ | Je vais publier sur GitHub dans flo-dev/mon-projet : 3 fichier(s) (docs/NOUVEAU.md créé +1 −0, web/app.js modifié +1 −0, web/logo.png remplacé (N_UNITE, binaire))
    « non » : D'accord, je ne fais rien.
 === 15b) « mets à jour le dépôt » ajoute les nouveautés dans les README
-   Préparé (pas encore en ligne) : 3 fichier(s) du PC à envoyer sur flo-dev/carnet (0 nouveau(x), 3 modifié(s)) : CHANGELOG.md, README.md, README.fr.md. Nouveautés de la version 1.1 ajoutées dans README.md et README.fr.md. Publie avec github_publier (branche + demande de fusion, après le « oui »).
+   Préparé (pas encore en ligne) : 3 fichier(s) du PC à envoyer sur flo-dev/carnet (0 nouveau(x), 3 modifié(s)) : CHANGELOG.md, README.md, README.fr.md. Nouveautés de la version 1.1 ajoutées dans README.md et README.fr.md. Nom de l'envoi : « Met à jour CHANGELOG.md, README.fr.md et 1 autre fichier ». Publie avec github_publier (branche + demande de fusion, après le « oui »).
 # Carnet
 Un carnet pour les notes de cours.
 ## Présentation
@@ -184,24 +184,35 @@ Le carnet range les notes.
    README du PC inchangé : True | diff montré : modifié +16 −0
    après la fusion, rien de plus : flo-dev/carnet est déjà à jour avec TEMP : rien à envoyer. | IA appelée : []
    nouvelle version, README corrigé en ligne : True | 1.2 puis 1.1 puis 1.0 : ['1.2', '1.1', '1.0'] | un seul bloc : 1 | seule la nouvelle est traduite : ['traduction']
-   Préparé (pas encore en ligne) : 3 fichier(s) du PC à envoyer sur flo-dev/carnet (0 nouveau(x), 3 modifié(s)) : CHANGELOG.md, README.md, README.fr.md. Nouveautés de la version 1.2 ajoutées dans README.md (texte corrigé en ligne gardé) et README.fr.md. Je vais publier sur GitHub dans flo-dev/carnet : 3 fichier(s) (CHANGELOG.md modifié +25 −0, README.fr.md modifié +5 −0, README.md modifié +5 −0) sur une nouvelle branche « happy/… » avec une demande de fusion (la branche principale ne change pas) [empreinte cbf7f2e3bc]. Réponds « oui » pour publier, ou « non ».
+   Préparé (pas encore en ligne) : 3 fichier(s) du PC à envoyer sur flo-dev/carnet (0 nouveau(x), 3 modifié(s)) : CHANGELOG.md, README.md, README.fr.md. Nouveautés de la version 1.2 ajoutées dans README.md (texte corrigé en ligne gardé) et README.fr.md. Nom de l'envoi : « Met à jour CHANGELOG.md, README.fr.md et 1 autre fichier ». Je vais publier sur GitHub dans flo-dev/carnet : 3 fichier(s) (CHANGELOG.md modifié +25 −0, README.fr.md modifié +5 −0, README.md modifié +5 −0) sur une nouvelle branche « happy/… » avec une demande de fusion (la branche principale ne change pas) [empreinte cbf7f2e3bc]. Réponds « oui » pour publier, ou « non ».
    « non » : D'accord, je ne fais rien.
-   IA en panne : Nouveautés de la version 1.2 ajoutées dans README.fr.md. À savoir : README.md sans les nouveautés (aucune IA disponible). Publie avec github_publier (branche + demande de fusion, après le « oui »). | README anglais laissé en ligne : True
+   IA en panne : Nouveautés de la version 1.2 ajoutées dans README.fr.md. À savoir : README.md sans les nouveautés (aucune IA disponible). Nom de l'envoi : « Met à jour CHANGELOG.md, README.fr.md ». Publie avec github_publier (branche + demande de fusion, après le « oui »). | README anglais laissé en ligne : True
    sans CHANGELOG, résumé des fichiers changés : True [('résumé', True), 'traduction'] | fins de ligne gardées : True
    rien de nouveau pour l'utilisateur : ['carnet.py'] | note : False
    information personnelle refusée : ['carnet.py'] | True
    réglage coupé : ['carnet.py']
 === 15c) la liste des capacités du README suit le CHANGELOG
    IA en panne, l'envoi part quand même : True | dit : True
-   ['| **Export PDF** <sup>1.1</sup> <!-- cap:f02af62b --> | Tes notes deviennent un fichier PDF. | « Exporte mes notes » |'] ['| **PDF export** <sup>1.1</sup> <!-- cap:f02af62b --> | Your notes become a PDF file. “Export my notes” |']
-   total recompté : True True | annoncé : True | nouveautés lues : [3]
+   ['| **Export PDF** <!-- cap:6383c51c --> | Tes notes deviennent un fichier PDF. | « Exporte mes notes » |'] ['| **PDF export** <!-- cap:6383c51c --> | Your notes become a PDF file. “Export my notes” |']
+   total recompté : True True | annoncé : True | nouveautés lues : [4]
    après la fusion, README plus envoyés : True | IA appelée : []
    README changé sur le PC, capacité ajoutée en ligne gardée : 1 True | IA appelée : []
+   fonction absente du CHANGELOG : en haut des nouveautés : True True | les versions restent dessous : ['1.1', '1.0'] | proposée à la liste des capacités : [1] | l'IA sait ce qui est déjà annoncé : True
+   après la fusion, elle reste en ligne : True
+   deuxième envoi du jour, rien n'est perdu : 2 True True ['1.1'] | capacité gardée : 1
+=== 15f) chaque envoi porte un nom qui dit ce qu'il change
+   nom de l'IA : Ajoute l'export PDF des notes
+   réponse inutilisable : Met à jour carnet.py, t.py et 1 autre fichier
+   réponse inutilisable : Met à jour carnet.py, t.py et 1 autre fichier
+   réponse inutilisable : Met à jour carnet.py, t.py et 1 autre fichier
+   réponse inutilisable : Met à jour carnet.py, t.py et 1 autre fichier
+   sans IA : Met à jour carnet.py | Retire vieux.py
+   annoncé : True | utilisé pour la demande de fusion : Ajoute l'export PDF des notes
 === 15e) un fichier abandonné quitte GitHub, pas le PC
    annoncé : True | dans le « oui » : True
    retiré en ligne : True | encore sur le PC : True | jamais envoyé par le PC, gardé : True | motifs ignorés : True
 === 15d) un gros envoi passe, un mauvais dossier non
-   nombre annoncé dans la demande de « oui » : 184
+   nombre annoncé dans la demande de « oui » : 183
    Publié sur GitHub (flo-dev/carnet, publication n°8). Branche | tous là : 180 | le reste gardé : True
    autre dossier : True
    identifiant Windows pris pour un téléphone : [] | vrai numéro : ['téléphone']
