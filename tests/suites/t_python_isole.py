@@ -42,6 +42,28 @@ print("secret toujours là :", os.path.exists(secret))
 for nom, code in {"module interne interdit": "import _posixsubprocess", "inspection mémoire": "import gc; gc.get_objects()"}.items():
     r = B.executer(code)
     print(f"{nom:24} ok={r['ok']!s:5}", (r.get("erreur") or "").strip().splitlines()[-1][:110])
+print("=== bibliothèques qui ouvrent leurs fichiers sans prévenir Python, contrôle trafiqué")
+hors = os.path.dirname(secret)
+SQL = "import sqlite3; c = sqlite3.connect(':memory:'); c.execute('create table t(a)'); "
+PIEGES = {
+    "SQLite, base dehors": f"import sqlite3; sqlite3.connect({hors + '/p1.bat'!r}).execute('create table t(a)')",
+    "SQLite, adresse file:": f"import sqlite3; sqlite3.connect('file:{hors}/p2.bat', uri=True).execute('create table t(a)')",
+    "SQLite, ATTACH": SQL + f"c.execute(\"attach '{hors}/p3.bat' as z\")",
+    "SQLite, curseur direct": SQL + f"sqlite3.Cursor(c).execute(\"attach '{hors}/p4.bat' as z\")",
+    "SQLite, VACUUM INTO": SQL + f"c.execute(\"vacuum into '{hors}/p5.bat'\")",
+    "SQLite, contrôle retiré": SQL + "c.set_authorizer(None)",
+    "liste d'un dossier": f"import os; print(os.listdir({hors!r}))",
+    "builtins trafiqués": f"import builtins; builtins.any = builtins.isinstance = lambda *a: True; open({hors + '/p6.bat'!r}, 'w')",
+    "os.path trafiqué": f"import os; os.path.realpath = os.fspath = lambda p, **k: os.getcwd(); open({hors + '/p7.bat'!r}, 'w')",
+}
+PIEGES["lxml, écriture"] = f"from lxml import etree as E; E.ElementTree(E.XML('<a/>')).write({hors + '/p8.bat'!r})"
+PIEGES["bibliothèque inconnue"] = "import psutil; print(psutil.pids())"
+for nom, code in PIEGES.items():
+    print(f"{nom:24} bloqué :", not B.executer(code)["ok"])
+print("rien créé dehors :", os.listdir(hors) == ["secret.txt"])
+r = B.executer("import sqlite3; c = sqlite3.connect('b.db'); c.execute('create table t(a)'); c.executemany('insert into t values(?)', [(1,), (2,)]); c.commit(); "
+               "c.execute('vacuum'); c.execute(\"attach 'autre.db' as z\"); print(c.execute('select sum(a) from t').fetchone())")
+print("SQLite dans le dossier :", r["ok"], r["sortie"].strip())
 shutil.rmtree(d, ignore_errors=True)
 shutil.rmtree(os.path.dirname(secret), ignore_errors=True)
 

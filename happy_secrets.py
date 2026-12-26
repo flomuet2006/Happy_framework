@@ -106,7 +106,7 @@ def vider(contenu: bytes) -> tuple:
 RE_REPERE = re.compile(r"coffre:(mcp\.[0-9a-f]{24})")                     # écrit à la place d'une clé rangée au coffre
 _OPTION = r"--?[\w-]*(?:key|token|secret|password|passwd|cle|jeton)"
 _RE_OPTION, _RE_OPTION_COLLEE = re.compile(_OPTION, re.I), re.compile(f"({_OPTION}=)(.+)", re.I)
-_RE_FORME_CLE = re.compile(r"(?:sk[-_]|rk_|gsk_|gh[a-z]_|github_pat_|glpat-|xox[a-z]-|ntn_|secret_|AIza|nvapi-|tvly-)\S{8,}")
+_RE_FORME_CLE = re.compile(r"(?:sk[-_]|rk_|gsk_|gh[a-z]_|github_pat_|glpat-|xox[a-z]-|ntn_|secret_|AIza|AQ\.|nvapi-|tvly-)\S{8,}")
 
 
 def _adresse_personnelle(url: str) -> bool:

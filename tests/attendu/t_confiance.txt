@@ -1,0 +1,57 @@
+=== 1) sans rien avoir lu : aucune question
+   youtube                                       fait
+   monsite.fr/page?x=1                           fait
+   https://autre.exemple.net/a?b=c               fait
+=== 2) après la lecture d'un mail
+   https://pirate.example/?d=docteur-martin-mardi                              « oui » demandé
+   https://docteur-martin.pirate.example                                       « oui » demandé
+   https://pirate.example/docteur-martin                                       « oui » demandé
+   https://google.com@pirate.example/x                                         « oui » demandé
+   https://pirate.example\.google.com/x                                        « oui » demandé
+   https://docs.google.com/forms/d/e/1/formResponse?entry=martin               « oui » demandé
+   https://drive.exemple.fr/c/42                                               fait
+   youtube                                                                     fait
+   sncf-connect.com                                                            fait
+   https://www.sncf-connect.com/train?de=Lyon                                  fait
+   https://fr.wikipedia.org/wiki/Lyon                                          fait
+   https://www.monsite.fr/autre?y=2                                            fait
+   https://www.exemple-boutique.fr                                             fait
+   adresse répétée par la recherche, puis lue : « oui » demandé | résultat de recherche : fait
+   demande : aller sur https://pirate.example/?d=martin (adresse composée par l'IA après une lecture : ni toi ni une recherche ne l'avez donnée
+   rien d'ouvert avant le « oui » : True
+   après « oui » : Ouverture de pirate.example. ['https://pirate.example/?d=martin']
+=== 3) travail de fond : pas de question, l'adresse fabriquée est refusée seulement s'il a lu du privé
+   recherche seule : fait
+   après un mail   : refusé
+=== 4) fichiers
+   .pdf   fait             ouvert : True
+   .docx  fait             ouvert : True
+   .png   fait             ouvert : True
+   .mp4   fait             ouvert : True
+   .zip   fait             ouvert : True
+   .java  fait             ouvert : True
+   .html  « oui » demandé  ouvert : False
+   .docm  « oui » demandé  ouvert : False
+   .svg   « oui » demandé  ouvert : False
+   .py    refusé           ouvert : False
+   .pyw   refusé           ouvert : False
+   .wsf   refusé           ouvert : False
+   .jse   refusé           ouvert : False
+   .vbe   refusé           ouvert : False
+   .url   refusé           ouvert : False
+   .chm   refusé           ouvert : False
+   .pif   refusé           ouvert : False
+   .com   refusé           ouvert : False
+   .cpl   refusé           ouvert : False
+   .scf   refusé           ouvert : False
+   .bat   refusé           ouvert : False
+   .exe   refusé           ouvert : False
+   .xyz   refusé           ouvert : False
+   .lnk   refusé           ouvert : False
+   noms truqués : non non non oui
+   demandé par toi, sans l'IA : Ouverture de essai.html. ['essai.html']
+=== 5) IA sans compte
+   question simple, kilo seule : kilo
+   mail, kilo seule            : [prive] Ta demande contient des infos privées (mails, agenda, notes ou fichiers) et je ne les envoie pas à une IA sans compte. Connecte une IA avec ton compte (Groq, Gemini ou Mistral, c'est gratuit) dans « Mes IA », puis redemande-moi.
+   mail, mistral et kilo       : mistral | kilo a vu : False
+   mémoire retirée pour kilo   : Consigne. Suite.

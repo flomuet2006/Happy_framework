@@ -48,7 +48,7 @@ SAUTER=" pycaw comtypes dxcam winrt-runtime winrt-Windows.Foundation winrt-Windo
 ECHECS=""
 echo "Modules facultatifs (voix, micro, Whisper...) ..."
 while IFS= read -r ligne || [ -n "$ligne" ]; do
-    ligne="${ligne%%#*}"; ligne="$(echo "$ligne" | xargs)"
+    ligne="${ligne%%#*}"; ligne="$(echo "$ligne" | tr -d '\r' | xargs)"     # fins de ligne Windows
     [ -z "$ligne" ] && continue
     nom="${ligne%%[=<>\[]*}"
     case "$SAUTER" in *" $nom "*) continue ;; esac

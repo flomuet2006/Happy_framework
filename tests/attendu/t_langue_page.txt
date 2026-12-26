@@ -1,7 +1,7 @@
 === 1) Réglages › Général › Langue : l'anglais s'affiche sans redémarrer
-  avant  : ['Communication', 'Agenda', 'Mémoire', 'Révision', 'Hologramme', 'Agent IA'] | fr
+  avant  : ['Communication', 'Équipe', 'Agenda', 'Mémoire', 'Révision', 'Hologramme'] | fr
   choix  : ['Français', 'English', 'Español', 'Deutsch', '日本語', 'Automatique (langue de Windows)']
-  après  : ['Communication', 'Calendar', 'Memory', 'Study', 'Hologram', 'AI agent'] | en | même page
+  après  : ['Communication', 'Team', 'Calendar', 'Memory', 'Study', 'Hologram'] | en | même page
   textes des réglages relus : True | traduisibles mais restés en français : []
   gardée par HAPPY : en | note : HAPPY appears, listens and answers in this language. The voice for this language is miss
 === 2) ce qui arrive ensuite est traduit aussi, tes textes jamais
@@ -10,8 +10,8 @@
   date et nombre : ['Wednesday', '12,800 tokens', 'tomorrow at HH:MM']
   palette Ctrl+K : ['Calendar', 'SCREEN']
 === 3) après un rechargement, la page s'ouvre en anglais ; puis retour au français, à l'identique
-  rechargée : en ['Communication', 'Calendar', 'Memory']
-  français : ['Communication', 'Agenda', 'Mémoire'] | textes différents d'avant : []
+  rechargée : en ['Communication', 'Team', 'Calendar']
+  français : ['Communication', 'Équipe', 'Agenda'] | textes différents d'avant : []
 === 4) la page et le serveur traduisent pareil
   textes comparés : True | différences : [] | vite : True
   erreurs dans la page : []

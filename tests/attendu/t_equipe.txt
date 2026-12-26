@@ -1,0 +1,42 @@
+=== 1) le chef répartit, les agents se passent le relais, un seul rapport
+   C'est parti, l'équipe s'en occupe. J
+   Zoé attend le « oui » : True | mails partis : 0
+   envoyer le mail préparé | €. Zoé attend ton « oui » : envoyer le mail préparé.
+   True | fini : True fini | mails partis : 1
+   parties : [('iris', 'ok', 'Google Gemini', 1), ('plume', 'ok', 'Mistral', 0), ('zoe', 'ok', 'Mistral', 0)] | dépendances : [[], [1], [2]]
+   Plume a reçu le travail d'Iris : True | voix : ['Zoé demande ton accord : je peux envoyer le mail préparé ? Réponds « oui » ou « non » (ou « oui pour la tâche 3 »).', "L'équipe a fini. Tout est prêt."]
+   rapport : Tout est prêt. /  / - 89 € chez Kubii
+=== 2) un « non » : rien ne part
+   C'est parti, l'équipe s'en occupe. J
+   mails partis : 1 | fini
+=== 3) chaque agent n'a que les outils de son métier
+   C'est parti, l'équipe s'en occupe. J
+   refusés : True | actions : 0 | mails partis : 1
+=== 4) vie privée : une IA trouvée sur Internet ne voit que la question à chercher
+   tout le monde sauf Iris au départ : ['mistral', 'gemini'] | Iris : ['mistral', 'gemini', 'kilo', 'web_x']
+   Iris ne reçoit pas la demande entière : True | elle peut servir : True
+   demandes privées parties chez elle : 0
+   Kilo seulement s'il n'y a rien d'autre : ['kilo']
+=== 5) toutes les IA en pause : l'agent attend, puis reprend
+   C'est parti, l'équipe s'en occupe. J
+   attend une IA : True | en_cours
+   reprend : fini [('milo', 'ok', 'Mistral', 0)]
+=== 6) la mémoire commune
+   faits : [('iris', 'Le Pi 5 8 Go coûte 89 € chez Kubii.')]
+   retrouvée pour une demande proche : True | pour une autre : []
+   hors du dossier : False | oubliée : True []
+=== 7) un chef qui invente un agent, une panne partout, un arrêt
+   C'est parti, l'équipe s'en occupe. J
+   echec | ["L'équipe n'a pas pu commencer : aucune de tes IA n'a répondu correctement. Réessaie un peu plus tard, ou connecte une autre IA."]
+   C'est parti, l'équipe s'en occupe. J
+   J'arrête l'équipe. Ce qui est déjà fait reste fait. | True annule ['annule', 'annule']
+=== 8) bilans réels, et rien n'est rejoué après un redémarrage
+   {'Iris': {'ok': 2, 'a_verifier': 0, 'echec': 0}, 'Otto': {'ok': 0, 'a_verifier': 0, 'echec': 0}, 'Milo': {'ok': 1, 'a_verifier': 0, 'echec': 0}, 'Plume': {'ok': 1, 'a_verifier': 0, 'echec': 0}, 'Zoé': {'ok': 2, 'a_verifier': 0, 'echec': 0}, 'Véra': {'ok': 0, 'a_verifier': 0, 'echec': 0}}
+   au redémarrage : interrompu
+=== 9) à la voix
+   Demande à l'équipe de préparer ma semaine -> préparer ma semaine
+   happy, dis à ton équipe : trouve un stage -> trouve un stage
+   où en est l'équipe ? -> Projet « PC ». Otto n'a pas réussi sa pa
+   arrête l'équipe -> L'équipe ne travaille pas en ce moment.
+   l'équipe de France a gagné ? -> None
+   quel est le bilan de l'équipe de France -> None

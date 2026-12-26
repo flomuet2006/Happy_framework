@@ -1,0 +1,14 @@
+=== 1) vraie bibliothèque
+  classes             : image true
+  organigramme        : image true
+  piège participant   : message d'erreur
+  piège message       : message d'erreur
+  piège organigramme  : image true
+  syntaxe fausse      : message d'erreur
+  code piégé exécuté : False | dessin posé dans la page : 0
+  cadre : ['allow-scripts allow-forms allow-modals', 'allow-scripts']
+  enregistré : Dessin classes  | contenu gardé : True
+=== 2) bibliothèque piégée : ce que le cadre laisse passer
+  code piégé exécuté dans la page : False
+  vu depuis le cadre : page cachée, réseau fermé
+  fichier piégé enregistré : False

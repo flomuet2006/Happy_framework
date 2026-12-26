@@ -24,7 +24,7 @@ le soir : ["Tes cours sont finis pour aujourd'hui. Annulé : Anglais."] Mais tu 
 ['pc']
 trop lente : ['pc'] | en moins de deux secondes : True
 === 3) la scène, sans souci
-['ouvrir', 'dire', 'sujets', 'sujet 0', 'sujet 1', 'sujet 2', 'sujet 3', 'sujet 4', 'calme -1', 'fin']
+['ouvrir', 'sujet journee', 'sujet devoirs', 'sujet meteo', 'sujet pc', 'sujet github', 'calme', 'fin']
 tout est dit : Bonjour Flo. Voici où tu en es. 2 cours aujourd'hui : tu commences à HH:MM, Maths, et tu finis à HH:MM. À l'agenda : Dentiste à 18h. Annulé : Anglais. 2 devoirs à rendre dans les sept jours. Le prochain : Maths, pour demain. Nouvelle note : NSI JJ/MM. Il fait 7 degrés à Lyon. Partiellement nuageux. Aujourd'hui, de 3 à 9 degrés. Prends un parapluie, la pluie est probable. Ton PC est tranquille. Processeur à 18 pour cent, 138 gigas libres sur le disque. Sur GitHub, 9 modifications en sept jours. Les derniers tests sont réussis. 1 demande de fusion à relire. Tout va bien de mon côté.
 déjà entendu, affiché seulement : True | une seule fois : False
 fin : {'fini': True, 'question': False}
@@ -32,7 +32,8 @@ envoyé à la page : ['chiffre', 'cle', 'forme', 'lignes', 'souci', 'sous', 'tit
 comprises : [True, True, True, True, True, True, True]
 laissées aux autres : [False, False, False, False]
 === 4) un souci : il passe en dernier, avec ses boutons
-['ouvrir', 'dire', 'sujets', 'sujet 0', 'sujet 1', 'sujet 2', 'sujet 3', 'alerte 4', 'fin'] | Je corrige ?
+['ouvrir', 'sujet journee', 'sujet devoirs', 'sujet meteo', 'sujet pc', 'alerte github', 'fin'] | Je corrige ?
+souci sur : github
 ['Corrige', "Montre l'erreur"] True
 rien n'est fait avant ta réponse : []
 « oui » : Je corrige flo-dev/carnet. [('corrige', 'flo-dev/carnet')] | la page se ferme : fermer
@@ -55,3 +56,10 @@ depuis le téléphone : None []
 === 6) les mots tombent quand la voix les dit
 ['un', 'deux', 'trois', 'quatre'] | croissants : True | rien dans le silence : True
 en japonais, par petits groupes : ['今日の授', '業は五コ', 'マありま', 'す。'] ''
+=== 7) sans trou entre deux sujets
+une phrase à la fois : ['Il fait 7,5 degrés à Lyon. Clair.', "Aujourd'hui, de 3 à 9 degrés.", 'Prends un parapluie, la pluie est probable.'] ['今日の授業は五コマあります、午前八時に始まります。宿題はまだ三件残っています、来週の金曜日までです。']
+le blanc du début et de la fin est enlevé, celui du milieu reste : True
+une source lente ne retient pas les autres : ['ouvrir', 'sujet journee', 'sujet devoirs', 'sujet meteo', 'sujet pc', 'sujet github', 'calme', 'fin']
+le premier sujet vient aussitôt : True
+aucun trou : True
+une source muette n'est pas attendue : ['sujet pc', 'calme', 'fin'] True

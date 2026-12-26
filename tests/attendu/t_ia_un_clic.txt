@@ -1,0 +1,27 @@
+=== 1) un clic, sans compte : tout est branché, sans clé ni page ouverte
+  proposés : ['APIsFreeLLM', 'Vireonix', 'Kilo']
+  démarrage : {'ok': True, 'total': 3} | fini : True | [('apisfree', 'ok'), ('vireonix', 'ok'), ('kilo', 'ok')]
+  aucune page ouverte : True | aucune clé envoyée : True
+  modèles : [('apisfree', 'free-ai'), ('kilo', 'kilo-auto/free'), ('vireonix', 'auto')]
+  une demande passe : ok | un second clic : {'ok': False, 'message': 'Tout est déjà connecté.'}
+
+=== 2) OpenRouter : la page d'autorisation, un clic, la clé arrive
+  possible même hors de l'appli : True | {'ok': True, 'message': "À toi : clique sur « Authorize » dans la page d'OpenRouter qui vient de s'ouvrir."}
+  retour sur ce PC seulement : True | S256 | secret absent de la page : True
+  autre adresse refusée : 404 | rien d'échangé : True
+  autorisé : 200 | connecté : True | clé au coffre : True
+  le secret correspond au défi : True | clé absente de l'état : True
+  refusé par l'utilisateur : True | Je n'ai pas reçu ton accord. Réessaie, ou colle la clé toi-même.
+  code refusé : True | OpenRouter n'a pas donné de clé qui marche. Réessaie.
+
+=== 3) plus d'IA, avec compte : HAPPY enchaîne, « Passer » et « Arrêter » marchent
+  proposés : ['OpenRouter', 'Groq', 'Google Gemini', 'Mistral', 'Ollama Cloud', 'NVIDIA', 'Cohere', 'Z.ai (GLM)', 'Vaaya', 'Runcrate', 'CLōD']
+  démarrage : True | le premier : True
+  passé, puis Groq : True | à l'utilisateur : True
+  Mistral se connecte seul : True | suivant : True
+  arrêt : True | [('openrouter', 'passe'), ('groq', 'passe'), ('gemini', 'passe'), ('mistral', 'ok'), ('ollamacloud', 'passe'), ('nvidia', 'passe'), ('cohere', 'passe'), ('zai', 'passe'), ('vaaya', 'passe'), ('runcrate', 'passe'), ('clod', 'passe')]
+  fenêtres toutes fermées : True | Mistral reste connecté : True
+
+=== 4) formes des clés
+  Gemini, nouvelle et ancienne : True True
+  une clé Gemini n'est jamais envoyée ailleurs : True

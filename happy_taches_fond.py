@@ -80,7 +80,9 @@ AVEC_OUI = {
 DOMAINES_TACHES = {}
 MAX_ACTIONS_DOMAINE = 60
 # Outils du mode travail qu'une tâche de fond n'utilise pas (une tâche n'en lance pas une autre).
+PARALLELE_EQUIPE = [0]     # agents qui peuvent travailler en même temps (happy_equipe : un par IA disponible)
 EXCLUS = {"lancer_mission", "lancer_routine", "confier_tache_fond"}
+NAVIGUER = "naviguer"       # piloter Edge : seulement un agent de l'équipe dont c'est le métier (happy_equipe)
 
 ETATS_ACTIFS = {"file", "en_cours", "attend_oui"}
 LIBELLES_ETAT = {"file": "en attente de son tour", "en_cours": "en cours", "attend_oui": "attend ton « oui »",
@@ -124,6 +126,7 @@ def _max_paralleles() -> int:
         n = max(1, min(4, int(_core.CONFIG.get("taches_fond_max", 2))))
     except (TypeError, ValueError):
         n = 2
+    n = max(n, PARALLELE_EQUIPE[0])
     modes = getattr(_core, "_modes", None)                   # Concentration, Nuit : une seule à la fois
     return modes.taches_fond_max(n) if modes is not None else n
 
@@ -189,6 +192,8 @@ def _public(t: dict, complet: bool = False) -> dict:
          "pct": _pourcentage(t), "nb_actions": t.get("nb_actions", 0), "debut": t["debut"], "fin": t.get("fin"),
          "resume": t.get("resume", ""), "erreur": t.get("erreur", ""), "verification": t.get("verification", ""),
          "question": {"libelle": q["libelle"], "genre": q["genre"], "t": q["t"]} if q else None}
+    if t.get("agent"):
+        d["agent"] = t["agent"]
     if complet:
         d["resultat"] = t.get("resultat", "")
         d["journal"] = t.get("journal", [])[-60:]
@@ -253,7 +258,8 @@ def _outils_permis(distant: bool) -> dict:
         permis[nom] = "oui"
     for nom in AVEC_OUI:
         permis[nom] = "oui"
-    if distant:
+    permis[NAVIGUER] = "seul"                              # réservé aux agents dont c'est le métier (_permis_tache) ; il demande
+    if distant:                                            # lui-même ton « oui » avant tout clic qui engage quelque chose
         sur = set(getattr(_core, "OUTILS_DISTANT", set())) | set(A.SURS_A_DISTANCE)
         permis = {n: r for n, r in permis.items() if n in sur}
     return {n: r for n, r in permis.items() if n in connus}
@@ -274,13 +280,40 @@ def _permis_tache(t: dict, distant: bool) -> dict:
     choix plus sûr pour un petit modèle)."""
     permis = _outils_permis(distant)
     nom = t.get("domaine") or ""
+    if _domaine(t).get("outils"):                          # agent de l'équipe : seulement les outils de son métier
+        return {n: r for n, r in permis.items() if n in _domaine(t)["outils"] and _defaire_demande(t, n)}
+    permis.pop(NAVIGUER, None)
     if nom and nom in DOMAINES_TACHES:
         prefixe = nom + "_"
         permis = {n: r for n, r in permis.items() if n.startswith(prefixe) or n in GENERAUX_DOMAINE}
     # défaire / annuler : seulement si l'utilisateur l'a demandé (sinon l'IA « annule » ce qu'elle vient de réussir)
-    if not re.search(r"annul|d[ée]fai|revenir en arri[èe]re|retire|supprime|repasse", t.get("objectif") or "", re.I):
-        permis = {n: r for n, r in permis.items() if not re.search(r"annuler|_defaire|_revoquer", n)}
-    return permis
+    return {n: r for n, r in permis.items() if _defaire_demande(t, n)}
+
+
+def _defaire_demande(t: dict, outil: str) -> bool:
+    return not re.search(r"annuler|_defaire|_revoquer", outil) or bool(
+        re.search(r"annul|d[ée]fai|revenir en arri[èe]re|retire|supprime|repasse", t.get("objectif") or "", re.I))
+
+
+def _naviguer(t: dict, arguments: dict) -> str:
+    """L'agent pilote Edge et attend le rapport ; le Guardian et la liste d'outils de l'agent passent d'abord."""
+    nav, A = getattr(_core, "_navigateur", None) or sys.modules.get("happy_navigateur"), _agent()
+    if nav is None:
+        return "Erreur : le navigateur n'est pas disponible."
+    distant = bool(t.get("distant"))
+
+    def executer():
+        if not A._autoriser_outil_agent(NAVIGUER, arguments, distant):
+            return "Action refusée par le Guardian."
+        return nav.naviguer_pour_agent(str(arguments.get("mission") or ""), t["_annuler"])
+    debut, t["_navigue"] = time.time(), True
+    try:
+        return _core._orchestrateur.executer_outil(NAVIGUER, arguments, source="equipe", outils_autorises={NAVIGUER},
+                                                   confirme=True, distant=distant, executeur=executer)
+    finally:
+        with _verrou:
+            t["_navigue"] = False
+            t["_pause_s"] = t.get("_pause_s", 0) + (time.time() - debut)      # le navigateur a déjà sa propre limite de temps
 
 
 def _reduire(messages: list, reduction: int):
@@ -356,6 +389,8 @@ def _prendre_place(t: dict) -> bool:
 
 
 def _completion(t: dict, messages, max_tokens: int, description: str, modele_force=None):
+    if t.get("_completion"):                               # agent de l'équipe : il travaille avec son IA (happy_equipe)
+        return t["_completion"](messages, max_tokens, description, modele_force)
     rep, _ = _core._orchestrateur.completion(messages, t["objectif"], max_tokens=max_tokens, temperature=0.2,
                                               description=description, modele_force=modele_force)
     return rep.choices[0].message.content or ""
@@ -363,6 +398,9 @@ def _completion(t: dict, messages, max_tokens: int, description: str, modele_for
 
 def _planifier(t: dict):
     A = _agent()
+    if t.get("agent"):                                     # agent de l'équipe : le chef a déjà découpé, un appel de moins par agent
+        t["plan"] = [{"titre": t["objectif"][:90], "etat": "a_faire"}]
+        return
     try:
         brut = A._extraire_json(_completion(t, [{"role": "system", "content": _SYSTEME_PLAN + _consignes(t)},
                                                 {"role": "user", "content": t["objectif"]}], 400, "Tâche de fond : plan"))
@@ -372,7 +410,7 @@ def _planifier(t: dict):
         etapes, titre = [], ""
     with _verrou:
         t["plan"] = [{"titre": e, "etat": "a_faire"} for e in (etapes or [t["objectif"][:90]])]
-        if titre:
+        if titre and not t.get("agent"):
             t["titre"] = titre
 
 
@@ -382,7 +420,7 @@ def _domaine(t: dict) -> dict:
 
 def _consignes(t: dict) -> str:
     d = _domaine(t)
-    return f"\n\nDOMAINE {d['titre'].upper()} :\n{d['consignes']}" if d.get("consignes") else ""
+    return (f"\n\nDOMAINE {d['titre'].upper()} :\n{d['consignes']}" if d.get("consignes") else "") + (t.get("_contexte") or "")
 
 
 def _max_actions(t: dict) -> int:
@@ -419,6 +457,8 @@ def _demander_oui(t: dict, outil: str, arguments: dict, genre: str) -> bool:
     _evenement(t)
     texte = (f"Tâche de fond n°{t['id']} ({t.get('titre') or t['objectif'][:50]}) : je peux {libelle} ? "
              f"Réponds « oui » ou « non » (ou « oui pour la tâche {t['id']} »).")
+    if t.get("agent"):
+        texte = f"{t['agent']} demande ton accord : je peux {libelle} ? Réponds « oui » ou « non » (ou « oui pour la tâche {t['id']} »)."
     try:                                          # téléphone : notification avec les boutons Oui / Non
         _core.pousser_question(f"🧭 {texte}", "tache_fond", t["id"], [("oui", "Oui"), ("non", "Non")], lien="/")
     except Exception:
@@ -534,12 +574,15 @@ def _travailler(t: dict):
         messages.append({"role": "assistant", "content": json.dumps(brut, ensure_ascii=False)[:4000]})
         if brut.get("fin"):
             reponse = str(brut.get("reponse") or "").strip()
+            t["_appris"] = brut.get("appris")
             with _verrou:
                 t["etape"] = "Vérifie le résultat…"
             _evenement(t)
             if INVENTION.search(reponse):
                 v = {"ok": False, "manque": "la réponse contient des données supposées ou inventées : n'écris que ce que "
                      "les RÉSULTATS d'outils montrent, appelle l'outil qui manque"}
+            elif t.get("_controleur"):                     # l'agent « Contrôle » : on ne recontrôle pas le contrôle
+                v = {"ok": True}
             else:
                 v = _verifier(t, journal, reponse)
             if v["ok"]:
@@ -588,7 +631,7 @@ def _travailler(t: dict):
                 statut = None
         else:
             try:
-                resultat = str(A._appeler(outil, arguments, distant) or "")
+                resultat = _naviguer(t, arguments) if outil == NAVIGUER else str(A._appeler(outil, arguments, distant) or "")
             except Exception as ex:
                 resultat = f"Erreur : {str(ex)[:200]}"
             statut = None
@@ -629,6 +672,8 @@ def _travailler(t: dict):
         _actives[0] = max(0, _actives[0] - 1)            # la place est rendue en même temps que l'état change
         _place.notify_all()
     _evenement(t)
+    if t.get("agent"):                                     # l'équipe rend un seul rapport, à la fin
+        return
     titre = t.get("titre") or t["objectif"][:60]
     _dire((f"Tâche de fond terminée : {titre}. {resume}" if reussie else f"Tâche de fond « {titre} » arrêtée : {resume}"),
           distant=distant)
@@ -664,15 +709,40 @@ def _fil(t: dict):
             t.update(etat="echec", fin=time.time(), etape="Échec", question=None,
                      erreur="La tâche s'est arrêtée à cause d'une erreur interne.")
         _evenement(t)
-        _dire(f"La tâche de fond n°{t['id']} s'est arrêtée à cause d'une erreur.", distant=bool(t.get("distant")))
+        if not t.get("agent"):
+            _dire(f"La tâche de fond n°{t['id']} s'est arrêtée à cause d'une erreur.", distant=bool(t.get("distant")))
     finally:
         lecteur = _core._local_lecteur
         lecteur.capture, lecteur.distant = None, False
 
 
 # ====================================================================== commandes (IA, voix, interface)
-def confier_tache_fond(objectif: str, domaine: str = "") -> str:
+def _creer(objectif: str, domaine: str, distant: bool, **plus) -> dict:
     global _compteur
+    with _verrou:
+        _compteur += 1
+        t = {"id": _compteur, "objectif": objectif, "titre": "", "etat": "file", "etape": "En attente de son tour…",
+             "plan": [], "journal": [], "nb_actions": 0, "debut": time.time(), "fin": None, "resultat": "",
+             "resume": "", "erreur": "", "verification": "", "question": None, "distant": distant, "domaine": domaine,
+             "_annuler": threading.Event(), "_reponse": threading.Event(), **plus}
+        _taches[t["id"]] = t
+    return t
+
+
+def _demarrer(t: dict):
+    _evenement(t)
+    threading.Thread(target=_fil, args=(t,), daemon=True, name=f"happy-tache-fond-{t['id']}").start()
+
+
+def confier_agent(consigne: str, domaine: str, agent: str, titre: str, contexte: str, completion, distant: bool, controleur=False) -> dict:
+    """Une étape de l'équipe (happy_equipe) : même moteur, mêmes garde-fous et même « oui », avec l'IA et le contexte de l'agent."""
+    t = _creer(consigne[:900], domaine, distant, agent=agent, titre=titre, _contexte=contexte, _completion=completion,
+               _controleur=controleur)
+    _demarrer(t)
+    return t
+
+
+def confier_tache_fond(objectif: str, domaine: str = "") -> str:
     objectif = " ".join(str(objectif or "").split())[:600]
     domaine = str(domaine or "")
     if domaine not in DOMAINES_TACHES:            # confiée sans domaine : on le devine d'après la demande
@@ -692,15 +762,9 @@ def confier_tache_fond(objectif: str, domaine: str = "") -> str:
     with _verrou:
         if sum(x["etat"] in ETATS_ACTIFS for x in _taches.values()) >= _max_paralleles() + MAX_EN_FILE:
             return "J'ai déjà trop de tâches de fond : attends qu'une se termine ou arrête-en une."
-        _compteur += 1
-        t = {"id": _compteur, "objectif": objectif, "titre": "", "etat": "file", "etape": "En attente de son tour…",
-             "plan": [], "journal": [], "nb_actions": 0, "debut": time.time(), "fin": None, "resultat": "",
-             "resume": "", "erreur": "", "verification": "", "question": None, "distant": distant, "domaine": domaine,
-             "_annuler": threading.Event(), "_reponse": threading.Event()}
-        _taches[t["id"]] = t
+        t = _creer(objectif, domaine, distant)
         devant = sum(x["etat"] in ETATS_ACTIFS and x["id"] != t["id"] for x in _taches.values())
-    _evenement(t)
-    threading.Thread(target=_fil, args=(t,), daemon=True, name=f"happy-tache-fond-{t['id']}").start()
+    _demarrer(t)
     attente = "" if devant < _max_paralleles() else " Elle démarre dès qu'une autre tâche se termine."
     return (f"C'est parti : tâche de fond n°{t['id']} « {objectif[:120]} ». Je m'en occupe seul pendant que tu fais "
             f"autre chose, tu vois l'avancement sur sa carte, et je te préviens à la fin. Avant toute action visible "
@@ -709,8 +773,8 @@ def confier_tache_fond(objectif: str, domaine: str = "") -> str:
 
 def etat_taches_fond() -> str:
     with _verrou:
-        actives = sorted((t for t in _taches.values() if t["etat"] in ETATS_ACTIFS), key=lambda t: t["id"])
-        recentes = sorted((t for t in _taches.values() if t["etat"] not in ETATS_ACTIFS and (t.get("fin") or 0) > time.time() - 6 * 3600),
+        actives = sorted((t for t in _taches.values() if t["etat"] in ETATS_ACTIFS and (not t.get("agent") or t["etat"] == "attend_oui")), key=lambda t: t["id"])
+        recentes = sorted((t for t in _taches.values() if t["etat"] not in ETATS_ACTIFS and not t.get("agent") and (t.get("fin") or 0) > time.time() - 6 * 3600),
                           key=lambda t: -t["id"])[:3]
         if not actives and not recentes:
             return "Aucune tâche de fond en ce moment."
@@ -732,7 +796,7 @@ def _cible(numero, etats):
             n = int(numero or 0)
         except (TypeError, ValueError):
             n = 0
-        candidats = sorted((t for t in _taches.values() if t["etat"] in etats), key=lambda t: -t["id"])
+        candidats = sorted((t for t in _taches.values() if t["etat"] in etats and (n or not t.get("agent"))), key=lambda t: -t["id"])
         if n:
             return next((t for t in candidats if t["id"] == n), None), candidats
         return (candidats[0] if len(candidats) == 1 else None), candidats
@@ -757,7 +821,7 @@ def lire_tache_fond(numero: int = 0) -> str:
             n = int(numero or 0)
         except (TypeError, ValueError):
             n = 0
-        finies = sorted((t for t in _taches.values() if t["etat"] not in ETATS_ACTIFS), key=lambda t: -t["id"])
+        finies = sorted((t for t in _taches.values() if t["etat"] not in ETATS_ACTIFS and (n or not t.get("agent"))), key=lambda t: -t["id"])
         t = next((x for x in finies if x["id"] == n), None) if n else (finies[0] if finies else None)
     if not t:
         return "Aucune tâche de fond terminée pour l'instant."
@@ -816,12 +880,12 @@ def pour_interface() -> list:
     limite = time.time() - 1800
     with _verrou:
         return [_public(t) for t in sorted(_taches.values(), key=lambda t: t["id"])
-                if t["etat"] in ETATS_ACTIFS or (t.get("fin") or 0) > limite]
+                if (t["etat"] == "attend_oui" if t.get("agent") else t["etat"] in ETATS_ACTIFS or (t.get("fin") or 0) > limite)]
 
 
 def toutes() -> list:
     with _verrou:
-        return [_public(t) for t in sorted(_taches.values(), key=lambda t: -t["id"])]
+        return [_public(t) for t in sorted(_taches.values(), key=lambda t: -t["id"]) if not t.get("agent")]
 
 
 def detail(ident) -> dict:

@@ -21,7 +21,7 @@ Les modifications appartiennent à l'auteur de HAPPY. Conformément à la licenc
 
 ## Mermaid (licence MIT)
 
-`web/vendor/mermaid.min.js` est la bibliothèque **Mermaid 10.9.3** (mermaid-js, licence MIT), utilisée **telle quelle** pour dessiner dans le Chat IA les diagrammes écrits en texte (UML, MCD…). Le texte de sa licence est dans `web/vendor/mermaid.LICENSE.txt` et doit accompagner toute redistribution.
+`web/vendor/mermaid.min.js` est la bibliothèque **Mermaid 10.9.8** (mermaid-js, licence MIT), utilisée **telle quelle** pour dessiner dans le Chat IA les diagrammes écrits en texte (UML, MCD…). Le texte de sa licence est dans `web/vendor/mermaid.LICENSE.txt` et doit accompagner toute redistribution.
 
 ## MediaPipe Tasks Vision (licence Apache 2.0)
 
@@ -64,6 +64,10 @@ Le chargeur KTX2 et ses utilitaires (`KTX2Loader.js`, `WorkerPool.js`, `ktx-pars
 ## Le point mis en scène : le globe
 
 `web/terre.js` contient les terres émergées, un point par degré, tirées de **Natural Earth** 1:110m (domaine public) par **world-atlas** 2.0.2 (© 2013-2019 Michael Bostock, licence ISC).
+
+## Musique de la présentation
+
+`web/sons/atelier_rock.ogg` a été générée par une IA, **ACE-Step 1.5 XL Turbo** (ACE Studio et StepFun, modèle sous licence MIT, huggingface.co/ACE-Music/acestep-v15-xl-turbo-diffusers), puis montée et remise à niveau pour HAPPY. Aucun morceau existant ne lui a été donné en exemple. Si tu publies une vidéo avec cette musique, indique qu'elle est générée par IA.
 
 ## Reconnaissance de la voix
 

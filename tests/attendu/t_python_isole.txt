@@ -17,3 +17,17 @@ chemin relatif ..    ok=False '' PermissionError: Bac à sable : lecture permise
 secret toujours là : True
 module interne interdit  ok=False PermissionError: Bac à sable : le module « _posixsubprocess » est interdit.
 inspection mémoire       ok=False PermissionError: Bac à sable : « gc.get_objects » est interdit.
+=== bibliothèques qui ouvrent leurs fichiers sans prévenir Python, contrôle trafiqué
+SQLite, base dehors      bloqué : True
+SQLite, adresse file:    bloqué : True
+SQLite, ATTACH           bloqué : True
+SQLite, curseur direct   bloqué : True
+SQLite, VACUUM INTO      bloqué : True
+SQLite, contrôle retiré  bloqué : True
+liste d'un dossier       bloqué : True
+builtins trafiqués       bloqué : True
+os.path trafiqué         bloqué : True
+lxml, écriture           bloqué : True
+bibliothèque inconnue    bloqué : True
+rien créé dehors : True
+SQLite dans le dossier : True (3,)

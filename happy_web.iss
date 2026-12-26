@@ -10,7 +10,7 @@
 ;  DefaultDirName ; les Happy deja installes se mettront alors a jour tout seuls.
 ; ============================================================
 #ifndef AppVersion
-  #define AppVersion "10.1.0"
+  #define AppVersion "10.2.1"
 #endif
 
 [Setup]

@@ -1221,11 +1221,6 @@ def alimentation_en_attente() -> bool:
 # ============================================================
 # FICHIERS ET SITES WEB
 # ============================================================
-_EXT_DANGEREUSES = {
-    ".exe", ".bat", ".cmd", ".com", ".scr", ".msi", ".ps1", ".psm1", ".vbs", ".vbe",
-    ".js", ".jse", ".wsf", ".wsh", ".lnk", ".hta", ".jar", ".reg", ".dll", ".cpl",
-    ".pif", ".msc", ".appx", ".msix",
-}
 _MOTIFS_SENSIBLES = (
     ".env", ".env.*", "*.env", "*.pem", "*.key", "*.pfx", "*.p12", "*.kdbx",
     "id_rsa*", "id_ed25519*", "secrets.*", "*.secret", "credentials*", ".netrc",
@@ -1319,14 +1314,8 @@ def ouvrir_fichier(nom: str, dossier: str = "") -> str:
                           for c in tetes[:5])
         return f"Plusieurs fichiers correspondent, précise lequel :\n{liste}"
     chemin = tetes[0]
-    ext = os.path.splitext(chemin)[1].lower()
-    if ext in _EXT_DANGEREUSES:
-        return (f"« {os.path.basename(chemin)} » est un programme ou un script : je ne "
-                "l'ouvre pas par son nom de fichier.")
-    if not WINDOWS and (ext in (".sh", ".command", ".app", ".desktop", ".py", ".pl", ".rb", ".appimage",
-                                ".run", ".deb", ".rpm", ".pkg", ".dmg") or os.access(chemin, os.X_OK)):
-        return (f"« {os.path.basename(chemin)} » est un programme ou un script : je ne "
-                "l'ouvre pas par son nom de fichier.")
+    if happy_os.ouverture(chemin) == "non":
+        return happy_os.refus_ouverture(chemin)
     try:
         happy_os.ouvrir(chemin)
     except Exception as e:

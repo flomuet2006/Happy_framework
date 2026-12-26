@@ -6,34 +6,117 @@
   Release    : v9.1 (nouvelle)
   Fichier    : installateur\Happy-Setup.exe (N_UNITE)
   SHA-256    : d3d35e485d3b98ac872f9ed71ef7bdafccc504cc264afea525de2780a9efb858
+  Signature  : aucune (pas de clé créateur dans ce HAPPY)
   Notes      : ## 9.1 · Nouveautés
+  Code       : moi/Happy_framework, même version, mêmes fichiers
+  Mac, Linux : fabriqués par GitHub juste après, avec les modules privés rangés dans les secrets du dépôt
   Rien n'a été publié.
    tu réponds non                     -> 1 | publié : rien
   Dépôt      : moi/happy_maj (privé)
   Release    : v9.1 (nouvelle)
   Fichier    : installateur\Happy-Setup.exe (N_UNITE)
   SHA-256    : d3d35e485d3b98ac872f9ed71ef7bdafccc504cc264afea525de2780a9efb858
+  Signature  : aucune (pas de clé créateur dans ce HAPPY)
   Notes      : ## 9.1 · Nouveautés
+  Code       : moi/Happy_framework, même version, mêmes fichiers
+  Mac, Linux : fabriqués par GitHub juste après, avec les modules privés rangés dans les secrets du dépôt
+  Consignes  : mises à jour dans moi/happy_maj
   [OK] HAPPY 9.1 est en ligne : https://github.com/moi/happy_maj/releases/tag/v9.1
   Les HAPPY déjà installés la proposeront d'eux-mêmes (Réglages › Système › Mises à jour).
+  Mac et Linux : GitHub les fabrique, suis-le sur https://github.com/moi/happy_maj/actions
    tu réponds oui                     -> 0 | publié : ['release create']
-   fichiers envoyés : ['Happy-Setup.exe', 'Happy-Setup.exe.sha256'] | titre : True | notes : ## 9.1 · Nouveautés
+   fichiers envoyés : ['Happy-Setup.exe', 'Happy-Setup.exe.sha256', 'fichiers-pour-la-fabrication.zip'] | titre : True | notes : ## 9.1 · Nouveautés
   Dépôt      : moi/happy_maj (privé)
   Release    : v9.1 (existe déjà : le fichier sera REMPLACÉ)
   Fichier    : installateur\Happy-Setup.exe (N_UNITE)
   SHA-256    : d3d35e485d3b98ac872f9ed71ef7bdafccc504cc264afea525de2780a9efb858
+  Signature  : aucune (pas de clé créateur dans ce HAPPY)
   Notes      : ## 9.1 · Nouveautés
+  Code       : moi/Happy_framework, même version, mêmes fichiers
+  Mac, Linux : fabriqués par GitHub juste après, avec les modules privés rangés dans les secrets du dépôt
+  Consignes  : déjà à jour
   [OK] HAPPY 9.1 est en ligne : https://github.com/moi/happy_maj/releases/tag/v9.1
   Les HAPPY déjà installés la proposeront d'eux-mêmes (Réglages › Système › Mises à jour).
-   Release déjà là : fichier remplacé -> 0 | publié : ['release upload']
-=== 3) refus
+  Mac et Linux : GitHub les fabrique, suis-le sur https://github.com/moi/happy_maj/actions
+   Release déjà là : fichier remplacé -> 0 | publié : ['release upload', 'workflow run']
+=== 3) Mac et Linux : ce que GitHub reçoit pour les fabriquer
+   étiquette posée sur le code en ligne : True | secrets : ['MODULES_PRIVES_1']
+   dans happy_release : ['.github/workflows/mac-linux.yml', 'README.fr.md', 'README.md', 'index.html', 'version.json'] | version.json : 9.1
+   gros fichiers : ['web/modeles/gros.glb']
+   code privé visible quelque part : False
+3 modules privés en place.
+   modules privés remis à l'identique : True
+   archive piégée                     -> [ERREUR] Fichier inattendu dans l'archive : web/../happy.py | publié : rien
+=== 4) les deux dépôts ne coïncident pas : rien ne part
+   code en ligne plus vieux           -> [ERREUR] Les deux dépôts ne coïncident pas : l'installeur est en 9.1, le code en ligne en 9.0. | publié : rien
+   un fichier différent               -> [ERREUR] Les deux dépôts ne coïncident pas : le code en ligne n'est pas celui de ce dossier. | publié : rien
+   un fichier pas en ligne            -> [ERREUR] Les deux dépôts ne coïncident pas : le code en ligne n'est pas celui de ce dossier. | publié : rien
+  Dépôt      : moi/happy_maj (privé)
+  Release    : v9.1 (existe déjà : le fichier sera REMPLACÉ)
+  Fichier    : installateur\Happy-Setup.exe (N_UNITE)
+  SHA-256    : d3d35e485d3b98ac872f9ed71ef7bdafccc504cc264afea525de2780a9efb858
+  Signature  : aucune (pas de clé créateur dans ce HAPPY)
+  Notes      : ## 9.1 · Nouveautés
+  Code       : moi/Happy_framework, même version, mêmes fichiers
+  Mac, Linux : fabriqués par GitHub juste après, avec les modules privés rangés dans les secrets du dépôt
+   code changé après la publication   -> [ERREUR] Le code a changé depuis la publication de v9.1 : passe au numéro suivant avec changer_version.py. Rie | publié : rien
+=== 4 bis) avec une clé créateur : l'installeur est signé, sinon rien ne part
+  Dépôt      : moi/happy_maj (privé)
+  Release    : v9.1 (existe déjà : le fichier sera REMPLACÉ)
+  Fichier    : installateur\Happy-Setup.exe (N_UNITE)
+  SHA-256    : d3d35e485d3b98ac872f9ed71ef7bdafccc504cc264afea525de2780a9efb858
+  Signature  : avec ta clé créateur
+  Notes      : ## 9.1 · Nouveautés
+  Code       : moi/Happy_framework, même version, mêmes fichiers
+  Mac, Linux : fabriqués par GitHub juste après, avec les modules privés rangés dans les secrets du dépôt
+  Consignes  : déjà à jour
+  [OK] HAPPY 9.1 est en ligne : https://github.com/moi/happy_maj/releases/tag/v9.1
+  Les HAPPY déjà installés la proposeront d'eux-mêmes (Réglages › Système › Mises à jour).
+  Mac et Linux : GitHub les fabrique, suis-le sur https://github.com/moi/happy_maj/actions
+   signé                              -> 0 | publié : ['release upload', 'workflow run']
+   fichiers envoyés : ['Happy-Setup.exe', 'Happy-Setup.exe.sha256', 'fichiers-pour-la-fabrication.zip', 'Happy-Setup.exe.sig']
+  Dépôt      : moi/happy_maj (privé)
+  Release    : v9.1 (existe déjà : le fichier sera REMPLACÉ)
+  Fichier    : installateur\Happy-Setup.exe (N_UNITE)
+  SHA-256    : d3d35e485d3b98ac872f9ed71ef7bdafccc504cc264afea525de2780a9efb858
+  Signature  : avec ta clé créateur
+  Notes      : ## 9.1 · Nouveautés
+  Code       : moi/Happy_framework, même version, mêmes fichiers
+  Mac, Linux : fabriqués par GitHub juste après, avec les modules privés rangés dans les secrets du dépôt
+   phrase de passe fausse             -> [ERREUR] Phrase de passe incorrecte : rien n'a été publié. | publié : rien
+  Dépôt      : moi/happy_maj (privé)
+  Release    : v9.1 (existe déjà : le fichier sera REMPLACÉ)
+  Fichier    : installateur\Happy-Setup.exe (N_UNITE)
+  SHA-256    : d3d35e485d3b98ac872f9ed71ef7bdafccc504cc264afea525de2780a9efb858
+  Signature  : AUCUNE
+  Notes      : ## 9.1 · Nouveautés
+  Code       : moi/Happy_framework, même version, mêmes fichiers
+  Mac, Linux : fabriqués par GitHub juste après, avec les modules privés rangés dans les secrets du dépôt
+  Consignes  : déjà à jour
+  [OK] HAPPY 9.1 est en ligne : https://github.com/moi/happy_maj/releases/tag/v9.1
+  Les HAPPY déjà installés la proposeront d'eux-mêmes (Réglages › Système › Mises à jour).
+  Mac et Linux : GitHub les fabrique, suis-le sur https://github.com/moi/happy_maj/actions
+   --sans-signature                   -> 0 | publié : ['release upload', 'workflow run']
+=== 5) les mêmes noms partout (vrais fichiers du projet)
+   README.md                                True
+   README.fr.md                             True
+   .github/happy_release/README.md          True
+   .github/happy_release/README.fr.md       True
+   .github/happy_release/index.html         True
+   fabrication : archive True | secrets True | ni push ni demande de fusion True
+=== 6) refus
   Dépôt      : moi/happy_maj (public)
   Release    : v9.1 (existe déjà : le fichier sera REMPLACÉ)
   Fichier    : installateur\Happy-Setup.exe (N_UNITE)
   SHA-256    : d3d35e485d3b98ac872f9ed71ef7bdafccc504cc264afea525de2780a9efb858
+  Signature  : aucune (pas de clé créateur dans ce HAPPY)
   Notes      : ## 9.1 · Nouveautés
+  Code       : moi/Happy_framework, même version, mêmes fichiers
+  Mac, Linux : fabriqués par GitHub juste après, avec les modules privés rangés dans les secrets du dépôt
+  Consignes  : déjà à jour
   [OK] HAPPY 9.1 est en ligne : https://github.com/moi/happy_maj/releases/tag/v9.1
   Les HAPPY déjà installés la proposeront d'eux-mêmes (Réglages › Système › Mises à jour).
-   dépôt public                       -> 0 | publié : ['release upload']
+  Mac et Linux : GitHub les fabrique, suis-le sur https://github.com/moi/happy_maj/actions
+   dépôt public                       -> 0 | publié : ['release upload', 'workflow run']
    installeur plus vieux que le code  -> [ERREUR] L'installeur est plus vieux que happy.py : relance build_web.bat pour qu'il contienne la version 9.1. | publié : rien
    pas d'installeur                   -> [ERREUR] installateur\Happy-Setup.exe introuvable : lance d'abord build_web.bat. | publié : rien

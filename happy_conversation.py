@@ -289,6 +289,11 @@ def _importer_agent():
     return happy_agent
 
 
+def _importer_equipe():
+    import happy_equipe
+    return happy_equipe
+
+
 def _importer_taches_fond():
     import happy_taches_fond
     return happy_taches_fond
@@ -419,6 +424,11 @@ def _importer_journal():
     return happy_journal
 
 
+def _importer_confiance():
+    import happy_confiance
+    return happy_confiance
+
+
 def _importer_registre():
     import happy_registre
     return happy_registre
@@ -518,6 +528,8 @@ def _contextes_voix(question: str) -> str:
     for fonction in _core.CONTEXTES_VOIX:
         try:
             morceaux.append(fonction(question) or "")
+            if vars(_core).get("_confiance") is not None:
+                _core._confiance.noter_souvenirs(fonction.__module__, morceaux[-1])
         except Exception:
             _core.logger.exception("Contexte de module en échec.")
     return "".join(morceaux)
@@ -789,6 +801,8 @@ def _executer_appel_outil(appel) -> str:
     _panneau(nom, phase="debut", id=ident_panneau)
     try:
         resultat = _core._limiter_resultat(fonction(**arguments))
+        if vars(_core).get("_confiance") is not None:
+            _core._confiance.noter_resultat(nom, arguments, resultat)
         return resultat
     except Exception as e:
         if isinstance(e, TypeError) and "argument" in str(e):
@@ -844,6 +858,8 @@ def _executer_outils(appels) -> list:
     # recopie dans chaque thread de travail, sinon un outil lancé depuis le
     # téléphone se croirait sur le PC.
     contexte = {k: getattr(_core._local_lecteur, k, None) for k in _core._ATTRIBUTS_TOUR}
+    if vars(_core).get("_confiance") is not None:
+        contexte["fil_lecture"] = _core._confiance.fil()
 
     def _travail(appel):
         for k, v in contexte.items():
@@ -970,6 +986,9 @@ def demander_a_lia(question: str, on_phrase=None, arret=None) -> str:
     _core._local_lecteur.debut_echange = time.time()          # journal d'évolution (outils de cet échange)
     _core._local_lecteur.question_en_cours = question
     _core._local_lecteur.tache_routeur = "generale"
+    if vars(_core).get("_confiance") is not None:
+        _core._confiance.entrer_conversation()
+        _core._confiance.noter_utilisateur(question)
     loc_obs = _core._module_local()
     if loc_obs is not None:
         try:
@@ -1098,7 +1117,7 @@ def demander_a_lia(question: str, on_phrase=None, arret=None) -> str:
         _core._tenir_dans_le_budget(messages, _core._outils_envoyes(messages), 1)
 
     deja_faits = {}                      # (outil, arguments) -> résultat, pour cette question
-    preuve_web = False
+    preuve_web = lu_prive = False
     repris_en_ligne = False
     try:
         for _ in range(_core.MAX_TOURS_OUTILS + 1):
@@ -1145,6 +1164,8 @@ def demander_a_lia(question: str, on_phrase=None, arret=None) -> str:
                     texte_final = _core._ai_router.finaliser_verification(texte_final, politique_verification, preuve_web)
                     if en_flux and on_phrase is not None and len(texte_final) > len(texte_avant_verification):
                         on_phrase(texte_final[len(texte_avant_verification):].strip())
+                if lu_prive:
+                    _core._confiance.noter_prive(texte_final)          # la suite de la discussion reste privée
                 hist.append({"role": "assistant", "content": texte_final})
                 # Historique borné en mémoire aussi (avant : seule la
                 # sauvegarde était tronquée, la liste grossissait sans fin).
@@ -1180,6 +1201,8 @@ def demander_a_lia(question: str, on_phrase=None, arret=None) -> str:
                 deja_faits[_core._cle_appel(appel)] = resultat
             for appel in message.tool_calls:
                 resultat_outil = str(deja_faits[_core._cle_appel(appel)])
+                if vars(_core).get("_confiance") is not None and appel.function.name in _core._confiance.PRIVES:
+                    lu_prive = True
                 if politique_verification.get("requise") and politique_verification.get("recherche_disponible"):
                     if appel.function.name == "rechercher_web" and resultat_outil.startswith("Résultats web pour"):
                         preuve_web = True
@@ -1204,6 +1227,8 @@ def demander_a_lia(question: str, on_phrase=None, arret=None) -> str:
             texte_final = "J'ai exécuté les actions demandées."
         if _core._ai_router is not None and hasattr(_core._ai_router, "finaliser_verification"):
             texte_final = _core._ai_router.finaliser_verification(texte_final, politique_verification, preuve_web)
+        if lu_prive:
+            _core._confiance.noter_prive(texte_final)          # la suite de la discussion reste privée
         hist.append({"role": "assistant", "content": texte_final})
         del hist[:-_core.HISTORIQUE_MAX]
         if not isole:

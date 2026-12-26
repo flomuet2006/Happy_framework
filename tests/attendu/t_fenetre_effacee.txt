@@ -1,0 +1,4 @@
+rien à effacer      : True | présent : False
+connexion en cours  : {'ok': False, 'message': "Une connexion est en cours : termine-la ou annule-la d'abord."} | profil gardé : True
+fenêtre ouverte     : {'ok': False, 'message': 'La fenêtre de connexion est encore ouverte : ferme-la, puis réessaie.'} | profil gardé : ['Default']
+effacée             : {'ok': True, 'message': "C'est effacé. Tes IA restent connectées ; la prochaine fois, il faudra te reconnecter dans la fenêtre."} | reste : ['memoire.json']

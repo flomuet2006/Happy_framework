@@ -62,7 +62,8 @@
 === 6) fichiers : jamais un script par son nom
    rapport stage -> Ouverture de rapport stage.pdf.
         $ xdg-open TEMP stage.pdf
-   installer.sh -> « installer.sh » est un programme ou un script : je ne l'ouvre pas par son nom de fichier.
+   installer.sh -> « installer.sh » n'est pas un document sûr (programme, script ou type inconnu) : je ne l'ouvre pas automatiquement. Je te montre son dossier : ouvre-le toi-même si tu lui fais confiance.
+        $ xdg-open TEMP
    macOS : lien -> True
         $ open https://example.org
 === 7) dossiers français de Linux (user-dirs.dirs)

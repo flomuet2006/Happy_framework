@@ -10,8 +10,8 @@
   PC        : True []
   téléphone : True | fichiers absents : [] | liés mais non servis : [] | hors ligne mais non servis : []
 === 4) chaque page, mesurée sur son image réelle
-  pages du menu : 15
-  clair  : 17 écrans, au moins 30 textes par écran : True | trop pâles : []
+  pages du menu : 13
+  clair  : 19 écrans, au moins 30 textes par écran : True | trop pâles : []
   sombre : 5 écrans, au moins 30 textes par écran : True | trop pâles : []
   erreurs dans la page : []
 fini

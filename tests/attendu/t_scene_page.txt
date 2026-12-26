@@ -21,5 +21,6 @@ vignette « Exemple », sous-titre : [('intro', [False, True]), ('mails', [True,
 le noyau reste entier, même tout près du bord : [True, True, True]
 préparée derrière le noir : ['mark2', True, True]
 l'atelier est à l'écran : ['0', False, True]
+après la turbine, le titre de la fin est à sa place : [True, True]
 Échap rend l'atelier : [True, False]
 erreurs de la page : []

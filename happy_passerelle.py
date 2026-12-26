@@ -6,7 +6,7 @@ limite, on passe au suivant avec LA MÊME demande, sans interrompre la tâche. R
 sans serveur à lancer : Happy parle directement au format « compatible OpenAI » (happy_fournisseurs.completion_vers).
 
     Groq (modèle choisi, puis autres modèles Groq)      <- inchangé, géré par happy.creer_completion
-      -> PASSERELLE : Gemini -> Mistral -> OpenRouter -> Ollama Cloud -> NVIDIA -> Cloudflare -> Cohere -> Z.ai -> DeepSeek -> 9router (si déjà lancé sur ce PC)
+      -> PASSERELLE : Gemini -> Mistral -> OpenRouter -> Ollama Cloud -> NVIDIA -> Cloudflare -> Cohere -> Z.ai -> Vaaya -> Runcrate -> CLōD -> DeepSeek -> APIsFreeLLM -> Vireonix -> Kilo -> 9router (si déjà lancé sur ce PC)
       -> Ollama (cerveau local, en tout dernier)         <- inchangé (happy_local), CPU limité, déchargé dès que le cloud revient
 
 Règles :
@@ -42,19 +42,23 @@ import sys
 import threading
 import time
 import webbrowser
+from concurrent.futures import ThreadPoolExecutor
 
 import requests
 
 import happy_coffre
 import happy_fournisseurs as _four
+import happy_ia_decouverte
 
 _core = None
 _verrou = threading.RLock()
 
 # Ordre par défaut : les offres gratuites les plus généreuses d'abord (jugement de l'auteur au moment de l'écriture ;
 # les quotas des fournisseurs changent, l'ordre se modifie dans config.json : "passerelle_ordre").
-ORDRE_DEFAUT = ["gemini", "mistral", "openrouter", "ollamacloud", "nvidia", "cloudflare", "cohere", "zai", "deepseek", "9router"]
+ORDRE_DEFAUT = ["gemini", "mistral", "openrouter", "ollamacloud", "nvidia", "cloudflare", "cohere", "zai",
+                "vaaya", "runcrate", "clod", "deepseek", "apisfree", "vireonix", "kilo", "9router"]
 RECOMMANDES = ["gemini", "mistral"]               # proposés dans l'assistant de démarrage (avec Groq)
+SANS_COMPTE = {"kilo", "apisfree", "vireonix"}      # IA livrées avec HAPPY qui répondent sans compte et peuvent garder les demandes
 PAUSE_QUOTA_DEFAUT_S = 3600
 PAUSE_PANNE_S = 120
 PAUSE_SERVEUR_S = 300
@@ -65,6 +69,7 @@ _pause = {}            # service -> {"jusqua": instant, "raison": "quota"|"resea
 _etat_vu = {"actif": "", "ok_t": 0.0}
 _cache_9r = {"t": 0.0, "ok": False}
 _signales = {}
+prive = threading.local()    # .actif : la demande en cours contient des infos personnelles -> pas d'IA trouvée sur Internet (happy_equipe)
 
 
 class ToutEnPause(Exception):
@@ -93,7 +98,13 @@ def _nom(f: str) -> str:
 def ordre() -> list:
     """Services dans l'ordre choisi (les inconnus sont ignorés, les nouveaux sont ajoutés à la fin)."""
     voulu = [f for f in (_cfg("passerelle_ordre", ORDRE_DEFAUT) or []) if f in _four.FOURNISSEURS]
-    return voulu + [f for f in ORDRE_DEFAUT if f not in voulu]
+    suite = voulu + [f for f in ORDRE_DEFAUT if f not in voulu]
+    return suite + [f for f in list(_four.FOURNISSEURS) if _decouvert(f) and f not in suite]
+
+
+def _decouvert(f: str) -> bool:
+    """Service trouvé sur Internet par HAPPY (happy_ia_decouverte), et non livré avec lui."""
+    return bool(_four.FOURNISSEURS.get(f, {}).get("decouvert"))
 
 
 # ------------------------------------------------------------------ coffre (clés)
@@ -265,7 +276,7 @@ def coffre_migrer_anciennes_entrees() -> int:
 def _masquer(texte: str) -> str:
     """Retire toute clé connue d'un texte avant de l'écrire quelque part (journal, logs)."""
     texte = str(texte)
-    for f in _four.FOURNISSEURS:
+    for f in list(_four.FOURNISSEURS):
         cle = coffre_lire(f)
         if cle and len(cle) >= 8:
             texte = texte.replace(cle, "***")
@@ -285,6 +296,24 @@ def a_reconnecter(f: str) -> bool:
     return bool((_cfg("passerelle_reconnecter", {}) or {}).get(f))
 
 
+def sans_compte(f: str) -> bool:
+    """IA utilisée sans compte à ton nom : rien ne dit ce qu'elle garde. Elle ne reçoit jamais tes mails, ton agenda, tes fichiers…"""
+    return f in SANS_COMPTE or _decouvert(f)
+
+
+def _contient_prive(messages) -> bool:
+    confiance = getattr(_core, "_confiance", None)
+    return bool(confiance is not None and confiance.contient_prive(messages))
+
+
+def _refus_prive() -> ToutEnPause:
+    if getattr(_core, "client_ia", None):
+        return ToutEnPause(0, "Groq ne répond pas pour l'instant, et je n'envoie pas tes infos privées (mails, agenda, notes ou fichiers) à une "
+                              "IA sans compte. Réessaie dans quelques minutes, ou connecte une deuxième IA avec ton compte dans « Mes IA ».", "prive")
+    return ToutEnPause(0, "Ta demande contient des infos privées (mails, agenda, notes ou fichiers) et je ne les envoie pas à une IA sans compte. "
+                          "Connecte une IA avec ton compte (Groq, Gemini ou Mistral, c'est gratuit) dans « Mes IA », puis redemande-moi.", "prive")
+
+
 def _restant(f: str) -> float:
     p = _pause.get(f)
     if not p:
@@ -298,7 +327,8 @@ def _restant(f: str) -> float:
 
 def utilisables() -> list:
     """Services qui peuvent répondre MAINTENANT, dans l'ordre (connectés, pas en pause, pas à reconnecter)."""
-    return [f for f in ordre() if connecte(f) and not a_reconnecter(f) and not _restant(f)]
+    return [f for f in ordre() if connecte(f) and not a_reconnecter(f) and not _restant(f)
+            and not (getattr(prive, "actif", False) and _decouvert(f))]
 
 
 def pret() -> bool:
@@ -384,7 +414,7 @@ def classer(e) -> str:
         return "quota"
     if code == 413:
         return "contexte"
-    if code == 404:
+    if code in (404, 410):                    # 410 : modèle retiré par le service
         return "modele"
     if code >= 500:
         return "serveur"
@@ -426,18 +456,30 @@ def _choisir_modele(f: str, cle: str) -> str:
         if not ids:
             raise _four.ErreurSecours("9router ne propose aucun modèle : connecte un service dans son tableau de bord.", 0)
         return ids[0]
-    candidats = _four.classer(f, _four.lister_modeles(f, cle))[:5]
+    ensemble = bool(_four.FOURNISSEURS[f].get("essais_ensemble"))
+    candidats = _four.classer(f, _four.lister_modeles(f, cle))[:8 if ensemble else 5]
     derniere = None
     outil = [{"type": "function", "function": {"name": "test", "description": "test",
                                                 "parameters": {"type": "object", "properties": {}}}}]
+    messages = [{"role": "user", "content": "Dis ok."}]
+    if not cle:                               # sans compte : certains services limitent la taille des demandes
+        messages.insert(0, {"role": "system", "content": _four.CONSIGNES_ESSAI})
+    def essayer(m, delai=0):
+        return _four.completion_vers(f, cle, m, messages, delai=delai, max_tokens=32, tools=outil, tool_choice="auto")
+
+    if ensemble:                              # service aux modèles souvent muets : tous essayés en même temps, le meilleur qui répond gagne
+        groupe = ThreadPoolExecutor(max_workers=max(1, len(candidats)))
+        futurs = {m: groupe.submit(essayer, m, ESSAI_ENSEMBLE_S) for m in candidats}
+        groupe.shutdown(wait=False)
     for m in candidats:
         try:
-            _four.completion_vers(f, cle, m, [{"role": "user", "content": "Dis ok."}], max_tokens=32,
-                                  tools=outil, tool_choice="auto")
+            futurs[m].result() if ensemble else essayer(m)
             return m
         except Exception as e:
             derniere = e
             c = classer(e)
+            if _four.compte_a_finir(f, e)[0]:
+                break                         # aucun modèle ne répondra tant que le compte n'est pas prêt
             if c == "quota":
                 return m                      # la clé marche, le quota du jour est simplement atteint
             if c == "cle" and not _four.est_abonnement(e):
@@ -451,7 +493,7 @@ def _modele(f: str, cle: str) -> str:
     modeles = dict(_cfg("passerelle_modeles", {}) or {})
     actuel = modeles.get(f, "")
     info = _four.FOURNISSEURS.get(f, {})
-    gratuit_invalide = (info.get("gratuits_seulement") and not str(actuel).endswith(":free")) or (
+    gratuit_invalide = (info.get("gratuits_seulement") and not str(actuel).endswith(_four.GRATUIT)) or (
         info.get("seulement") and actuel and not re.search(info["seulement"], str(actuel), re.I))
     if actuel and not gratuit_invalide:
         return actuel
@@ -474,10 +516,18 @@ def _oublier_modele(f: str):
 
 
 # ------------------------------------------------------------------ L'APPEL AVEC BASCULE
+def _pause_quota(f: str, e) -> float:
+    """Combien de temps laisser un service au repos : ce qu'il dit, sinon sa règle connue, sinon le réglage."""
+    return (_attente_conseillee(e) or float(_four.FOURNISSEURS[f].get("pause_quota_s", 0))
+            or float(_cfg("passerelle_pause_quota_s", PAUSE_QUOTA_DEFAUT_S) or PAUSE_QUOTA_DEFAUT_S))
+
+
 def _un_service(f: str, messages, params):
     """Un appel chez `f`. Panne réseau ou serveur : un 2e essai, puis l'erreur remonte (la bascule s'en occupe)."""
     cle = coffre_lire(f)
     modele = _modele(f, cle)
+    if sans_compte(f) and getattr(_core, "_confiance", None) is not None:
+        messages = _core._confiance.sans_souvenirs(messages)
     try:
         return _four.completion_vers(f, cle, modele, messages, **params)
     except Exception as e:
@@ -494,6 +544,10 @@ def completion(messages, premier: str = "", **params):
     services = utilisables()
     if premier in services:
         services = [premier] + [f for f in services if f != premier]
+    if any(sans_compte(f) for f in services) and _contient_prive(messages):
+        services = [f for f in services if not sans_compte(f)]
+        if not services and not any(connecte(f) and not sans_compte(f) for f in ordre()):
+            raise _refus_prive()
     for f in services:
         try:
             rep = _un_service(f, messages, params)
@@ -502,7 +556,7 @@ def completion(messages, premier: str = "", **params):
             derniere = e
             with _verrou:
                 if cat == "quota":
-                    _mettre_en_pause(f, _attente_conseillee(e) or float(_cfg("passerelle_pause_quota_s", PAUSE_QUOTA_DEFAUT_S) or PAUSE_QUOTA_DEFAUT_S), "quota")
+                    _mettre_en_pause(f, _pause_quota(f, e), "quota")
                 elif cat == "cle":
                     _marquer_reconnecter(f, True)
                 elif cat == "reseau":
@@ -528,13 +582,15 @@ def completion_service(f: str, messages, **params):
     """Appelle précisément un service connecté, pour les tâches multi-IA sans doublon caché."""
     if f not in utilisables():
         raise RuntimeError(f"{_nom(f)} n'est pas disponible pour cette mission (déconnecté ou en pause).")
+    if sans_compte(f) and _contient_prive(messages):
+        raise _refus_prive()
     try:
         rep = _un_service(f, messages, params)
     except Exception as e:
         cat = classer(e)
         with _verrou:
             if cat == "quota":
-                _mettre_en_pause(f, _attente_conseillee(e) or float(_cfg("passerelle_pause_quota_s", PAUSE_QUOTA_DEFAUT_S) or PAUSE_QUOTA_DEFAUT_S), "quota")
+                _mettre_en_pause(f, _pause_quota(f, e), "quota")
             elif cat == "cle":
                 _marquer_reconnecter(f, True)
             elif cat == "reseau":
@@ -602,10 +658,16 @@ def detecter_9router() -> bool:
     return ok
 
 
+def _raison(e, cle: str) -> str:
+    """Ce que le service a répondu, sans rien qui ressemble à une clé."""
+    m = str(e).split(" : ", 1)[-1].replace(cle or "\0", "…")
+    return re.sub(r"[A-Za-z0-9_\-]*(?:[A-Za-z][0-9]|[0-9][A-Za-z])[A-Za-z0-9_\-]{6,}|[A-Za-z0-9_\-]{24,}", "…", m).strip()[:160].rstrip(".")
+
+
 def connecter(f: str, cle: str = "") -> dict:
     if f not in _four.FOURNISSEURS:
         return {"ok": False, "message": "Service inconnu."}
-    cle = (cle or "").strip()
+    cle = nettoyer_cle(f, cle)
     if not cle and not _cle_facultative(f):
         return {"ok": False, "message": "Colle ta clé dans la case, puis valide."}
     if cle and _four.verifier_cle(f, cle):
@@ -614,12 +676,24 @@ def connecter(f: str, cle: str = "") -> dict:
         modele = _choisir_modele(f, cle)
     except Exception as e:
         c = classer(e)
-        if _four.est_abonnement(e) or _four.est_delai(e):
-            return {"ok": False, "message": _four.expliquer(f, e)}
+        code = int(getattr(e, "status_code", 0) or 0)
+        _core.logger.warning("Connexion de %s refusée : %s (code %s).", f, c, code)      # jamais la clé ni le détail
+        phrase, reessayer = _four.compte_a_finir(f, e)
+        if phrase:
+            return {"ok": False, "message": phrase, "attente": "compte" if reessayer else ""}
+        if _four.est_abonnement(e) or _four.est_delai(e) or (f == "nvidia" and code == 403):
+            return {"ok": False, "message": _four.expliquer(f, e), "attente": "" if _four.est_delai(e) else "compte"}
+        if c == "cle" and not cle.startswith(DEBUTS.get(f, "")):
+            return {"ok": False, "message": f"Ce texte n'est pas une clé {_nom(f)} : elle commence par « {DEBUTS[f]} »."}
         if c == "cle":
-            return {"ok": False, "message": "Cette clé est refusée : vérifie qu'elle est copiée en entier, sans espace."}
+            detail = _raison(e, cle) if f in DEBUTS else ""
+            if detail:
+                return {"ok": False, "attente": "cle", "message": f"{_nom(f)} refuse cette clé. Sa réponse : « {detail} » (erreur {code})."}
+            return {"ok": False, "attente": "cle", "message": "Cette clé est refusée : vérifie qu'elle est copiée en entier, sans espace."}
         if c == "reseau":
             return {"ok": False, "message": "Pas de connexion internet : réessaie quand elle est revenue."}
+        if c == "modele":
+            return {"ok": False, "message": f"Aucun modèle de {_nom(f)} ne répond pour l'instant. Ta clé n'est pas en cause : réessaie plus tard."}
         return {"ok": False, "message": f"{_nom(f)} ne répond pas pour l'instant : réessaie dans une minute."}
     if cle:
         try:
@@ -635,6 +709,7 @@ def connecter(f: str, cle: str = "") -> dict:
     _core.CONFIG.update(passerelle_connectes=connectes, passerelle_modeles=modeles)
     _marquer_reconnecter(f, False)
     _pause.pop(f, None)
+    happy_ia_decouverte.garder(f, True)
     _sauver()
     _au_journal("IA connectée", _nom(f))
     return {"ok": True, "message": f"{_nom(f)} est connecté."}
@@ -665,6 +740,7 @@ def deconnecter(f: str) -> dict:
             d.pop(f, None)
             _core.CONFIG[cle] = d
         _pause.pop(f, None)
+        happy_ia_decouverte.garder(f, False)
     else:
         return {"ok": False, "message": "Service inconnu."}
     if str(_cfg("ia_principale", "") or "") == f:
@@ -699,12 +775,20 @@ def tester() -> dict:
 GROQ_API = "https://api.groq.com/openai/v1"
 GROQ_CLE_URL = "https://console.groq.com/keys"
 ASSIST_DELAI_S = 300                       # attente maximale par service avant de passer au suivant
+ESSAI_ENSEMBLE_S = 25                      # attente maximale quand plusieurs modèles sont essayés en même temps
 ASSIST_PAS_S = 0.7                         # fréquence de lecture du presse-papiers (seulement pendant l'assistant)
-ASSIST_EXCLUS = ("9router", "cloudflare")  # 9router : pas de clé ; Cloudflare : demande aussi un Account ID, à saisir à la main
+ASSIST_EXCLUS = ("9router", "kilo", "apisfree", "vireonix", "cloudflare")  # pas de clé à copier ; Cloudflare : demande aussi un Account ID, à saisir à la main
 _GENERIQUE = r"[A-Za-z0-9._\-]{24,200}"
 # Forme des clés quand le service en a une reconnaissable. Best effort : le test de connexion reste le juge final.
-FORMES_CLE = {"groq": r"gsk_[A-Za-z0-9]{20,}", "gemini": r"AIza[0-9A-Za-z_\-]{30,}", "openrouter": r"sk-or-[A-Za-z0-9_\-]{20,}",
-              "nvidia": r"nvapi-[A-Za-z0-9_\-]{20,}", "deepseek": r"sk-[0-9a-f]{32}"}
+FORMES_CLE = {"groq": r"gsk_[A-Za-z0-9]{20,}", "gemini": r"(?:AIza[0-9A-Za-z_\-]{30,}|AQ\.[0-9A-Za-z_\-]{20,})", "openrouter": r"sk-or-[A-Za-z0-9_\-]{20,}",
+              "nvidia": r"nvapi-[A-Za-z0-9_\-]{20,}", "deepseek": r"sk-[0-9a-f]{32}",
+              "vaaya": r"vaaya_sk_[A-Za-z0-9_\-]{12,}", "runcrate": r"rc_live_[A-Za-z0-9_\-]{12,}"}
+DEBUTS = {"vaaya": "vaaya_sk_", "runcrate": "rc_live_"}      # d'après leur documentation (décembre 2026) ; dit quand un autre texte est refusé
+# Clés sans début reconnaissable : HAPPY ne les prend que dans la page du service, après avoir demandé une clé, et c'est ce
+# service (lui seul) qui dit si le texte trouvé est bien une clé.
+_SANS_DEBUT = r"(?=[^0-9]*[0-9])(?=[^A-Za-z]*[A-Za-z])[A-Za-z0-9._\-]{24,200}"
+FORMES_PAGE = {"mistral": r"[A-Za-z0-9]{32}", "cohere": r"[A-Za-z0-9]{40}", "zai": r"[0-9a-f]{32}\.[A-Za-z0-9]{16}",
+               "ollamacloud": r"[0-9a-f]{32}\.[A-Za-z0-9_\-]{20,30}", "clod": _SANS_DEBUT}
 _assist = {"actif": False, "file": [], "courant": "", "debut": 0.0, "jeton": 0, "resultats": {}, "message": ""}
 
 
@@ -750,7 +834,35 @@ def _deja_connecte(f: str) -> bool:
 
 
 def _services_assistables() -> list:
-    return [f for f in ["groq"] + ordre() if f not in ASSIST_EXCLUS and f in (["groq"] + list(_four.FOURNISSEURS))]
+    return [f for f in ["groq"] + ordre() if f not in ASSIST_EXCLUS and not _decouvert(f) and f in (["groq"] + list(_four.FOURNISSEURS))]
+
+
+def nettoyer_cle(f: str, texte: str) -> str:
+    """Ce que l'utilisateur a collé, sans ce qui l'entoure souvent : guillemets, « Bearer », « NVIDIA_API_KEY= », caractères invisibles."""
+    t = re.sub(r"[\u200b-\u200f\u2060\ufeff\u00a0]", "", str(texte or "")[:4000]).strip().strip("\"'`").strip()
+    if f in FORMES_CLE:
+        trouvees = set(re.findall(r"(?<![A-Za-z0-9_\-])" + FORMES_CLE[f] + r"(?![A-Za-z0-9_\-])", t))
+        if len(trouvees) == 1:
+            return trouvees.pop()
+    return re.sub(r"^bearer\s+", "", t, flags=re.I)
+
+
+def cle_copiee(f: str, texte: str) -> str:
+    """La clé de `f` dans un texte copié pendant sa connexion. Seulement une forme précise : les services dont la clé peut
+    ressembler à un mot de passe n'en ont pas, et HAPPY demande alors confirmation (voir cle_plausible)."""
+    if f not in FORMES_CLE and FORMES_PAGE.get(f, _SANS_DEBUT) == _SANS_DEBUT:
+        return ""
+    t = nettoyer_cle(f, texte)
+    return extraire_cle(f, t) if re.fullmatch(_forme(f), t) else ""
+
+
+def cle_plausible(f: str, texte: str) -> str:
+    """Un texte copié qui pourrait être la clé de `f` sans que sa forme le prouve (les services changent leurs clés). Il n'est essayé
+    qu'après « C'est ma clé ». La clé reconnaissable d'un autre service n'est jamais proposée."""
+    t = nettoyer_cle(f, texte)
+    if not re.fullmatch(_SANS_DEBUT, t) or any(re.fullmatch(forme, t) for autre, forme in FORMES_CLE.items() if autre != f):
+        return ""
+    return t
 
 
 def extraire_cle(f: str, texte: str) -> str:
@@ -771,7 +883,7 @@ def _connecter_groq(cle: str) -> dict:
     except requests.RequestException:
         return {"ok": False, "message": "Pas de connexion internet : réessaie quand elle est revenue."}
     if r.status_code in (401, 403):
-        return {"ok": False, "message": "Cette clé est refusée : vérifie qu'elle est copiée en entier."}
+        return {"ok": False, "attente": "cle", "message": "Cette clé est refusée : vérifie qu'elle est copiée en entier."}
     if r.status_code >= 400:
         return {"ok": False, "message": "Groq ne répond pas pour l'instant : réessaie dans une minute."}
     _core.definir_cle_api(cle)
@@ -780,29 +892,150 @@ def _connecter_groq(cle: str) -> dict:
 
 
 # ------------------------------------------------------------------ clé créée par HAPPY, dans sa propre fenêtre
+def _forme(f: str) -> str:
+    return FORMES_CLE.get(f) or FORMES_PAGE.get(f) or (_SANS_DEBUT if _decouvert(f) and not _sans_cle(f) else "")
+
+
 def _creation_possible(f: str) -> bool:
-    """Seulement un service dont les clés ont une forme reconnaissable : HAPPY ne prend jamais un autre texte de la page."""
-    if f not in FORMES_CLE:
-        return False
-    import happy_cles_auto
-    return happy_cles_auto.dispo()
+    """HAPPY sait-il obtenir la clé de ce service lui-même ? (Cloudflare : non, il faut aussi un numéro de compte.)"""
+    if f == "openrouter":
+        return True                                    # autorisation officielle, dans le navigateur
+    return bool(_forme(f)) and (_copie_possible(f) or _fenetre_dispo())
 
 
 def creation_etat(f: str) -> dict:
     import happy_connexion_auto
-    return {"possible": _creation_possible(f), **happy_connexion_auto.etat("ia_" + f)}
+    import happy_cles_auto
+    copie, fenetre = _copie_possible(f), f != "openrouter" and bool(_forme(f)) and _fenetre_dispo() and not happy_cles_auto.navigateur_dispo()
+    return {"possible": _creation_possible(f), "copie": copie, "fenetre": copie and fenetre, **happy_connexion_auto.etat("ia_" + f)}
 
 
-def creer_cle(f: str) -> dict:
-    """L'utilisateur vient de cliquer sur « HAPPY crée la clé » : la fenêtre s'ouvre sur la page de clés du service."""
-    if f not in FORMES_CLE or f not in ["groq"] + list(_four.FOURNISSEURS):
-        return {"ok": False, "message": "HAPPY ne sait pas créer la clé de ce service : colle-la toi-même."}
+def _copie_possible(f: str) -> bool:
+    """HAPPY peut-il prendre la clé que l'utilisateur copie ?"""
     import happy_connexion_auto
+    return happy_connexion_auto._presse_dispo() and bool(_forme(f))
+
+
+def _fenetre_dispo() -> bool:
+    import happy_cles_auto
+    return happy_cles_auto.dispo()
+
+
+def creer_cle(f: str, fenetre: bool = False) -> dict:
+    """L'utilisateur vient de cliquer sur « Connecter » : HAPPY crée la clé lui-même dans une fenêtre d'Edge ou Chrome à lui. Sans ce
+    navigateur, la page des clés s'ouvre dans celui de l'utilisateur et HAPPY prend la clé copiée ; `fenetre` (ou si la copie n'est pas
+    possible) : HAPPY crée la clé dans la fenêtre de l'application."""
+    if not _forme(f) or f not in ["groq"] + list(_four.FOURNISSEURS):
+        return {"ok": False, "message": "HAPPY ne sait pas créer la clé de ce service : colle-la toi-même."}
+    import happy_cles_auto
+    import happy_connexion_auto
+    if f == "openrouter":
+        return happy_connexion_auto.autoriser_openrouter(lambda cle: connecter(f, cle), extraire=lambda t: cle_copiee(f, t))
+    enregistrer = lambda cle: _connecter_groq(cle) if f == "groq" else connecter(f, cle)
+    extraire, plausible = lambda t: cle_copiee(f, t), lambda t: cle_plausible(f, t)
+    if _copie_possible(f) and not fenetre and not happy_cles_auto.navigateur_dispo():
+        return happy_connexion_auto.par_navigateur("ia_" + f, _url_assist(f), enregistrer, extraire,
+                                                   "Je n'ai pas vu de clé copiée. Réessaie, ou colle-la ici.",
+                                                   "Cette clé a été refusée par le service. Réessaie, ou colle-la toi-même.", plausible=plausible)
     return happy_connexion_auto.lancer(
-        "ia_" + f, _nom_assist(f), _url_assist(f), FORMES_CLE[f],
-        lambda cle: bool((_connecter_groq(cle) if f == "groq" else connecter(f, cle)).get("ok")),
+        "ia_" + f, _nom_assist(f), _url_assist(f), _forme(f), enregistrer,
         "Je n'ai pas réussi à créer la clé. Crée-la toi-même sur la page du service, puis colle-la ici.",
-        "La clé créée a été refusée par le service. Réessaie, ou colle-la toi-même.", delai_s=600)
+        "La clé créée a été refusée par le service. Réessaie, ou colle-la toi-même.", delai_s=600, faible=f not in FORMES_CLE, a_toi=_four.FOURNISSEURS.get(f, {}).get("connexion", ""),
+        extraire=extraire, plausible=plausible)
+
+
+# ------------------------------------------------------------------ connexion en série, sans rien demander d'abord
+# Deux temps : 1) ce qui marche sans compte (rien à faire, quelques secondes) ; 2) si l'utilisateur en veut plus, les services
+# avec compte, où HAPPY prend la clé lui-même.
+TOUT_EXCLUS = ("9router", "cloudflare", "deepseek")    # Cloudflare : numéro de compte à saisir ; DeepSeek : payant après l'essai
+TOUT_PAS_S = 0.7
+_tout = {"actif": False, "jeton": 0, "etapes": []}
+
+
+def _tout_services() -> list:
+    """Ce que HAPPY peut connecter lui-même : d'abord ce qui ne demande rien, puis un clic, puis les pages de clés."""
+    def rang(f):
+        return 0 if _sans_cle(f) else 1 if f == "openrouter" else 2
+    libres = [f for f in ["groq"] + ordre() if f not in TOUT_EXCLUS and not _decouvert(f) and not _deja_connecte(f)
+              and (_sans_cle(f) or _creation_possible(f))]
+    return sorted(libres, key=rang)
+
+
+def _sans_cle(f: str) -> bool:
+    return bool(_four.FOURNISSEURS.get(f, {}).get("sans_cle"))
+
+
+def tout_demarrer(comptes: bool = False) -> dict:
+    file = [f for f in _tout_services() if comptes or _sans_cle(f)]
+    if not file:
+        return {"ok": False, "message": "Tout est déjà connecté."}
+    with _verrou:
+        if _tout["actif"]:
+            return {"ok": True}
+        _tout.update(actif=True, jeton=_tout["jeton"] + 1, etapes=[{"id": f, "etat": "attente", "message": ""} for f in file])
+        jeton = _tout["jeton"]
+    threading.Thread(target=_tout_boucle, args=(jeton,), daemon=True, name="tout-connecter").start()
+    return {"ok": True, "total": len(file)}
+
+
+def _tout_boucle(jeton: int):
+    import happy_connexion_auto
+    try:
+        for etape in _tout["etapes"]:
+            with _verrou:
+                if jeton != _tout["jeton"]:
+                    return
+                if etape["etat"] != "attente":
+                    continue
+                etape["etat"] = "encours"
+            f = etape["id"]
+            try:
+                if _sans_cle(f):
+                    r = connecter(f)
+                else:
+                    r = creer_cle(f)
+                    while r.get("ok"):
+                        time.sleep(TOUT_PAS_S)
+                        r = happy_connexion_auto.etat("ia_" + f)
+                        etape["message"], etape["propose"] = r["message"], r.get("propose", 0)
+                        if not r["actif"]:
+                            break
+                        r = {"ok": True}
+            except Exception:
+                _core.logger.exception("Tout connecter : %s", f)
+                r = {"ok": False, "message": "Ça n'a pas marché."}
+            with _verrou:
+                if etape["etat"] == "encours":
+                    etape["etat"] = "ok" if r.get("ok") else "echec"
+                etape["message"] = "" if r.get("ok") else str(r.get("message") or "")
+    finally:
+        with _verrou:
+            if jeton == _tout["jeton"]:
+                _tout["actif"] = False
+
+
+def _tout_passer(tout: bool) -> dict:
+    """Passe le service en cours (`tout` : arrête la suite aussi). Ce qui est déjà connecté le reste."""
+    import happy_connexion_auto
+    with _verrou:
+        courant = next((e for e in _tout["etapes"] if e["etat"] == "encours"), None) if _tout["actif"] else None
+        for e in _tout["etapes"]:
+            if e is courant or (tout and e["etat"] == "attente"):
+                e["etat"] = "passe"
+    if courant is not None and not _sans_cle(courant["id"]):
+        happy_connexion_auto.arreter("ia_" + courant["id"])
+    return {"ok": True}
+
+
+def tout_etat() -> dict:
+    import happy_cles_auto
+    with _verrou:
+        etapes = [dict(e, nom=_nom_assist(e["id"])) for e in _tout["etapes"]]
+        actif = _tout["actif"]
+    libres = _tout_services()
+    return {"fenetre": happy_cles_auto.dispo(), "actif": actif, "etapes": etapes,
+            "sans_compte": [_nom_assist(f) for f in libres if _sans_cle(f)],
+            "avec_compte": [_nom_assist(f) for f in libres if not _sans_cle(f)]}
 
 
 # ------------------------------------------------------------------ modèle de chaque service
@@ -982,8 +1215,8 @@ def _ligne(f: str) -> dict:
     else:
         etat = "ok"
     return {"id": f, "nom": info["nom"], "etat": etat, "restant_s": int(r), "recommande": f in RECOMMANDES,
-            "avance": f == "9router", "cle_url": info["cle_url"], "aide": info["aide"],
-            "cle_facultative": _cle_facultative(f), "modele": (_cfg("passerelle_modeles", {}) or {}).get(f, "")}
+            "avance": f == "9router", "cle_url": info["cle_url"], "aide": info["aide"], "domaine": info.get("domaine", ""),
+            "cle_facultative": _cle_facultative(f), "sans_cle": _sans_cle(f), "modele": (_cfg("passerelle_modeles", {}) or {}).get(f, "")}
 
 
 def etat() -> dict:
@@ -993,7 +1226,7 @@ def etat() -> dict:
     groq_restant = max(0, int(float(getattr(_core, "_GROQ_SATURE_JUSQUA", 0) or 0) - time.time())) if groq_pause else 0
     groq = {"id": "groq", "nom": "Groq", "etat": ("pause" if groq_pause else "ok") if groq_cle else "absent",
             "restant_s": groq_restant, "recommande": True, "avance": False,
-            "cle_url": "https://console.groq.com/keys", "aide": "Le plus rapide. Compte gratuit, puis « Create API Key ».",
+            "cle_url": "https://console.groq.com/keys", "aide": "Le plus rapide. Compte gratuit.",
             "modele": str(getattr(_core, "MODELE_IA", "") or "") if groq_cle else ""}
     loc = getattr(_core, "_local", None)
     try:
@@ -1041,7 +1274,8 @@ def etat() -> dict:
             "ordre": ordre(), "coffre": type_coffre(), "pret": pret(), "journal": journal(15),
             "local": {"pret": local_pret},
             "pause_quota_s": int(_cfg("passerelle_pause_quota_s", PAUSE_QUOTA_DEFAUT_S) or PAUSE_QUOTA_DEFAUT_S),
-            "neuf_routeur": detecter_9router(), "assistant": assistant_etat()}
+            "neuf_routeur": detecter_9router(), "assistant": assistant_etat(), "tout": tout_etat(),
+            "recherche": happy_ia_decouverte.etat()}
 
 
 def regler(cle: str, valeur=None) -> dict:
@@ -1056,7 +1290,31 @@ def regler(cle: str, valeur=None) -> dict:
     if cle == "tester":
         return tester()
     if cle == "creer_cle":
-        return creer_cle(str(valeur or ""))
+        v = valeur if isinstance(valeur, dict) else {"fournisseur": valeur}
+        return creer_cle(str(v.get("fournisseur") or ""), v.get("fenetre") is True)
+    if cle == "tout_demarrer":
+        return tout_demarrer(valeur == "comptes")
+    if cle in ("tout_passer", "tout_arreter"):
+        return _tout_passer(cle == "tout_arreter")
+    if cle == "chercher_ia":
+        return happy_ia_decouverte.chercher()
+    if cle == "chercher_arreter":
+        return happy_ia_decouverte.arreter()
+    if cle == "chercher_ajouter":
+        return happy_ia_decouverte.ajouter()
+    if cle == "confirmer_cle":
+        import happy_connexion_auto
+        happy_connexion_auto.confirmer("ia_" + str(valeur or ""))
+        return {"ok": True}
+    if cle == "annuler_creation":
+        import happy_connexion_auto
+        happy_connexion_auto.arreter("ia_" + str(valeur or ""))
+        return {"ok": True}
+    if cle == "effacer_fenetre":
+        import happy_connexion_auto
+        r = happy_connexion_auto.effacer_fenetre()
+        _au_journal("Fenêtre de connexion effacée", "", "fait" if r["ok"] else "echec")
+        return r
     if cle == "modeles":
         return modeles_de(str(valeur or ""))
     if cle == "modele":
@@ -1091,6 +1349,7 @@ def enregistrer(core):
                      ("passerelle_local_en_dernier", True)):
         core.CONFIG.setdefault(cle, val)
     _four.PASSERELLE = sys.modules[__name__]
+    happy_ia_decouverte.enregistrer(core)
     try:
         for disparu in ("cerebras", "qwen"):
             _retirer_service_disparu(disparu)

@@ -1,0 +1,105 @@
+# Fabrique les versions Mac et Linux de HAPPY, et les ajoute à côté de l'installeur Windows de la même version.
+#
+# Ce fichier vit dans Happy_framework (.github/happy_release/) : publier_github.py le recopie ici à chaque publication.
+# Le code vient de Happy_framework, à l'étiquette de la MÊME version : si elle manque ou ne correspond pas, tout s'arrête.
+# Les modules privés viennent des secrets de ce dépôt (MODULES_PRIVES_1, 2…) : ils ne sont lus que par l'étape qui fabrique
+# l'appli, jamais affichés, et ce workflow ne se lance ni sur une demande de fusion ni depuis une copie du dépôt.
+name: Versions Mac et Linux
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version à fabriquer, par exemple v10.2.1"
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mac-linux-${{ github.event.release.tag_name || inputs.version }}
+  cancel-in-progress: true
+
+env:
+  VERSION: ${{ github.event.release.tag_name || inputs.version }}
+  CODE: ${{ github.repository_owner }}/Happy_framework
+
+jobs:
+  fabriquer:
+    name: ${{ matrix.nom }}
+    runs-on: ${{ matrix.machine }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false                # un système en échec n'empêche pas les autres d'arriver
+      matrix:
+        include:
+          - nom: Linux
+            machine: ubuntu-22.04     # un système ancien : l'appli marche aussi sur les plus récents
+          - nom: Mac (Apple Silicon)
+            machine: macos-15
+          - nom: Mac (Intel)
+            machine: macos-15-intel
+    steps:
+      - name: Code de HAPPY, à la même version
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.CODE }}
+          ref: ${{ env.VERSION }}
+          persist-credentials: false
+      - name: Les deux dépôts ont-ils la même version ?
+        shell: bash
+        run: |
+          code="v$(python3 publier_github.py --version)"
+          if [ "$code" != "$VERSION" ]; then
+            echo "::error::happy_release publie $VERSION, mais le code de Happy_framework est en $code."
+            exit 1
+          fi
+      - uses: ./.github/actions/preparer-appli
+      - name: Gros fichiers (modèles 3D, diagrammes, suivi des mains)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "$VERSION" --repo "$GITHUB_REPOSITORY" --pattern fichiers-pour-la-fabrication.zip --dir "$RUNNER_TEMP"
+          .venv/bin/python publier_github.py --deballer "$RUNNER_TEMP/fichiers-pour-la-fabrication.zip"
+      - name: Fabriquer l'appli et vérifier qu'elle démarre
+        env:
+          MODULES_PRIVES_1: ${{ secrets.MODULES_PRIVES_1 }}
+          MODULES_PRIVES_2: ${{ secrets.MODULES_PRIVES_2 }}
+          MODULES_PRIVES_3: ${{ secrets.MODULES_PRIVES_3 }}
+          MODULES_PRIVES_4: ${{ secrets.MODULES_PRIVES_4 }}
+        run: |
+          .venv/bin/python publier_github.py --deballer-prives
+          unset MODULES_PRIVES_1 MODULES_PRIVES_2 MODULES_PRIVES_3 MODULES_PRIVES_4
+          bash .github/actions/preparer-appli/fabriquer.sh --complet
+      - uses: actions/upload-artifact@v4
+        with:
+          name: appli-${{ matrix.machine }}
+          path: |
+            installateur/HAPPY-*.dmg
+            installateur/HAPPY-*.AppImage
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+
+  ajouter:
+    name: Ajouter à la version publiée
+    needs: fabriquer
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: applis
+          merge-multiple: true
+      - name: Ajouter les fichiers et leurs empreintes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd applis
+          ls HAPPY-* >/dev/null            # rien n'a été fabriqué : on s'arrête ici, la version Windows reste en place
+          for f in HAPPY-*; do sha256sum "$f" > "$f.sha256"; done
+          gh release upload "$VERSION" HAPPY-* --repo "$GITHUB_REPOSITORY" --clobber

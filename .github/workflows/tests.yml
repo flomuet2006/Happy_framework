@@ -11,21 +11,16 @@ jobs:
     name: Tests (${{ matrix.nom }})
     runs-on: ${{ matrix.machine }}
     timeout-minutes: 45
-    # Un essai facultatif en échec reste rouge et détaillé, mais ne fait pas échouer l'ensemble.
-    continue-on-error: ${{ matrix.facultatif }}
     strategy:
       fail-fast: false                # un système en échec n'arrête pas les autres
       matrix:
         include:
           - nom: Windows
             machine: windows-latest
-            facultatif: false
           - nom: Linux
             machine: ubuntu-latest
-            facultatif: false
           - nom: macOS
             machine: macos-latest
-            facultatif: true          # jamais essayé sur un vrai Mac : passer à false dès le premier passage au vert
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

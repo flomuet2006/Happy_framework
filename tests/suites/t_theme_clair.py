@@ -61,12 +61,15 @@ with sync_playwright() as pw:
     print("=== 4) chaque page, mesurée sur son image réelle")
     PAGES = page.evaluate("[...document.querySelectorAll('.nav button[data-page]')].map(b => b.dataset.page)")
     print("  pages du menu :", len(PAGES))
+    PAGES += [v for v in page.evaluate("HAPPY.vues.flat().map(([p]) => p)") if v not in PAGES]        # les vues rangées dans une entrée
     for lumiere, vues in (("clair", ["repos", "conversation", *PAGES]), ("sombre", ["repos", "conversation", "agenda", "atelier", "reglages"])):
         page.evaluate("l => { if (document.documentElement.dataset.mode !== l) document.querySelector('#v-mode').click(); }", lumiere)
         total, defauts = 0, []
         for v in vues:
             page.evaluate("v => v === 'repos' || v === 'conversation' ? HAPPY.coque.allerA(v) : (HAPPY.coque.allerA('travail'), HAPPY.aller(v))", v)
             time.sleep(.8)
+            if v == "equipe":                                                # la scène s'assemble d'abord
+                page.wait_for_function("[...document.querySelectorAll('.eq-agent')].length === 6 && [...document.querySelectorAll('.eq-agent')].every(e => +e.style.opacity === 1)", polling=100, timeout=20_000)
             page.evaluate("document.querySelectorAll('#toasts .toast, #cq-visage-propose').forEach(e => e.remove())")
             n, d = mesurer(page)
             total += n; defauts += [(v, *x) for x in d]

@@ -116,14 +116,23 @@ def _lire_release_github(donnees: dict) -> dict:
     pref = (_core.PREFIXE_INSTALLEUR or "").lower()
     exes.sort(key=lambda a: (bool(pref) and not a.get("name", "").lower().startswith(pref),
                              "setup" not in a.get("name", "").lower()))
-    lien, sha = donnees.get("html_url", ""), ""
+    lien, sha, signature = donnees.get("html_url", ""), "", ""
+    if not sys.platform.startswith("win"):
+        # L'appli Mac ou Linux arrive un peu après l'installeur Windows, dans la même Release : tant que son fichier n'y est
+        # pas, on n'annonce rien (depuis le code source, la page des versions suffit).
+        import happy_os
+        exes = [a for a in donnees.get("assets", []) if a.get("name") == happy_os.fichier_appli()]
+        if getattr(sys, "frozen", False) and not exes:
+            version = ""
     if exes:
         lien = exes[0].get("browser_download_url", lien)
         digest = str(exes[0].get("digest") or "")
         if digest.lower().startswith("sha256:"):
             sha = digest.split(":", 1)[1]
+        signature = next((a.get("browser_download_url", "") for a in donnees.get("assets", [])
+                          if a.get("name") == str(exes[0].get("name")) + ".sig"), "")
     return {"version": version, "url": lien,
-            "notes": (donnees.get("body") or "").strip()[:300], "sha256": sha}
+            "notes": (donnees.get("body") or "").strip()[:300], "sha256": sha, "signature": signature}
 
 
 def verifier_mise_a_jour() -> dict:
@@ -165,6 +174,7 @@ def verifier_mise_a_jour() -> dict:
             "url": donnees.get("url", ""),
             "notes": donnees.get("notes", ""),
             "sha256": str(donnees.get("sha256", "")).strip(),
+            "signature": str(donnees.get("signature", "")).strip(),
         }
         return {
             "disponible": _core._version_plus_recente(info["version"], _core.VERSION_JARVIS),
@@ -191,6 +201,31 @@ def maj_installable(url: str) -> bool:
         return False
     p = urlparse(url)
     return p.scheme == "https" and p.path.lower().endswith(".exe")
+
+
+def empreinte_de_confiance(info: dict) -> str:
+    """L'empreinte SHA-256 à exiger. Si ce HAPPY contient la clé publique de son créateur, elle doit venir d'un fichier
+    signé par lui, pour cette version et ce fichier : même quelqu'un qui aurait volé le compte GitHub ne peut pas faire
+    installer autre chose. Sans clé dans le programme (HAPPY compilé par quelqu'un d'autre), l'empreinte de GitHub suffit."""
+    import happy_createur
+    publique = happy_createur.cle_programme()
+    if not publique:
+        return str(info.get("sha256", ""))
+    if not _core._version_plus_recente(info.get("version", ""), _core.VERSION_JARVIS):
+        raise ValueError("Cette version n'est pas plus récente que la tienne.")
+    lien = str(info.get("signature") or "")
+    if urlparse(lien).scheme != "https":
+        raise ValueError("Elle n'est pas signée par le créateur de HAPPY. Rien n'a été installé.")
+    r = requests.get(lien, timeout=20)
+    r.raise_for_status()
+    try:
+        contenu = json.loads(r.content[:10_000].decode("utf-8"))
+    except ValueError:
+        contenu = None
+    sha = happy_createur.verifier_maj(contenu, str(info.get("version", "")), os.path.basename(urlparse(str(info.get("url", ""))).path), publique)
+    if not sha:
+        raise ValueError("Sa signature n'est pas celle du créateur de HAPPY. Rien n'a été installé : ne télécharge pas ce fichier à la main.")
+    return sha
 
 
 def telecharger_mise_a_jour(url: str, sha256: str = "", progression=None) -> str:

@@ -818,6 +818,8 @@ function demarrer() {
       t: nom(b), g: "écran",
       f: () => { allerA("travail"); H.aller(b.dataset.page); },
     }));
+    // les vues rangées dans une page restent à un Ctrl+K : Docteur PC, Diagnostic, Console, IA maison, Navigateur Edge
+    for (const [p, t] of H.vues.flat()) if (!ecrans.some(e => e.t === t)) ecrans.push({ t, g: "écran", f: () => { allerA("travail"); H.aller(p); } });
     return [
       { t: "Parler à HAPPY (écouter maintenant)", g: "voix", f: () => { allerA("conversation"); H.api("ecouter", {}); } },
       { t: "Repos", g: "affichage", f: () => allerA("repos") },
@@ -936,7 +938,7 @@ function demarrer() {
     if (w === "agenda") { allerA("travail"); H.aller("agenda"); }
     if (w === "minuteur") { allerA("conversation"); $("#cq-champ").value = "Mets un minuteur de "; $("#cq-champ").focus(); }
     if (w === "pc") ouvrirScanner(H);
-    if (w === "missions") { allerA("travail"); H.aller("agent"); }
+    if (w === "missions") { allerA("travail"); H.aller("equipe"); }
     if (w === "reseau") reseau();
   });
   $("#app").addEventListener("click", e => { if (e.target.closest(".nav button[data-page]") && app.etat !== "travail") allerA("travail"); }, true);

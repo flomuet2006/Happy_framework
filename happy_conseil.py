@@ -8,7 +8,7 @@ Un seul modèle gratuit se trompe parfois sans s'en rendre compte. Trois passes,
     3. RÉVISION    : le premier corrige en tenant compte de la critique (seulement s'il y a quelque chose à corriger).
 Gratuit, mais 2 à 3 fois plus de quota et de temps : donc seulement
     * quand tu le demandes : « réfléchis bien », « mode expert », « vérifie bien », « sois rigoureux », « prends ton temps » ;
-    * ou, si tu l'actives (Réglages › Général › Moteur IA), automatiquement pour les questions de RAISONNEMENT difficiles
+    * ou, si tu l'actives (Mes IA), automatiquement pour les questions de RAISONNEMENT difficiles
       (expliquer, comparer, démontrer, corriger du code…), jamais pour une action, le web, les mails ou l'agenda.
 Pas d'outils dans le conseil : il répond, il n'agit pas. La critique est une DONNÉE pour le rédacteur.
 """

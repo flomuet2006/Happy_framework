@@ -11,7 +11,7 @@ HAPPY répond à la voix ou à l'écrit, retient ce qui compte pour toi, tient t
 ![HAPPY demande l'autorisation avant de lire un dossier](docs/images/conversation.jpg)
 <sub>Les captures du PC utilisent des données d'exemple.</sub>
 
-**[Télécharger pour Windows](https://github.com/flomuet2006/happy_release/releases/latest)** · [En bref](#en-bref) · [À la une](#à-la-une) · [Tout ce qu'il sait faire](#ce-que-happy-sait-faire) · [Nouveautés](#nouveautés) · [Lancer depuis le code](#lancer-depuis-le-code) · [Limites](#limites-connues) · [Guide d'utilisation](GUIDE_HAPPY.html)
+**[Télécharger pour Windows, Mac ou Linux](https://github.com/flomuet2006/happy_release/releases/latest)** · [En bref](#en-bref) · [À la une](#à-la-une) · [Tout ce qu'il sait faire](#ce-que-happy-sait-faire) · [Nouveautés](#nouveautés) · [Lancer depuis le code](#lancer-depuis-le-code) · [Limites](#limites-connues) · [Guide d'utilisation](GUIDE_HAPPY.html)
 
 ## En bref
 
@@ -54,9 +54,22 @@ Je suis Florian Muet, étudiant en **BTS SIO, option SLAM**. HAPPY est mon proje
 <!-- nouveautes:debut -->
 ## Nouveautés
 
-<!-- nouveautes:v 10.2 d1061059a5 -->
+<!-- nouveautes:v 10.2 91066abdff -->
 ### 10.2 · Hologrammes 3D, HAPPY agit dans tes applis, cinq modes de vie et cinq langues
 
+- Le menu est rangé en quatre zones : Centre de commande, Laboratoire, Réacteur et Armure.
+- L'équipe sait visiter des sites : Iris pilote Edge, montre son étape sur la page Équipe et attend ton « oui » avant un achat ou un envoi.
+- L'équipe : une seule demande, et HAPPY la répartit entre six agents (recherche, PC et fichiers, organisation, rédaction, messages, contrôle).
+- Des IA gratuites sans compte : un clic dans « Mes IA » et HAPPY branche Kilo.
+- HAPPY cherche lui-même d'autres IA gratuites : « Chercher » dans « Mes IA ».
+- « Connecter » fait tout : HAPPY ouvre le service, crée la clé, la teste et la range.
+- Trois services gratuits de plus : Vaaya, Runcrate et CLōD.
+- HAPPY se télécharge aussi sur Mac (`HAPPY-Mac-Apple-Silicon.dmg`, `HAPPY-Mac-Intel.dmg`) et sur Linux (`HAPPY-Linux-x86_64.AppImage`), en bêta : ni Python ni terminal à installer.
+
+<details><summary>Et 52 de plus</summary>
+
+- La présentation a une nouvelle musique : un vrai rock avec guitares et batterie, composé par une IA, qui évolue pendant toute la présentation au lieu de répéter 38 secondes (10.2.1).
+- Le code et les versions à télécharger portent la même étiquette, et HAPPY refuse de publier si les deux dépôts ne coïncident pas (10.2.1).
 - L'hologramme devient un vrai module : « Hologramme » dans le menu, avec ta collection de modèles 3D, un aperçu qui tourne et une seule barre pour demander ce que tu veux.
 - Demande un modèle 3D, HAPPY l'installe : « trouve-moi un modèle 3D de dragon ».
 - HAPPY crée aussi ses propres modèles : « crée une fusée à quatre ailerons en 3D ».
@@ -65,9 +78,6 @@ Je suis Florian Muet, étudiant en **BTS SIO, option SLAM**. HAPPY est mon proje
 - « Ouvre Word et explique-moi le modèle OSI » : HAPPY ouvre Word et y écrit l'explication sous tes yeux, avec de vrais titres, listes et tableaux.
 - « Happy, présente-toi » : HAPPY se présente en plein écran, comme dans un film.
 - « Fais-moi un point » : le noyau se transforme selon ce que HAPPY te dit.
-
-<details><summary>Et 43 de plus</summary>
-
 - HAPPY parle partout avec une nouvelle voix d'homme naturelle (Pocket TTS), générée sur ton PC : un vrai narrateur français en français, une voix britannique en anglais.
 - « Sors-moi tout ce que tu as sur Iron Man » réunit tes modèles du sujet au présentoir, puis fouille Internet pour en ajouter jusqu'à huit, gratuits, qui arrivent un par un.
 - Avec un compte Sketchfab gratuit, HAPPY cherche aussi en direct parmi les modèles les plus récents : colle ta clé dans Hologramme › Sketchfab, caméras, dossier et fluidité.
@@ -90,7 +100,6 @@ Je suis Florian Muet, étudiant en **BTS SIO, option SLAM**. HAPPY est mon proje
 - « Mets à jour le dépôt sur GitHub » ajoute aussi les nouveautés dans le README, en français et en anglais.
 - Avant un envoi sur GitHub, HAPPY lance lui-même les tests du projet, sur une copie de ce qui va partir.
 - Un visage inconnu se voit proposer son propre profil.
-- « HAPPY crée la clé » ouvre la page du service, crée la clé, la teste et la range (Groq, Gemini, OpenRouter, NVIDIA, DeepSeek).
 - Un voyant « Caméra active » s'allume dès que HAPPY utilise la webcam (gestes, visage, hologramme, protection du PC) et s'éteint quand il la rend.
 - Le HUD est plus lisible par-dessus tes fenêtres : textes plus grands, une taille compacte, et une transparence qui disparaît dès que HAPPY écoute ou répond.
 - Le HUD peut se réduire à un petit réacteur Ark posé sur le bureau : Réglages › Système › Forme du HUD, ou « HUD réacteur ».
@@ -127,7 +136,7 @@ Je suis Florian Muet, étudiant en **BTS SIO, option SLAM**. HAPPY est mon proje
 
 ## Ce que HAPPY sait faire
 
-104 capacités, rangées par domaine. Clique sur un domaine pour l'ouvrir. Tu parles normalement : les phrases sont des exemples, pas des commandes à apprendre.
+109 capacités, rangées par domaine. Clique sur un domaine pour l'ouvrir. Tu parles normalement : les phrases sont des exemples, pas des commandes à apprendre.
 
 <sub><sup>10.1</sup> et <sup>10.2</sup> : il faut au moins cette version. La [page des versions](https://github.com/flomuet2006/happy_release/releases) montre celle que l'installeur te donne aujourd'hui. <sup>installeur seulement</sup> : absent de ce dépôt, voir [les différences](#installeur-et-code-source--les-différences).</sub>
 
@@ -198,6 +207,8 @@ Je suis Florian Muet, étudiant en **BTS SIO, option SLAM**. HAPPY est mon proje
 | **Reprendre où tu en étais** | Il rouvre tes applis et tes documents, chaque fenêtre à sa place. | « On reprend » |
 | **Routines** | Plusieurs actions en une phrase, ou à heure fixe. | « Lance la routine travail » |
 | **Prévenir quand c'est fini** | Fin d'un téléchargement, d'un export ou d'un calcul. | « Préviens-moi quand le téléchargement est fini » |
+| **Navigation web sécurisée** <sup>10.2</sup> <!-- cap:64f69ffb --> | HAPPY peut ouvrir des pages web, parcourir le site et attend votre confirmation avant tout achat ou envoi. | « Je peux visiter le site et demander votre accord avant d'agir. » |
+| **Compatibilité Mac/Linux** <sup>10.2</sup> <!-- cap:c38c9d40 --> | HAPPY est disponible en version bêta pour Mac (Apple Silicon et Intel) et Linux, sans besoin d’installer Python ou le terminal. | « HAPPY s’installe maintenant sur Mac et Linux. » |
 
 </details>
 
@@ -291,6 +302,9 @@ Je suis Florian Muet, étudiant en **BTS SIO, option SLAM**. HAPPY est mon proje
 | **Maison connectée** | Lumières, chauffage et volets avec Home Assistant. Il ne déverrouille jamais une porte. | « Éteins le salon » |
 | **Outils MCP** | Notion, bases de données, recherche scientifique : un catalogue à brancher. |  |
 | **Relié à d'autres IA** | Une IA comme Claude peut lire ton agenda dans HAPPY, si tu l'actives. |  |
+| **IA gratuite sans compte** <sup>10.2</sup> <!-- cap:05bce749 --> | Ajoutez une IA tierce gratuite d’un simple clic dans « Mes IA » sans créer de compte. | « Vous pouvez connecter une IA gratuite sans compte. » |
+| **Recherche d’IA gratuites** <sup>10.2</sup> <!-- cap:c64d9568 --> | HAPPY explore automatiquement les IA gratuites disponibles et les propose dans « Mes IA ». | « Je cherche les IA gratuites pour vous. » |
+| **Nouveaux services gratuits** <sup>10.2</sup> <!-- cap:ac355c0c --> | Accédez aux services gratuits Vaaya, Runcrate et CLōD directement depuis HAPPY. | « Vous avez maintenant Vaaya, Runcrate et CLōD. » |
 
 </details>
 
@@ -350,15 +364,32 @@ Ces règles sont appliquées par le code, pas seulement écrites dans un prompt 
 
 **Ce qui sort de ton PC :** HAPPY utilise des services d'IA en ligne (Groq par défaut). Tes demandes, et le contenu nécessaire pour y répondre, sont envoyés au service que tu as connecté. Les réglages, la mémoire et les clés sont stockés sur ton PC. Sous Windows, les clés et les empreintes de visage et de voix sont chiffrées par ton compte ; ailleurs, elles sont dans un fichier lisible par toi seul. Un modèle local avec Ollama est possible, désactivé par défaut.
 
-## Installer sous Windows 10 ou 11
+## Installer
 
 Tout tient en une page dans le [guide court](documentation/GUIDE_COURT.md) : installer, régler, utiliser.
+
+### Windows 10 ou 11
 
 1. Télécharge `Happy-Setup.exe` dans la [dernière version](https://github.com/flomuet2006/happy_release/releases/latest) et lance-le.
 2. Crée une clé gratuite sur [console.groq.com/keys](https://console.groq.com/keys).
 3. L'assistant de démarrage demande ton prénom, la clé, ton micro et une voix.
 
-Chaque version est livrée avec une empreinte SHA-256 pour vérifier le fichier.
+### Mac (bêta)
+
+1. Télécharge le fichier de ton Mac dans la [dernière version](https://github.com/flomuet2006/happy_release/releases/latest) : `HAPPY-Mac-Apple-Silicon.dmg` (puce M1 ou plus récente) ou `HAPPY-Mac-Intel.dmg`. Le menu Pomme › **À propos de ce Mac** dit lequel tu as.
+2. Ouvre-le et fais glisser HAPPY dans **Applications**.
+3. Ouvre HAPPY. macOS le bloque la première fois, car l'appli n'est pas enregistrée chez Apple : va dans **Réglages Système › Confidentialité et sécurité**, descends jusqu'à **Sécurité**, puis clique sur **Ouvrir quand même**. Ce bouton reste affiché environ une heure.
+4. Accepte le micro quand macOS le demande.
+
+### Linux (bêta)
+
+1. Télécharge `HAPPY-Linux-x86_64.AppImage` dans la [dernière version](https://github.com/flomuet2006/happy_release/releases/latest). Il faut un PC 64 bits (Intel ou AMD) sous Ubuntu 22.04 ou un système aussi récent.
+2. Autorise-le à se lancer : clic droit › **Propriétés** › **Exécutable comme un programme**, ou `chmod +x HAPPY-Linux-x86_64.AppImage`.
+3. Double-clique dessus.
+
+Les versions Mac et Linux arrivent avec la 10.2.1, un peu après celle de Windows. Elles démarrent sur les machines de GitHub avant d'être publiées, mais la voix, le micro et la caméra n'y sont pas essayés : dis-moi ce qui coince dans les [Issues](https://github.com/flomuet2006/Happy_framework/issues). La réparation du PC, les pilotes, Windows Hello et l'agent qui clique dans tes fenêtres n'existent que sous Windows.
+
+Chaque fichier est livré avec une empreinte SHA-256 pour le vérifier.
 
 ## Lancer depuis le code
 
@@ -373,7 +404,7 @@ pip install -r requirements.txt
 python happy_web.py
 ```
 
-**macOS et Linux (expérimental)**
+**macOS et Linux**
 
 ```bash
 ./installer.sh
@@ -384,9 +415,9 @@ Les modules de `requirements-options.txt` sont facultatifs. S'il en manque un, s
 
 ## Installeur et code source : les différences
 
-Ce dépôt contient le cœur de HAPPY. L'installeur, publié dans [happy_release](https://github.com/flomuet2006/happy_release/blob/main/README.fr.md), est la version complète.
+Ce dépôt contient le cœur de HAPPY. Les versions à télécharger, publiées dans [happy_release](https://github.com/flomuet2006/happy_release/blob/main/README.fr.md), sont complètes.
 
-| | Ce dépôt | Installeur Windows |
+| | Ce dépôt | Versions à télécharger |
 |---|:-:|:-:|
 | Voix, mémoire, plans, tâches de fond, contrôle du PC, connexions | ✅ | ✅ |
 | Appli téléphone | ❌ | ✅ |
@@ -394,9 +425,9 @@ Ce dépôt contient le cœur de HAPPY. L'installeur, publié dans [happy_release
 | Missions de recherche autonomes | ❌ | ✅ |
 | Catalogue de 260 000 modèles 3D et armures de l'hologramme | ❌ (fichiers trop lourds pour ce dépôt) | ✅ (10.2) |
 
-Ces trois modules sont privés (`happy_mobile.py`, `happy_cerveau_agent.py`, `happy_missions.py`). Quelques gros fichiers tiers ne sont pas non plus dans le dépôt : les diagrammes et le suivi des mains dans le navigateur demandent donc l'installeur. Pour les mêmes raisons, `build_web.bat` ne peut pas fabriquer l'installeur à partir de ce seul dépôt.
+Ces trois modules sont privés (`happy_mobile.py`, `happy_cerveau_agent.py`, `happy_missions.py`). Quelques gros fichiers tiers ne sont pas non plus dans le dépôt : les diagrammes et le suivi des mains dans le navigateur demandent donc l'installeur. Pour les mêmes raisons, `build_web.bat` (Windows) et `construire_app.py --complet` (Mac et Linux) ne peuvent pas fabriquer la version complète à partir de ce seul dépôt. Sans `--complet`, `construire_app.py` fabrique l'appli sans ces fonctions.
 
-Le code peut être en avance sur l'installeur. Par exemple, les fonctions GitHub sont arrivées avec la version 10.1 : un installeur plus ancien ne les a pas. La [page des versions](https://github.com/flomuet2006/happy_release/releases) montre l'installeur actuel.
+Chaque version à télécharger vient du code qui porte la même étiquette ici (par exemple `v10.2.1`). Entre deux versions, le code peut être en avance. Par exemple, les fonctions GitHub sont arrivées avec la version 10.1 : un installeur plus ancien ne les a pas. La [page des versions](https://github.com/flomuet2006/happy_release/releases) montre l'installeur actuel.
 
 <p align="center"><img src="docs/images/telephone.jpg" width="240" alt="L'appli téléphone, version complète seulement"></p>
 
@@ -405,7 +436,7 @@ Le code peut être en avance sur l'installeur. Par exemple, les fonctions GitHub
 - À partir de la version 10.2, l'interface, l'écoute et les réponses existent en français, anglais, espagnol, allemand et japonais. Les trois dernières langues sont traduites automatiquement et relues en partie. La voix dépend des voix installées sur ton PC.
 - Les services d'IA gratuits ont des quotas par jour. HAPPY passe à un autre service connecté quand l'un est épuisé, mais les réponses peuvent ralentir ou échouer.
 - Comme tout assistant IA, il peut mal comprendre ou se tromper. Vérifie ce qui est important.
-- La prise en charge de macOS et Linux est récente. GitHub lance les tests sous Linux et macOS à chaque envoi, mais la voix, la caméra et l'affichage n'y sont pas vérifiés.
+- La prise en charge de macOS et Linux est récente. GitHub lance les tests sous Linux et macOS à chaque envoi, mais la voix et la caméra n'y sont pas vérifiées. La connexion à Google y demande de créer ton propre accès.
 - EcoleDirecte : la double authentification n'est pas encore gérée. Si ton compte l'exige, les devoirs et les notes ne se chargent pas.
 - L'appli téléphone passe par ton PC : il doit rester allumé.
 - Le diagnostic et les réparations du PC, les pilotes et Windows Hello n'existent que sous Windows.
@@ -420,7 +451,7 @@ Un cœur en Python et un module par fonction, chargé séparément : une panne n
 python tests/lancer.py
 ```
 
-Le dépôt compte plus de 90 suites de tests. Environ 70 tournent ici avec des services d'IA simulés ; les autres sont ignorées car elles demandent un module privé ou Internet. GitHub Actions les lance sous Windows, Linux et macOS à chaque envoi. L'essai sous macOS est encore facultatif : son échec se voit, mais ne bloque pas.
+Le dépôt compte plus de 90 suites de tests. Environ 70 tournent ici avec des services d'IA simulés ; les autres sont ignorées car elles demandent un module privé ou Internet. GitHub Actions les lance sous Windows, Linux et macOS à chaque envoi.
 
 Historique des versions : [`CHANGELOG.md`](CHANGELOG.md).
 
@@ -434,4 +465,4 @@ Code tiers et crédits : [`LICENCES_TIERCES.md`](LICENCES_TIERCES.md).
 
 Copyright (C) 2026 Florian Muet
 
-<!-- capacites:vues 01004941 016c3e52 08c7567b 0d2522eb 11e7008e 147b4032 1bf7817f 1f0c59b6 206fa7a9 21038c8f 23bc3f52 241f372b 2c67b4d2 3042b4e5 35a5e9d4 42ae4314 4aeaa2d2 4fa20fec 54f4f25c 5642f219 5ab54343 5ce3af30 648ed55a 6d6ed67c 7488eb02 7621dcfd 7d8b5bae 7e618ac6 7f898b17 7fca1e94 84ac714d 8660816b 8c057b6a 970fe4b8 9f65d95a a308779f a3206706 a6851912 b2857c85 b36dff1b b86a76d3 bb25959c bc84d481 c17af329 c7e92d90 c87cfd5b ce702a57 cfe8c2f2 d4ae6cf0 de8f8346 e11c6b2d e643f638 e6efd898 e6fa4472 f81d7947 fb1e15bb -->
+<!-- capacites:vues 01004941 016c3e52 05bce749 08c7567b 0d2522eb 11e7008e 147b4032 1bf7817f 1f0c59b6 206fa7a9 21038c8f 23bc3f52 241f372b 2c67b4d2 3042b4e5 35a5e9d4 42ae4314 4aeaa2d2 4fa20fec 54f4f25c 5642f219 5ab54343 5ce3af30 5d7f61e3 5dd6958a 648ed55a 64f69ffb 6d6ed67c 7488eb02 7621dcfd 7d8b5bae 7d9b9f8c 7e618ac6 7f898b17 7fca1e94 84ac714d 8660816b 8c057b6a 970fe4b8 9f65d95a a308779f a3206706 a6851912 ac355c0c b2857c85 b36dff1b b86a76d3 bb25959c bc84d481 c17af329 c38c9d40 c64d9568 c7e92d90 c87cfd5b ce702a57 cfe8c2f2 d4ae6cf0 de60310b de8f8346 e11c6b2d e643f638 e6efd898 e6fa4472 f201d18d f81d7947 fb1e15bb -->

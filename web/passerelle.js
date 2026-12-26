@@ -15,16 +15,28 @@ export function indicateur(etat, enLigne) {
 }
 
 // ---------------------------------------------------------------- connexion d'un service (même geste partout)
-// Un clic sur « Connecter » ouvre la page du service ; on y crée la clé (1 minute), on la colle ici, c'est fini.
-function panneauConnexion(l, zone, o, apres) {
-  zone.innerHTML = `<div class="mia-pas">${l.creation && l.creation.possible ? `
-      <div class="rangee bv-rangee"><button class="btn primaire" type="button" data-a="creer">HAPPY crée la clé</button>
-        <span class="mia-texte">Une fenêtre s'ouvre sur ${esc(l.nom)}. Tu te connectes si besoin, HAPPY crée la clé, la teste et la range.</span></div>
-      <p class="bv-msg creation" role="status"></p><p class="mia-texte">Ou fais-le toi-même :</p>` : ""}
-      <p class="bv-intro">① Ouvre la page du service et connecte-toi (compte gratuit).<br>② Crée ta clé, copie-la.<br>③ Colle-la ici.</p>
+// Un clic sur « Connecter » suffit : HAPPY obtient la clé, la teste et la range. Coller sa clé reste possible en dessous.
+function formulaireCle(l) {
+  return `<p class="bv-intro">① Ouvre la page du service et connecte-toi (compte gratuit).<br>② Crée ta clé, copie-la.<br>③ Colle-la ici.</p>
       <div class="rangee bv-rangee"><a class="btn" href="${esc(l.cle_url)}" target="_blank" rel="noopener">Ouvrir ${esc(l.nom)}</a>
-        <input class="champ" type="password" placeholder="Colle ici" aria-label="Clé de ${esc(l.nom)}" autocomplete="off" spellcheck="false"><button class="btn${l.creation && l.creation.possible ? "" : " primaire"}" type="button" data-a="valider">Valider</button></div>
-      <p class="bv-msg saisie" role="status"></p></div>`;
+        <input class="champ" type="password" placeholder="Colle ici" aria-label="Clé de ${esc(l.nom)}" autocomplete="off" spellcheck="false"><button class="btn" type="button" data-a="valider">Valider</button></div>
+      <p class="bv-msg saisie" role="status"></p>`;
+}
+
+// Un texte copié pourrait être la clé, sans que sa forme le prouve : HAPPY n'en fait rien tant que l'utilisateur n'a pas confirmé.
+function proposerCle(zone, id, longueur, o) {
+  if (!zone || Number(zone.dataset.n || 0) === longueur) return;
+  zone.dataset.n = longueur; zone.innerHTML = longueur ? `<p class="mia-texte" role="status">Tu viens de copier un texte de ${longueur} caractères. Est-ce ta clé ?</p>
+    <button class="btn primaire" type="button">C'est ma clé</button>` : "";
+  if (longueur) zone.querySelector("button").onclick = e => { e.target.disabled = true; o.api("passerelle", { action: "regler", cle: "confirmer_cle", valeur: id }); };
+}
+
+function panneauConnexion(l, zone, o, apres) {
+  const seule = !!(l.creation && l.creation.possible);                 // HAPPY sait obtenir cette clé lui-même
+  zone.innerHTML = `<div class="mia-pas">${seule ? `<div class="mia-tete"><p class="bv-msg creation" role="status">Je m'en occupe…</p>
+        <div class="mia-actions"><a class="btn" href="${esc(l.cle_url)}" target="_blank" rel="noopener">Ouvrir dans mon navigateur</a><button class="btn" type="button" data-a="creer" hidden>Réessayer</button>${l.creation.fenetre ? `<button class="btn" type="button" data-a="fenetre">Sans Google : laisser HAPPY faire</button>` : ""}<button class="btn" type="button" data-a="annuler">Annuler</button></div></div>
+      <div class="mia-propose"></div><p class="mia-texte">${l.creation.copie ? "Je regarde ce que tu copies seulement pendant cette connexion, et je ne prends que cette clé." : "Tu te connectes avec Google ? Ouvre la page dans ton navigateur, crée ta clé et colle-la juste en dessous."}</p>
+      <details class="mia-main"><summary>Coller ma clé moi-même</summary>${formulaireCle(l)}</details>` : formulaireCle(l)}</div>`;
   const champ = zone.querySelector("input"), msg = zone.querySelector(".bv-msg.saisie"), bouton = zone.querySelector('[data-a="valider"]');
   const dire = (t, ok) => { msg.textContent = t || ""; msg.className = "bv-msg saisie " + (ok === false ? "ko" : ok ? "ok" : ""); };
   const valider = async () => {
@@ -33,28 +45,46 @@ function panneauConnexion(l, zone, o, apres) {
     bouton.disabled = false;
     const ok = !!(r && r.ok);
     dire(ok ? "✓ Connecté." : (r && r.message) || "Ça n'a pas marché : vérifie que la clé est copiée en entier.", ok);
-    if (ok) { champ.value = ""; if (apres) apres(); }
+    if (ok) { champ.value = ""; if (seule) o.api("passerelle", { action: "regler", cle: "annuler_creation", valeur: l.id }); if (apres) apres(); }
   };
   bouton.onclick = valider;
   champ.onkeydown = e => { if (e.key === "Enter") valider(); };
-  const creer = zone.querySelector('[data-a="creer"]');
-  if (!creer) { champ.focus(); return; }
-  creer.focus();
-  creer.onclick = async () => {
-    const m = zone.querySelector(".creation"), noter = (t, ok) => { m.textContent = t || ""; m.className = "bv-msg creation " + (ok === false ? "ko" : ok ? "ok" : ""); };
-    creer.disabled = true;
-    const r = await o.api("passerelle", { action: "regler", cle: "creer_cle", valeur: l.id });
-    noter(r && r.message, r && r.ok ? undefined : false);
-    while (r && r.ok && zone.isConnected && creer.isConnected) {           // suivi jusqu'à la fin, ou jusqu'à ce que la page soit quittée
-      await new Promise(f => setTimeout(f, 1500));
-      const e = await o.api("passerelle");
-      const c = e && [e.groq, ...e.fournisseurs].find(x => x.id === l.id)?.creation;
-      if (!c) continue;
-      noter(c.message, c.actif ? undefined : c.ok);
-      if (!c.actif) { if (c.ok && apres) apres(); break; }
-    }
-    creer.disabled = false;
+  if (!seule) { bouton.classList.add("primaire"); champ.focus(); return; }
+  const creer = zone.querySelector('[data-a="creer"]'), annuler = zone.querySelector('[data-a="annuler"]'), m = zone.querySelector(".creation");
+  const noter = (t, ok) => { m.textContent = t || ""; m.className = "bv-msg creation " + (ok === false ? "ko" : ok ? "ok" : ""); };
+  annuler.onclick = async () => { annuler.disabled = true; await o.api("passerelle", { action: "regler", cle: "annuler_creation", valeur: l.id }); zone.innerHTML = ""; };
+  const parFenetre = zone.querySelector('[data-a="fenetre"]');           // HAPPY clique lui-même, dans sa fenêtre (compte sans Google)
+  let fenetre = false;
+  if (parFenetre) parFenetre.onclick = async () => {
+    parFenetre.hidden = fenetre = true;
+    if (creer.hidden) await o.api("passerelle", { action: "regler", cle: "annuler_creation", valeur: l.id }); else lancer();
   };
+  const lancer = async () => {
+    const parLui = fenetre;
+    creer.hidden = true; annuler.hidden = false; noter("Je m'en occupe…");
+    const r = await o.api("passerelle", { action: "regler", cle: "creer_cle", valeur: { fournisseur: l.id, fenetre: parLui } });
+    let fini = { ok: false, message: (r && r.message) || "Ça n'a pas marché. Réessaie." };
+    if (r && r.ok) {
+      noter(r.message);
+      while (zone.isConnected && creer.isConnected) {                  // suivi jusqu'à la fin, ou jusqu'à ce que la page soit quittée
+        await new Promise(f => setTimeout(f, 1500));
+        const e = await o.api("passerelle");
+        const c = e && [e.groq, ...e.fournisseurs].find(x => x.id === l.id)?.creation;
+        if (!c) continue;
+        if (!c.actif) { fini = c; break; }
+        noter(c.message); proposerCle(zone.querySelector(".mia-propose"), l.id, c.propose || 0, o);
+      }
+    }
+    if (!creer.isConnected) return;
+    if (!fini.ok && fenetre !== parLui) return lancer();                  // il a choisi la fenêtre de HAPPY pendant l'attente
+    proposerCle(zone.querySelector(".mia-propose"), l.id, 0, o);
+    noter(fini.message, !!fini.ok);
+    if (fini.ok) { if (apres) apres(); return; }
+    creer.hidden = false; annuler.hidden = true; zone.querySelector(".mia-main").open = true;
+  };
+  creer.onclick = lancer;
+  annuler.focus();
+  lancer();
 }
 
 // ---------------------------------------------------------------- modèle d'un service connecté
@@ -93,7 +123,7 @@ function usage(l) {
 function ligneService(l, o, apres, grand, seule) {
   const d = document.createElement("div"); d.className = "mia-ligne" + (grand ? " grand" : ""); d.dataset.service = l.id;
   const etat = `<span style="color:${COULEUR[l.etat]}">${LIBELLE[l.etat]}${l.etat === "pause" ? ` · revient dans ${minutes(l.restant_s)}` : ""}</span>`;
-  const detail = l.etat === "absent" ? (grand ? etat : esc(l.aide)) : etat + (l.modele && !grand ? ` · ${esc(l.modele)}` : "");
+  const detail = l.etat === "absent" ? (grand ? etat : (l.domaine ? `<span translate="no">${esc(l.domaine)}</span> · ` : "") + `<span>${esc(l.aide)}</span>`) : etat + (l.modele && !grand ? ` · ${esc(l.modele)}` : "");
   d.innerHTML = `<div class="mia-tete"><i class="mia-point" style="background:${COULEUR[l.etat]}"></i>
       <div class="mia-nom"><b>${esc(l.nom)}${l.premier && !grand ? ' <span class="mia-premier">répond en premier</span>' : ""}</b><small>${detail}</small>${grand ? "" : usage(l)}</div>
       <div class="mia-actions"></div></div><div class="mia-zone"></div>`;
@@ -139,7 +169,7 @@ function confirmerDeconnexion(l, zone, o, apres, seule) {
 }
 const dire = t => { const m = document.querySelector("#mia-msg"); if (m) m.textContent = t; };
 
-async function connecter9(l, o, zone, apres) {          // 9router déjà lancé sur le PC : pas de clé à coller
+async function connecter9(l, o, zone, apres) {          // rien à coller : 9router déjà lancé sur ce PC, ou service sans compte ni clé
   zone.innerHTML = `<p class="bv-msg">Connexion…</p>`;
   const r = await o.api("passerelle", { action: "regler", cle: "connecter", valeur: { fournisseur: l.id, cle: "" } });
   zone.innerHTML = `<p class="bv-msg ${r && r.ok ? "ok" : "ko"}">${esc(r ? r.message : "Erreur.")}</p>`;
@@ -152,12 +182,15 @@ export function etapesIA(o, etat) {
   return [
     { titre: "Bienvenue", html: () => `<p class="bv-intro">Bienvenue, on configure ton IA gratuite.</p>
         <p class="bv-note">Moins d'une minute. Tu n'as rien à comprendre : je m'occupe de passer d'un service à l'autre quand l'un est fatigué.</p>` },
-    { titre: "Connecte ton IA", html: () => `<p class="bv-intro">Choisis un service et clique sur <b>Connecter</b>. Un seul suffit ; avec deux ou trois, je ne m'arrête jamais.</p>
-        <div id="mia-assistant"></div>`,
+    { titre: "Connecte ton IA", html: () => `<p class="bv-intro">Clique sur <b>Connecter</b>, je fais le reste. Une seule IA suffit ; avec deux ou trois, je ne m'arrête jamais.</p>
+        <div id="mia-sans-compte"></div><div id="mia-assistant"></div>`,
       apres: async () => {
         const zone = document.querySelector("#mia-assistant"); if (!zone) return;
         const rendre = async () => {
           const r = await o.api("passerelle"); if (!r || r.dispo === false) { zone.textContent = "Cette version n'a pas la passerelle."; return; }
+          const zs = document.querySelector("#mia-sans-compte");
+          if (zs && r.tout) { toutConnecter(o, zs, r.tout, rendre, true); if (r.tout.actif) setTimeout(() => { if (zone.isConnected) rendre(); }, 1500); }
+          if (r.tout && r.tout.actif && zone.childElementCount) return;
           zone.innerHTML = ""; [r.groq, ...r.fournisseurs.filter(x => x.recommande)].slice(0, 3).forEach(l => zone.appendChild(ligneService(l, o, rendre, true)));
         };
         await rendre();
@@ -211,11 +244,47 @@ function assistantTout(o, zone, etat, apres) {
   };
 }
 
+// ---------------------------------------------------------------- HAPPY connecte tout seul : d'abord sans compte, puis (facultatif) avec tes comptes
+const ETAPE = { attente: "En attente", encours: "En cours…", ok: "Connecté", echec: "Pas connecté", passe: "Passé" };
+const toutUtile = t => !!t && (t.actif || t.sans_compte.length > 0 || t.fenetre);
+function toutConnecter(o, zone, t, apres, grand) {
+  const appel = (cle, valeur) => o.api("passerelle", { action: "regler", cle, valeur });
+  const gratuit = t.sans_compte.length > 0, n = t.avec_compte.length;
+  const courant = t.etapes.find(e => e.etat === "encours");
+  const liste = t.etapes.length ? `<ul class="mia-etapes">${t.etapes.map(e => `<li class="${e.etat}"><b translate="no">${esc(e.nom)}</b><span>${ETAPE[e.etat]}</span>${e.etat === "echec" && e.message ? `<small>${esc(e.message)}</small>` : ""}</li>`).join("")}</ul>` : "";
+  const cadre = `<div class="mia-ligne${grand ? " grand" : ""}">`;
+  if (t.actif) {
+    zone.innerHTML = `${cadre}<div class="mia-tete"><div class="mia-nom"><b translate="no">${esc(courant ? courant.nom : "")}</b><small role="status">${esc((courant && courant.message) || "Je m'en occupe…")}</small></div>
+        <div class="mia-actions"><button class="btn" type="button" data-a="passer">Passer ce service</button><button class="btn" type="button" data-a="stop">Arrêter</button></div></div><div class="mia-propose"></div>${liste}</div>`;
+    if (courant) proposerCle(zone.querySelector(".mia-propose"), courant.id, courant.propose || 0, o);
+    zone.querySelector('[data-a="passer"]').onclick = async e => { e.target.disabled = true; await appel("tout_passer"); };
+    zone.querySelector('[data-a="stop"]').onclick = async e => { e.target.disabled = true; await appel("tout_arreter"); };
+    return;
+  }
+  const [titre, texte, bouton] = gratuit
+    ? ["Des IA gratuites, sans compte", "Un clic et HAPPY les branche : rien à créer, rien à coller. Elles passent après tes autres IA et peuvent garder tes demandes.", "Connecter"]
+    : n && !grand ? ["Encore plus d'IA (facultatif)", "HAPPY ouvre chaque service, prend la clé, la teste et la range. Toi, tu te connectes seulement à ton compte.", "Continuer"] : ["", "", ""];
+  if (!titre && !liste) { zone.innerHTML = ""; return; }
+  zone.innerHTML = `${cadre}${titre ? `<div class="mia-tete"><div class="mia-nom"><b>${titre}</b><small>${texte}</small></div>
+      <div class="mia-actions"><button class="btn${gratuit ? " primaire" : ""}" type="button" data-a="go">${bouton}</button></div></div>` : ""}${liste}</div>`;
+  const go = zone.querySelector('[data-a="go"]');
+  if (go) go.onclick = async () => { go.disabled = true; const r = await appel("tout_demarrer", gratuit ? "" : "comptes"); if (r && !r.ok) dire(r.message); apres(); };
+}
+
 function suivreAssistant(o, zone) {                       // un seul suivi à la fois ; s'arrête quand la page est quittée ou l'assistant fini
   if (zone._suit) return; zone._suit = true;
   const tour = async () => {
     if (!zone.isConnected) { zone._suit = false; return; }
     const r = await o.api("passerelle");
+    if (r && r.tout && r.tout.actif) {
+      const fini = r.tout.etapes.filter(e => e.etat === "ok").length, change = zone._fini !== undefined && zone._fini !== fini;
+      const vue = JSON.stringify(r.tout.etapes);
+      zone._fini = fini;
+      if (change) chargerMesIA(o); else if (vue !== zone._vue) toutConnecter(o, zone, r.tout, () => chargerMesIA(o));   // redessiné seulement si ça change : le clavier garde sa place
+      zone._vue = vue;
+      setTimeout(tour, 1500); return;
+    }
+    zone._fini = undefined;
     const avant = zone._nb;
     const nb = r && r.assistant ? r.assistant.resultats.filter(x => x.etat === "ok").length : 0;
     zone._nb = nb;
@@ -228,6 +297,44 @@ function suivreAssistant(o, zone) {                       // un seul suivi à la
   setTimeout(tour, 1500);
 }
 
+// ---------------------------------------------------------------- HAPPY cherche lui-même d'autres IA gratuites sur Internet
+function chercherIA(o, zone, r, apres) {
+  if (!zone || !r) return;
+  const appel = cle => o.api("passerelle", { action: "regler", cle });
+  const n = r.nouveaux.length;
+  const etat = r.actif ? (r.phase === "essai" ? `<span>J'essaie ce que j'ai trouvé :</span> <span translate="no">${r.essayes} / ${r.total}</span>` : "Je lis les listes d'IA gratuites…")
+    : r.message ? esc(r.message)
+    : !r.fini ? "Il fouille Internet, essaie chaque service et ne garde que ceux qui marchent. Environ une minute."
+    : n ? "Essayées à l'instant, elles répondent sans compte ni clé. Peu connues : ne leur confie rien de privé. HAPPY les garde en dernier recours."
+    : r.ajoutes ? "Tout ce qui marche sans compte est ajouté." : "Rien de nouveau qui marche sans compte pour l'instant.";
+  const boutons = r.actif ? `<button class="btn" type="button" data-a="stop">Arrêter</button>`
+    : (n ? `<button class="btn primaire" type="button" data-a="ajouter">Tout ajouter</button>` : "")
+      + `<button class="btn" type="button" data-a="chercher">${r.fini ? "Chercher encore" : "Chercher"}</button>`;
+  const liste = !r.actif && n ? `<ul class="mia-trouves">${r.nouveaux.map(x => `<li><b translate="no">${esc(x.nom)}</b> <span translate="no">${esc(x.domaine)}</span>${x.garde ? " <em>peut garder tes demandes</em>" : ""}</li>`).join("")}</ul>` : "";
+  const comptes = !r.actif && r.avec_compte ? `<p class="mia-texte"><span>Avec un compte gratuit, ajoutées dans « À connecter » :</span> <span translate="no">${r.avec_compte}</span></p>` : "";
+  zone.innerHTML = `<div class="mia-ligne"><div class="mia-tete"><div class="mia-nom"><b>${!r.actif && n ? "HAPPY a trouvé d'autres IA" : "HAPPY cherche d'autres IA gratuites"}</b><small role="status">${etat}</small></div>
+      <div class="mia-actions">${boutons}</div></div>${liste}${comptes}</div>`;
+  const clic = (a, f) => { const b = zone.querySelector(`[data-a="${a}"]`); if (b) b.onclick = async () => { b.disabled = true; await f(b); }; };
+  clic("chercher", async () => { await appel("chercher_ia"); apres(); });
+  clic("stop", async () => { await appel("chercher_arreter"); apres(); });
+  clic("ajouter", async b => { b.textContent = "Connexion…"; const x = await appel("chercher_ajouter"); dire((x && x.message) || "Ça n'a pas marché. Réessaie."); apres(); });
+}
+
+function suivreRecherche(o, zone) {
+  if (!zone || zone._suit) return; zone._suit = true;
+  const tour = async () => {
+    if (!zone.isConnected) { zone._suit = false; return; }
+    const r = await o.api("passerelle");
+    if (!r || (r.recherche && r.recherche.actif)) {
+      const vue = JSON.stringify(r && r.recherche);
+      if (r && vue !== zone._vue) { zone._vue = vue; chercherIA(o, zone, r.recherche, () => chargerMesIA(o)); }
+      setTimeout(tour, 1500); return;
+    }
+    zone._suit = false; chargerMesIA(o);
+  };
+  setTimeout(tour, 1000);
+}
+
 // ---------------------------------------------------------------- page « Mes IA »
 export async function chargerMesIA(o) {
   const liste = document.querySelector("#mia-liste"); if (!liste) return;
@@ -235,8 +342,11 @@ export async function chargerMesIA(o) {
   if (!r || r.dispo === false) { liste.textContent = "Module absent de cette version."; return; }
   const rendre = () => chargerMesIA(o);
   const za = document.querySelector("#mia-assistant-tout");
-  assistantTout(o, za, r, rendre);
-  if (r.assistant && r.assistant.actif) suivreAssistant(o, za);
+  if (toutUtile(r.tout)) toutConnecter(o, za, r.tout, rendre); else assistantTout(o, za, r, rendre);
+  if ((r.tout && r.tout.actif) || (r.assistant && r.assistant.actif)) suivreAssistant(o, za);
+  const zr = document.querySelector("#mia-recherche");
+  chercherIA(o, zr, r.recherche, rendre);
+  if (r.recherche && r.recherche.actif) suivreRecherche(o, zr);
   // connectées d'abord, puis celles qui restent
   const toutes = [r.groq, ...r.fournisseurs.map(x => x.avance ? { ...x, nom: "9router (sur ce PC)" } : x)];
   const connectees = toutes.filter(l => l.etat !== "absent"), absentes = toutes.filter(l => l.etat === "absent");
@@ -262,9 +372,19 @@ export async function chargerMesIA(o) {
     <div><h3 class="si-titre">Où sont tes clés</h3>
       <p class="mia-texte">${coffre ? `Sur ce PC seulement, ${coffre}. Elles ne sont écrites ni dans les réglages, ni dans les journaux.`
         : "Aucun coffre sécurisé sur ce PC : installe le module « keyring » pour pouvoir connecter d'autres IA que Groq."}</p></div>
+    <div><h3 class="si-titre">Fenêtre de connexion</h3>
+      <p class="mia-texte">Quand HAPPY crée une clé, il ouvre une fenêtre à lui où tu restes connecté (Google, GitHub…). Tu peux tout y oublier : tes IA restent connectées.</p>
+      <div class="mia-barre"><button class="btn" type="button" id="mia-effacer-fenetre">Effacer ces connexions</button><span class="mia-texte" id="mia-effacer-msg" role="status"></span></div></div>
     <div><h3 class="si-titre">Derniers changements d'IA</h3>
       <div class="si-bascules" tabindex="0" role="log" aria-label="Derniers changements d'IA">${r.journal.length ? r.journal.map(j => `<div><span>${esc(j.t.slice(11, 16))}</span>${esc(j.de)} → ${esc(j.vers)} (${esc(j.raison)})</div>`).join("") : "Aucun pour l'instant."}</div></div>`;
   av.querySelector("#mia-pause").onchange = async e => { await o.api("passerelle", { action: "regler", cle: "pause_quota_s", valeur: Number(e.target.value) }); };
+  const ef = av.querySelector("#mia-effacer-fenetre");
+  ef.onclick = async () => {                                         // deux clics : le premier demande, le second efface
+    if (!ef.dataset.sur) { ef.dataset.sur = "1"; ef.textContent = "Oui, tout effacer"; setTimeout(() => { delete ef.dataset.sur; ef.textContent = "Effacer ces connexions"; }, 6000); return; }
+    delete ef.dataset.sur; ef.disabled = true;
+    const x = await o.api("passerelle", { action: "regler", cle: "effacer_fenetre" });
+    ef.disabled = false; ef.textContent = "Effacer ces connexions"; av.querySelector("#mia-effacer-msg").textContent = x ? x.message : "Erreur.";
+  };
   const t = document.querySelector("#mia-tester");
   if (t) t.onclick = async () => {
     const m = document.querySelector("#mia-msg"); m.textContent = "Test en cours…";

@@ -388,13 +388,9 @@ def ouvrir_document(chemin: str) -> str:
     vrai = _resoudre(chemin)
     if not vrai:
         return "Document introuvable ou non autorisé."
-    ext = os.path.splitext(vrai)[1].lower()
-    if ext in {".exe", ".bat", ".cmd", ".ps1", ".vbs", ".js", ".msi", ".lnk", ".scr", ".hta", ".reg", ".jar"}:
-        return "C'est un programme ou un script : je ne l'ouvre pas automatiquement."
     import happy_os
-    if not happy_os.windows() and (ext in {".sh", ".command", ".app", ".desktop", ".py", ".appimage", ".run",
-                                           ".deb", ".rpm", ".pkg", ".dmg"} or os.access(vrai, os.X_OK)):
-        return "C'est un programme ou un script : je ne l'ouvre pas automatiquement."
+    if happy_os.ouverture(vrai) == "non":
+        return happy_os.refus_ouverture(vrai)
     try:
         happy_os.ouvrir(vrai)
     except Exception as e:

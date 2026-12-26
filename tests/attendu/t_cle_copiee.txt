@@ -1,0 +1,53 @@
+=== 1) je clique sur Connecter, je crée la clé moi-même, je la copie : HAPPY la prend
+  démarrage : True | fenêtre montrée : True
+  ce qui était copié avant n'est pas lu : True True
+  un mot de passe ou la clé d'un autre service ne partent nulle part : True | on attend toujours : True
+  clé fausse : la raison s'affiche, la fenêtre reste : True | Cette clé est refusée : vérifie qu'elle est copiée en entier, sans espace. | True
+  bonne clé : True | C'est connecté. | rangée : True | fenêtre fermée : True | presse-papiers vidé : True
+  recopier la même clé compte aussi : True
+=== 1b) par défaut, tout se passe dans son navigateur, où Google marche
+  Connecter : {'ok': True, 'message': "À toi : dans la page qui s'est ouverte, connecte-toi (Google marche), crée ta clé et copie-la. Je la prends aussitôt."} | page des clés ouverte : True | fenêtre de HAPPY : 0
+  clé copiée dans le navigateur : True | rangée : True | presse-papiers vidé : True
+  Annuler : Passé. False
+  la fenêtre de HAPPY reste proposée : {'gemini': True, 'openrouter': False, 'clod': True}
+  recherche web, même geste : True True
+  prise : True True
+=== 2) les autres façons de copier
+  Mistral, clé sans début reconnaissable : True
+  OpenRouter sans passer par « Authorize » : True
+  CLōD, clé qui peut ressembler à un mot de passe : proposée : True | rien n'est parti : True
+  autre chose copié : proposition retirée : True
+  la clé d'un autre service n'est pas proposée : True True
+  jamais montrée ni gardée dans l'état : True
+  « C'est ma clé » : True True
+  vaaya, prise sans rien demander : True True
+  runcrate, prise sans rien demander : True True
+  un autre texte confirmé par erreur : True | Ce texte n'est pas une clé Vaaya : elle commence par « vaaya_sk_ ».
+  Vaaya sans compte GitHub relié : {'ok': False, 'message': 'Ta clé est bonne, mais Vaaya veut un compte GitHub de plus de 90 jours : relie-le sur vaaya.ai/free-llm-api/key. Je réessaie tout seul.', 'attente': 'compte'}
+=== 2b) la clé est bonne, le compte n'est pas prêt : HAPPY garde la clé et réessaie
+  clé trop neuve, refusée une fois : True C'est connecté.
+  Runcrate avec Google : True | Ta clé est bonne, mais Runcrate n'est gratuit qu'avec un compte GitHub de plus de 30 jours. Avec Google, il demande une carte. Recommence en te connectant avec GitHub. | False
+  Vaaya : True | Ta clé est bonne, mais Vaaya veut un compte GitHub de plus de 90 jours : relie-le sur vaaya.ai/free-llm-api/key. Je réessaie tout seul.
+  la fenêtre reste ouverte et montrée : True True | une seule : 1
+  GitHub relié, sans rien recoller : True True
+  CLōD : {'ok': False, 'message': 'Ta clé est bonne, mais CLōD veut vérifier une fois que tu es humain : fais-le sur app.clod.io. Je réessaie tout seul.', 'attente': 'compte'}
+  CLōD : {'ok': False, 'message': 'Ta clé est bonne, mais CLōD demande un achat pour ce compte en ce moment. Passe ce service.', 'attente': ''}
+  presse-papiers occupé un instant par le navigateur : True
+  fenêtre fermée par l'utilisateur : True
+  la clé copiée ailleurs marche encore : True
+  page qui ne répond pas à HAPPY : elle est montrée au lieu de rester cachée : True
+  une fois fini, HAPPY ne regarde plus : True
+  site qui interdit eval() : le pilote marche quand même : [False, False] ['eval', 'direct', 'direct'] | fermeture vue : True
+=== 3) NVIDIA, avec son catalogue d'aujourd'hui
+  clé collée avec ce qui l'entoure : {'ok': True, 'message': 'NVIDIA est connecté.'} | modèle : z-ai/glm-5.3-flash | vite : True
+  aucun modèle qui n'est pas fait pour discuter : True
+  403 : NVIDIA refuse les demandes faites avec cette clé (erreur 403). Si ta clé est copiée en entier, c'est ton compte NVIDIA qui n'a pas encore accès aux modèles : beaucoup de comptes gratuits ont ce souci. Vérifie ton numéro de téléphone sur build.nvidia.com, sinon écris à help@build.nvidia.com. En attendant, connecte une autre IA. | gardée : False
+  retires : Aucun modèle de NVIDIA ne répond pour l'instant. Ta clé n'est pas en cause : réessaie plus tard. | gardée : False
+  muets : NVIDIA n'a pas répondu à temps (réseau lent ou service surchargé). Réessaie dans un instant : ta clé n'est pas en cause. | gardée : False
+  clé fausse : Cette clé est refusée : vérifie qu'elle est copiée en entier, sans espace.
+  la vraie raison arrive aussi dans la connexion guidée : True
+  puis ça passe : True
+=== 4) un modèle NVIDIA retiré plus tard : HAPPY en reprend un autre
+  retiré : modele | oublié : True
+  ensuite : ok | z-ai/glm-5.3-flash
+  aucune clé dans l'état ni les réglages : True

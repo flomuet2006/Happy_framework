@@ -843,6 +843,8 @@ def discuter_chat(message: str, pieces_jointes=None, on_morceau=None, arret=None
         doc = {**doc, "id": doc.get("id") or f"d{len(documents_chat) + 1}-{os.urandom(2).hex()}"}
         documents_chat[:] = [d for d in documents_chat if d.get("nom") != doc["nom"]]   # même nom : remplacé
         documents_chat.append(doc)
+        if getattr(core, "_confiance", None) is not None:
+            core._confiance.noter_prive(doc.get("texte"))        # ton document ne part pas chez une IA sans compte
         nouveaux.append(doc)
 
     # Les images d'un Word joint (graphique collé, schéma, capture) sont montrées à l'IA de vision quand la question porte sur du visuel.

@@ -11,6 +11,15 @@
    Filme-toi sans musique                                             je filme (aucune)
    Mets Back in Black                                                 None
    Filme-toi avec Thunderstruck                                       None
+   Filme-toi en version courte                                        je filme la version courte (réglage)
+   Filme-toi en version courte pour LinkedIn                          je filme la version courte (réglage)
+   Fais la version courte de ta présentation en vidéo                 je filme la version courte (réglage)
+   Fais une vidéo courte de ta présentation pour LinkedIn             je filme la version courte (réglage)
+   Filme-toi en 45 secondes                                           je filme la version courte (réglage)
+   Filme-toi pour LinkedIn sans musique                               je filme la version courte (aucune)
+   Fais une version courte de ce texte                                None
+   Fais une vidéo courte sur Mars                                     None
+   Écris un post pour LinkedIn                                        None
    sans interface : False
 === 2) la bande-son
    sans musique : le silence avant sa voix True | sa voix True | stéréo True
@@ -21,9 +30,18 @@
    trouvé : AC DC - Back in Black.wav | phrase « rock original » : HAPPY | « sans musique » : aucune
    réglage « rock original » : HAPPY | la phrase passe avant : AC DC - Back in Black.wav
    ramené au niveau du rock original : True
+=== 2 ter) la version courte
+   voix normale : intro mails appli video reseau mark2 fin | entre 30 et N_UNITE : True | numérotées : True
+   voix lente   : intro mails appli mark2 fin | entre 30 et N_UNITE : True | numérotées : True
+   jamais « Bonsoir » : True | la vraie garde ses 14 étapes : True
+   l'armure d'Iron Man : pas dans la version courte True | toujours dans la longue True | à sa place : turbine
+   même avec « Back in Black » réglé, le rock original : ('HAPPY_se_presente_court', 'HAPPY', True) | sauf demande : ('HAPPY_se_presente_court', 'AC DC - Back in Black.wav', True)
 === 3) un vrai petit film
    True | Je me filme en arrière-plan, compte quelques minutes. Je te préviens quand la vidéo est dans Téléchargements. Elle sera sur « Back in Black ». | une seconde demande : False
    prête : True | dans Téléchargements : True | taille : True
+   Full HD : True | couleurs standard de la HD : True | son au niveau des vidéos en ligne : True
+   vraiment dessinée en Full HD, pas agrandie : True
+   le noyau, dessiné au double de sa taille jusqu'au bout : True
    ton morceau est dans la vidéo : True | fichier « perso » : True | elle le rappelle : True
    secondes : 4.4 | jamais noire une fois lancée : True | finit au noir : True | ça bouge : True
    annulée : Vidéo annulée. | rien de plus dans Téléchargements : True

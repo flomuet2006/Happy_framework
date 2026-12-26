@@ -404,7 +404,7 @@ _MOTIFS_SECRETS = [
     (r"\bgh[pousr]_[A-Za-z0-9]{30,}\b", "jeton GitHub"), (r"\bgithub_pat_[A-Za-z0-9_]{40,}\b", "jeton GitHub"),
     (r"\bAKIA[0-9A-Z]{16}\b", "clé AWS"), (r"-----BEGIN (?:RSA |EC |OPENSSH |DSA |)PRIVATE KEY-----", "clé privée"),
     (r"\bxox[baprs]-[A-Za-z0-9-]{10,}\b", "jeton Slack"), (r"\bsk-(?:ant-|proj-)?[A-Za-z0-9_-]{24,}\b", "clé d'API (OpenAI/Anthropic)"),
-    (r"\bgsk_[A-Za-z0-9]{30,}\b", "clé Groq"), (r"\bAIza[0-9A-Za-z_-]{35}\b", "clé Google"),
+    (r"\bgsk_[A-Za-z0-9]{30,}\b", "clé Groq"), (r"\bAIza[0-9A-Za-z_-]{35}\b|\bAQ\.[0-9A-Za-z_-]{30,}", "clé Google"),
     (r"\b[MN][A-Za-z\d]{23,25}\.[\w-]{6}\.[\w-]{27,}\b", "jeton Discord"),
     (r"(?i)\b(?:password|mot_de_passe|passwd|secret|api_key|apikey|token)\s*[=:]\s*['\"][^'\"\s]{8,}['\"]", "mot de passe ou clé en clair"),
 ]
@@ -3209,7 +3209,8 @@ def connecter_auto() -> dict:
         "github", "GitHub", URL_JETON, FORME_JETON, enregistrer,
         "Je n'ai pas réussi à créer le jeton. Réessaie, ou crée-le toi-même et colle-le dans « Avancé ».",
         "Le jeton créé n'a pas été accepté par GitHub. Réessaie, ou colle-le dans « Avancé ».",
-        cocher=r"^all repositories|^tous les d[ée]p[ôo]ts", delai_s=600)
+        cocher=r"^all repositories|^tous les d[ée]p[ôo]ts", delai_s=600,
+        extraire=_auto().forme_copiee(FORME_JETON))
 
 
 def etat_connexion() -> dict:

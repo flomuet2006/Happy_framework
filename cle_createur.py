@@ -14,6 +14,8 @@ OUTIL DU CRÉATEUR : clé qui réserve l'analyse du réseau au créateur de HAPP
                                      ou --profil <id> (Réglages › Profils).
     python cle_createur.py voir      montre ce que contient la clé de ce PC et si HAPPY l'accepte.
     python cle_createur.py phrase    change la phrase de passe de la clé privée (la clé elle-même ne change pas).
+    publier_github.py signe aussi chaque mise à jour avec cette clé (phrase de passe demandée) : les HAPPY installés
+                                     refusent d'installer tout seuls un fichier qu'elle n'a pas signé.
     cle_createur.bat                 le plus simple : trouve ou crée la clé, signe ce PC, vérifie (= « assistant »).
     python cle_createur.py auto      ce que fait build_exe.bat : « init » au tout premier build du créateur, puis
                                      « signer » si la clé de ce PC manque ; rien du tout chez les autres.
@@ -128,6 +130,28 @@ def signer(args):
         json.dump(contenu, f, indent=1)
     print(f"Clé créateur écrite : {os.path.join(DONNEES, C.FICHIER_CLE)} (PC {c['machine'][:8]}…, compte {c['compte']}, profil {c['profil']}).")
     print("Dans HAPPY : « apprends mon visage » sur ce profil ; ensuite, HAPPY t'ouvre l'analyse quand il te reconnaît à l'ouverture.")
+
+
+def signer_maj(version: str, fichier: str, sha256: str) -> dict:
+    """Signe un installeur (appelé par publier_github.py). La phrase de passe est demandée à chaque publication."""
+    serialization, _ = _crypto()
+    if not os.path.exists(PRIVEE):
+        sys.exit(f"[ERREUR] Ta clé privée n'est pas sur ce PC ({PRIVEE}) : copie-la depuis ta sauvegarde, ou publie depuis ton autre PC.")
+    with open(PRIVEE, "rb") as f:
+        try:
+            privee = serialization.load_pem_private_key(f.read(), getpass.getpass("  Phrase de passe de ta clé créateur (pour signer) : ").encode("utf-8"))
+        except (ValueError, TypeError):
+            sys.exit("[ERREUR] Phrase de passe incorrecte : rien n'a été publié.")
+    publique = privee.public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)
+    contenu = {"version": version, "fichier": fichier, "sha256": sha256.lower(),
+               "signature": base64.b64encode(privee.sign(C.octets_maj(version, fichier, sha256))).decode()}
+    attendue = C.cle_programme(ICI)
+    if publique != attendue:
+        sys.exit("[ERREUR] Ce HAPPY ne contient pas la clé publique qui correspond à ta clé privée : les HAPPY installés refuseraient "
+                 "la mise à jour suivante. Lance cle_createur.bat, refais build_web.bat, puis republie.")
+    if C.verifier_maj(contenu, version, fichier, publique) != sha256.lower():
+        sys.exit("[ERREUR] La signature ne se vérifie pas : rien n'a été publié.")
+    return contenu
 
 
 def integrer(_args=None):

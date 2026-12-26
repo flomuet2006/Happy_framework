@@ -378,7 +378,7 @@ def _ouvrir_navigateur(p):
     raise RuntimeError(f"Navigateur introuvable ({str(erreur)[:120]}).")
 
 
-def _mission(mission: str, arret: threading.Event):
+def _mission(mission: str, arret: threading.Event, discret: bool = False):
     from playwright.sync_api import sync_playwright
     journal, debut = _etat["journal"], time.time()
     reponse = ""
@@ -463,6 +463,8 @@ def _mission(mission: str, arret: threading.Event):
         except Exception:
             _core.logger.exception("Résumé du diagnostic de navigation impossible")
     _etat.update(actif=False, resultat=reponse, arret=None, attente=None)
+    if discret:                                              # mission d'un agent de l'équipe : elle rend un seul rapport, à la fin
+        return
     try:
         _core.parler(reponse)
     except Exception:
@@ -470,19 +472,42 @@ def _mission(mission: str, arret: threading.Event):
     _core.notifier("Navigateur : " + reponse[:200], "info")
 
 
-def naviguer(mission: str) -> str:
-    """Outil : lance une mission dans un navigateur à part (en arrière-plan)."""
+def _demarrer(mission: str, discret: bool = False):
+    """Lance la mission. Renvoie (fil, "") ou (None, raison du refus)."""
     mission = re.sub(r"\s+", " ", str(mission or "")).strip()[:500]
     if not mission:
-        return "Quelle mission pour le navigateur ?"
+        return None, "Quelle mission pour le navigateur ?"
     if not bibliotheque():
-        return "Il manque la bibliothèque playwright : relance build_exe.bat (le navigateur Edge de Windows suffit ensuite)."
+        return None, "Il manque la bibliothèque playwright : relance build_exe.bat (le navigateur Edge de Windows suffit ensuite)."
     with _verrou:
         if _etat["actif"]:
-            return f"Le navigateur est déjà occupé : « {_etat['mission'][:80]} » (étape {_etat['etape']}). Dis « arrête le navigateur » pour l'interrompre."
+            return None, f"Le navigateur est déjà occupé : « {_etat['mission'][:80]} » (étape {_etat['etape']}). Dis « arrête le navigateur » pour l'interrompre."
         arret = threading.Event()
         _etat.update(actif=True, mission=mission, etape=0, journal=[], attente=None, arret=arret, resultat="", message="Ouverture…")
-    threading.Thread(target=_mission, args=(mission, arret), daemon=True, name="jarvis-navigateur").start()
+    fil = threading.Thread(target=_mission, args=(mission, arret, discret), daemon=True, name="jarvis-navigateur")
+    fil.start()
+    return fil, ""
+
+
+def naviguer_pour_agent(mission: str, annuler: threading.Event) -> str:
+    """Un agent de l'équipe se sert du navigateur : même fenêtre, mêmes garde-fous et même « oui » que « naviguer », mais il
+    attend le rapport au lieu de le faire lire à voix haute. L'arrêt de l'équipe arrête la mission."""
+    fil, refus = _demarrer(mission, discret=True)
+    if fil is None:
+        return "Erreur : " + refus
+    arret = _etat["arret"]
+    while fil.is_alive():
+        if annuler.is_set() and arret is not None:
+            arret.set()
+        fil.join(0.3)
+    return _etat["resultat"] or "Erreur : le navigateur n'a rien rapporté."
+
+
+def naviguer(mission: str) -> str:
+    """Outil : lance une mission dans un navigateur à part (en arrière-plan)."""
+    fil, refus = _demarrer(mission)
+    if fil is None:
+        return refus
     return ("Je m'en occupe dans une fenêtre de navigateur à part : tu peux me regarder faire. "
             "Je te demanderai avant tout paiement ou envoi, et je te donne la réponse à la fin. "
             "(Réponds juste ça à l'utilisateur : la réponse arrivera toute seule.)")

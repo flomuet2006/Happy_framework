@@ -26,6 +26,7 @@ import base64
 import hashlib
 import json
 import os
+import re
 import sys
 
 FICHIER_CLE = "createur.cle"
@@ -110,6 +111,41 @@ def cle_publique() -> bytes:
         if brut:
             return brut
     return b""
+
+
+def cle_programme(dossier: str = None) -> bytes:
+    """La clé publique livrée AVEC le programme (code ou createur.pub à côté), jamais celle d'un dossier de données : un
+    autre logiciel pourrait y poser la sienne. C'est elle qui vérifie les mises à jour. b"" si cette copie n'en a pas."""
+    if dossier is None:
+        dossiers = [_dossier_programme()] + ([os.path.dirname(os.path.abspath(sys.executable))] if getattr(sys, "frozen", False) else [])
+        integree = _decoder_publique(CLE_PUBLIQUE_INTEGREE)
+    else:
+        dossiers, integree = [dossier], b""
+        try:
+            with open(os.path.join(dossier, "happy_createur.py"), encoding="utf-8") as f:
+                m = re.search(r'^CLE_PUBLIQUE_INTEGREE = "(.*)"\r?$', f.read(), re.M)
+            integree = _decoder_publique(m.group(1)) if m else b""
+        except OSError:
+            pass
+    return integree or next((b for b in (_lire_publique(os.path.join(d, FICHIER_PUBLIQUE)) for d in dossiers) if b), b"")
+
+
+# ------------------------------------------------------------------ mises à jour signées
+def octets_maj(version: str, fichier: str, sha256: str) -> bytes:
+    """Ce que le créateur signe à chaque publication : CE fichier, pour CETTE version (une ancienne signature ne resservira pas)."""
+    return f"HAPPY-MISE-A-JOUR-1\n{version}\n{fichier}\n{sha256.lower()}\n".encode("utf-8")
+
+
+def verifier_maj(contenu, version: str, fichier: str, publique: bytes) -> str:
+    """L'empreinte SHA-256 garantie par la signature, ou « » si elle n'est pas du créateur ou pas pour cette version."""
+    try:
+        sha = str(contenu["sha256"]).lower()
+        if str(contenu["version"]) != version or str(contenu["fichier"]) != fichier or not re.fullmatch(r"[0-9a-f]{64}", sha):
+            return ""
+        ok = verifier_signature(publique, base64.b64decode(contenu["signature"], validate=True), octets_maj(version, fichier, sha))
+    except (KeyError, TypeError, ValueError):
+        return ""
+    return sha if ok else ""
 
 
 # ------------------------------------------------------------------ identité de ce PC

@@ -6,7 +6,7 @@ télécharge pas. Il prend, dans l'ordre :
     1. ton appli Spotify, sur ce PC : pilotée par ton compte Premium s'il est connecté (Réglages › Spotify), sinon simplement
        ouverte sur le morceau, sans rien configurer (Windows) (happy_spotify) ;
     2. ton fichier (« Back in Black.mp3 »), choisi dans Réglages › Audio ou posé dans Musique, Téléchargements ou le Bureau ;
-    3. un rock original, écrit pour HAPPY (web/sons/atelier_rock.ogg).
+    3. un rock original, composé par une IA pour HAPPY (web/sons/atelier_rock.ogg).
 La page de la présentation joue 2 et 3 (web/holo-presentation.js). Dans tous les cas, la musique baisse quand HAPPY parle.
 """
 import mimetypes
@@ -176,7 +176,7 @@ def etat() -> dict:
     if c == "aucune":
         texte = "La présentation se fera sans musique."
     elif c == "originale":
-        texte = "Un rock original, écrit pour HAPPY."
+        texte = "Un rock original, composé par une IA pour HAPPY."
     else:
         spotify = bool(_fonds())
         fichier = "" if spotify and not _etat["souci"] else chercher(1.0)

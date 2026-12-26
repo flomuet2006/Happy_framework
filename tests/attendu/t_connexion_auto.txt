@@ -21,6 +21,20 @@
   démarrage : {'ok': True, 'message': "Je m'en occupe…"}
   jeton créé et testé : True | Connecté à GitHub en tant que flo-essai
   rangé au coffre : True | jamais « Generate » avant le choix, ni « Revoke » : True
+=== 6b) clé sans début reconnaissable : jamais un numéro déjà affiché, et le service tranche entre les autres
+  connecté : True | essayés : ['numéro', 'clé'] | numéro d'avant jamais essayé : True
+=== 6c) arrivé sur l'accueil du service après la connexion : HAPPY retourne à la page des clés
+  clé obtenue : True | rien d'autre cliqué : True
+=== 6d) conditions d'utilisation : la fenêtre est montrée, HAPPY ne les accepte jamais
+  montrée : True | fin : True | rien accepté : True
+=== 6e) la clé est masquée à l'écran : HAPPY clique sur « Copier » et retient ce que la page copie
+  moderne                : True | clé : True | rien d'autre cliqué : True
+  clipboarditem          : True | clé : True | rien d'autre cliqué : True
+  ancien                 : True | clé : True | rien d'autre cliqué : True
+  champ                  : True | clé : True | rien d'autre cliqué : True
+  composant              : True | clé : True | rien d'autre cliqué : True
+  forme de clé jamais vue        : True ['nouvelle.Forme-de-cle_2027xx']
+  illisible : HAPPY demande un clic sur « Copier » : True | fenêtre montrée : True | piège : []
 === 7) sans fenêtre possible (pas dans l'application) : HAPPY le dit et n'ouvre rien
   {'ok': False, 'message': "La connexion automatique marche seulement dans la fenêtre de l'application HAPPY."} | fenêtres : 0
   aucune connexion restante : True

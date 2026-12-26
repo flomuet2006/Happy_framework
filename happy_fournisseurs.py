@@ -29,12 +29,13 @@ import requests
 import happy_compteur
 
 PREFIXE = "secours:"
+GRATUIT = (":free", "/free")            # fin du nom d'un modèle gratuit (OpenRouter, Kilo...)
 DELAI_S = 30
 
 FOURNISSEURS = {
     "mistral": {
         "nom": "Mistral", "url": "https://api.mistral.ai/v1", "cle_url": "https://console.mistral.ai/api-keys",
-        "aide": "Compte gratuit (offre « Experiment »), puis API Keys › Create new key.",
+        "aide": "Français. Compte gratuit (offre « Experiment »), vérification par téléphone.",
         "preferes": [r"^mistral-medium-latest$", r"^mistral-small-latest$", r"^mistral-large-latest$", r"^mistral-medium", r"^mistral-small"],
         "exclus": ("embed", "moderation", "ocr", "codestral", "pixtral", "voxtral", "saba"),
         "ids_courts": True,          # Mistral exige des identifiants d'appel d'outil de 9 caractères [a-zA-Z0-9]
@@ -42,13 +43,13 @@ FOURNISSEURS = {
     "gemini": {
         "nom": "Google Gemini", "url": "https://generativelanguage.googleapis.com/v1beta/openai",
         "cle_url": "https://aistudio.google.com/apikey",
-        "aide": "Connecte-toi avec ton compte Google, puis « Create API key ». Gratuit avec limites par minute et par jour.",
+        "aide": "Avec ton compte Google. Gratuit, avec des limites par minute et par jour.",
         "preferes": [r"gemini-flash-latest$", r"gemini-[\d.]+-flash$", r"gemini-flash-lite-latest$", r"gemini-[\d.]+-flash"],
         "exclus": ("embedding", "aqa", "imagen", "tts", "image", "live", "native-audio", "learnlm", "gemma"),
     },
     "openrouter": {
         "nom": "OpenRouter", "url": "https://openrouter.ai/api/v1", "cle_url": "https://openrouter.ai/keys",
-        "aide": "Compte gratuit, puis Keys › Create Key. Les modèles « :free » ne coûtent rien (limite par jour).",
+        "aide": "Compte gratuit, un clic sur « Authorize » suffit. Limite par jour.",
         "preferes": [r":free$"], "exclus": (), "gratuits_seulement": True,
         "entetes": {"X-Title": "HAPPY"},
     },
@@ -56,9 +57,13 @@ FOURNISSEURS = {
     #      de HAPPY (appel AVEC outil) reste le juge final : un service qui ne passe pas n'est simplement pas connecté).
     "nvidia": {
         "nom": "NVIDIA", "url": "https://integrate.api.nvidia.com/v1", "cle_url": "https://build.nvidia.com/settings/api-keys",
-        "aide": "Compte NVIDIA gratuit (vérification par SMS), puis « Generate API Key ». Crédits gratuits limités. Serveurs aux États-Unis.",
-        "preferes": [r"gpt-oss-120b", r"llama-3\.3-70b-instruct", r"nemotron-super", r"qwen3", r"deepseek-v3"],
-        "exclus": ("embed", "rerank", "guard", "safety", "vision", "-vl", "clip", "parse", "retriever", "reward", "riva", "tts", "asr",
+        "aide": "Compte gratuit (vérification par SMS). Crédits limités. Serveurs aux États-Unis.",
+        # Le catalogue change tous les mois et des modèles listés ne répondent plus : des familles, pas des numéros, essayées ensemble.
+        "preferes": [r"nemotron-[\d.]+-lightning", r"gpt-oss", r"nemotron-[\d.]+-super", r"qwen", r"glm-.*flash", r"deepseek.*flash",
+                     r"minimax", r"nemotron-[\d.]+-ultra", r"kimi", r"gemma-\d+-(?:2|3)\d?b", r"glm", r"step"],
+        "essais_ensemble": True,
+        "exclus": ("starcoder", "gliner", "detector", "calibration", "cosmos", "topic", "decision", "decider", "voicechat", "diffusion",
+                   "embed", "rerank", "guard", "safety", "vision", "-vl", "clip", "parse", "retriever", "reward", "riva", "tts", "asr",
                    "stable", "flux", "sdxl", "segment", "translate", "nemoguard", "paligemma", "neva", "kosmos", "fuyu", "bge"),
     },
     "cloudflare": {
@@ -72,31 +77,67 @@ FOURNISSEURS = {
     },
     "cohere": {
         "nom": "Cohere", "url": "https://api.cohere.ai/compatibility/v1", "cle_url": "https://dashboard.cohere.com/api-keys",
-        "aide": "Compte gratuit, puis clé « Trial » (sans carte). Limitée à 1 000 appels par mois et à un usage non commercial : un dépannage.",
+        "aide": "Compte gratuit, sans carte. 1 000 demandes par mois, usage non commercial : un dépannage.",
         "modeles_fixes": ["command-a-03-2025", "command-r-plus-08-2024", "command-r7b-12-2024"], "modeles_liste": True,
         "preferes": [r"command-a-plus|command-a\+", r"command-a", r"command-r-plus", r"command-r"],
         "exclus": ("embed", "rerank", "vision", "translate", "audio", "arabic", "light", "nightly"),
     },
     "zai": {
         "nom": "Z.ai (GLM)", "url": "https://api.z.ai/api/paas/v4", "cle_url": "https://z.ai/manage-apikey/apikey-list",
-        "aide": "Compte gratuit sur z.ai, puis « Create new API key ». Seuls les modèles « Flash » sont gratuits. Serveurs hors d'Europe (Chine).",
+        "aide": "Compte gratuit. Seuls les modèles « Flash » sont gratuits. Serveurs hors d'Europe (Chine).",
         "seulement": r"flash", "preferes": [r"glm-4\.\d+-flash$", r"glm-.*flash$", r"flash"],
         "exclus": ("embed", "cogview", "cogvideo", "glm-4v", "4.5v", "ocr", "asr", "tts", "image", "video", "air"),
         "modeles_fixes": ["glm-4.7-flash", "glm-4.5-flash"], "modeles_liste": True,
     },
     "ollamacloud": {
         "nom": "Ollama Cloud", "url": "https://ollama.com/v1", "cle_url": "https://ollama.com/settings/keys",
-        "aide": "Compte gratuit sur ollama.com, puis une clé dans « Keys ». Rien à installer : ce sont leurs serveurs qui calculent, pas ton processeur. "
-                "Le forfait gratuit est léger (un seul modèle à la fois, quota qui se renouvelle) et ne couvre que certains modèles.",
+        "aide": "Compte gratuit. Forfait léger : un seul modèle à la fois, calculé sur leurs serveurs.",
         "preferes": [r"gpt-oss:120b", r"gpt-oss", r"deepseek", r"kimi", r"glm", r"gemma", r"ministral|mistral"],
         "exclus": ("embed", "-vl", "vision", "ocr", "coder"),
         "modeles_fixes": ["gpt-oss:120b", "gpt-oss:20b"], "modeles_liste": True,
     },
     "deepseek": {
         "nom": "DeepSeek", "url": "https://api.deepseek.com/v1", "cle_url": "https://platform.deepseek.com/api_keys",
-        "aide": "Compte gratuit, puis « Create new API key ». Jetons offerts à l'inscription, ensuite payant : à garder en dépannage. Serveurs hors d'Europe (Chine).",
+        "aide": "Compte gratuit, jetons offerts à l'inscription, ensuite payant. Serveurs hors d'Europe (Chine).",
         "preferes": [r"^deepseek-chat$", r"flash", r"^deepseek-v\d", r"^deepseek"], "exclus": ("embed",),
         "modeles_fixes": ["deepseek-chat"], "modeles_liste": True,
+    },
+    # ---- 10.3 : services ajoutés (offres vérifiées en décembre 2026). `sans_cle` : ni compte ni clé, un clic suffit.
+    "vaaya": {
+        "nom": "Vaaya", "url": "https://vaaya.ai/api/llm/v1", "cle_url": "https://vaaya.ai/free-llm-api/key",
+        "aide": "200 000 jetons gratuits par jour, sans carte. Il faut un compte GitHub qui a plus de 90 jours. Serveurs hors d'Europe.",
+        "connexion": "À toi : connecte-toi dans la fenêtre avec GitHub, pas avec Google. Il faut un compte GitHub de plus de 90 jours. Je fais la suite.",
+        "gratuits_seulement": True, "preferes": [r"gpt-oss-120b", r"deepseek", r"gemma"], "exclus": ("embed",),
+        "modeles_fixes": ["openai/gpt-oss-120b:free", "deepseek/deepseek-v4.1-flash:free"], "modeles_liste": True,
+    },
+    "runcrate": {
+        "nom": "Runcrate", "url": "https://api.runcrate.ai/v1", "cle_url": "https://www.runcrate.ai/dashboard/api-keys",
+        "aide": "Gratuit chaque semaine, sans carte si tu te connectes avec GitHub (compte de plus de 30 jours). Serveurs aux États-Unis.",
+        "connexion": "À toi : connecte-toi dans la fenêtre avec GitHub, pas avec Google (il demanderait une carte). Il faut un compte GitHub de plus de 30 jours. Je fais la suite.",
+        "modeles_fixes": ["openai/gpt-oss-120b", "Qwen/Qwen3.8-Flash"], "preferes": [], "exclus": (),
+    },
+    "clod": {
+        "nom": "CLōD", "url": "https://api.clod.io/v1", "cle_url": "https://app.clod.io",
+        "aide": "50 demandes gratuites par jour, sans carte : un dépannage. Serveurs hors d'Europe.",
+        "modeles_fixes": ["clod/gemma-4-31b-it", "clod/qwen3p5-9b", "clod/trinity-mini"], "preferes": [], "exclus": (),
+    },
+    "apisfree": {
+        "nom": "APIsFreeLLM", "url": "https://api.apisfreellm.com/v1", "cle_url": "https://apisfreellm.com/",
+        "aide": "Ni compte ni clé, 10 000 demandes par jour. Le service note l'heure et l'adresse IP de chaque demande : n'y mets rien de confidentiel.",
+        "modeles_fixes": ["free-ai"], "preferes": [], "exclus": (), "sans_cle": True, "cle_facultative": True, "pause_quota_s": 60,
+    },
+    "vireonix": {
+        "nom": "Vireonix", "url": "https://vireonix.ai/v1", "cle_url": "https://vireonix.ai/",
+        "aide": "Ni compte ni clé, avec une limite par heure. Tes demandes passent par d'autres services : n'y mets rien de confidentiel.",
+        "modeles_fixes": ["auto"], "preferes": [], "exclus": (), "sans_cle": True, "cle_facultative": True, "pause_quota_s": 900,
+    },
+    "kilo": {
+        "nom": "Kilo", "url": "https://ai-gateway.kilo.ai/api/v1", "cle_url": "https://kilo.ai/docs/gateway/authentication",
+        "aide": "Ni compte ni clé, environ 200 demandes par heure. Attention : tes demandes peuvent être enregistrées par le service qui répond.",
+        "gratuits_seulement": True, "preferes": [r"^kilo-auto/free$", r"nemotron.*super", r"nemotron"],
+        "exclus": ("embed", "safety", "guard", "image", "audio"),
+        "modeles_fixes": ["kilo-auto/free"], "modeles_liste": True,
+        "sans_cle": True, "cle_facultative": True, "pause_quota_s": 900,
     },
     # 7.1 : routeur local 9router (github.com/decolua/9router, MIT) si l'utilisateur en a déjà un sur son PC.
     # Réservé à la passerelle (happy_passerelle.py) : absent de la liste du « cerveau de secours » historique.
@@ -117,9 +158,10 @@ SANTE = {"appels": 0, "erreurs": 0, "derniere_ms": 0, "ms": deque(maxlen=30), "d
 
 class ErreurSecours(Exception):
     """Erreur HTTP du fournisseur : status_code et message lisibles par classer_erreur_ia()."""
-    def __init__(self, message, status_code=0):
+    def __init__(self, message, status_code=0, motif=""):
         super().__init__(message)
         self.status_code = status_code
+        self.motif = motif                 # code donné par le service (« human_check_required »), quand il y en a un
 
 
 # ------------------------------------------------------------------ réglages
@@ -293,11 +335,13 @@ def _entetes(f: str, cle: str) -> dict:
 
 
 def _erreur_http(r, f: str = "") -> ErreurSecours:
+    motif = ""
     try:
         d = r.json()
         err = d[0] if isinstance(d, list) and d else d
         err = err.get("error", err) if isinstance(err, dict) else err
-        msg = err.get("message") if isinstance(err, dict) else str(err)
+        msg = (err.get("message") or err.get("detail") or err.get("title")) if isinstance(err, dict) else str(err)
+        motif = str(err.get("code") or "")[:60] if isinstance(err, dict) else ""
     except ValueError:
         msg = r.text[:300]
     msg = str(msg or r.reason or "erreur")[:400]
@@ -306,7 +350,7 @@ def _erreur_http(r, f: str = "") -> ErreurSecours:
         msg += f" (try again in {attente}s)"
     if r.status_code == 404 and "model" not in msg.lower():
         msg = "model not found: " + msg
-    return ErreurSecours(f"{FOURNISSEURS.get(f or fournisseur(), {}).get('nom', 'Secours')} : {msg}", r.status_code)
+    return ErreurSecours(f"{FOURNISSEURS.get(f or fournisseur(), {}).get('nom', 'Secours')} : {msg}", r.status_code, motif)
 
 
 class _Flux:
@@ -372,15 +416,21 @@ def completion_vers(f: str, cle: str, modele: str, messages, delai: float = 0, *
         corps.pop("tools", None)
         corps.pop("tool_choice", None)
     debut = time.time()
+    decouvert = FOURNISSEURS[f].get("decouvert")
+    if decouvert:                                      # service trouvé sur Internet : son adresse doit rester publique
+        import happy_ia_decouverte
+        if not happy_ia_decouverte.adresse_sure(_base(f, cle)):
+            raise ErreurSecours(f"Connexion impossible à {FOURNISSEURS[f]['nom']} (connection error)", 0)
     try:
         r = requests.post(_base(f, cle) + "/chat/completions", headers=_entetes(f, cle), json=corps,
-                          timeout=delai or DELAI_S, stream=bool(corps.get("stream")))
+                          timeout=delai or DELAI_S, stream=bool(corps.get("stream")),
+                          **({"allow_redirects": False} if decouvert else {}))
     except requests.RequestException as e:
         _noter(False, debut, str(e))
         erreur = ErreurSecours(f"Connexion impossible à {FOURNISSEURS[f]['nom']} (connection error) : {type(e).__name__}", 0)
         happy_compteur.echec(f, modele, debut, erreur)
         raise erreur from e
-    if r.status_code >= 400:
+    if r.status_code >= (300 if decouvert else 400):
         e = _erreur_http(r, f)
         _noter(False, debut, str(e))
         happy_compteur.echec(f, modele, debut, e)
@@ -417,14 +467,17 @@ def lister_modeles(f: str = "", cle: str = "") -> list:
     if fixes and not info.get("modeles_liste"):
         return fixes                                   # ce service ne donne pas sa liste : on connaît ses modèles
     try:
-        r = requests.get(_base(f, cle) + "/models", headers=_entetes(f, cle), timeout=15)
-        if r.status_code >= 400:
+        r = requests.get(_base(f, cle) + "/models", headers=_entetes(f, cle), timeout=15,
+                         **({"allow_redirects": False} if info.get("decouvert") else {}))
+        if r.status_code >= (300 if info.get("decouvert") else 400):
             raise _erreur_http(r, f)
         donnees = r.json()
     except Exception:
         if fixes:
             return fixes                               # liste indisponible : on essaie les modèles connus (le test dira lesquels marchent)
         raise
+    if info.get("filtre_modeles"):
+        return info["filtre_modeles"](donnees) or fixes
     donnees = donnees.get("data", donnees.get("models", [])) if isinstance(donnees, dict) else donnees
     ids = []
     for m in donnees or []:
@@ -432,7 +485,7 @@ def lister_modeles(f: str = "", cle: str = "") -> list:
         ident = ident[len("models/"):] if ident.startswith("models/") else ident
         if not ident or any(x in ident.lower() for x in info.get("exclus", ())):
             continue
-        if info.get("gratuits_seulement") and not ident.endswith(":free"):
+        if info.get("gratuits_seulement") and not ident.endswith(GRATUIT):
             continue
         if info.get("seulement") and not re.search(info["seulement"], ident):
             continue                                   # ex. Z.ai : seuls les modèles « flash » sont gratuits
@@ -449,6 +502,12 @@ def classer(f: str, ids: list) -> list:
     for motif in FOURNISSEURS[f].get("preferes", []):
         ordre += sorted([m for m in ids if re.search(motif, m) and m not in ordre], key=lambda m: (len(m), m))
     return ordre + [m for m in ids if m not in ordre]
+
+
+# Un essai de la taille d'une vraie demande de HAPPY (consignes + outils). Une phrase courte ne prouve rien : OVHcloud sans clé
+# répond à « Dis ok. » et refuse tout ce qui dépasse 1 000 caractères.
+CONSIGNES_ESSAI = "Tu es un assistant. Réponds en français, simplement.\n" + "\n".join(
+    f"Règle {i} : reste bref, n'invente rien, et sers-toi d'un outil quand il y en a un pour la demande." for i in range(1, 101))
 
 
 def tester(modele: str = ""):
@@ -516,6 +575,21 @@ def est_abonnement(e) -> bool:
     return any(x in m for x in _MOTS_ABONNEMENT)
 
 
+def compte_a_finir(f: str, e) -> tuple:
+    """(phrase, à réessayer) quand la clé est bonne mais que le service attend quelque chose du compte ; sinon ("", False)."""
+    code, m, motif = int(getattr(e, "status_code", 0) or 0), str(e).lower(), str(getattr(e, "motif", "") or "")
+    if f == "vaaya" and "github" in m and motif != "invalid_api_key":              # « Free models need a one-time GitHub check »
+        return "Ta clé est bonne, mais Vaaya veut un compte GitHub de plus de 90 jours : relie-le sur vaaya.ai/free-llm-api/key. Je réessaie tout seul.", True
+    if f == "runcrate" and (code == 402 or "github" in m):
+        return ("Ta clé est bonne, mais Runcrate n'est gratuit qu'avec un compte GitHub de plus de 30 jours. Avec Google, il demande une carte. "
+                "Recommence en te connectant avec GitHub."), False
+    if f == "clod" and motif == "human_check_required":
+        return "Ta clé est bonne, mais CLōD veut vérifier une fois que tu es humain : fais-le sur app.clod.io. Je réessaie tout seul.", True
+    if f == "clod" and code == 402:
+        return "Ta clé est bonne, mais CLōD demande un achat pour ce compte en ce moment. Passe ce service.", False
+    return "", False
+
+
 def expliquer(f: str, e) -> str:
     """Phrase claire en français pour une erreur d'un service (clé, abonnement, quota, délai, réseau)."""
     nom = FOURNISSEURS.get(f, {}).get("nom", "Ce service")
@@ -526,6 +600,10 @@ def expliquer(f: str, e) -> str:
                                   "ouvre son site et active l'offre gratuite si elle existe.")
     if est_delai(e):
         return f"{nom} n'a pas répondu à temps (réseau lent ou service surchargé). Réessaie dans un instant : ta clé n'est pas en cause."
+    if f == "nvidia" and code == 403:
+        return ("NVIDIA refuse les demandes faites avec cette clé (erreur 403). Si ta clé est copiée en entier, c'est ton compte NVIDIA "
+                "qui n'a pas encore accès aux modèles : beaucoup de comptes gratuits ont ce souci. Vérifie ton numéro de téléphone sur "
+                "build.nvidia.com, sinon écris à help@build.nvidia.com. En attendant, connecte une autre IA.")
     if code in (401, 403) or any(x in m for x in ("invalid api key", "incorrect api key", "unauthorized")):
         return f"{nom} refuse cette clé : vérifie qu'elle est copiée en entier, sans espace."
     if code in (402, 429):
@@ -560,13 +638,13 @@ def maj_modele():
         _core.notifier(f"Le modèle de secours {actuel} n'existe plus : je suis passé sur {r['modele']}.", "info")
 
 
-# ------------------------------------------------------------------ réglages (Réglages › IA) et santé
+# ------------------------------------------------------------------ réglages (Mes IA) et santé
 def etat() -> dict:
     f = fournisseur()
     ms = sorted(SANTE["ms"])
     return {
         "fournisseurs": [{"id": k, "nom": v["nom"], "cle_url": v["cle_url"], "aide": v["aide"]}
-                         for k, v in FOURNISSEURS.items() if not v.get("passerelle_seulement")],
+                         for k, v in FOURNISSEURS.items() if not v.get("passerelle_seulement") and not v.get("sans_cle")],
         "fournisseur": f, "nom": libelle(), "modele": str(_cfg("secours_modele", "") or ""),
         "cle": bool(_cfg("secours_cle")), "actif": bool(_cfg("secours_actif", True)), "pret": _pret_ancien(),
         "sante": {"appels": SANTE["appels"], "erreurs": SANTE["erreurs"], "ms": ms[len(ms) // 2] if ms else 0,

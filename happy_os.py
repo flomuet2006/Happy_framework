@@ -25,6 +25,7 @@ Sécurité (mêmes règles que happy_pc) :
   * ouvrir un fichier = l'appli associée par le système, jamais l'exécution d'un script.
 """
 import os
+import platform
 import plistlib
 import re
 import shlex
@@ -69,6 +70,58 @@ def macos() -> bool:
 
 def linux() -> bool:
     return SYSTEME == "linux"
+
+
+# ============================================================
+# L'APPLI À TÉLÉCHARGER (.dmg sous macOS, .AppImage sous Linux : construire_app.py)
+# ============================================================
+# Le nom de chaque fichier publié dans happy_release : le même ici, dans la fabrication, les README et le site.
+FICHIERS_APPLI = {"macos-arm64": "HAPPY-Mac-Apple-Silicon.dmg", "macos-x86_64": "HAPPY-Mac-Intel.dmg",
+                  "linux-x86_64": "HAPPY-Linux-x86_64.AppImage"}
+
+
+def fichier_appli() -> str:
+    """Le nom du fichier à télécharger pour ce PC, ou "" (Windows a son installeur ; autre processeur : pas d'appli)."""
+    machine = platform.machine().lower()
+    return FICHIERS_APPLI.get(SYSTEME + "-" + {"aarch64": "arm64", "amd64": "x86_64"}.get(machine, machine), "")
+
+
+def executable() -> str:
+    """Ce qu'il faut lancer pour rouvrir HAPPY. Une AppImage s'ouvre dans un dossier temporaire différent à chaque fois :
+    seul le chemin du fichier .AppImage reste valable."""
+    return os.environ.get("APPIMAGE") or sys.executable
+
+
+def preparer_appli():
+    """À appeler en premier. Dans l'appli fabriquée, l'environnement n'est pas celui d'un terminal :
+      * Linux : les programmes du système (xdg-open, paplay…) ne doivent pas charger les bibliothèques de HAPPY ;
+      * macOS : le Finder ne donne pas les dossiers de Homebrew ;
+      * les deux : les certificats de la machine qui a fabriqué l'appli n'existent pas ici, on prend ceux de certifi."""
+    if windows() or not getattr(sys, "frozen", False):
+        return
+    if linux():
+        avant = os.environ.pop("LD_LIBRARY_PATH_ORIG", None)
+        if avant:
+            os.environ["LD_LIBRARY_PATH"] = avant
+        else:
+            os.environ.pop("LD_LIBRARY_PATH", None)
+        # Ubuntu 23.10 et plus récents interdisent aux applis téléchargées le bac à sable de Chromium, et la fenêtre se ferme
+        # aussitôt. On ne s'en passe que là : la fenêtre n'affiche que la page de HAPPY, servie par ce PC.
+        try:
+            with open("/proc/sys/kernel/apparmor_restrict_unprivileged_userns", encoding="ascii") as f:
+                interdit = f.read().strip() == "1"
+        except OSError:
+            interdit = False
+        if interdit:
+            os.environ.setdefault("QTWEBENGINE_DISABLE_SANDBOX", "1")
+    if macos():
+        chemins = os.environ.get("PATH", "/usr/bin:/bin:/usr/sbin:/sbin").split(":")
+        os.environ["PATH"] = ":".join(chemins + [c for c in ("/opt/homebrew/bin", "/usr/local/bin") if c not in chemins])
+    try:
+        import certifi
+        os.environ.setdefault("SSL_CERT_FILE", certifi.where())
+    except Exception:
+        pass
 
 
 # ============================================================
@@ -126,6 +179,52 @@ def _norm(texte) -> str:
 # ============================================================
 # OUVRIR UN FICHIER, UN DOSSIER, UN LIEN
 # ============================================================
+# Ce que l'IA peut ouvrir par son nom : une liste de types SÛRS (tout le reste est refusé, même un type encore inconnu).
+_EXT_SURES = set("""
+.pdf .txt .md .markdown .log .rtf .csv .tsv .json .xml .yaml .yml .ini .toml .tex .srt .vtt .ics .vcf .eml .epub
+.doc .docx .dotx .odt .xls .xlsx .xltx .ods .ppt .pptx .ppsx .potx .odp .odg .pages .numbers .key .vsdx .drawio
+.png .jpg .jpeg .jfif .gif .webp .bmp .tif .tiff .heic .heif .avif .ico .psd .xcf .ai .raw .cr2 .cr3 .nef .arw .dng
+.mp3 .wav .flac .ogg .oga .opus .m4a .aac .wma .aif .aiff .mid .midi .m3u .m3u8
+.mp4 .mkv .avi .mov .wmv .webm .m4v .mpg .mpeg .3gp .flv .ts
+.zip .7z .rar .tar .gz
+.c .h .cpp .hpp .cs .java .kt .go .rs .php .sql .css .scss .jsx .tsx
+.stl .obj .3mf .glb .gltf .step .stp .dxf .dwg .pkt .ttf .otf
+""".split())
+# Peuvent faire tourner du code en s'ouvrant, mais servent souvent : ton « oui » d'abord quand c'est l'IA qui le demande.
+_EXT_A_CONFIRMER = {".html", ".htm", ".xhtml", ".svg", ".docm", ".dotm", ".xlsm", ".xltm", ".xlsb", ".pptm", ".ppsm",
+                    ".ipynb", ".sln", ".one", ".blend"}
+
+
+def ouverture(chemin: str) -> str:
+    """« oui » (document sûr), « demander » (peut faire tourner du code) ou « non » (programme, script, type inconnu)."""
+    nom = os.path.basename(str(chemin or "")).rstrip(". ").lower()     # Windows ignore les points et espaces de fin
+    if ":" in nom or any(0x202a <= ord(c) <= 0x202e or 0x2066 <= ord(c) <= 0x2069 for c in nom):
+        return "non"                               # flux caché de Windows, ou nom écrit à l'envers pour tromper l'œil
+    ext = os.path.splitext(nom)[1]
+    return "oui" if ext in _EXT_SURES else "demander" if ext in _EXT_A_CONFIRMER else "non"
+
+
+def montrer(chemin: str) -> bool:
+    """Montre le fichier dans son dossier, sans l'ouvrir."""
+    try:
+        if windows():
+            subprocess.Popen(["explorer", "/select,", os.path.normpath(chemin)])
+            return True
+        return ouvrir(os.path.dirname(os.path.abspath(chemin)))
+    except Exception:
+        return False
+
+
+def refus_ouverture(chemin: str) -> str:
+    """Phrase dite quand un fichier n'est pas ouvert par son nom ; son dossier est montré à la place."""
+    vu = montrer(chemin)
+    nom = os.path.basename(chemin)
+    if not vu:
+        return f"« {nom} » n'est pas un document sûr (programme, script ou type inconnu) : je ne l'ouvre pas automatiquement."
+    return (f"« {nom} » n'est pas un document sûr (programme, script ou type inconnu) : je ne l'ouvre pas automatiquement. "
+            "Je te montre son dossier : ouvre-le toi-même si tu lui fais confiance.")
+
+
 def ouvrir(chemin: str) -> bool:
     """Ouvre un fichier, un dossier ou une URL avec l'application associée. Lève OSError en cas d'échec
     (même contrat que os.startfile, que les modules utilisaient)."""

@@ -1231,7 +1231,7 @@ class Controleur:
                                   installable=bool(core.maj_installable(r.get("url", "")) and (r.get("sha256") or not core.CONFIG.get("maj_exiger_sha256", True))),
                                   message=f"La version {core.version_lisible(r.get('version'))} est disponible (tu as la {core.VERSION_AFFICHEE}).", erreur="")
                 if silencieux:
-                    self._toast(f"Nouvelle version {core.version_lisible(r.get('version'))} disponible : page Diagnostic.", "alerte")
+                    self._toast(f"Nouvelle version {core.version_lisible(r.get('version'))} disponible : Entretien › Diagnostic.", "alerte")
             else:
                 self._maj_publier(etat="a_jour", version="", notes="", installable=False, erreur="",
                                   message=f"HAPPY est à jour (version {core.VERSION_AFFICHEE}).")
@@ -1239,8 +1239,8 @@ class Controleur:
         return True
 
     def maj_installer(self) -> dict:
-        """Télécharge l'installeur de la dernière vérification (jamais une adresse venue de la page), vérifie son
-        empreinte SHA-256, le lance puis ferme HAPPY : l'installeur le relance."""
+        """Télécharge l'installeur de la dernière vérification (jamais une adresse venue de la page), vérifie la signature
+        du créateur et l'empreinte SHA-256, le lance puis ferme HAPPY : l'installeur le relance."""
         info = self._maj_info
         if not info or not info.get("disponible"):
             return {"ok": False, "message": "Vérifie d'abord les mises à jour."}
@@ -1258,7 +1258,7 @@ class Controleur:
 
         def travail():
             try:
-                chemin = core.telecharger_mise_a_jour(url, info.get("sha256", ""),
+                chemin = core.telecharger_mise_a_jour(url, core.empreinte_de_confiance(info),
                                                       lambda p: self._maj_publier(progression=int(p), message=f"Téléchargement… {int(p)} %"))
                 self._maj_publier(etat="installation", progression=100, message="Installation en cours : HAPPY va redémarrer…")
                 core.lancer_installation(chemin)
@@ -1411,8 +1411,8 @@ class Controleur:
                 if valeur not in happy_musique.CHOIX:
                     return {"ok": False, "message": "Réglage inconnu.", **self.audio_etat()}
                 cfg["presentation_musique"], msg = valeur, "Musique de la présentation enregistrée."
-            elif cle in ("film_lancer", "film_annuler", "film_montrer"):          # la vidéo de la présentation
-                r = getattr(happy_film, cle.split("_")[1])()
+            elif cle in ("film_lancer", "film_lancer_courte", "film_annuler", "film_montrer"):          # la vidéo de la présentation
+                r = getattr(happy_film, cle.split("_", 1)[1])()
                 return {**self.audio_etat(), **r}
             elif cle == "homme_telecharger":
                 r = core._pocket.telecharger() if getattr(core, "_pocket", None) else {"ok": False, "message": "Voix indisponible."}
@@ -2555,6 +2555,9 @@ class Gestionnaire(BaseHTTPRequestHandler):
             return self._json(CTRL.mail())
         if chemin == "/api/sauvegarde":
             return self._json(CTRL.sauvegarde())
+        if chemin == "/api/equipe":
+            eq = getattr(core, "_equipe", None)
+            return self._json({"dispo": True, **eq.etat()} if eq else {"dispo": False})
         if chemin == "/api/taches_fond":
             tf = getattr(core, "_taches_fond", None)
             return self._json({"dispo": bool(tf), "taches": tf.toutes() if tf else []})
@@ -2727,6 +2730,9 @@ class Gestionnaire(BaseHTTPRequestHandler):
             return self._json(CTRL.bienvenue_action(c))
         if chemin == "/api/voix/test":
             return self._json({"ok": CTRL.voix_test()})
+        if chemin == "/api/equipe":
+            eq = getattr(core, "_equipe", None)
+            return self._json(eq.regler(str(c.get("action", "")), c.get("valeur")) if eq else {"ok": False, "message": "Module absent."})
         if chemin.startswith("/api/tache_fond/"):
             tf = getattr(core, "_taches_fond", None)
             if not tf:
