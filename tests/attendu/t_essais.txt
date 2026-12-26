@@ -8,6 +8,11 @@ rapport gardé : True
 ({'ok': True, 'reussis': 2, 'reprises': [], 'avis': []}, []) | raison : Le premier nombre était oublié | fins de ligne gardées : True
 l'IA a vu l'écart et la fonction : True True
 première idée fausse, seconde bonne : ({'ok': True, 'reussis': 2, 'reprises': [], 'avis': []}, []) True
+=== 3 bis) une correction qui casse autre chose est retirée, celles qui marchent restent
+une bonne, une qui casse t_nom : ({'ok': False, 'reussis': 3, 'reprises': [], 'avis': ["happy_compte.py : ma correction cassait t_nom, je l'ai retirée"]}, ['t_compte : attendu « total : 6 », obtenu « total : 5 »']) | gardées : {'happy_autre.py': 'Fois deux'}
+la seule casse t_nom, retour au départ : ({'ok': False, 'reussis': 3, 'reprises': [], 'avis': ["happy_compte.py : ma correction cassait t_nom, je l'ai retirée"]}, ['t_compte : attendu « total : 6 », obtenu « total : 5 »']) | gardées : {}
+version qui marche en réserve, malgré ces échecs : True
+remplacée après un essai réussi, correction comprise : True happy_compte.py
 === 4) ce qu'elle ne peut pas faire
 changer le test             : False {}
 changer le résultat attendu : False {}

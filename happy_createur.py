@@ -34,7 +34,7 @@ FICHIER_PUBLIQUE = "createur.pub"
 
 # Clé PUBLIQUE du créateur, écrite ici par cle_createur.py (init / signer). Rien de secret : elle sert seulement à
 # vérifier. Grâce à elle, HAPPY n'a plus besoin du fichier createur.pub à côté du programme.
-CLE_PUBLIQUE_INTEGREE = ""
+CLE_PUBLIQUE_INTEGREE = "5hJHQ7js50FSx/ZOiPClLTiVIomIAzOx/8HiX/ifw+E="
 
 
 # ------------------------------------------------------------------ où chercher (plusieurs endroits, aucun n'est obligatoire)

@@ -529,9 +529,10 @@ function demarrer() {
   /* ================= Repos : widgets sur les vraies données ================= */
   const minuteurs = { liste: [], t: 0 };
   /* L'envoi sur GitHub, du début à la fin : une barre par étape, au-dessus du champ de saisie. */
-  const NOMS_ENVOI = { preparation: "Préparation", outils: "Outils de test", tests: "Tests", correction: "Correction", accord: "Ton « oui »", envoi: "Envoi" };
+  const NOMS_ENVOI = { preparation: "Préparation", outils: "Outils de test", tests: "Tests", correction: "Correction", accord: "Ton « oui »", envoi: "Envoi", github: "Tests GitHub" };
   const AIDE_ENVOI = { preparation: "Je compare avec GitHub et je refais les photos.", outils: "Je prépare les outils de test.", tests: "Je lance les tests de GitHub sur une copie.",
-    correction: "Je corrige l'erreur trouvée.", accord: "Tout est prêt : réponds « oui » pour publier.", envoi: "J'envoie sur GitHub et je vérifie chaque fichier." };
+    correction: "Je corrige l'erreur trouvée.", accord: "Tout est prêt : réponds « oui » pour publier.", envoi: "J'envoie sur GitHub et je vérifie chaque fichier.",
+    github: "GitHub refait les tests. Je fusionne s'ils réussissent tous." };
   const envoiActif = () => app.stats.envoi && app.stats.envoi.etat === "en_cours";
   const partEnvoi = e => e.etape === "tests" && e.total ? e.fait / e.total : null;       // null : durée inconnue
   function texteEnvoi(e) {

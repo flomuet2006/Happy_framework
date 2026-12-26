@@ -102,6 +102,8 @@ class FauxGitHub:
             nom = "flo-dev/" + corps["name"]
             self.ajouter(nom, None, {"README.md": "# " + corps["name"] + "\n"}, description=corps.get("description", ""))
             return self.rep(201, self.depots[nom]["info"])
+        exact = {k.lower(): k for k in self.depots}                 # GitHub ne regarde pas les majuscules des noms
+        c = re.sub(r"^/repos/([^/]+/[^/]+)", lambda x: "/repos/" + exact.get(x.group(1).lower(), x.group(1)), c)
         mo = re.match(r"^/repos/([^/]+/[^/]+)(/.*)?$", c)
         if not mo or mo.group(1) not in self.depots:
             return self.rep(404, {"message": "Not Found"})
@@ -898,6 +900,43 @@ print("   testé : ce que GitHub aura :", v["carnet.py"] == b"def compter():\n  
 print("   « non » :", court(tour("non"), 40), "| la barre :", G.envoi_pour_interface()["etat"])
 r = tour("mets à jour le dépôt carnet")
 print("   rien n'a changé, pas de second essai :", len(VUS), "Réponds « oui »" in r)
+# le « oui » arrive trop tard (Flo, 26/12) : l'IA répondait « finalise sur la page », puis « je n'ai pas de fonction pour envoyer »
+import happy_registre as _REG
+
+
+def tard(minutes=31):
+    _REG._attente["t"] -= minutes * 60
+    return G.envoi_pour_interface()
+
+
+def ia(phrase):                                                 # aucun réflexe n'a répondu : ce que HAPPY dit avant de demander à l'IA
+    return tour(phrase) or G._pendant_les_essais(phrase)
+
+
+print("   dix minutes après, la demande tient :", tard(10)["etat"], _REG.en_attente()["nom"])
+_e = tard()
+print("   trop tard, la barre :", _e["etape"], _e["etat"], _e["detail"])
+_n, _essais_faits = len(GH.pulls), len(VUS)
+r = ia("oui")
+print("   « oui » :", r.split("\n\n")[0], "| question :", r.endswith("Réponds « oui » pour publier, ou « non »."), "| rien envoyé :", len(GH.pulls) == _n, "| pas de nouveaux tests :", len(VUS) == _essais_faits,
+      "| la barre :", G.envoi_pour_interface()["etape"], G.envoi_pour_interface()["etat"])
+tard()
+r = ia("j'ai dit oui tu peux publier")
+print("   « j'ai dit oui tu peux publier » :", "trop tard" in r and "Réponds « oui »" in r, len(GH.pulls) == _n)
+tard()
+j.historique_conversation.append({"role": "assistant", "content": "Je mets de la musique ?"})
+print("   « oui » à une autre question :", ia("oui"))
+j.historique_conversation.pop()
+print("   on parle d'autre chose :", ia("parle-moi des volcans"), "| puis « oui » :", ia("oui"), "| puis « publie » :", "Je te repose la question" in str(ia("publie")))
+tard()
+print("   « non » :", ia("non"), "| c'est fini :", ia("oui"))
+r = tour("mets à jour le dépôt carnet")
+tard()
+ecrire_carnet("carnet.py", "def compter():\n    return 1  # relu\n")
+SUIVANT.append({})
+r = ia("oui")
+print("   le code a changé, les tests d'abord :", "Je te repose" not in r, court(r.split("\n\n")[-1], 60), "|", court(finir_essais(), 200), len(VUS) - _essais_faits)
+VUS.pop()
 tour("non")
 ecrire_carnet("carnet.py", "def compter():\n    return 2\n")
 PANNE = {"ok": False, "reussis": 11, "echecs": [{"suite": "t_compter", "raison": "la sortie a changé", "ecarts": ["--- attendu", "+++ obtenu", "-un", "+deux"], "brut": ""}], "avis": ["t_compter : le test attend 1"]}
@@ -946,6 +985,32 @@ print("   la barre à la fin :", _e["etape"], _e["etat"], "/pull/" in _e["lien"]
 print("   après le « oui » :", r.startswith("Publié sur GitHub"), "Corrigé aussi sur ton PC : carnet.py" in r, "return 1" in lire_carnet("carnet.py"))
 gardes = [open(os.path.join(d_, f_), encoding="utf-8").read() for d_, _s, fs_ in os.walk(os.path.join(G._dossier_github(), "essais", "avant_correction")) for f_ in fs_]
 print("   ancienne version gardée :", gardes)
+ecrire_carnet("carnet.py", "def compter():\n    return 7\n")
+SUIVANT.append(dict(PANNE, corrections={"carnet.py": ("def compter():\n    return 8\n", "compte juste")}))
+tour("mets à jour le dépôt carnet")
+r = finir_essais()
+print("   un test réparé, un autre non :", "Déjà réparé, gardé pour le prochain essai : carnet.py (compte juste)" in r, "| PC pas changé :", "return 7" in lire_carnet("carnet.py"))
+SUIVANT.append({})
+tour("mets à jour le dépôt carnet")
+finir_essais()
+print("   essai suivant, la réparation est déjà là :", VUS[-1]["carnet.py"])
+tour("non")
+p_ = G.preparation(); p_["FLO-dev/Carnet"] = {"fichiers": {"vieux.py": {"contenu": "ancien", "depuis_pc": True, "sha_base": None}}, "metadonnees": {}, "t": 1}; p_.pop("flo-dev/carnet"); G._sauver_prep(p_)
+ecrire_carnet("carnet.py", "def compter():\n    return 9\n")
+SUIVANT.append({})
+tour("mets à jour le dépôt carnet")
+finir_essais()
+print("   une ancienne préparation, écrite autrement, n'est pas mélangée :", sorted(G.preparation()), "vieux.py" not in VUS[-1], VUS[-1]["carnet.py"])
+tour("non")
+import zipfile
+HAPPY_ = tempfile.mkdtemp(prefix="happy_"); vrai_dossier, G._dossier_happy = G._dossier_happy, lambda: HAPPY_
+print("   rien en réserve :", court(tour("reviens à la version qui marche"), 60))
+with zipfile.ZipFile(happy_essais.chemin_version(HAPPY_, os.path.join(G._dossier_github(), "essais")), "w") as z_:
+    z_.writestr("happy.py", "bon"); z_.writestr("web/app.js", "bon")
+open(os.path.join(HAPPY_, "happy.py"), "w").write("cassé")
+print("  ", court(tour("Happy, reviens à la version qui marche"), 95), "|", open(os.path.join(HAPPY_, "happy.py")).read())
+print("   l'ancien est gardé :", [f_ for _d, _s, fs_ in os.walk(os.path.join(G._dossier_github(), "essais", "avant_retour")) for f_ in fs_], "| encore :", tour("reviens à la version qui marche"))
+G._dossier_happy = vrai_dossier
 ecrire_carnet("carnet.py", "def compter(:\n")
 r = tour("mets à jour le dépôt carnet")
 print("   code illisible, tout de suite :", court(r.split("\n\n")[-1], 130))

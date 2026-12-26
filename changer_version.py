@@ -159,7 +159,7 @@ EXT_TEXTE = EXT_CODE | {".md", ".txt", ".json", ".iss", ".spec", ".bat", ".webma
 DOSSIERS_IGNORES = {".git", ".venv", "venv", "build", "dist", "installateur", "__pycache__", "node_modules", ".idea",
                     ".vscode", ".publications", "vendor", "attendu", "donnees", "captures", "Notes de cours", "voix",
                     "Hologrammes", "anciennes_notes"}
-OUTILS = {"publier_github.py", "verifier_publication.py", "changer_version.py", "lire_version.py", "CHANGELOG.md",
+OUTILS = {"publier_github.py", "publier_tout.py", "publier_tout.bat", "verifier_publication.py", "changer_version.py", "lire_version.py", "CHANGELOG.md",
           "README.md", "happy_web.iss", "HappyWeb.spec", "00_REPERAGE_FICHIERS.txt", "LISEZ_MOI.txt"}
 TAILLE_MAX = 600_000
 MOTS_MAJ = ("API", "IA", "HAPPY", "PC", "MCP", "TTS", "GPU", "DPAPI", "SMS", "OAuth", "JSON", "HTML", "URL", "UI", "WhatsApp")

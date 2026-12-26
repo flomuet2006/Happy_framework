@@ -8,7 +8,9 @@ GitHub lance les tests à chaque envoi. HAPPY fait la même chose AVANT, sur le 
     2. il installe une fois un Python réservé aux tests, avec les bibliothèques de .github/workflows/tests.yml ;
     3. il lance tests/lancer.py sans réseau. Une suite en échec est relancée seule une fois, car un PC occupé peut la ralentir ;
     4. si un test échoue, une IA cherche la cause dans le code et propose une correction. Elle est essayée sur la copie, puis
-       TOUS les tests sont relancés. Les tests eux-mêmes ne sont jamais modifiés.
+       TOUS les tests sont relancés. Les tests eux-mêmes ne sont jamais modifiés. Une correction qui casse un autre test est
+       retirée ; celles qui marchent sont gardées ;
+    5. quand tout réussit, une copie du code est mise de côté (« version_qui_marche_….zip ») : on peut y revenir.
 
 Rien n'est envoyé d'ici : happy_github décide selon le résultat.
 """
@@ -22,10 +24,12 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import zipfile
 
 LANCEUR = "tests/lancer.py"
 WORKFLOW = ".github/workflows/tests.yml"
 DUREE_MAX_S = 45 * 60
+VERSION_FICHIER_MAX = 3_000_000
 INSTALLATION_MAX_S = 25 * 60
 _sans_fenetre = {"creationflags": 0x08000000 | 0x00004000} if os.name == "nt" else {}      # sans console, priorité basse
 _en_cours = set()
@@ -238,17 +242,33 @@ def essayer(fichiers: dict, racine: str, garde: str, avance=lambda fait, total: 
         echecs = nouveaux(r)
         if ia is not None and 0 < len(echecs) <= CORRIGER_MAX:
             dire(f"{len(echecs)} test(s) en échec : je cherche la cause et j'essaie de corriger.")
+            avant, avant_echecs, repare = r, echecs, {}
             for echec in echecs:
-                corrections.update(_corriger(echec, copie, python, ia, corrections, avis))
-            if corrections:                              # une correction peut casser autre chose : tout est relancé
+                faites = _corriger(echec, copie, python, ia, corrections, avis)
+                corrections.update(faites)
+                for chemin in faites:
+                    repare.setdefault(chemin, set()).add(echec["suite"])
+            while corrections:                           # une correction peut casser autre chose : tout est relancé
                 dire("J'ai corrigé le code. Je relance tous les tests pour vérifier.")
                 fait[0] = 0
                 avance(0, total)
                 r = _lancer_suites(python, copie, ligne=ligne)
                 echecs = nouveaux(r)
+                casses = [x["suite"] for x in echecs if x["suite"] not in {e["suite"] for e in avant_echecs}]
+                if not casses:
+                    rates = {x["suite"] for x in echecs}
+                    corrections = {c: v for c, v in corrections.items() if not repare[c] & rates}
+                    break
+                for chemin in _coupables(casses, corrections, fichiers, copie, python):
+                    del corrections[chemin]
+                    avis.append(f"{chemin} : ma correction cassait {', '.join(casses[:3])}, je l'ai retirée")
+            else:                                        # tout est retiré (ou rien n'a été trouvé) : retour à la version d'avant
+                r, echecs = avant, avant_echecs
         os.makedirs(garde, exist_ok=True)
         with open(os.path.join(garde, "resultat-tests.json"), "w", encoding="utf-8") as f:
             json.dump(r, f, ensure_ascii=False, indent=1)
+        if not _rates(r) and r["bilan"].get("ok", 0) > 0:
+            _garder_version(copie, fichiers, chemin_version(racine, garde))
         return {"ok": not echecs and r["bilan"].get("ok", 0) > 0, "reussis": r["bilan"].get("ok", 0), "ignores": r["bilan"].get("ignorée", 0),
                 "echecs": [{"suite": x["suite"], "raison": x.get("raison", ""), "ecarts": x.get("ecarts") or [], "brut": x.get("brut") or ""} for x in echecs],
                 "deja": [x["suite"] for x in _rates(r) if x["suite"] not in {e["suite"] for e in echecs}],
@@ -257,6 +277,37 @@ def essayer(fichiers: dict, racine: str, garde: str, avance=lambda fait, total: 
         shutil.rmtree(copie, ignore_errors=True)
         if ancienne:
             shutil.rmtree(ancienne, ignore_errors=True)
+
+
+def _coupables(casses: list, corrections: dict, fichiers: dict, copie: str, python: str) -> list:
+    """Les corrections à retirer pour que les suites cassées repassent, remises dans la copie comme avant. Une seule si elle suffit, sinon toutes."""
+    def remettre(chemin):
+        ecrire_copie({chemin: fichiers[chemin]}, copie)
+    for chemin in reversed(list(corrections)):
+        remettre(chemin)
+        if not _rates(_lancer_suites(python, copie, casses)):
+            return [chemin]
+        ecrire_copie({chemin: corrections[chemin][0].encode("utf-8")}, copie)
+    for chemin in corrections:
+        remettre(chemin)
+    return list(corrections)
+
+
+def chemin_version(racine: str, garde: str) -> str:
+    return os.path.join(garde, f"version_qui_marche_{os.path.basename(os.path.normpath(racine))}.zip")
+
+
+def _garder_version(copie: str, fichiers: dict, archive: str):
+    """Le code qui vient de réussir TOUS les tests, corrections comprises. Ni les documents ni les gros fichiers."""
+    try:
+        with zipfile.ZipFile(archive + ".nouveau", "w", zipfile.ZIP_DEFLATED) as z:
+            for chemin in sorted(fichiers):
+                local = os.path.join(copie, *chemin.split("/"))
+                if not chemin.lower().endswith(".md") and os.path.isfile(local) and os.path.getsize(local) <= VERSION_FICHIER_MAX:
+                    z.write(local, chemin)
+        os.replace(archive + ".nouveau", archive)
+    except OSError:
+        pass                                             # disque plein : les tests, eux, ont bien réussi
 
 
 def _signature(echec: dict) -> str:

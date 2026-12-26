@@ -104,6 +104,8 @@ HAPPY les lance aussi avant l'envoi (`happy_essais.py`), sur une copie de ce que
 
 **Choix.** `publier_github.py` refuse de publier l'installeur Windows si le code en ligne n'est pas exactement le sien, puis pose la même étiquette (`v10.2.1`) des deux côtés. GitHub fabrique alors les versions Mac et Linux à partir de ce code (`construire_app.py`), les démarre une fois, et ne les publie que si elles répondent. Les consignes de happy_release sont rangées ici, dans `.github/happy_release/`, et recopiées à chaque publication.
 
+« Publie l'installateur » enchaîne le tout depuis le PC du créateur (`happy_publication.py`) : numéro, envoi du code après les tests et le « oui », fusion si tous les tests de GitHub réussissent, puis une fenêtre séparée (`publier_tout.bat`) pour la fabrication, la signature et la mise en ligne. Chaque étape est notée : une publication interrompue reprend où elle s'est arrêtée. L'IA n'y a pas accès, et la phrase de passe n'est tapée que dans cette fenêtre.
+
 **Limite.** Ce démarrage ne vérifie ni la voix, ni le micro, ni la caméra.
 
 Le code repris d'autres projets est cité dans [`LICENCES_TIERCES.md`](../LICENCES_TIERCES.md).
