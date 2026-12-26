@@ -63,7 +63,9 @@ def attendre(acte, s=60.0):
 j.HOOKS_INTERFACE.append(page)
 _jouer = P.jouer; P.jouer = lambda now=None: _jouer(now or LUNDI)
 dire = lambda t: P.traiter_reflexe(t.lower(), t)
-actes = lambda: [e["acte"] + (f" {e['n']}" if "n" in e else "") for e in EVT]
+# les panneaux s'affichent quand leur source répond, les phrases suivantes d'un sujet sont des « dire » : l'ordre des sujets seul compte ici
+actes = lambda: [e["acte"] + (f" {noms()[e['n']]}" if e.get("n", -1) >= 0 else "") for e in EVT if e["acte"] not in ("sujets", "dire")]
+noms = lambda: [s["cle"] for s in [e for e in EVT if e["acte"] == "sujets"][-1]["sujets"]]
 
 print("=== 1) les sujets, avec les vraies données")
 for s in P.rassembler(LUNDI):
@@ -79,7 +81,7 @@ j.previsions_brutes, G.pour_le_point, D.relie, E.journee = sauve
 print("\n=== 3) la scène, sans souci")
 r = dire("Fais-moi un point"); print(actes()); print("tout est dit :", r)
 print("déjà entendu, affiché seulement :", P.deja_dite(r), "| une seule fois :", P.deja_dite(r)); print("fin :", {k: v for k, v in EVT[-1].items() if k != "acte"})
-s0 = next(e for e in EVT if e["acte"] == "sujets")["sujets"][0]; print("envoyé à la page :", sorted(s0))
+s0 = [e for e in EVT if e["acte"] == "sujets"][-1]["sujets"][0]; print("envoyé à la page :", sorted(s0))
 print("comprises :", [bool(P._RE_POINT.match(P.happy_scene._norm(t)) or P._RE_OU.match(P.happy_scene._norm(t))) for t in
       ("fais-moi un point", "Fais le point", "tu peux me faire un point ?", "fais mon briefing", "quoi de neuf ?", "où on en est ?", "le point")])
 print("laissées aux autres :", [bool(P._RE_POINT.match(P.happy_scene._norm(t)) or P._RE_OU.match(P.happy_scene._norm(t))) for t in
@@ -87,7 +89,7 @@ print("laissées aux autres :", [bool(P._RE_POINT.match(P.happy_scene._norm(t)) 
 
 print("\n=== 4) un souci : il passe en dernier, avec ses boutons")
 HUB["depots"][0].update(tests="echec", corrigeable=True, lien="https://github.com/flo-dev/carnet/actions/runs/1"); PC["libre"] = 5
-EVT.clear(); r = dire("fais le point"); print(actes(), "|", r.split(". ")[-1]); a = next(e for e in EVT if e["acte"] == "alerte"); print([b["nom"] for b in a["boutons"]], EVT[-1]["question"])
+EVT.clear(); r = dire("fais le point"); print(actes(), "|", r.split(". ")[-1]); a = next(e for e in EVT if e["acte"] == "alerte"); print("souci sur :", noms()[a["n"]]); print([b["nom"] for b in a["boutons"]], EVT[-1]["question"])
 print("rien n'est fait avant ta réponse :", FAIT)
 print("« oui » :", dire("oui"), FAIT, "| la page se ferme :", actes()[-1]); print("une seule fois :", dire("oui"))
 dire("fais le point"); print("« montre-moi l'erreur » :", dire("Montre-moi l'erreur"), FAIT[-1])
@@ -114,4 +116,17 @@ with wave.open("essai.wav", "wb") as f:            # une seconde de voix, une de
     f.writeframes(b"".join(struct.pack("<h", int((0 if 16000 <= i < 32000 else 12000) * math.sin(i / 8))) for i in range(48000)))
 m = P.minuter("un deux trois quatre", "essai.wav", 3.0); print([x[0] for x in m], "| croissants :", m == sorted(m, key=lambda x: x[1]), "| rien dans le silence :", not [x for x in m if 1.15 < x[1] < 1.85])
 print("en japonais, par petits groupes :", [x[0] for x in P.minuter("今日の授業は五コマあります。", "", 2.0)], repr(P._morceaux("今日の授業は五コマあります。")[1]))
+print("\n=== 7) sans trou entre deux sujets")
+print("une phrase à la fois :", P._phrases("Il fait 7,5 degrés à Lyon. Clair. Aujourd'hui, de 3 à 9 degrés. Prends un parapluie, la pluie est probable."), P._phrases("今日の授業は五コマあります、午前八時に始まります。宿題はまだ三件残っています、来週の金曜日までです。"))
+shutil.copy("essai.wav", "rogne.wav")
+with wave.open("rogne.wav", "rb") as f:
+    son = f.readframes(48000)
+with wave.open("rogne.wav", "wb") as f:
+    f.setnchannels(1); f.setsampwidth(2); f.setframerate(16000); f.writeframes(b"\0" * 16000 + son + b"\0" * 32000)
+P._rogner("rogne.wav"); d = P.happy_scene._duree_wav("rogne.wav"); print("le blanc du début et de la fin est enlevé, celui du milieu reste :", 3.0 <= d <= 3.25)
+HUB["depots"][0].update(tests="ok"); lente = G.pour_le_point; P.SOURCES = [(c, (lambda now, f=f: (time.sleep(1.2), f(now))[1]) if c == "github" else f) for c, f in P.SOURCES]
+QUAND = []; j.HOOKS_INTERFACE.append(lambda t, d: QUAND.append((time.time(), d["acte"], d.get("n"))) if t == "point" and d["acte"] in ("dire", "sujet", "calme", "fin") else None); EVT.clear(); t0 = time.time(); dire("fais le point")
+print("une source lente ne retient pas les autres :", actes()); print("le premier sujet vient aussitôt :", next(t for t, a, _n in QUAND if a == "sujet") - t0 < 1.1)
+print("aucun trou :", max(b[0] - a[0] for a, b in zip(QUAND, QUAND[1:])) < 1.0)
+G.pour_le_point = lambda maintenant=None: time.sleep(30); P.SILENCE_S = 0.5; EVT.clear(); t0 = time.time(); dire("fais le point"); print("une source muette n'est pas attendue :", actes()[-3:], time.time() - t0 < 15)
 os._exit(0)

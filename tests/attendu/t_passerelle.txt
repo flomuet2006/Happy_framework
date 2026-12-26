@@ -1,6 +1,6 @@
 === 1) UN SEUL fournisseur connecté (sans Groq)
   avant connexion : prêt = False | ia_disponible = False | pastille = rouge
-  mauvaise clé : {'ok': False, 'message': "Cette clé est refusée : vérifie qu'elle est copiée en entier, sans espace."}
+  mauvaise clé : {'ok': False, 'attente': 'cle', 'message': "Cette clé est refusée : vérifie qu'elle est copiée en entier, sans espace."}
   rien d'enregistré : True
   bonne clé : {'ok': True, 'message': 'Google Gemini est connecté.'} | modèle choisi : gemini-flash-latest
   prêt = True | ia_disponible = True | pastille = vert | actif = Google Gemini
@@ -9,6 +9,7 @@
   clé jamais dans config.json : True
   la clé se relit depuis le coffre : True
   services non connectés ignorés sans bruit (aucune notification) : True
+
 === 2) LIMITE simulée sur le premier : la bascule se fait, même demande, même contexte
   ordre : ['gemini', 'mistral', 'openrouter', 'ollamacloud']
   réponse : ('Réponse de mistral.', 'secours:')
@@ -17,30 +18,38 @@
   Gemini en pause (raison, ~durée) : quota 20 min (délai donné par le service)
   état : [('gemini', 'pause'), ('mistral', 'ok'), ('openrouter', 'ok')] | pastille = orange | actif = Mistral
   2e demande : Gemini n'est plus appelé : Réponse de mistral. {'mistral': 1}
+
 === 3) Retour automatique quand le service redevient disponible
   réponse : Réponse de gemini. {'gemini': 1} | pastille = vert
   journal : [('Mistral', 'Google Gemini', 'retour'), ('Google Gemini', 'Mistral', 'quota')]
+
 === 4) Clé refusée -> « à reconnecter » + bascule ; la reconnexion remet le service
   réponse : Réponse de mistral. | notification : ["Google Gemini n'est plus connecté, on continue avec Mistral."]
   état Gemini : ['reconnecter'] | marqué dans les réglages : {'gemini': True}
   pas d'acharnement : Gemini appelé 1 fois
   reconnexion : {'ok': True, 'message': 'Google Gemini est connecté.'} | état : ['ok']
+
 === 5) Panne serveur : un 2e essai, puis bascule
   réponse : Réponse de mistral. | Gemini appelé 2 fois (essai + 1 nouvel essai)
+
 === 6) TOUS en pause : message clair avec le temps estimé
   erreur : ToutEnPause | Toutes tes IA sont en pause, réessaie dans 20 minutes.
   notification : ['Toutes tes IA sont en pause, réessaie dans 20 minutes.']
   pastille = rouge | actif = ''
   2e demande, aucun service appelé : True | Toutes tes IA sont en pause, réessaie dans 20 minutes.
   test depuis la page Mes IA : {'ok': False, 'message': 'Toutes tes IA sont en pause, réessaie dans 20 minutes.'}
+
 === 7) AUCUNE connexion internet (services injoignables)
   erreur : Pas de connexion internet pour l'instant : je réessaie dès qu'elle revient.
   catégorie transmise au reste de HAPPY : reseau | message affiché : Pas de connexion internet pour l'instant : je réessaie dès qu'elle revient.
+
 === 8) Groq en premier, la passerelle en relais
   Groq OK : Réponse de Groq. {} | pastille = vert | actif = Groq
   Groq saturé : Réponse de gemini. {'gemini': 1} | pastille = orange | actif = Google Gemini
+
 === 10) Flux (stream) et outils passent aussi
   outils transmis : True | via : secours
+
 === 11) Journal des bascules et sécurité
   journal : lignes = 5 | champs : ['de', 'raison', 't', 'vers']
   aucune clé dans le journal des bascules : True
@@ -48,5 +57,6 @@
   aucune clé dans l'état envoyé à l'interface : True
   aucun Node, aucun npm, aucun programme lancé en arrière-plan (PC sans Node : rien à installer) : True
   aucun port ouvert par la passerelle : pas de serveur dans le module : True
+
 === 12) Déconnexion : la clé est effacée du coffre
    {'ok': True, 'message': 'Mistral est déconnecté : sa clé est effacée de ce PC.'} | clé relue : '' | connecté : False

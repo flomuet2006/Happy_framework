@@ -30,7 +30,7 @@ SUPPRIMER_SEMANTIQUE = None     # f(ids) retire les vecteurs des échanges effac
 JOURS_SEMAINE = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
 MOIS = ["janvier", "fevrier", "mars", "avril", "mai", "juin", "juillet", "aout", "septembre", "octobre", "novembre", "decembre"]
 _SECRETS = [
-    (re.compile(r"\b(gsk_|sk-|xox[bap]-|ghp_|AIza)[A-Za-z0-9_\-]{12,}"), "[clé masquée]"),
+    (re.compile(r"\b(gsk_|sk-|xox[bap]-|ghp_|AIza|AQ\.)[A-Za-z0-9_\-]{12,}"), "[clé masquée]"),
     (re.compile(r"\b(?:\d[ -]?){13,19}\b"), "[numéro masqué]"),
     (re.compile(r"(mot de passe|password|mdp|code pin|code secret)\s*(?:est|:|=)?\s*\S+", re.I), r"\1 [masqué]"),
     (re.compile(r"\b[A-Za-z0-9_\-]{20,}\.[A-Za-z0-9_\-]{20,}\b"), "[jeton masqué]"),

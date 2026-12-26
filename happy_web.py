@@ -24,6 +24,9 @@ os.chdir(DOSSIER)
 if DOSSIER not in sys.path:
     sys.path.insert(0, DOSSIER)
 
+import happy_os
+happy_os.preparer_appli()                 # appli Mac / Linux : bibliothèques, chemins et certificats du système
+
 # pythonw / exe fenêtré : ni stdout ni stderr -> on redirige vers un journal
 import happy_chemins                      # 6.5 : renomme ~/.happy en ~/.happy au premier lancement (sinon garde l'ancien)
 _DOSSIER_LOG = happy_chemins.dossier_donnees()
@@ -451,9 +454,52 @@ def threading_event():
     return threading.Event()
 
 
+def page_dans_une_fenetre(url: str) -> bool:
+    """La page s'affiche-t-elle dans une vraie fenêtre ? (30 secondes au plus)"""
+    import threading
+    import webview
+    vue = threading.Event()
+    fenetre = webview.create_window("HAPPY", url, width=900, height=600)
+
+    def attendre():
+        if fenetre.events.loaded.wait(30) and fenetre.evaluate_js("document.title"):
+            vue.set()
+        fenetre.destroy()
+    webview.start(attendre)
+    return vue.is_set()
+
+
+def verifier_appli() -> int:
+    """« HAPPY --verifier-appli » : l'appli fabriquée démarre-t-elle vraiment ? Le cœur, le serveur et la page, sans fenêtre.
+    construire_app.py la lance avant de livrer : une appli qui ne démarre pas n'est jamais publiée."""
+    import importlib
+    import urllib.request
+    import happy as core
+    import happy_serveur
+    absents = []
+    for nom in ["webview", "groq", "numpy", "PIL", "speech_recognition", "pyaudio", "cryptography", "keyring"] + [
+            m for m in os.environ.get("HAPPY_MODULES_ATTENDUS", "").split(",") if m]:
+        try:
+            importlib.import_module(nom)
+        except Exception as e:
+            if isinstance(e, ModuleNotFoundError) and e.name in os.environ.get("HAPPY_MODULES_PRIVES", "").split(","):
+                continue                            # fabriqué depuis le code public : ce module-ci s'appuie sur un module privé
+            absents.append(f"{nom} ({type(e).__name__}: {e})")
+    _, url = happy_serveur.lancer_serveur()
+    with urllib.request.urlopen(url, timeout=20) as r:
+        page = r.status == 200 and b"<html" in r.read().lower()
+    if os.environ.get("HAPPY_VERIFIER_FENETRE"):
+        if not page_dans_une_fenetre(url):
+            absents.append("la fenêtre")
+    print(f"HAPPY {core.VERSION_JARVIS} | page : {'ok' if page else 'ABSENTE'} | modules absents : {', '.join(absents) or 'aucun'}", flush=True)
+    return 0 if page and not absents else 1
+
+
 def fenetre_possible() -> bool:
     """Linux sous X11 : sans libxcb-cursor0, Qt arrête tout le programme au lieu de lever une erreur. On le sait donc avant."""
     if not sys.platform.startswith("linux") or os.environ.get("WAYLAND_DISPLAY") or os.environ.get("QT_QPA_PLATFORM"):
+        return True
+    if getattr(sys, "frozen", False):               # l'appli à télécharger apporte la sienne
         return True
     import ctypes.util
     return bool(ctypes.util.find_library("xcb-cursor"))
@@ -477,4 +523,12 @@ if __name__ == "__main__":
     if "--jarvis-bac-a-sable" in sys.argv:          # 6.0 : processus isolé du bac à sable Python (pas d'interface)
         import happy_python_isole
         happy_python_isole.point_entree()
+    if "--verifier-appli" in sys.argv:
+        try:
+            code_retour = verifier_appli()
+        except BaseException:
+            traceback.print_exc()
+            code_retour = 1
+        sys.stdout.flush()
+        os._exit(code_retour)                       # sans attendre les fils de HAPPY
     lancer()

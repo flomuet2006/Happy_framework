@@ -105,6 +105,11 @@
    "faster_whisper"
   ]
  },
+ "t_connexion_navigateur": {
+  "necessite": [
+   "playwright"
+  ]
+ },
  "t_connexion_auto": {
   "necessite": [
    "playwright"
@@ -206,12 +211,30 @@
    "playwright"
   ]
  },
+ "t_diagrammes": {"necessite": ["playwright"]},
+ "t_maj_signee": {"necessite": ["cryptography"]},
+ "t_publier": {"necessite": ["cryptography"]},
  "t_page": {
   "necessite": [
    "playwright"
   ]
  },
  "t_langue_page": {
+  "necessite": [
+   "playwright"
+  ]
+ },
+ "t_equipe_edge": {
+  "necessite": [
+   "playwright"
+  ]
+ },
+ "t_menus_page": {
+  "necessite": [
+   "playwright"
+  ]
+ },
+ "t_equipe_page": {
   "necessite": [
    "playwright"
   ]

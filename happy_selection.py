@@ -55,6 +55,12 @@ def _presse_lire() -> str:
         u.CloseClipboard()
 
 
+def _presse_numero() -> int:
+    """Numéro que Windows change à chaque copie, même si le texte copié est identique."""
+    import ctypes
+    return int(ctypes.windll.user32.GetClipboardSequenceNumber())
+
+
 def _presse_ecrire(texte: str):
     import ctypes
     from ctypes import wintypes as wt

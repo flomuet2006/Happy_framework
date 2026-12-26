@@ -18,13 +18,13 @@ import importlib.util
 # IMPORTANT : garder cette valeur synchronisée avec la version de l'installeur dans
 # installer.iss à chaque nouvelle release, sinon le vérificateur de mise
 # à jour comparera une version obsolète.
-VERSION_JARVIS = "10.1.0"
+VERSION_JARVIS = "10.2.1"
 # Le numéro affiché suit la version majeure ; le troisième chiffre suit les correctifs distribués.
 VERSION_AFFICHEE = ".".join(VERSION_JARVIS.split(".")[:2])
 
 
 # Date de cette livraison : affichée en bas du menu, et comparée au lancement pour remplacer un HAPPY plus ancien resté ouvert.
-LIVRAISON = "2026-12-23T22:55"
+LIVRAISON = "2026-12-25T19:40"
 
 
 def version_lisible(v: str) -> str:
@@ -718,7 +718,7 @@ _m_demarrage._core = sys.modules[__name__]
 from happy_demarrage import (
     _lire_etat_session, _ecrire_etat_session, marquer_session_demarree, marquer_session_terminee,
     quitter_mode_sans_echec, _decouper_version, _version_plus_recente, _url_api_github, _lire_release_github,
-    verifier_mise_a_jour, maj_installable, telecharger_mise_a_jour, lancer_installation, _chemin_historique,
+    verifier_mise_a_jour, maj_installable, empreinte_de_confiance, telecharger_mise_a_jour, lancer_installation, _chemin_historique,
     )
 
 
@@ -1234,7 +1234,7 @@ from happy_conversation import (
     _importer_vigie, _importer_archives, _importer_competences, _importer_docteur, _importer_agent,
     _importer_fournisseurs, _importer_passerelle, _importer_quotidien, _importer_reseau, _importer_serveur_mcp, _importer_visage, _importer_partage, _importer_emploi, _importer_poste, _importer_temps_reel, _importer_images,
     _importer_kokoro, _importer_pocket, _importer_hud, _importer_copilote, _importer_bureau, _importer_connaissances, _importer_whatsapp, _importer_focus,
-    _importer_accueil, _importer_registre, _importer_journal, _importer_projets, _importer_scene, _importer_point, _importer_modele, _importer_taches_fond, _importer_github, _brancher, contextes_memoire, contexte_memoire,
+    _importer_accueil, _importer_registre, _importer_confiance, _importer_journal, _importer_projets, _importer_scene, _importer_point, _importer_modele, _importer_taches_fond, _importer_equipe, _importer_github, _brancher, contextes_memoire, contexte_memoire,
     _contextes_voix, _apres_echange, noter_dit, oublier_fil, _fil_complet, effacer_memoire, voix_piper_disponible, voix_wav, transcrire_audio,
     repondre_a_distance, _limiter_resultat, _executer_appel_outil, _executer_outils, _cle_appel,
     _reponse_finale_sans_outils, _tour_en_flux, demander_a_lia, _calcul_direct,
@@ -1323,10 +1323,12 @@ _projets = _brancher("happy_projets", _importer_projets)         # la liste de t
 _scene = _brancher("happy_scene", _importer_scene)               # 10.2 : la scène de l'atelier (« t'es là ? ») et « présente-toi »
 _point = _brancher("happy_point", _importer_point)               # 10.2 : « fais-moi un point », mis en scène autour du noyau
 _journal = _brancher("happy_journal", _importer_journal)         # journal des actions : ce que HAPPY a fait, refusé ou manqué
+_confiance = _brancher("happy_confiance", _importer_confiance)   # adresses fabriquées, fichiers actifs, infos privées
 _registre = _brancher("happy_registre", _importer_registre)      # registre unique : niveau de risque + confirmation par outil
 _copilote = _brancher("happy_copilote", _importer_copilote)      # HAPPY voit ton écran et agit avec la souris et le clavier (« oui » avant tout envoi)
 _bureau = _brancher("happy_bureau", _importer_bureau)            # « ouvre Word et explique-moi… » : Word, PowerPoint, Excel, Bloc-notes
 _taches_fond = _brancher("happy_taches_fond", _importer_taches_fond)   # tâches de fond : HAPPY travaille seul, « oui » avant tout geste irréversible
+_equipe = _brancher("happy_equipe", _importer_equipe)            # l'équipe d'agents (un chef, six métiers, un cerveau commun)
 _github = _brancher("happy_github", _importer_github)            # GitHub Manager : dépôts analysés, documentés, publiés après ton « oui »
 _applis = _brancher("happy_applis", _importer_applis)              # 6.0 : mini-applis à la demande (isolées)           # 6.0 : rédiger, faire critiquer par un autre modèle, corriger  # 6.0 : Python isolé + dossier de travail        # 6.0 : quiz + cartes mémoire (répétition espacée)                 # 6.0 : « surveille pour moi » (toutes les 30 min)       # 6.0 : mémoire des conversations (recherche, résumés)  # 6.0 : plans réussis -> recettes réutilisables
 _secours = _brancher("happy_fournisseurs", _importer_fournisseurs)  # 6.0 : cerveau de secours (Mistral, Gemini...)
@@ -1431,7 +1433,7 @@ _OUTILS_PARALLELES = frozenset({
 RESULTAT_OUTIL_MAX = 6000      # caractères renvoyés à l'IA par outil (protège le quota de jetons)
 
 
-_ATTRIBUTS_TOUR = ("distant", "capture", "historique", "orchestration_role", "orchestration_scope")
+_ATTRIBUTS_TOUR = ("distant", "capture", "historique", "orchestration_role", "orchestration_scope", "fil_lecture")
 
 
 _CALCUL_DEMANDE_DIRECTE = re.compile(

@@ -29,6 +29,8 @@ import happy as core
 
 WINDOWS = sys.platform == "win32"
 DOSSIER = os.path.dirname(os.path.abspath(sys.executable if getattr(sys, "frozen", False) else __file__))
+# D'où vient ce HAPPY : le fichier .AppImage s'il y en a un, car son DOSSIER temporaire change à chaque lancement.
+ORIGINE = os.environ.get("APPIMAGE") or DOSSIER
 RACCOURCI_DEFAUT = "ctrl+alt+j"
 
 # ============================================================
@@ -309,7 +311,8 @@ _ANCIENS_NOMS_RUN = ("JARVIS",)          # 6.5 : ancien nom de la valeur, pointa
 def commande_demarrage_liste() -> list:
     """macOS / Linux : la commande de démarrage en liste d'arguments (pas de console à cacher)."""
     if getattr(sys, "frozen", False):
-        return [sys.executable, "--reduit"]
+        import happy_os
+        return [happy_os.executable(), "--reduit"]
     script = os.path.join(DOSSIER, "Lancer_HAPPY_Web.pyw")
     if not os.path.isfile(script):
         script = os.path.join(DOSSIER, "happy_web.py")
@@ -482,7 +485,7 @@ def enregistrer_instance(port: int, jeton: str):
     try:
         os.makedirs(core.DOSSIER_DONNEES, exist_ok=True)
         with open(CHEMIN_INSTANCE, "w", encoding="utf-8") as f:
-            json.dump({"port": port, "jeton": jeton, "pid": os.getpid(), "livraison": core.LIVRAISON, "dossier": DOSSIER}, f)
+            json.dump({"port": port, "jeton": jeton, "pid": os.getpid(), "livraison": core.LIVRAISON, "dossier": ORIGINE}, f)
     except OSError:
         core.logger.exception("Impossible d'écrire instance.json")
 
@@ -526,7 +529,7 @@ def ceder_la_place() -> bool:
     try:
         with open(CHEMIN_INSTANCE, "r", encoding="utf-8") as f:
             d = json.load(f)
-        if d.get("livraison") == core.LIVRAISON and os.path.normcase(str(d.get("dossier"))) == os.path.normcase(DOSSIER):
+        if d.get("livraison") == core.LIVRAISON and os.path.normcase(str(d.get("dossier"))) == os.path.normcase(ORIGINE):
             return False
         core.logger.info("HAPPY d'une autre version encore ouvert (%s) : je le ferme.", d.get("dossier") or "dossier inconnu")
         _appel_instance(d["port"], d["jeton"], "quitter", {}, 5.0)

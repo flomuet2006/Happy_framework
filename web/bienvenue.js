@@ -74,7 +74,7 @@ export function lancerBienvenue(etat, o) {
         <div class="bv-grille"><span>🧠 Cerveau de secours</span><span>🛠 Mode Travail + Python</span><span>🧭 Plans et compétences</span><span>⚕ Docteur PC</span><span>❖ Révision (quiz, cartes)</span>
         <span>📌 Consignes, vigie, conversations</span><span>📊 Bilan de la semaine</span><span>🎨 Couleurs à volonté</span><span>📱 Notifications à boutons + Siri</span></div>` },
     { titre: "🧠 Plus jamais en panne", html: () => `<p class="bv-intro">Si Groq est saturé, en panne ou retire ton modèle, je réponds avec un <b>2e fournisseur</b> (Gemini, Mistral, OpenRouter : tous gratuits), sans que tu le remarques. Et je passe tout seul aux nouvelles versions de ton modèle.</p>
-        <p class="bv-note">La page Diagnostic montre la santé de chaque moteur et les bascules.</p>`,
+        <p class="bv-note">Entretien › Diagnostic montre la santé de chaque moteur et les bascules.</p>`,
       bouton: ["Ouvrir Mes IA", () => { finir(); aller("mesia"); }] },
     { titre: "🧭 Des tâches entières", html: () => `<p class="bv-intro">« Prépare-moi une fiche sur le modèle OSI et envoie-la sur mon téléphone » : je te <b>propose un plan</b> (étapes, niveau de risque), et rien ne se fait sans ton « oui ». Les mails, suppressions et extinctions sont impossibles dans un plan.</p>
         <p class="bv-intro">Un plan réussi peut devenir une <b>compétence</b> : la prochaine fois (« fais-moi une fiche sur le TCP »), je reprends la recette tout de suite. Je ne la modifie jamais sans toi.</p>` },

@@ -61,7 +61,7 @@ const chargerMoteur = () => moteur ||= (async () => {
   return window.HappyCore;
 })().catch(e => { moteur = null; throw e; });
 
-/** @param {{ pause: (oui: boolean) => void, armure: (acte: string) => Promise<void> | void, dire: (quoi: "prete" | "vue", mesures?: object) => void, jeton: string }} o */
+/** @param {{ pause: (oui: boolean) => void, armure: (acte: string) => Promise<void> | void, dire: (quoi: "prete" | "vue", mesures?: object) => void, jeton: string, film: () => boolean }} o */
 export function creerPresentation(o) {
   const z = $("#presentation"), CANAL = "presentation", musique = new Musique(o.jeton);
   let coeur = null, image = 0, niveau = 0, points = null, poussieres = [], avant = 0, minuteurs = [], essai = 0, attend = false;
@@ -78,9 +78,9 @@ export function creerPresentation(o) {
     return moi;
   }
   /** Tout ce qui est lourd se fait ici, derrière le noir : le noyau, l'armure, l'atelier. HAPPY ne commence qu'ensuite, et plus rien n'attend. */
-  async function preparer() {
+  async function preparer(c) {
     const moi = ouvrir(); attend = true; z.classList.add("attend");
-    const [, mesures] = await Promise.allSettled([allumer(moi), o.armure("prepare")]);
+    const [, mesures] = await Promise.allSettled([allumer(moi), o.armure("prepare", c.objet)]);
     if (moi === essai) o.dire("prete", mesures.value);
   }
   function debut(c) {
@@ -92,7 +92,7 @@ export function creerPresentation(o) {
     try {
       const HC = await chargerMoteur(); if (moi !== essai || z.hidden || coeur) return;
       const toile = el("canvas"); $("#pz-noyau").append(toile);
-      coeur = HC.creer(toile, { canal: CANAL, densite: 1600, largeurMax: 960, audio: () => niveau });
+      coeur = HC.creer(toile, { canal: CANAL, densite: 1600, largeurMax: 960, film: o.film(), audio: () => niveau });
       if (z.dataset.cle) dire("parole");
     } catch (e) { console.warn("Présentation sans noyau :", e); }                                      // la voix et les textes suffisent
   }
@@ -117,12 +117,12 @@ export function creerPresentation(o) {
   }
   /** Le bouquet final : des points d'or partent du cœur. */
   function bouquet() {
-    points = $("#pz-poussieres"); points.width = innerWidth; points.height = innerHeight; const t = performance.now();
+    points = $("#pz-poussieres"); points.width = innerWidth * devicePixelRatio; points.height = innerHeight * devicePixelRatio; const t = performance.now();
     poussieres = Array.from({ length: 150 }, () => { const a = Math.random() * 6.283, v = .08 + Math.random() * .34; return { x: Math.cos(a) * v, y: Math.sin(a) * v, t, vie: 1800 + Math.random() * 2400, r: .8 + Math.random() * 1.8 }; });
   }
   function dessinerPoussieres(t) {
-    const g = points.getContext("2d"), cx = cam.x / 100 * innerWidth, cy = cam.y / 100 * innerHeight;
-    g.clearRect(0, 0, points.width, points.height); g.fillStyle = "#ffb964";
+    const g = points.getContext("2d"), k0 = devicePixelRatio, cx = cam.x / 100 * innerWidth, cy = cam.y / 100 * innerHeight;
+    g.setTransform(k0, 0, 0, k0, 0, 0); g.clearRect(0, 0, innerWidth, innerHeight); g.fillStyle = "#ffb964";
     poussieres = poussieres.filter(p => t - p.t < p.vie);
     for (const p of poussieres) { const a = Math.max(0, t - p.t), k = 1 - Math.exp(-a / 900); g.globalAlpha = (1 - a / p.vie) * .9; g.fillRect(cx + p.x * k * innerHeight * 1.9, cy + p.y * k * innerHeight * 1.9, p.r * 1.6, p.r * 1.6); }
   }
@@ -134,7 +134,8 @@ export function creerPresentation(o) {
   }
   function etape(c) {
     const avantCle = z.dataset.cle, dit = relever("pz-dit"), s = relever("pz-scene");
-    z.dataset.cle = c.cle; s.className = "pz-scene plan"; s.dataset.cle = dit.dataset.cle = c.cle; s.style.setProperty("--duree", c.duree + "s"); dit.textContent = c.dit;
+    // la copie d'un plan garde ses marques : celles qui ne servent plus s'enlèvent
+    z.dataset.cle = c.cle; s.className = "pz-scene plan"; s.dataset.cle = dit.dataset.cle = c.cle; if (c.objet) s.dataset.objet = c.objet; else delete s.dataset.objet; s.style.setProperty("--duree", c.duree + "s"); dit.textContent = c.dit;
     dire(avantCle ? "traitement" : "parole"); if (avantCle) apres(650, () => dire("parole"));                         // il s'emballe au passage d'un plan à l'autre, puis reparle
     const t0 = avantCle ? .28 : .9;                                                                    // le texte laisse d'abord partir l'ancien
     if (c.titre) s.append(plus(t0, el("h2", "", c.titre)));
@@ -142,14 +143,14 @@ export function creerPresentation(o) {
     if (c.sous) s.append(plus(t0 + .35, el("p", "sous", c.sous)));
     if (VIGNETTES[c.cle]) s.append(plus(t0 + .3, bloc("vignette v-" + c.cle, el("small", "", "Exemple"), ...VIGNETTES[c.cle]())));
     dit.classList.add("vient"); dit.style.setProperty("--quand", t0 + "s");
-    if (c.cle === "mark2") montrerAtelier();
+    if (c.cle === "mark2") montrerAtelier(c.objet);
     else if (avantCle === "mark2") { z.classList.remove("nu"); void z.offsetWidth; z.classList.remove("vue"); allumer(essai); o.armure("range"); apres(1000, () => o.pause(true)); }               // l'atelier vit encore pendant que le noir revient
     if (c.cle === "fin") apres(900, bouquet);
   }
   /** Le noir ne s'ouvre qu'une fois l'atelier vraiment dessiné. HAPPY le sait, et laisse le temps de le regarder. */
-  async function montrerAtelier() {
+  async function montrerAtelier(objet) {
     const moi = essai, la = () => moi === essai && z.dataset.cle === "mark2"; o.pause(false);
-    const mesures = await o.armure("montre"); if (!la()) return;
+    const mesures = await o.armure("montre", objet); if (!la()) return;
     z.classList.add("vue"); o.dire("vue", mesures);
     apres(1100, () => { if (la()) { z.classList.add("nu"); eteindre(); } });       // plus rien par-dessus, et la carte graphique est toute à l'atelier
   }
@@ -168,6 +169,6 @@ export function creerPresentation(o) {
   }
   return {
     get enCours() { return !z.hidden && !z.classList.contains("sort"); }, set niveau(v) { niveau = v; }, cam, get coeur() { return coeur; }, musique,
-    recevoir(c) { if (c.acte === "prepare") return preparer(); if (c.acte === "debut") return debut(c); if (c.acte === "etape") return etape(c); return fin(c.acte === "fin"); },
+    recevoir(c) { if (c.acte === "prepare") return preparer(c); if (c.acte === "debut") return debut(c); if (c.acte === "etape") return etape(c); return fin(c.acte === "fin"); },
   };
 }

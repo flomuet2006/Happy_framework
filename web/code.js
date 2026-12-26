@@ -2,6 +2,7 @@
 // Le cerveau est en Python (happy_serveur.py / happy_code.py) : ici, uniquement l'interface.
 import { initListeProjets, dossierAjoute, pageProjets } from "./projets.js";
 import { esc, colorier, rendreMarkdown, diffLignes, premierBloc, normaliserLangage } from "./md.js";
+import { dessiner } from "./diagrammes.js";
 
 let C = null;                                   // { api, $, $$, toast, S, aller } fournis par app.js
 const $ = (s, r = document) => r.querySelector(s);
@@ -602,26 +603,22 @@ function imagesIA(racine) {
   const jeton = document.querySelector('meta[name="jarvis-jeton"]').content;
   racine.querySelectorAll("img.img-ia[data-src]").forEach(i => { i.src = i.dataset.src + "?t=" + encodeURIComponent(jeton); i.removeAttribute("data-src"); });
 }
-// ---- Diagrammes (Mermaid, chargé seulement au premier diagramme, sans Internet) ----
-let mermaidPret = null, nDiag = 0;
-function chargerMermaid() {
-  if (!mermaidPret) mermaidPret = new Promise((ok, ko) => {
-    const s = document.createElement("script"); s.src = "vendor/mermaid.min.js";
-    s.onload = () => { window.mermaid.initialize({ startOnLoad: false, securityLevel: "strict",
-      theme: document.documentElement.dataset.mode === "clair" ? "default" : "dark", fontFamily: "Segoe UI, Arial, sans-serif" }); ok(window.mermaid); };
-    s.onerror = () => { mermaidPret = null; ko(new Error("mermaid introuvable")); }; document.head.appendChild(s);
-  });
-  return mermaidPret;
-}
+// ---- Diagrammes (Mermaid, chargé seulement au premier diagramme, sans Internet, dans un cadre isolé : diagrammes.js) ----
+const DIAGRAMMES = new WeakMap();   // bloc -> SVG, pour « Enregistrer »
 async function dessinerDiagrammes(racine) {
   const blocs = [...(racine || document).querySelectorAll(".bloc.diag:not([data-fait])")];
   if (!blocs.length) return;
-  let mm; try { mm = await chargerMermaid(); } catch { return; }
+  const theme = document.documentElement.dataset.mode === "clair" ? "default" : "dark";
+  blocs.forEach(b => { b.dataset.fait = "1"; });
   for (const b of blocs) {
-    b.dataset.fait = "1"; const id = "jdiag" + (++nDiag), zone = b.querySelector(".diag-zone");
-    try { const { svg } = await mm.render(id, b.querySelector(".diag-code code").textContent); zone.innerHTML = svg; b.classList.add("dessine"); }
-    catch (e) { zone.innerHTML = `<div class="diag-err">Diagramme non dessiné (syntaxe à corriger) : demande « corrige le diagramme ». Le code est ci-dessous.</div>`; }
-    finally { const tmp = document.getElementById("d" + id); if (tmp && tmp.parentElement === document.body) tmp.remove(); }   // conteneur temporaire de Mermaid seulement
+    const zone = b.querySelector(".diag-zone");
+    try {
+      const { svg, image } = await dessiner(b.querySelector(".diag-code code").textContent, theme);
+      DIAGRAMMES.set(b, svg); zone.replaceChildren(image); b.classList.add("dessine");
+    } catch (e) {
+      if (/introuvable/.test(e.message)) { blocs.forEach(x => { if (!x.matches(".dessine")) delete x.dataset.fait; }); return; }
+      zone.innerHTML = `<div class="diag-err">Diagramme non dessiné (syntaxe à corriger) : demande « corrige le diagramme ». Le code est ci-dessous.</div>`;
+    }
   }
 }
 // 9.6 : écran d'accueil de la discussion (remplace la bulle de bienvenue) : salutation et raccourcis.
@@ -793,13 +790,13 @@ function delegations() {
     const bc = e.target.closest("button[data-copier]");
     if (bc) { const code = bc.closest(".bloc").querySelector("code").textContent; copierTexte(code).then(() => { const t = bc.textContent; bc.textContent = "✓ Copié"; setTimeout(() => bc.textContent = t, 1400); }); return; }
     const bs = e.target.closest("button[data-diag-svg]");
-    if (bs) { const svg = bs.closest(".bloc").querySelector(".diag-zone svg");
+    if (bs) { const svg = DIAGRAMMES.get(bs.closest(".bloc"));
       if (!svg) { toast("Ce diagramme n'est pas dessiné.", "alerte"); return; }
       // nom du fichier : le titre qui précède le diagramme dans la réponse (« Diagramme de classes »…)
       const blocD = bs.closest(".bloc"), corps = blocD.closest(".cm-corps"); let titre = "";
       if (corps) for (const h of corps.querySelectorAll("h1,h2,h3,h4,h5,h6")) { if (h.compareDocumentPosition(blocD) & Node.DOCUMENT_POSITION_FOLLOWING) titre = h.textContent; }
       titre = (titre || "Diagramme").replace(/^[\d.\s]+/, "").replace(/[^\p{L}\p{N} '-]/gu, " ").replace(/\s+/g, " ").trim().slice(0, 50);
-      api("chat/diagramme", { svg: new XMLSerializer().serializeToString(svg), nom: titre }).then(r => toast(r && r.ok ? `Diagramme enregistré : ${r.chemin}` : ((r && r.erreur) || "Enregistrement impossible."), r && r.ok ? "info" : "alerte")); return; }
+      api("chat/diagramme", { svg, nom: titre }).then(r => toast(r && r.ok ? `Diagramme enregistré : ${r.chemin}` : ((r && r.erreur) || "Enregistrement impossible."), r && r.ok ? "info" : "alerte")); return; }
     const bm = e.target.closest("button[data-copier-msg]");
     if (bm) { const t = bm.closest(".cm").querySelector(".cm-corps").innerText; copierTexte(t).then(() => toast("Message copié.", "info")); }
   });

@@ -1,0 +1,15 @@
+=== 1) Iris pilote Edge, s'arrête avant l'achat, et repart avec ton « oui »
+   Edge attend : True
+   edge | cliquer sur « Acheter maintenant » | irreversible | Iris attend ton « oui » : cliquer sur « Acheter maintenant »
+   D'accord, Edge continue. | fini : True fini | cliquer : clic sur « Acheter maintenant »
+   Iris a reçu le rapport d'Edge : True | Edge ne parle pas à la place de l'équipe : True
+   plus rien à répondre : {'ok': False, 'message': "Edge n'attend plus de réponse."}
+=== 2) ton « non » : pas de clic
+   Très bien, Edge ne clique pas. | True fini | cliquer : clic sur « Acheter maintenant » REFUSÉ par l'utilisateur (ne réessaie pas)
+=== 3) arrêter l'équipe arrête Edge
+   Edge travaille : True | J'arrête l'équipe. Ce qui est déjà fait reste fait. | True annule | Edge arrêté : True
+=== 4) les autres agents et les tâches de fond n'y ont pas droit
+   Otto refusé : True | Edge ouvert : False
+   tâche de fond ordinaire : False | Iris depuis le téléphone : False
+=== 5) Edge déjà pris : Iris est prévenue, rien n'est cassé
+   True fini | True

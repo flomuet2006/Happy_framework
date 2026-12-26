@@ -9,7 +9,7 @@ for v in ("JARVIS_SANS_MCP", "JARVIS_SANS_TELEGRAM", "JARVIS_SANS_VECTEURS", "JA
 sys.path.insert(0, RACINE); sys.path.insert(0, os.path.join(RACINE, "tests", "outils"))
 import happy as j
 import happy_journal as J
-import happy_passerelle as G
+import happy_passerelle as G; import happy_connexion_auto; happy_connexion_auto._presse_dispo = lambda: False
 j.parler = lambda *a, **k: None
 j.demander_a_lia = lambda *a, **k: ""
 VU = []

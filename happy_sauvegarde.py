@@ -36,7 +36,7 @@ _verrou = threading.Lock()
 GARDER_AUTO = 8
 INTERVALLE_AUTO = 7 * 86400
 TAILLE_MAX_FICHIER = 25 * 1024 * 1024
-_DOSSIERS_EXCLUS = {"sauvegardes", "voix", "maj", "pj_tmp", "__pycache__", "cache", "navigateur_profil"}
+_DOSSIERS_EXCLUS = {"sauvegardes", "voix", "maj", "pj_tmp", "__pycache__", "cache", "navigateur_profil", "connexions_profil"}
 _EXT_EXCLUES = (".wav", ".mp3", ".onnx", ".log", ".tmp", ".exe", ".lock")
 _RE_NOM = re.compile(r"^jarvis-[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{4}(?:-[a-z]+)*\.zip$")
 
@@ -209,7 +209,7 @@ def _cle_lisible(chemin: str) -> bool:
             if info.is_dir() or rel == SCELLE:
                 continue
             if _exclu(rel):
-                if rel.lower().startswith("navigateur_profil/") or rel.lower() == "instance.json":
+                if rel.lower().startswith(("navigateur_profil/", "connexions_profil/")) or rel.lower() == "instance.json":
                     return True                         # sites connectés
                 continue
             if rel.lower().split("/")[-1] in (*_SENSIBLES, *_VIDEURS) and _trier(rel, z.read(info))[1] is not None:

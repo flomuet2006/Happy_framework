@@ -103,7 +103,7 @@ html[data-mode="clair"] .rg-onglets { border-bottom-color: var(--line); }
 html[data-mode="clair"] .rg-onglets button { color: var(--muted); }
 html[data-mode="clair"] .rg-onglets button:hover { color: var(--text); background: var(--voile); }
 html[data-mode="clair"] .rg-onglets button.actif { color: var(--sur-accent); background: var(--accent); border-color: var(--accent); font-weight: 700; }
-html[data-mode="clair"] #p-reglages h3 { color: var(--accent); font-weight: 700; }
+html[data-mode="clair"] :is(#p-reglages, .rg-bloc) h3 { color: var(--accent); font-weight: 700; }
 
 /* ---------- conversation, fenêtres, messages ---------- */
 html[data-mode="clair"] .bulle.toi, html[data-mode="clair"] .cm.user { background: var(--choisi); border-color: var(--cadre); color: var(--text); }
@@ -122,3 +122,4 @@ html[data-mode="clair"] #fen-ctrl button.danger:is(:hover, :focus-visible) { col
 html[data-mode="clair"] ::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--muted) 38%, transparent); }
 html[data-mode="clair"] #p-mesia > .carte::-webkit-scrollbar-track { background: var(--card2); }
 html[data-mode="clair"] #p-mesia > .carte::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--muted) 50%, transparent); }
+html[data-mode="clair"] .sous-nav button[aria-current] { color: var(--sur-accent); background: var(--accent); border-color: var(--accent); }

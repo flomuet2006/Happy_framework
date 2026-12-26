@@ -8,6 +8,7 @@ import { lancerBienvenue } from "./bienvenue.js";
 import { configurerVisage } from "./visage.js";
 import { ouvrirScanner } from "./scanner.js";
 import { indicateur, chargerMesIA } from "./passerelle.js";
+import { chargerEquipe } from "./equipe.js";
 import { initAccueil, majAccueil, initGestes, majGestes } from "./capteurs.js";
 import { initLangue, majLangue } from "./choix-langue.js";
 import { monterVideo, majVideo } from "./video.js";
@@ -651,7 +652,7 @@ function majTachesFond(liste) {
     vus.add(String(t.id));
     let el = zone.querySelector(`.tf[data-id="${t.id}"]`);
     if (!el) {
-      el = document.createElement("div"); el.className = "mission tf"; el.dataset.id = t.id;
+      el = document.createElement("div"); el.className = t.agent ? "mission tf agent" : "mission tf"; el.dataset.id = t.id;
       el.innerHTML = `<span class="ic">◈</span><div><b class="obj"></b><span class="lib"></span></div><span class="act"></span><div class="tf-q"></div><i class="prog"></i>`;
       zone.prepend(el);
     }
@@ -760,6 +761,7 @@ function majAgent(r) {
     return;
   }
   const actif = !!r.actif, attente = !!r.attente;
+  if (r.invisible !== undefined) ouiNon($("#na-invisible"), r.invisible);
   const cerveau = r.cerveau || null;
   const badgeCerveau = $("#agent-cerveau"), detailModele = $("#agent-modele");
   if (!cerveau || cerveau.mode !== "local") {
@@ -920,6 +922,7 @@ $("#agent-stop").onclick = async () => {
 };
 $("#agent-autoriser").onclick = async () => { const r = await api("navigateur", { action: "regler", cle: "accord" }); majAgent(r); };
 $("#agent-refuser").onclick = async () => { const r = await api("navigateur", { action: "regler", cle: "refus" }); majAgent(r); };
+$("#na-invisible").onclick = async () => majAgent(await api("navigateur", { action: "regler", cle: "invisible", valeur: !$("#na-invisible").dataset.v }));
 $("#agent-copier").onclick = async () => {
   try { await navigator.clipboard.writeText($("#agent-resultat").innerText); toast("Rapport copié.", "info"); }
   catch { toast("La copie n'a pas fonctionné. Sélectionne le rapport puis fais Ctrl+C.", "alerte"); }
@@ -1079,17 +1082,43 @@ async function actualiserConsoleLogs() {
 $("#console-log-actualiser").onclick = actualiserConsoleLogs;
 setInterval(() => { if (S.page === "console") actualiserConsoleLogs(); }, 2500);
 
+// Une entrée du menu peut réunir plusieurs vues : la première est celle du menu, chacune garde sa page et son code.
+const VUES_PAGE = [
+  [["equipe", "Équipe"], ["agent", "Navigateur Edge"]],
+  [["mesia", "Mes IA"], ["maison", "IA maison"]],
+  [["docteur", "Docteur PC"], ["diagnostic", "Diagnostic"], ["console", "Console"]],
+];
+function sousNav(vues, page) {
+  const z = $("#sous-nav"); z.hidden = !vues; if (!vues) { z.textContent = ""; return; }
+  if (z.dataset.vues !== vues[0][0] || !z.firstChild) {
+    z.dataset.vues = vues[0][0];
+    z.replaceChildren(...vues.map(([p, nom]) => { const b = document.createElement("button"); b.type = "button"; b.dataset.vue = p; b.textContent = nom; b.onclick = () => aller(p); return b; }));
+    pastilleMaj();
+  }
+  z.querySelectorAll("button").forEach(b => b.dataset.vue === page ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
+}
+/** Mise à jour disponible : la pastille du menu, et le même rappel sur la vue Diagnostic. */
+function pastilleMaj() {
+  const dispo = !!MAJ.etat && MAJ.etat.etat === "disponible";
+  $("#nav-maj").classList.toggle("cache", !dispo);
+  $('#sous-nav [data-vue="diagnostic"]')?.classList.toggle("maj", dispo);
+}
+
 function aller(page) {
   if (page === "suivi") page = "agent";
   if (page === "vocal") { document.body.classList.add("vocal"); } else { document.body.classList.remove("vocal"); }
   S.page = page; document.body.dataset.page = page;
   $$(".page").forEach(p => p.classList.toggle("actif", p.id === "p-" + page));
-  $$(".nav button").forEach(b => b.classList.toggle("actif", b.dataset.page === page));
+  const vues = VUES_PAGE.find(g => g.some(([p]) => p === page));
+  $$(".nav button").forEach(b => b.classList.toggle("actif", b.dataset.page === (vues ? vues[0][0] : page)));
+  sousNav(vues, page);
   if (page === "memoire") chargerSouvenirs();
   if (page === "agent") chargerAgent();
   if (page === "agenda") chargerAgenda();
   if (page === "diagnostic") chargerDiagnostic();
-  if (page === "mesia") chargerMesIA({ api });
+  if (page === "mesia") { chargerMesIA({ api }); chargerModeles(); }
+  if (page === "maison") api("modele").then(majModele);
+  if (page === "equipe") chargerEquipe({ api, visible: () => S.page === "equipe" && !document.hidden });
   if (page === "docteur") chargerDocteur();
   if (page === "mcp") { api("mcp").then(r => majMcp(r)); api("serveur_mcp").then(r => majServeurMcp(r)); api("github").then(r => majGithub(r)); }
   if (page === "revision") chargerRevision();
@@ -1470,7 +1499,7 @@ function majAgenda(d) {
     const ed = document.createElement("button"); ed.className = "modif"; ed.textContent = "✎"; ed.title = "Modifier le texte"; ed.setAttribute("aria-label", "Modifier le texte");
     ed.onclick = () => { const v = prompt("Modifier la tâche :", t.texte); if (v && v.trim()) modifier(t, { texte: v.trim() }); };
     if (!t.fait) {
-      const go = document.createElement("button"); go.className = "modif lancer"; go.textContent = "▶"; go.title = "Lancer cette tâche avec Agent IA : HAPPY visite des sites et rédige un rapport"; go.setAttribute("aria-label", "Lancer avec Agent IA");
+      const go = document.createElement("button"); go.className = "modif lancer"; go.textContent = "▶"; go.title = "Lancer cette tâche dans Edge : HAPPY visite des sites et rédige un rapport"; go.setAttribute("aria-label", "Lancer cette tâche dans Edge");
       go.onclick = async () => { go.disabled = true; await lancerMission(t.texte); go.disabled = false; };
       l.insertBefore(go, l.querySelector(".x"));
     }
@@ -1545,7 +1574,7 @@ function majMaj(m) {
   b.disabled = occupe;
   b.textContent = m.etat === "disponible" ? (m.installable ? `⬇ Installer la version ${m.version}` : `Ouvrir la page de la version ${m.version}`) : "Vérifier maintenant";
   b.dataset.mode = m.etat === "disponible" ? "installer" : "verifier";
-  $("#nav-maj").classList.toggle("cache", m.etat !== "disponible");
+  pastilleMaj();
 }
 async function chargerDiagnostic() { const d = await api("diagnostic"); majDiagnostic(d); chargerSanteIA(); }
 
@@ -1564,7 +1593,7 @@ async function chargerSanteIA() {
   // Groq
   const g = r.groq, gd = g.dernier || {}, q = g.quota || {};
   let ge = !g.cle ? "ko" : gd.ok === false ? (["quota", "serveur", "reseau"].includes(gd.categorie) ? "alerte" : "ko") : gd.ok ? "ok" : "";
-  let gdet = !g.cle ? "Pas de clé : ajoute-la dans Réglages › Général." :
+  let gdet = !g.cle ? "Pas de clé : ajoute-la dans Mes IA." :
     `${echapper(g.modele)} · ${g.stats.appels || 0} appels aujourd'hui${g.stats.erreurs ? `, ${g.stats.erreurs} en échec` : ""}`;
   if (gd.ok === false) gdet += `<br>Dernier échec ${ilYa(gd.t, n)} : ${RAISONS_IA[gd.categorie] || "erreur"}.`;
   if (g.sature_jusqua > n) gdet += `<br>En pause jusqu'à ${new Date(g.sature_jusqua * 1000).toLocaleTimeString(HappyLangue.locale(), { hour: "2-digit", minute: "2-digit" })}.`;
@@ -1680,7 +1709,7 @@ function majAudio(e) {
     clearTimeout(majAudio.tk); if (ko.telechargement) majAudio.tk = setTimeout(async () => majAudio(await api("audio")), 3000); }
   if (e.musique) { $("#a-musique").value = e.musique.choix; $("#a-musique-etat").textContent = e.musique.texte; $("#a-musique-zone").hidden = e.musique.choix !== "auto"; }
   if (e.film) {
-    const f = e.film; $("#a-film").textContent = f.en_cours ? "Annuler" : "Créer la vidéo"; $("#a-film-voir").hidden = f.en_cours || !f.fichier;
+    const f = e.film; $("#a-film").textContent = f.en_cours ? "Annuler" : "Créer la vidéo"; $("#a-film-voir").hidden = f.en_cours || !f.fichier; $("#a-film-courte").hidden = f.en_cours;
     const z = $("#a-film-etat"), dit = document.createElement("span"), part = document.createElement("span"); dit.textContent = f.message; part.textContent = f.en_cours ? ` ${Math.round(f.progression * 100)} %` : ""; z.replaceChildren(dit, part);
     clearTimeout(majAudio.tf); if (f.en_cours) majAudio.tf = setTimeout(async () => majAudio(await api("audio")), 2000);
   }
@@ -1761,6 +1790,7 @@ function initAudio() {
     const r = await api("audio/musique", { nom: f.name, donnees }); if (r) { majAudio(r); audioMsg(r.message); }
   };
   $("#a-film").onclick = () => regleAudio(AUDIO.etat && AUDIO.etat.film && AUDIO.etat.film.en_cours ? "film_annuler" : "film_lancer", true);
+  $("#a-film-courte").onclick = () => regleAudio("film_lancer_courte", true);
   $("#a-film-voir").onclick = () => regleAudio("film_montrer", true);
   $("#a-homme-dl").onclick = () => regleAudio("homme_telecharger", true);
   $("#a-kokoro-dl").onclick = () => regleAudio("kokoro_telecharger", true);
@@ -1858,7 +1888,7 @@ async function chargerCoutsQualite() {
   $("#cq-tarifs-note").textContent = `Sur 7 jours, ces jetons auraient coûté ${fmtUsd(r.cout_periode_usd)} sans offre gratuite (tarifs publics de ${r.tarifs?.verifies || "décembre 2026"}). Survole un jour pour le détail.`;
   // Quota Groq
   const cartes = [];
-  if (!g.cle) cartes.push(`<p class="sous">Pas de clé Groq : ajoute-la dans Réglages › Général.</p>`);
+  if (!g.cle) cartes.push(`<p class="sous">Pas de clé Groq : ajoute-la dans Mes IA.</p>`);
   else {
     const util = g.requetes_limite ? 100 - Math.round(100 * (g.requetes_restantes ?? g.requetes_limite) / g.requetes_limite) : null;
     cartes.push(`<div class="si-moteur"><b>Requêtes du jour</b><span></span><span class="si-ms">${util == null ? "après la prochaine réponse" : `${fmtNb(g.requetes_restantes)} sur ${fmtNb(g.requetes_limite)}`}</span>${util == null ? "" : jaugeCQ(util)}</div>`);
@@ -2219,7 +2249,7 @@ function majModele(r) {
                          : `${h.date} · ${h.message}`;
     z.appendChild(l);
   });
-  clearTimeout(majModele.t); if ((r.en_cours || r.installation.en_cours || (r.agent || {}).en_cours || ((r.agent || {}).simulation || {}).en_cours) && S.page === "reglages") majModele.t = setTimeout(async () => majModele(await api("modele")), 5000);
+  clearTimeout(majModele.t); if ((r.en_cours || r.installation.en_cours || (r.agent || {}).en_cours || ((r.agent || {}).simulation || {}).en_cours) && S.page === "maison") majModele.t = setTimeout(async () => majModele(await api("modele")), 5000);
 }
 function initModele() {
   const mo = c => api("modele", c).then(majModele);
@@ -2343,14 +2373,6 @@ function majVeille(r) {
     z.appendChild(l);
   });
 }
-function majNavigateur(r) {
-  if (!r || r.dispo === false) return;
-  $("#na-val").textContent = r.actif ? `· étape ${r.etape}` : (r.bibliotheque ? "" : "· playwright absent (relance build_exe.bat)");
-  $("#na-stop").hidden = !r.actif; $("#na-oui").hidden = $("#na-non").hidden = !r.attente;
-  ouiNon($("#na-invisible"), r.invisible);
-  $("#na-etat").textContent = r.attente ? "Demande ton accord : " + r.attente
-    : r.actif ? `Mission : ${r.mission} — ${r.message || ""}` : (r.resultat ? "Dernière réponse : " + r.resultat : "« Trouve-moi le train le moins cher pour Lyon samedi » : HAPPY pilote une fenêtre Edge à part et s'arrête avant tout paiement ou envoi.");
-}
 function initVague4() {
   $("#no-go").onclick = () => api("notes", { action: "regler", cle: $("#no-go").dataset.actif ? "arreter" : "demarrer", valeur: $("#no-go").dataset.actif ? "" : (prompt("Sujet du cours ?", "") || "") }).then(majNotes);
   $("#no-ouvrir").onclick = () => api("notes", { action: "regler", cle: "ouvrir" });
@@ -2359,11 +2381,7 @@ function initVague4() {
   $("#se-p-verrou").onclick = () => se({ action: "regler", cle: "verrouiller", valeur: !$("#se-p-verrou").dataset.v });
   $("#se-p-photo").onclick = () => se({ action: "regler", cle: "photo", valeur: !$("#se-p-photo").dataset.v });
   $("#se-p-webcam").onclick = () => se({ action: "regler", cle: "webcam", valeur: !$("#se-p-webcam").dataset.v });
-  const na = c => api("navigateur", c).then(majNavigateur);
-  $("#na-oui").onclick = () => na({ action: "regler", cle: "accord" }); $("#na-non").onclick = () => na({ action: "regler", cle: "refus" });
-  $("#na-stop").onclick = () => na({ action: "regler", cle: "arreter" });
-  $("#na-invisible").onclick = () => na({ action: "regler", cle: "invisible", valeur: !$("#na-invisible").dataset.v });
-  setInterval(async () => { if (S.page === "reglages" && !document.hidden) { majNotes(await api("notes")); majNavigateur(await api("navigateur")); majSecurite(await api("securite")); } }, 4000);
+  setInterval(async () => { if (S.page === "reglages" && !document.hidden) { majNotes(await api("notes")); majSecurite(await api("securite")); } }, 4000);
 }
 // ---- Personnalité et mode coach ----
 function majPersonnalite(r) {
@@ -2861,8 +2879,8 @@ async function chargerConnexions() {
   const [g, t, m] = await Promise.all([api("google"), api("telegram"), api("mcp")]);
   majGoogle(g); majTelegram(t); majMcp(m);
   await chargerOutilsPermissions();
-  majModele(await api("modele")); majAccueil(await api("accueil")); majPersonnalite(await api("personnalite")); majConnaissances(await api("connaissances")); majHud(await api("hud_reglages")); majCopilote(await api("copilote")); majHologramme(await api("hologramme")); majTempsReel(await api("temps_reel")); majVideo(await api("explication")); majGestes(await api("gestes"));
-  majNotes(await api("notes")); majSecurite(await api("securite")); majVeille(await api("veille")); majNavigateur(await api("navigateur"));
+  majAccueil(await api("accueil")); majPersonnalite(await api("personnalite")); majConnaissances(await api("connaissances")); majHud(await api("hud_reglages")); majCopilote(await api("copilote")); majHologramme(await api("hologramme")); majTempsReel(await api("temps_reel")); majVideo(await api("explication")); majGestes(await api("gestes"));
+  majNotes(await api("notes")); majSecurite(await api("securite")); majVeille(await api("veille"));
   const so = await api("social"); majSocial(so); if (so && so.discord && so.discord.relie) api("social", { action: "regler", cle: "salons" }).then(majSocial);
 }
 function initConnexions() {
@@ -2990,6 +3008,7 @@ async function chargerModeles() {
 }
 let reglagesModes = null;                                              // Réglages › Modes de vie, dessinés par modes.js
 function ongletReglages(nom) {
+  if (!$(`.rg-onglets [data-rg="${nom}"]`)) nom = "general";              // onglet mémorisé qui a déménagé (« Happy IA » est dans Mes IA)
   $$(".rg-onglets button").forEach(b => b.classList.toggle("actif", b.dataset.rg === nom));
   $$(".rg-vol").forEach(v => v.classList.toggle("actif", v.dataset.rg === nom));
   try { localStorage.setItem("jarvis_rg", nom); } catch (e) {}
@@ -2997,7 +3016,7 @@ function ongletReglages(nom) {
   if (nom === "couts") { chargerCoutsQualite(); chargerLenteurs(); }
   if (nom === "modes" && reglagesModes) reglagesModes.montrer();
 }
-function ouvrirVolet() { try { ongletReglages(localStorage.getItem("jarvis_rg") || "general"); } catch (e) {} chargerModeles(); chargerCompetences(); chargerSysteme(); chargerRecherche(); chargerRoutines(); chargerSpotify(); chargerAuto(); chargerProfils(); chargerMail(); chargerSauvegarde(); chargerAudio(); chargerTelephone(); chargerMaison(); chargerFichiers(); chargerCerveau(); chargerConnexions(); chargerEvolution(); chargerEmploi(); }
+function ouvrirVolet() { try { ongletReglages(localStorage.getItem("jarvis_rg") || "general"); } catch (e) {} chargerCompetences(); chargerSysteme(); chargerRecherche(); chargerRoutines(); chargerSpotify(); chargerAuto(); chargerProfils(); chargerMail(); chargerSauvegarde(); chargerAudio(); chargerTelephone(); chargerMaison(); chargerFichiers(); chargerCerveau(); chargerConnexions(); chargerEvolution(); chargerEmploi(); }
 
 function majRecherche(e) {
   if (!e) return;
@@ -3793,7 +3812,7 @@ async function demarrer() {
     if (ideesDuMode().length) afficherSuggestions(ideesDuMode());
     bienvenue(etat.bienvenue);
   }
-  nommerReglages("#p-reglages, #p-memoire, #p-mcp, #p-diagnostic, #p-docteur");
+  nommerReglages("#p-reglages, #p-memoire, #p-mcp, #p-diagnostic, #p-docteur, #p-mesia, #p-maison, #p-agent");
   initCode({ api, toast, aller, recevoirMessage, S, ia: etat.ia_en_cours });      // ouvre aussi la page en cours une fois prête
   connecterFlux();
   window.HAPPY.pret = true; document.dispatchEvent(new Event("happy:pret"));   // la nouvelle interface (coque.js) démarre ici
@@ -3807,7 +3826,7 @@ async function demarrer() {
 
 // Pont vers la nouvelle interface (coque.js) : elle réutilise ces fonctions au lieu de les dupliquer.
 window.HAPPY = { api, S, aller, toast, envoyer: t => envoyer(t), arreter: () => arreterHappy(), quitterVocal: () => quitterVocal(),
-                 jourCourt, reglages: onglet => { aller("reglages"); ongletReglages(onglet); }, etatEffectif, modaleActive, messagesInitiaux: [], pret: false };
+                 jourCourt, vues: VUES_PAGE, reglages: onglet => { aller("reglages"); ongletReglages(onglet); }, etatEffectif, modaleActive, messagesInitiaux: [], pret: false };
 
 demarrer().catch(erreur => {
   console.error("Démarrage de HAPPY incomplet", erreur);

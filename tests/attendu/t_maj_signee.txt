@@ -1,0 +1,15 @@
+=== 1) signature à la publication
+   clé publique absente du programme : [ERREUR] Ce HAPPY ne contient pas la clé publique qui corres
+   signée : ['fichier', 'sha256', 'signature', 'version'] | phrase fausse : [ERREUR] Phrase de passe incorrecte : rien n'a été publié.
+=== 2) ce que HAPPY accepte d'installer
+   signée par le créateur                       acceptée : True
+   compte GitHub volé : pas de signature        refusée : Elle n'est pas signée par le créateur de HAPPY. Rien n'a été installé.
+   signée avec une autre clé                    refusée : Sa signature n'est pas celle du créateur de HAPPY. Rien n'a été instal
+   signature modifiée                           refusée : Sa signature n'est pas celle du créateur de HAPPY. Rien n'a été instal
+   signature d'une ancienne version             refusée : Sa signature n'est pas celle du créateur de HAPPY. Rien n'a été instal
+   vraie signature, version annoncée différente refusée : Sa signature n'est pas celle du créateur de HAPPY. Rien n'a été instal
+   version plus vieille que la mienne           refusée : Cette version n'est pas plus récente que la tienne.
+   fichier illisible                            refusée : Sa signature n'est pas celle du créateur de HAPPY. Rien n'a été instal
+   clé posée dans le dossier de données : ignorée True
+   HAPPY compilé sans clé : empreinte de GitHub acceptée : True
+   vérifié aussi sans le module cryptography : True

@@ -52,24 +52,22 @@
   <aside id="rail">
     <div class="marque"><b id="marque-nom">H.A.P.P.Y.</b><span id="sous-marque">Assistant personnel</span></div>
     <nav class="nav">
-      <div class="nav-groupe">Au quotidien</div>
       <button data-page="chat" class="actif"><i>✦</i>Communication</button>
+      <div class="nav-groupe">Centre de commande</div>
+      <button data-page="equipe"><i>❋</i>Équipe</button>
       <button data-page="agenda"><i>◷</i>Agenda</button>
       <button data-page="memoire"><i>◉</i>Mémoire</button>
       <button data-page="revision"><i>❖</i>Révision<span class="badge-maj cache" id="nav-rev">0</span></button>
-      <div class="nav-groupe">Créer et chercher</div>
+      <div class="nav-groupe">Laboratoire</div>
       <button data-page="hologramme"><i>◬</i>Hologramme</button>
-      <button data-page="agent"><i>◎</i>Agent IA</button>
       <button data-page="atelier"><i>⌘</i>Atelier</button>
       <button data-page="projets"><i>▤</i>Projets</button>
       <button data-page="applis"><i>▦</i>Applis</button>
-      <div class="nav-groupe">Connexions</div>
+      <div class="nav-groupe" title="Ce qui donne son énergie à HAPPY : ses IA et ses outils">Réacteur</div>
       <button data-page="mesia"><i>☁</i>Mes IA</button>
       <button data-page="mcp"><i>⬡</i>Outils MCP<span class="badge-maj cache" id="nav-mcp" title="Une action attend ton accord">1</span></button>
-      <div class="nav-groupe">Entretien</div>
-      <button data-page="docteur"><i>⚕</i>Docteur PC</button>
-      <button data-page="diagnostic"><i>✚</i>Diagnostic<span class="badge-maj cache" id="nav-maj">1</span></button>
-      <button data-page="console"><i>◈</i>Console</button>
+      <div class="nav-groupe" title="Ton PC et HAPPY lui-même : réparer, entretenir, régler">Armure</div>
+      <button data-page="docteur"><i>⚕</i>Entretien<span class="badge-maj cache" id="nav-maj" title="Une mise à jour est disponible">1</span></button>
       <button data-page="reglages"><i>⚙</i>Réglages</button>
     </nav>
     <div class="pied-rail"><div class="ia" id="rail-ia">Moteur IA</div><div id="rail-modele" style="margin-top:5px"></div><div id="rail-version" style="margin-top:5px"></div><a class="essai-maquette" id="essai-coque" href="#" hidden></a></div>
@@ -85,6 +83,9 @@
       </div>
       <div class="horloge"><b id="heure">--:--:--</b><span id="date"></span></div>
     </header>
+
+    <!-- Les vues d'une même page (Équipe, Mes IA, Entretien) : remplies par aller() dans app.js -->
+    <nav id="sous-nav" class="sous-nav" aria-label="Vues de cette page" hidden></nav>
 
     <!-- ===== CONSOLE ===== -->
     <section class="page" id="p-console">
@@ -103,7 +104,7 @@
 
     <section class="page" id="p-agent">
       <div class="carte col agent-carte agent-pilote"><div class="halo"></div>
-        <div class="tete">Agent IA <span class="extra" id="agent-etat">Prêt</span></div>
+        <div class="tete">Navigateur Edge <span class="extra" id="agent-etat">Prêt</span></div>
         <p class="sous agent-intro">Décris ce que tu veux trouver. HAPPY ouvrira Edge, visitera des sites et suivra les liens utiles, puis rédigera un rapport avec les informations relevées.</p>
         <div class="agent-cerveau-wrap" aria-live="polite">
           <strong class="agent-cerveau" id="agent-cerveau">Vérification du cerveau de navigation…</strong>
@@ -128,6 +129,7 @@
         <div class="tete agent-titre-activite">Activité de navigation <span class="extra" id="agent-etape"></span></div>
         <ol class="agent-journal" id="agent-journal" aria-live="polite"><li class="agent-vide">Aucune mission en cours.</li></ol>
         <p class="sous agent-securite">Le navigateur s’ouvre dans une fenêtre Edge séparée. HAPPY ne se connecte pas à tes comptes et n’entre pas de mots de passe ou de coordonnées bancaires. Il te demande avant une action qui engage quelque chose.</p>
+        <div class="bascule agent-invisible"><span>Navigateur invisible (sans fenêtre)</span><button class="btn" id="na-invisible">—</button></div>
       </div>
       <div class="carte col agent-carte agent-rapport"><div class="halo"></div>
         <div class="tete">Rapport final <button class="btn pt" id="agent-copier" disabled>Copier</button></div>
@@ -461,6 +463,22 @@
     </section>
 
     <!-- ===== MES IA (7.1) ===== -->
+    <section class="page" id="p-equipe">
+      <div class="carte eq-salle"><div class="halo"></div>
+        <div class="eq-monde"><canvas id="eq-scene" aria-hidden="true"></canvas><div class="eq-voile" aria-hidden="true"></div><div id="eq-agents"></div></div>
+        <div class="tete">Équipe<span class="extra" id="eq-resume"></span><span class="eq-outils"><button class="btn pt" type="button" id="eq-memoire" aria-pressed="false">Mémoire</button><button class="btn pt" type="button" id="eq-vue" hidden>Vue simple</button></span></div>
+        <aside class="eq-panneau eq-gauche" id="eq-projet" aria-label="La demande en cours" hidden></aside>
+        <aside class="eq-panneau eq-droite" id="eq-cerveau" aria-label="La mémoire de l'équipe" hidden></aside>
+        <div class="eq-commande">
+          <div id="eq-accords"></div>
+          <span class="mia-texte" id="eq-msg" role="status"></span>
+          <div id="eq-idees"></div>
+          <div class="eq-barre"><textarea class="champ" id="eq-champ" rows="1" maxlength="900" placeholder="Que doit faire l'équipe ?" aria-label="Que doit faire l'équipe ?"></textarea><button class="btn primaire" id="eq-go" type="button">Confier à l'équipe</button></div>
+          <p class="mia-texte" id="eq-ias"></p>
+        </div>
+      </div>
+    </section>
+
     <section class="page" id="p-mesia">
       <div class="carte" style="flex:1.6"><div class="halo"></div>
         <div class="tete">Mes IA<span class="extra" id="mia-resume"></span></div>
@@ -468,12 +486,62 @@
           <p class="mia-texte">Une seule IA connectée suffit. Avec deux ou trois, HAPPY passe à la suivante quand l'une atteint sa limite.</p>
           <div class="mia-barre"><button class="btn" id="mia-tester" type="button">Tester mes IA</button><span class="mia-texte" id="mia-msg" role="status"></span></div>
           <div id="mia-assistant-tout"></div>
+          <div id="mia-recherche"></div>
           <div id="mia-liste"></div>
         </div>
       </div>
       <div class="carte" style="flex:1"><div class="halo"></div>
         <div class="tete">Fonctionnement</div>
+        <div class="mia-corps">
+<div class="rg-bloc" id="mia-moteur">
+  <p class="sous" style="margin:0 0 4px">IA principale (celle qui répond en premier ; Groq prend le relais si elle sature)</p>
+  <select class="champ" id="v-ia-principale" aria-label="IA principale"></select>
+  <p class="sous" id="v-ia-principale-msg" style="margin:4px 0 10px">Choisis un service : s'il n'est pas encore connecté, HAPPY te demande sa clé (gratuite) et le teste.</p>
+  <p class="sous" style="margin:0 0 4px">Modèle Groq</p>
+  <select class="champ" id="v-modele" aria-label="Modèle Groq"></select>
+  <p class="sous" id="v-modele-msg" style="margin-top:6px"></p>
+  <div class="bascule"><span>Passer tout seul aux nouvelles versions de ce modèle</span><button class="btn" id="v-maj-auto">—</button></div>
+  <div class="bascule"><span>Conseil de modèles automatique pour les questions de raisonnement difficiles</span><button class="btn" id="v-conseil">—</button></div>
+  <p class="sous" id="v-conseil-msg">Un modèle rédige, un AUTRE le relit et le premier corrige : réponses plus sûres, mais 2 à 3 fois plus de quota et de temps. Toujours possible à la demande : « réfléchis bien », « mode expert ».</p>
+  <p class="sous" id="v-maj-msg">Dès que Groq sort une version plus récente du même modèle (ex : Qwen 3.8 → 3.9), HAPPY la teste, outils compris, et passe dessus avant que l'ancienne soit retirée. Il te prévient sur le PC et le téléphone.</p>
+  <details><summary class="sous">Avancé : coller une clé Groq à la main</summary>
+  <p class="sous" id="v-cle-etat"></p>
+  <div class="rangee" style="padding:0 0 8px"><input class="champ" id="v-cle" type="password" placeholder="Colle ta clé API Groq (gsk_…)" autocomplete="off"><button class="btn primaire" id="v-cle-ok">OK</button></div>
+  </details>
+</div>
+        </div>
         <div class="mia-corps" id="mia-avance-corps"></div>
+      </div>
+    </section>
+
+    <!-- ===== IA MAISON (vue de « Mes IA ») ===== -->
+    <section class="page" id="p-maison">
+      <div class="carte col"><div class="halo"></div>
+        <div class="tete">IA maison</div>
+        <div class="rg-corps"><div class="rg-bloc">
+  <p class="sous">Tout ce que HAPPY apprend lui-même, au même endroit : l'IA maison (commandes), le modèle qui pilote Edge et les exemples fabriqués par l'IA professeur.</p>
+  <h3>IA maison (créée de zéro, 100 % à toi)</h3>
+  <p class="sous" id="mo-etat" style="white-space:pre-line"></p>
+  <div class="bascule"><span>Rôle</span><select class="champ court" id="mo-mode"><option value="off">Désactivé</option><option value="observation">Observation (elle apprend et devine en silence)</option><option value="actif">Active (elle exécute les commandes qu'elle maîtrise)</option></select></div>
+  <div class="bascule"><span>Entraînement chaque nuit à partir de</span><select class="champ court" id="mo-heure"></select></div>
+  <div class="rangee" style="padding:0 0 4px"><button class="btn primaire" id="mo-installer">Installer l'entraînement</button><button class="btn" id="mo-entrainer">Entraîner maintenant</button><button class="btn" id="mo-arreter">Arrêter</button><button class="btn" id="mo-revenir">Version précédente</button></div>
+  <p class="sous" id="mo-msg"></p>
+  <div id="mo-hist"></div>
+  <p class="sous">L'IA maison est l'intelligence artificielle propre à HAPPY, créée de zéro sur ton PC. HAPPY garde chaque échange répondu par Groq dans un carnet, sur ton PC et sans tes données sensibles. Chaque nuit, FRIDAY s'entraîne sur ce carnet : elle apprend à comprendre tes commandes. Une nouvelle version de FRIDAY ne remplace l'ancienne que si elle réussit au moins aussi bien l'examen, des questions qu'elle n'a jamais vues. En mode actif, elle n'agit que lorsqu'elle est sûre d'elle, après au moins 90 % de bonnes réponses observées, et jamais pour les mails, l'extinction ou les suppressions. Le carnet servira à faire grandir FRIDAY sur un PC plus puissant.</p>
+  <h3>Exemples synthétiques (fabriqués par l'IA professeur)</h3>
+  <p class="sous" id="mo-synth" style="white-space:pre-line"></p>
+  <div class="rangee" style="padding:0 0 4px"><button class="btn" id="mo-synthetiser">Fabriquer des exemples maintenant</button></div>
+  <h3>Modèle du navigateur Edge</h3>
+  <p class="sous" id="mo-agent" style="white-space:pre-line"></p>
+  <p class="sous">HAPPY peut créer des variantes d'objectifs à partir de ses navigations réellement réussies. Les actions et pages observées restent celles de l'expérience réelle ; les variantes servent uniquement à l'entraînement. L'examen qui décide si un modèle est activé reste composé de transitions réelles. La génération utilise le quota de l'IA professeur en ligne.</p>
+  <div class="rangee" style="padding:0 0 4px"><button class="btn" id="mo-agent-synthetiser">Créer des variantes d'entraînement</button><button class="btn" id="mo-agent-entrainer">Entraîner le modèle de l'agent</button></div>
+  <p class="sous" id="mo-agent-simulation"></p>
+  <h3>Diagnostic de navigation</h3>
+  <p class="sous">Le rapport sépare les transitions apprises, les échecs de moteurs, les clics refusés et les pages acceptées ou écartées. Il distingue aussi l'ancien historique des missions récentes détaillées. Il est calculé localement à partir des journaux HAPPY.</p>
+  <div class="rangee" style="padding:0 0 6px"><button class="btn" id="mo-agent-diagnostic">Générer le rapport de diagnostic</button><button class="btn" id="mo-agent-diagnostic-copier" disabled>Copier le rapport</button></div>
+  <p class="sous" id="mo-agent-diagnostic-etat" aria-live="polite"></p>
+  <pre class="sous" id="mo-agent-diagnostic-rapport" hidden style="white-space:pre-wrap;overflow:auto;max-height:420px;padding:10px;border:1px solid var(--line);border-radius:8px"></pre>
+        </div></div>
       </div>
     </section>
 
@@ -495,7 +563,7 @@
         <p class="si-note">Appels réels, sans enregistrer le contenu des conversations. Les petits échantillons sont indicatifs.</p>
         <div id="si-comparaison" class="si-bascules"></div>
         <div id="si-cout" class="si-note"></div>
-        <p class="si-note">Ordre de secours : Groq (ton modèle, puis d'autres modèles Groq) → tes autres IA (onglet Mes IA). Réglages › Général › Moteur IA.</p>
+        <p class="si-note">Ordre de secours : Groq (ton modèle, puis d'autres modèles Groq) → tes autres IA (onglet Mes IA). Mes IA › Fonctionnement.</p>
       </div>
       <div class="carte dg-col" style="flex:1"><div class="halo"></div>
         <div class="tete">Mises à jour</div>
@@ -564,8 +632,8 @@
 
     <section class="page" id="p-reglages">
       <div class="carte" style="flex:1"><div class="halo"></div>
-        <div class="tete">Réglages<span class="extra">Thème, IA, modes, audio, téléphone, connexions, évolution</span></div>
-        <div class="rg-onglets"><button data-rg="general" class="actif">Général</button><button data-rg="modes">Modes</button><button data-rg="audio">Audio</button><button data-rg="telephone">Téléphone</button><button data-rg="connexions">Connexions</button><button data-rg="happyia">Happy IA</button><button data-rg="couts">Coûts et qualité</button><button data-rg="evolution">Évolution</button><button data-rg="systeme">Système</button></div>
+        <div class="tete">Réglages<span class="extra">Thème, modes, audio, téléphone, connexions, évolution</span></div>
+        <div class="rg-onglets"><button data-rg="general" class="actif">Général</button><button data-rg="modes">Modes</button><button data-rg="audio">Audio</button><button data-rg="telephone">Téléphone</button><button data-rg="connexions">Connexions</button><button data-rg="couts">Coûts et qualité</button><button data-rg="evolution">Évolution</button><button data-rg="systeme">Système</button></div>
         <div class="rg-corps">
 <div class="rg-vol actif" data-rg="general">
   <h3 id="lg-titre">Langue</h3>
@@ -620,34 +688,20 @@
   <div class="bascule"><span>Mode coach : il te relance sur tes tâches en attente</span><button class="btn" id="pe-coach">—</button></div>
   <div class="bascule"><span>Une relance au plus toutes les</span><select class="champ court" id="pe-intervalle"><option value="30">30 min</option><option value="60">1 h</option><option value="90">1 h 30</option><option value="120">2 h</option><option value="240">4 h</option></select></div>
   <p class="sous">Le coach parle de 9 h à 22 h, jamais en réunion ni en mode silencieux, et deux fois plus tôt si tu es sur un jeu, une vidéo ou en train de surfer depuis 30 minutes. À la voix : « sois plus sarcastique », « arrête le sarcasme », « active le mode coach ».</p>
-  <h3>Moteur IA (Groq)</h3>
-  <p class="sous" id="v-cle-etat"></p>
-  <div class="rangee" style="padding:0 0 8px"><input class="champ" id="v-cle" type="password" placeholder="Colle ta clé API Groq (gsk_…)" autocomplete="off"><button class="btn primaire" id="v-cle-ok">OK</button></div>
-  <p class="sous" style="margin:0 0 4px">IA principale (celle qui répond en premier ; Groq prend le relais si elle sature)</p>
-  <select class="champ" id="v-ia-principale" aria-label="IA principale"></select>
-  <p class="sous" id="v-ia-principale-msg" style="margin:4px 0 10px">Choisis un service : s'il n'est pas encore connecté, HAPPY te demande sa clé (gratuite) et le teste.</p>
-  <p class="sous" style="margin:0 0 4px">Modèle Groq</p>
-  <select class="champ" id="v-modele" aria-label="Modèle Groq"></select>
-  <p class="sous" id="v-modele-msg" style="margin-top:6px"></p>
-  <div class="bascule"><span>Passer tout seul aux nouvelles versions de ce modèle</span><button class="btn" id="v-maj-auto">—</button></div>
-  <div class="bascule"><span>Conseil de modèles automatique pour les questions de raisonnement difficiles</span><button class="btn" id="v-conseil">—</button></div>
-  <p class="sous" id="v-conseil-msg">Un modèle rédige, un AUTRE le relit et le premier corrige : réponses plus sûres, mais 2 à 3 fois plus de quota et de temps. Toujours possible à la demande : « réfléchis bien », « mode expert ».</p>
-  <p class="sous" id="v-maj-msg">Dès que Groq sort une version plus récente du même modèle (ex : Qwen 3.8 → 3.9), HAPPY la teste, outils compris, et passe dessus avant que l'ancienne soit retirée. Il te prévient sur le PC et le téléphone.</p>
-  <p class="sous">Pour ajouter une IA ou en changer (Gemini, Mistral…), va dans l'onglet <b>Mes IA</b>.</p>
+  <h3>Cours et notes</h3>
   <div class="bascule"><span>Dossier « À retenir » <b id="kn-val"></b></span><span><button class="btn" id="kn-ouvrir">Ouvrir le dossier</button> <button class="btn" id="kn-maj">Actualiser</button></span></div>
   <p class="sous" id="kn-etat"></p>
   <div class="bascule"><span>Notes de cours <b id="no-val"></b></span><span style="display:flex;gap:8px"><button class="btn" id="no-go">Démarrer</button><button class="btn" id="no-ouvrir">Ouvrir le dossier</button></span></div>
   <p class="sous">« Prends des notes du cours de réseaux » puis « arrête les notes » : transcription, puis fiche de révision (copiée dans « À retenir »). Enregistre seulement avec l'accord du professeur.</p>
+  <h3>Protection du PC</h3>
   <div class="bascule"><span>Protocole sécurité <b id="se-p-val"></b></span><button class="btn" id="se-p-arme">—</button></div>
   <div class="bascule"><span>· Verrouiller le PC en cas d'intrusion</span><button class="btn" id="se-p-verrou">—</button></div>
   <div class="bascule"><span>· Photo avec la webcam (envoyée sur Telegram)</span><button class="btn" id="se-p-photo">—</button></div>
   <div class="bascule"><span>· Détecter aussi le mouvement devant la webcam</span><button class="btn" id="se-p-webcam">—</button></div>
   <p class="sous" id="se-p-etat">Ne se désactive jamais à la voix : depuis le téléphone, Telegram, ce bouton, ou en déverrouillant Windows.</p>
+  <h3>Surveillances</h3>
   <div class="bascule"><span>Veilles <b id="ve-val"></b></span><span class="sous">« préviens-moi quand… »</span></div>
   <div id="ve-liste"></div>
-  <div class="bascule"><span>Agent navigateur <b id="na-val"></b></span><span style="display:flex;gap:8px"><button class="btn primaire" id="na-oui" hidden>Autoriser</button><button class="btn danger" id="na-non" hidden>Refuser</button><button class="btn" id="na-stop" hidden>Arrêter</button></span></div>
-  <div class="bascule"><span>· Navigateur invisible (sans fenêtre)</span><button class="btn" id="na-invisible">—</button></div>
-  <p class="sous" id="na-etat"></p>
   <h3>Recherche web</h3>
   <p class="sous" id="v-rech-etat"></p>
   <p class="sous">Veux-tu que je connecte la recherche web ? J'ouvre Tavily, je crée la clé et je la range. Je t'appelle seulement pour te connecter.</p>
@@ -717,7 +771,7 @@
   <div class="bascule"><span>Musique de la présentation<small class="sous" style="display:block">Pendant « Happy, présente-toi »</small></span><select class="champ court" id="a-musique"><option value="auto">Back in Black</option><option value="originale">Rock original de HAPPY</option><option value="aucune">Aucune</option></select></div>
   <p class="sous" id="a-musique-etat"></p>
   <div class="rangee" style="padding:0 0 4px" id="a-musique-zone"><button class="btn" id="a-musique-choisir">Choisir mon fichier</button><input type="file" id="a-musique-fichier" class="cache" accept="audio/*,.mp3,.m4a,.flac,.ogg,.wav"></div>
-  <div class="bascule"><span>Vidéo de la présentation<small class="sous" style="display:block">Un MP4 dans Téléchargements, avec la musique choisie au-dessus. Pour Back in Black, il faut ton fichier : Spotify ne s'enregistre pas</small></span><span><button class="btn" id="a-film-voir" hidden>Regarder</button> <button class="btn" id="a-film">Créer la vidéo</button></span></div>
+  <div class="bascule"><span>Vidéo de la présentation<small class="sous" style="display:block">Un MP4 dans Téléchargements, avec la musique choisie au-dessus. Pour Back in Black, il faut ton fichier : Spotify ne s'enregistre pas</small></span><span><button class="btn" id="a-film-voir" hidden>Regarder</button> <button class="btn" id="a-film-courte" title="Moins d'une minute, sur le rock original">Version courte</button> <button class="btn" id="a-film">Créer la vidéo</button></span></div>
   <p class="sous" id="a-film-etat" role="status"></p>
   <h3>Transcription sur le PC (Whisper)</h3>
   <p class="sous" id="a-ec-etat" style="white-space:pre-line"></p>
@@ -896,30 +950,6 @@
   <p class="msg" id="outils-msg" aria-live="polite"></p>
   <h3>Outils MCP</h3>
   <div class="bascule"><span>Serveurs, catalogue d'outils et confiance ont maintenant leur propre page.</span><button class="btn" id="mcp-aller">Ouvrir Outils MCP</button></div>
-</div>
-<div class="rg-vol" data-rg="happyia">
-  <p class="sous">Tout ce que HAPPY apprend lui-même, au même endroit : l'IA maison (commandes), le modèle de l'agent IA (navigateur) et les exemples fabriqués par l'IA professeur.</p>
-  <h3>IA maison (créée de zéro, 100 % à toi)</h3>
-  <p class="sous" id="mo-etat" style="white-space:pre-line"></p>
-  <div class="bascule"><span>Rôle</span><select class="champ court" id="mo-mode"><option value="off">Désactivé</option><option value="observation">Observation (elle apprend et devine en silence)</option><option value="actif">Active (elle exécute les commandes qu'elle maîtrise)</option></select></div>
-  <div class="bascule"><span>Entraînement chaque nuit à partir de</span><select class="champ court" id="mo-heure"></select></div>
-  <div class="rangee" style="padding:0 0 4px"><button class="btn primaire" id="mo-installer">Installer l'entraînement</button><button class="btn" id="mo-entrainer">Entraîner maintenant</button><button class="btn" id="mo-arreter">Arrêter</button><button class="btn" id="mo-revenir">Version précédente</button></div>
-  <p class="sous" id="mo-msg"></p>
-  <div id="mo-hist"></div>
-  <p class="sous">L'IA maison est l'intelligence artificielle propre à HAPPY, créée de zéro sur ton PC. HAPPY garde chaque échange répondu par Groq dans un carnet, sur ton PC et sans tes données sensibles. Chaque nuit, FRIDAY s'entraîne sur ce carnet : elle apprend à comprendre tes commandes. Une nouvelle version de FRIDAY ne remplace l'ancienne que si elle réussit au moins aussi bien l'examen, des questions qu'elle n'a jamais vues. En mode actif, elle n'agit que lorsqu'elle est sûre d'elle, après au moins 90 % de bonnes réponses observées, et jamais pour les mails, l'extinction ou les suppressions. Le carnet servira à faire grandir FRIDAY sur un PC plus puissant.</p>
-  <h3>Exemples synthétiques (fabriqués par l'IA professeur)</h3>
-  <p class="sous" id="mo-synth" style="white-space:pre-line"></p>
-  <div class="rangee" style="padding:0 0 4px"><button class="btn" id="mo-synthetiser">Fabriquer des exemples maintenant</button></div>
-  <h3>Modèle de l'agent IA (navigateur)</h3>
-  <p class="sous" id="mo-agent" style="white-space:pre-line"></p>
-  <p class="sous">HAPPY peut créer des variantes d'objectifs à partir de ses navigations réellement réussies. Les actions et pages observées restent celles de l'expérience réelle ; les variantes servent uniquement à l'entraînement. L'examen qui décide si un modèle est activé reste composé de transitions réelles. La génération utilise le quota de l'IA professeur en ligne.</p>
-  <div class="rangee" style="padding:0 0 4px"><button class="btn" id="mo-agent-synthetiser">Créer des variantes d'entraînement</button><button class="btn" id="mo-agent-entrainer">Entraîner le modèle de l'agent</button></div>
-  <p class="sous" id="mo-agent-simulation"></p>
-  <h3>Diagnostic de navigation</h3>
-  <p class="sous">Le rapport sépare les transitions apprises, les échecs de moteurs, les clics refusés et les pages acceptées ou écartées. Il distingue aussi l'ancien historique des missions récentes détaillées. Il est calculé localement à partir des journaux HAPPY.</p>
-  <div class="rangee" style="padding:0 0 6px"><button class="btn" id="mo-agent-diagnostic">Générer le rapport de diagnostic</button><button class="btn" id="mo-agent-diagnostic-copier" disabled>Copier le rapport</button></div>
-  <p class="sous" id="mo-agent-diagnostic-etat" aria-live="polite"></p>
-  <pre class="sous" id="mo-agent-diagnostic-rapport" hidden style="white-space:pre-wrap;overflow:auto;max-height:420px;padding:10px;border:1px solid var(--line);border-radius:8px"></pre>
 </div>
 <div class="rg-vol" data-rg="couts">
   <div class="cq-resume" id="cq-resume"></div>

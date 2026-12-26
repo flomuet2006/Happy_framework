@@ -1,0 +1,17 @@
+=== 1) première fois : l'utilisateur se connecte avec Google, HAPPY fait la suite
+  Connecter : {'ok': True, 'message': "Je m'en occupe…"} | la main demandée : True
+  fenêtre Google ouverte, HAPPY n'y touche pas : Google True True
+  connecté : True | C'est connecté. | clé : True | pièges : []
+  le site l'avait renvoyé à l'accueil, HAPPY est revenu aux clés : ['/keys', '/google', '/entree', '/accueil', '/keys']
+  navigateur fermé : True
+=== 2) ensuite, il est déjà connecté : rien à faire
+  connecté : True | clé : True | pages : ['/keys'] | la main demandée : False
+  navigateur fermé : True
+=== 3) il ferme la fenêtre, ou annule
+  fermée : True | toujours en attente d'une clé copiée : True
+  annulé : True Passé.
+  annulé pendant l'essai, navigateur fermé : True
+=== 4) la connexion gardée reste sur ce PC
+  dans la sauvegarde : []
+=== 5) sans Edge ni Chrome : la page s'ouvre dans son navigateur, comme avant
+  True True | fenêtres : 4

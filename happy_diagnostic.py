@@ -112,7 +112,7 @@ def controles(core, ctrl=None, systeme=None, reseau=True) -> list:
     if actif and actif != "Groq":
         res.append(_c("ia_cle", "Moteur IA", OK, f"En ligne · IA active : {actif}"))
     elif not getattr(core, "CLE_API", None):
-        res.append(_c("ia_cle", "Moteur IA", PROBLEME, "Aucune clé API Groq.", "Réglages > Moteur IA : colle ta clé (gratuite sur console.groq.com)."))
+        res.append(_c("ia_cle", "Moteur IA", PROBLEME, "Aucune clé API Groq.", "Mes IA : colle ta clé Groq (gratuite sur console.groq.com)."))
     elif getattr(core, "client_ia", None) is None:
         res.append(_c("ia_cle", "Moteur IA", PROBLEME, "Clé enregistrée mais le moteur IA est hors ligne.",
                       "Vérifie la clé et ta connexion ; si le problème persiste, crée une nouvelle clé."))

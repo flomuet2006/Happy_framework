@@ -9,11 +9,13 @@ n'a pas de panneau, un chiffre qu'on n'a pas n'est pas affiché. Page fermée ou
 """
 import datetime
 import os
+import queue
 import re
 import shutil
 import sys
 import threading
 import time
+import wave
 
 import happy_scene
 
@@ -23,9 +25,11 @@ _joue = {"en_cours": False, "stop": threading.Event(), "dite": ""}
 _attente = {}                                         # la question posée à la fin : {"actions", "t"}
 ATTENTE_S = 180                                       # au-delà, ta phrase n'est plus une réponse
 PAGE_S = 2.5                                          # au plus pour que la page réponde ; sinon, le point sans la scène
-SOURCES_S = 9.0                                       # au plus pour rassembler les données ; une source plus lente est passée
-ACCUEIL_S, SUJET_S = 2.6, 3.8                         # le temps que l'image se montre, même si la phrase est plus courte
-LECTURE = 15.0                                        # voix coupée : lettres lues par seconde
+SOURCES_S = 14.0                                      # au plus pour rassembler les données ; une source plus lente est passée
+SILENCE_S = 2.5                                       # HAPPY n'a plus rien à dire : il n'attend pas une source lente plus que ça
+ACCUEIL_S, SUJET_S = 1.2, 2.4                         # le temps que l'image se montre, même si la phrase est plus courte
+SOUFFLE_S = 0.12                                      # entre deux sujets
+LECTURE = 18.0                                        # voix coupée : lettres lues par seconde
 GO = 1024 ** 3
 
 
@@ -227,24 +231,37 @@ def _voir(lien: str) -> str:
 SOURCES = [("journee", _journee), ("devoirs", _devoirs), ("meteo", _meteo), ("pc", _pc), ("github", _github)]
 
 
-def rassembler(now=None, delai: float = SOURCES_S) -> list:
-    """Les sujets qui ont répondu à temps ; celui qui a un souci (le plus grave) passe en dernier."""
-    now = now or datetime.datetime.now()
+def _lancer(now, arrivee=None) -> tuple:
+    """Interroge toutes les sources en même temps : (ce qu'elles ont trouvé, leurs fils). `arrivee(sujet)` est appelé dès qu'une répond."""
     trouve = {}
 
     def lire(cle, source):
+        sujet = None
         try:
-            trouve[cle] = source(now)
+            sujet = source(now)
+            if sujet and arrivee:
+                arrivee(sujet)
         except Exception:
             _core.logger.warning("Point : source « %s » muette.", cle, exc_info=True)
+        trouve[cle] = sujet
     fils = [threading.Thread(target=lire, args=s, daemon=True, name=f"happy-point-{s[0]}") for s in SOURCES]
-    limite = time.time() + delai
     for f in fils:
         f.start()
+    return trouve, fils
+
+
+def _pire(liste: list):
+    return max((s for s in liste if s.get("alerte")), key=lambda s: s["alerte"]["gravite"], default=None)
+
+
+def rassembler(now=None, delai: float = SOURCES_S) -> list:
+    """Les sujets qui ont répondu à temps ; celui qui a un souci (le plus grave) passe en dernier."""
+    limite = time.time() + delai
+    trouve, fils = _lancer(now or datetime.datetime.now())
     for f in fils:
         f.join(max(0.0, limite - time.time()))
     liste = [trouve[cle] for cle, _source in SOURCES if trouve.get(cle)]
-    pire = max((s for s in liste if s.get("alerte")), key=lambda s: s["alerte"]["gravite"], default=None)
+    pire = _pire(liste)
     if pire is not None:
         liste.append(liste.pop(next(i for i, s in enumerate(liste) if s is pire)))
     return liste
@@ -334,23 +351,80 @@ def _dossier_voix() -> str:
     return os.path.join(_core.DOSSIER_DONNEES, "voix", "point")
 
 
-def _dire(texte: str, chemin: str, mini: float, montrer) -> bool:
-    """Montre et dit une phrase, le temps qu'il faut. False : tu as coupé la parole à HAPPY."""
-    stop, muet = _joue["stop"], not chemin or _core.VOIX_COUPEE.is_set()
-    if stop.is_set() or _core.ARRET_TOUR.is_set():
-        return False
-    parle = len(texte) / LECTURE + 0.6 if muet else happy_scene._duree_wav(chemin)
-    duree = max(mini, parle + 0.4)
-    montrer(round(duree, 2), minuter(texte, "" if muet else chemin, parle), _morceaux(texte)[1])
-    debut, generation = time.time(), _core._GENERATION_PAROLE
-    if not muet:
-        _core._noter_parole(texte)
-        with _core.je_parle():
-            _core._jouer_fichier_audio(chemin)
-    while time.time() - debut < duree:
-        if stop.wait(0.05) or _core.ARRET_TOUR.is_set() or _core._GENERATION_PAROLE != generation:
+def _rogner(chemin: str):
+    """Enlève le blanc au début et à la fin d'un fichier de voix : deux phrases s'enchaînent sans trou."""
+    try:
+        pas = 0.02
+        env = _core._calculer_enveloppe_wav(chemin, pas) or []
+        parle = [i for i, v in enumerate(env) if v > 0.05]
+        if not parle:
+            return
+        a, b = max(0, parle[0] - 2), min(len(env), parle[-1] + 5)            # une fin de mot s'éteint doucement : 80 ms de marge
+        if a + len(env) - b < 5:
+            return
+        with wave.open(chemin, "rb") as f:
+            format_, taille = f.getparams(), int(f.getframerate() * pas)
+            f.setpos(a * taille)
+            son = f.readframes((b - a) * taille)
+        with wave.open(chemin + ".part", "wb") as f:
+            f.setparams(format_)
+            f.writeframes(son)
+        os.replace(chemin + ".part", chemin)
+    except Exception:
+        _core.logger.warning("Point : blanc de la voix non enlevé.", exc_info=True)
+
+
+def _phrases(texte: str) -> list:
+    """Une phrase à la fois : la première est prête bien avant tout le texte, et les sous-titres restent courts."""
+    sortie = []
+    for x in re.split(r"(?<=[.!?])\s+|(?<=[。！？])\s*", texte.strip()):
+        if x and sortie and min(len(x), len(sortie[-1])) < 26:
+            sortie[-1] += ("" if sortie[-1][-1] in "。！？" else " ") + x
+        elif x:
+            sortie.append(x)
+    return sortie
+
+
+def _preparer(texte: str, dossier: str) -> dict:
+    """Une phrase prête à dire : son fichier, sa durée et ses mots minutés. Tout est calculé avant, rien au moment de parler."""
+    chemin = ""
+    try:
+        if not _core.VOIX_COUPEE.is_set():
+            chemin = happy_scene._fabriquer_voix(texte, dossier)
+            if chemin:
+                _rogner(chemin)
+    except Exception:
+        _core.logger.exception("Point : voix.")
+        chemin = ""
+    parle = happy_scene._duree_wav(chemin) if chemin else len(texte) / LECTURE + 0.5
+    return {"texte": texte, "chemin": chemin, "duree": parle, "mots": minuter(texte, chemin, parle), "colle": _morceaux(texte)[1]}
+
+
+def _encore(generation: int) -> bool:
+    return not (_joue["stop"].is_set() or _core.ARRET_TOUR.is_set() or _core._GENERATION_PAROLE != generation)
+
+
+def _patienter(limite: float, generation: int) -> bool:
+    while time.time() < limite:
+        if not _encore(generation):
             return False
-    return _core._GENERATION_PAROLE == generation
+        time.sleep(min(0.02, max(0.001, limite - time.time())))
+    return _encore(generation)
+
+
+def _dire(p: dict, generation: int, montrer) -> bool:
+    """Montre et dit une phrase. False : tu as coupé la parole à HAPPY."""
+    chemin = "" if _core.VOIX_COUPEE.is_set() else p["chemin"]
+    if not _encore(generation):
+        return False
+    montrer({"duree": round(p["duree"], 2), "mots": p["mots"], "colle": p["colle"]})
+    fin = time.time() + p["duree"]
+    if chemin:
+        _core._noter_parole(p["texte"])
+        with _core.je_parle():
+            if _core._jouer_fichier_audio(chemin):
+                fin = 0.0                                            # la voix est finie : on enchaîne
+    return _patienter(fin, generation)
 
 
 def jouer(now=None) -> str:
@@ -363,70 +437,102 @@ def jouer(now=None) -> str:
         if _joue["en_cours"]:
             return ""
     now = now or datetime.datetime.now()
-    _joue["stop"].clear()
-    _joue.update(en_cours=True, dite="")
+    stop = threading.Event()                                      # un par point : une source en retard ne dérange pas le suivant
+    _joue.update(en_cours=True, dite="", stop=stop)
     _attente.clear()
-    voix, dits, fini, liste = {}, [], False, []
+    dits, fini = [], False
     try:
         if not _ouvrir_page():
             return ""
         _core.arreter_parole()
+        generation = _core._GENERATION_PAROLE                     # elle change dès que tu coupes la parole à HAPPY
         shutil.rmtree(_dossier_voix(), ignore_errors=True)        # les phrases d'hier ne resserviront pas
         prenom = _core.prenom_utilisateur()
         salut = "Bonjour" if 5 <= now.hour < 18 else "Bonsoir"
         accueil = " ".join([f"{salut} {prenom}." if prenom else f"{salut}.", "Voici où tu en es."])
+        montres, verrou, prises, attend = [], threading.Lock(), queue.Queue(), {"depuis": 0.0}
 
-        def fabriquer(texte):
-            texte = _core._dans_ma_langue(texte)
+        def arrivee(s):                                           # son panneau s'affiche tout de suite, même si HAPPY parle d'autre chose
+            with verrou:
+                montres.append(s)
+                if not stop.is_set():
+                    _evt("sujets", sujets=[dict({k: v for k, v in x.items() if k not in ("alerte", "dit")}, souci=(x.get("alerte") or {}).get("etat", "")) for x in montres])
+        texte = _core._dans_ma_langue(accueil)
+        # le bonjour est gardé d'un point à l'autre : il part aussitôt
+        bonjour = _preparer(texte, os.path.join(_core.DOSSIER_DONNEES, "voix", "bonjour"))
+        trouve, _fils = _lancer(now, arrivee)
+        limite = time.time() + SOURCES_S
+
+        def ajouter(sujet, acte, dit):
+            n = montres.index(sujet) if sujet else -1
+            for i, x in enumerate(_phrases(_core._dans_ma_langue(dit))):
+                if stop.is_set():
+                    return
+                prises.put((n, acte if i == 0 else "dire", dit if i == 0 else "", sujet, _preparer(x, _dossier_voix())))
+
+        def tout_preparer():
+            """Le premier sujet qui a répondu passe le premier ; la suite se prépare pendant que HAPPY parle. Les soucis attendent la fin."""
+            faits = set()
             try:
-                return texte, "" if _core.VOIX_COUPEE.is_set() else happy_scene._fabriquer_voix(texte, _dossier_voix())
+                while not stop.is_set():
+                    pret = next((c for c, _source in SOURCES if c not in faits and c in trouve), None)
+                    if pret:
+                        faits.add(pret)
+                        if trouve[pret] and not trouve[pret].get("alerte"):
+                            ajouter(trouve[pret], "sujet", trouve[pret]["dit"])
+                    elif len(faits) == len(SOURCES) or time.time() > limite or (attend["depuis"] and time.time() - attend["depuis"] > SILENCE_S):
+                        break
+                    else:
+                        time.sleep(0.03)
+                soucis = [trouve[c] for c, _source in SOURCES if c in faits and trouve[c] and trouve[c].get("alerte")]
+                pire = _pire(soucis)
+                for s in soucis:
+                    if s is not pire:
+                        ajouter(s, "sujet", s["dit"])
+                if pire:
+                    ajouter(pire, "alerte", f"{pire['alerte']['dit']} {pire['alerte']['question']}".strip())
+                else:
+                    ajouter(None, "calme", "Tout va bien de mon côté." if any(trouve.get(c) for c in faits) else "Je n'ai rien à te montrer pour l'instant.")
             except Exception:
-                _core.logger.exception("Point : voix.")
-                return texte, ""
-
-        def rassemble():
-            voix["liste"] = rassembler(now)
-        fil = threading.Thread(target=rassemble, daemon=True, name="happy-point-sources")
-        fil.start()
-        texte, chemin = fabriquer(accueil)
+                _core.logger.exception("Point : préparation.")
+            finally:
+                prises.put(None)
+        threading.Thread(target=tout_preparer, daemon=True, name="happy-point-voix").start()
         with _core.surveiller_interruption(bool(getattr(_core._local_lecteur, "vocal", False))):
             dits.append(accueil)
-            if not _dire(texte, chemin, ACCUEIL_S, lambda duree, mots, colle: _evt("dire", duree=duree, mots=mots, colle=colle)):
+            debut, mini, dernier = time.time(), ACCUEIL_S, ""
+            if not _dire(bonjour, generation, lambda d: _evt("dire", **d)):
                 return _coupe(dits)
-            fil.join(SOURCES_S)
-            liste = voix.get("liste") or []
-            souci = liste[-1] if liste and liste[-1].get("alerte") else None
-            _evt("sujets", sujets=[dict({k: v for k, v in s.items() if k not in ("alerte", "dit")}, souci=(s.get("alerte") or {}).get("etat", "")) for s in liste])
-            prises = [(n, "sujet", s["dit"]) for n, s in enumerate(liste) if s is not souci]
-            if souci:
-                a = souci["alerte"]
-                prises.append((len(liste) - 1, "alerte", f"{a['dit']} {a['question']}".strip()))
-            else:
-                prises.append((-1, "calme", "Tout va bien de mon côté." if liste else "Je n'ai rien à te montrer pour l'instant."))
-            pretes, faites = [threading.Event() for _ in prises], [("", "")] * len(prises)
-
-            def tout_fabriquer():                                 # la phrase suivante se fabrique pendant que celle-ci se dit
-                for i, (_n, _acte, dit) in enumerate(prises):
-                    if not _joue["stop"].is_set():
-                        faites[i] = fabriquer(dit)
-                    pretes[i].set()
-            threading.Thread(target=tout_fabriquer, daemon=True, name="happy-point-voix").start()
-            for i, (n, acte, dit) in enumerate(prises):
-                pretes[i].wait(12)
-                texte, chemin = faites[i] if faites[i][0] else (_core._dans_ma_langue(dit), "")
-                boutons = [x["nom"] for x in souci["alerte"]["actions"]] if acte == "alerte" else []
-                if boutons:
-                    _attente.update(actions=souci["alerte"]["actions"], t=time.time())      # tu peux répondre avant la fin de la phrase
-                dits.append(dit)
-                if not _dire(texte, chemin, SUJET_S if acte != "calme" else ACCUEIL_S,
-                             lambda duree, mots, colle, n=n, acte=acte, boutons=boutons: _evt(acte, n=n, duree=duree, mots=mots, colle=colle, boutons=[dict(nom=b, phrase=x["phrase"]) for b, x in zip(boutons, souci["alerte"]["actions"])] if boutons else [])):
-                    return _coupe(dits, acte == "alerte")
+            while True:
+                try:
+                    prise = prises.get(timeout=0.03)
+                except queue.Empty:
+                    attend["depuis"] = attend["depuis"] or time.time()
+                    if not _encore(generation):
+                        return _coupe(dits, dernier == "alerte")
+                    continue
+                attend["depuis"] = 0.0
+                if prise is None:
+                    break
+                n, acte, dit, sujet, p = prise
+                boutons = []
+                if dit:                                           # un nouveau sujet ; sinon, la suite du même
+                    if not _patienter(max(debut + mini, time.time() + SOUFFLE_S), generation):
+                        return _coupe(dits)
+                    debut, mini, dernier = time.time(), SUJET_S, acte
+                    dits.append(dit)
+                    if acte == "alerte" and sujet["alerte"]["actions"]:
+                        _attente.update(actions=sujet["alerte"]["actions"], t=time.time())      # tu peux répondre avant la fin de la phrase
+                        boutons = [{"nom": x["nom"], "phrase": x["phrase"]} for x in sujet["alerte"]["actions"]]
+                if not _dire(p, generation, lambda d, acte=acte, n=n, boutons=boutons: _evt(acte, **d, **({} if acte == "dire" else {"n": n, "boutons": boutons}))):
+                    return _coupe(dits, dernier == "alerte")
             if _attente:
                 _attente["t"] = time.time()
         fini = True
         _joue["dite"] = " ".join(dits)
         return _joue["dite"]
     finally:
+        stop.set()                                       # une source en retard n'ajoute plus rien
         _joue["en_cours"] = False
         _evt("fin", fini=fini, question=bool(_attente))
 

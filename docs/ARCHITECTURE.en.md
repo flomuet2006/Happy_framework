@@ -94,8 +94,16 @@ All modules are at the top level of the repository, with a name that states thei
 
 ## Tests
 
-`python tests/lancer.py` runs the suites with simulated AI services and compares each result with the expected one. GitHub Actions runs them on Windows, Linux and macOS at every push; the macOS run is still optional: a failure shows but does not block.
+`python tests/lancer.py` runs the suites with simulated AI services and compares each result with the expected one. GitHub Actions runs them on Windows, Linux and macOS at every push.
 
 HAPPY also runs them before sending (`happy_essais.py`), on a copy of what GitHub will receive and only on the PC's own system. If one fails, an AI can propose a fix to the code, kept only if every test passes. It is not allowed to change the tests.
+
+## Publishing a version
+
+**Problem.** The code lives in one repository and the files to install in another, so they can drift apart.
+
+**Choice.** `publier_github.py` refuses to publish the Windows installer unless the code online is exactly the code it was built from, then puts the same tag (`v10.2.1`) on both sides. GitHub then builds the Mac and Linux versions from that code (`construire_app.py`), starts each one, and publishes it only if it responds. The happy_release instructions live here, in `.github/happy_release/`, and are copied over at every release.
+
+**Limit.** That start does not check voice, microphone or camera.
 
 Code taken from other projects is credited in [`LICENCES_TIERCES.md`](../LICENCES_TIERCES.md).

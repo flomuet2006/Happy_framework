@@ -1,0 +1,18 @@
+1. adresses refusées True
+2. lancée True True
+3. listes lues 4 | essayés True | finie True True
+4. sans compte [('Bonne', 'bonne.test', False), ('Deux', 'deux.test', False), ('Occupee', 'occupee.test', True), ('citee.test', 'citee.test', True)]
+5. avec compte 1 ['web_avecclef_test']
+6. jamais contactés []
+7. dépôt de clés et dépôt inconnu non lus True
+8. question neutre True | modèles payants, courts ou hors sujet non essayés True
+9. rien n'est connecté sans clic True {}
+10. hors des connexions en série True
+11. ajout True ['web_bonne_test', 'web_citee_test', 'web_deux_test', 'web_occupee_test'] True
+12. en dernier True
+13. répond True salut
+14. avec clé True qwen-ok
+15. aucune clé dans les réglages True
+16. retrouvés au démarrage True https://api.mistral.ai/v1
+17. déconnexion True False False
+18. adresse devenue privée : refusée True reseau

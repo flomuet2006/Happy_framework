@@ -1,0 +1,35 @@
+=== 1) le menu : quatre zones, douze entrées
+   ['— Centre de commande', 'equipe', 'agenda', 'memoire', 'revision', '— Laboratoire', 'hologramme', 'atelier', 'projets', 'applis', '— Réacteur', 'mesia', 'mcp', '— Armure', 'docteur', 'reglages']
+   page simple, pas d'onglets : True
+=== 2) chaque vue s'ouvre d'un clic, et l'entrée du menu reste allumée
+   Équipe -> ['equipe', 'equipe', 'Équipe']
+   Navigateur Edge -> ['agent', 'equipe', 'Navigateur Edge']
+   Mes IA -> ['mesia', 'mesia', 'Mes IA']
+   IA maison -> ['maison', 'mesia', 'IA maison']
+   Docteur PC -> ['docteur', 'docteur', 'Docteur PC']
+   Diagnostic -> ['diagnostic', 'docteur', 'Diagnostic']
+   Console -> ['console', 'docteur', 'Console']
+   l'ancien nom « suivi » : agent
+=== 3) Ctrl+K trouve les vues rangées
+   Docteur PC -> docteur
+   Diagnostic -> diagnostic
+   Console -> console
+   IA maison -> maison
+   Navigateur Edge -> agent
+=== 4) la pastille de mise à jour se voit dans le menu et sur Diagnostic
+   sans mise à jour : False 0
+   mise à jour prête : True Diagnostic
+=== 5) un onglet de Réglages qui a déménagé ne laisse pas la page vide
+   onglet ouvert : general
+=== 6) les commandes sont là, et elles parlent à HAPPY
+   Docteur PC : 8 | IA maison : 9 | navigateur : 7 | moteur IA : 3
+   identifiants en double : [] | sans nom : []
+  erreurs dans la page : []
+   docteur #dr-scanner -> [('docteur', {'action': 'regler', 'cle': 'direct'})]
+   docteur #dr-analyser -> [('docteur', {'action': 'regler', 'cle': 'analyser'})]
+   maison #mo-synthetiser -> [('modele', {'action': 'synthetiser'})]
+   maison #mo-entrainer -> [('modele', {'action': 'entrainer'})]
+   agent #na-invisible -> [('navigateur', {'action': 'regler', 'cle': 'invisible', 'valeur': True})]
+=== 7) fenêtre étroite : Docteur PC ne se chevauche pas
+  1440 de large, cadres qui se chevauchent ou débordent : []
+  1024 de large, cadres qui se chevauchent ou débordent : []

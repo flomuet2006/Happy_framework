@@ -99,15 +99,19 @@
       gl_FragColor = c;
     }`;
   const FS_COMPO = `precision mediump float;
-    uniform sampler2D u_scene, u_b1, u_b2; uniform float u_pouls, u_lumiere, u_alerte, u_bloom, u_clair; uniform vec4 u_teinte; varying vec2 v_uv;
+    uniform sampler2D u_scene, u_b1, u_b2; uniform float u_pouls, u_lumiere, u_alerte, u_bloom, u_clair, u_film; uniform vec4 u_teinte; varying vec2 v_uv;
     void main() {
-      vec3 c = (texture2D(u_scene, v_uv).rgb + (texture2D(u_b1, v_uv).rgb * .55 + texture2D(u_b2, v_uv).rgb * .75) * u_bloom) * 3.2;
+      vec3 s = texture2D(u_scene, v_uv).rgb;
+      if (u_film > .5) { s = min(s, vec3(6.0)); vec3 s2 = s * s; s /= sqrt(sqrt(1.0 + s2 * s2)); }      // le cœur blanchit en douceur, sans bord net
+      vec3 c = (s + (texture2D(u_b1, v_uv).rgb * .55 + texture2D(u_b2, v_uv).rgb * .75) * u_bloom) * 3.2;
       vec2 q = (v_uv - .5) * 2.0; float r2 = dot(q, q);
       vec3 halo = vec3(.851, .467, .141) * exp(-r2 * 3.5) * .12 + vec3(1.0, .549, .196) * exp(-r2 * 70.0) * (.22 + .3 * u_pouls)
                 + vec3(1.0, .70, .42) * exp(-r2 * 700.0) * (.3 + .4 * u_pouls);
       c += mix(halo, halo * vec3(1.0, .55, .45), u_alerte * .6) * u_lumiere * u_lumiere;
+      c += u_film * vec3(1.0, .84, .62) * (exp(-r2 * 420.0) * (.9 + .9 * u_pouls) + exp(-r2 * 90.0) * .28) * u_lumiere;                  // un cœur incandescent : c'est lui qu'on regarde
       // tonalité qui garde la teinte : on compresse la luminance, pas chaque canal (sinon l'orange vire au jaune puis au blanc)
       float m = max(c.r, max(c.g, c.b)); c *= m > 0.0 ? (1.0 - exp(-m * 1.5)) / m : 0.0;
+      c = mix(c, vec3(1.0, .97, .90), u_film * .85 * (1.0 - smoothstep(0.0, .10, sqrt(r2))) * smoothstep(1.2, 4.0, m));
       c *= smoothstep(1.0, .975, sqrt(r2));                 // rien ne touche les bords de la toile
       // mode de vie : même lumière, autre couleur ; le centre reste un peu blanc, et une erreur reste rouge
       float l = max(c.r, max(c.g, c.b));
@@ -137,9 +141,14 @@
       const o = { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: false, powerPreference: "low-power" };
       try { return cv.getContext("webgl", o) || cv.getContext("experimental-webgl", o); } catch { return null; }
     }
-    constructor(cv, densite) {
+    // film : la scène en virgule flottante (le cœur ne sature plus en taches) et la lueur à taille constante, quelle que soit la toile
+    constructor(cv, densite, film) {
       const gl = this.gl = HC.RenduGL.contexte(cv); if (!gl) throw new Error("WebGL indisponible");
-      this.cv = cv; this.G = HC.geometrie(densite); this.W = this.H = 0; this.cibles = null;
+      this.cv = cv; this.G = HC.geometrie(densite); this.W = this.H = 0; this.cibles = null; this.film = !!film; this.type = gl.UNSIGNED_BYTE;
+      if (film) {
+        const demi = gl.getExtension("OES_texture_half_float");
+        if (demi && gl.getExtension("OES_texture_half_float_linear") && gl.getExtension("EXT_color_buffer_half_float")) this.type = demi.HALF_FLOAT_OES;
+      }
       this.traits = compiler(gl, VS_TRAITS, FS_TRAITS, ["a_a", "a_b", "a_coin", "a_rot", "a_style", "a_anim"]);
       this.points = compiler(gl, VS_POINTS, FS_POINTS, ["a_p", "a_q", "a_r"]);
       this.copie = compiler(gl, VS_ECRAN, FS_COPIE, ["a_xy"]);
@@ -152,7 +161,7 @@
     }
     cible(w, h) {
       const gl = this.gl, t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, this.type, null);
       for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
       const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
       return { t, f, w, h };
@@ -162,6 +171,10 @@
       const gl = this.gl; this.W = w; this.H = h;
       if (this.cibles) for (const c of Object.values(this.cibles)) { gl.deleteTexture(c.t); gl.deleteFramebuffer(c.f); }
       const d = k => [Math.max(1, Math.round(w / k)), Math.max(1, Math.round(h / k))];
+      if (this.film) {
+        const c = n => this.cible(n, n);
+        this.cibles = { scene: c(w), m1: c(Math.round(w / 2)), m2: c(480), q1: c(240), q2: c(240), h1: c(120), h2: c(120) }; return;
+      }
       this.cibles = { scene: this.cible(w, h), m2: this.cible(...d(2)), q1: this.cible(...d(4)), q2: this.cible(...d(4)), h1: this.cible(...d(8)), h2: this.cible(...d(8)) };
     }
     uniformes(prog, P) {
@@ -207,14 +220,15 @@
         this.ecran(this.flou, tmp, src, u => gl.uniform2f(u.u_pas, px / src.w, 0));
         this.ecran(this.flou, src, tmp, u => gl.uniform2f(u.u_pas, 0, py / src.h));
       };
-      this.ecran(this.copie, C.m2, C.scene); this.ecran(this.copie, C.q1, C.m2); flou(C.q1, C.q2, 1, 1);
+      if (C.m1) this.ecran(this.copie, C.m1, C.scene);
+      this.ecran(this.copie, C.m2, C.m1 || C.scene); this.ecran(this.copie, C.q1, C.m2); flou(C.q1, C.q2, 1, 1);
       this.ecran(this.copie, C.h1, C.q1); flou(C.h1, C.h2, 1.4, 1.4);
       // composition finale sur la toile (fond transparent : la grille hexagonale reste visible)
       this.ecran(this.compo, null, null, u => {
         gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, C.scene.t); gl.uniform1i(u.u_scene, 0);
         gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, C.q1.t); gl.uniform1i(u.u_b1, 1);
         gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, C.h1.t); gl.uniform1i(u.u_b2, 2);
-        gl.uniform1f(u.u_pouls, P.pouls); gl.uniform1f(u.u_lumiere, P.lumiere); gl.uniform1f(u.u_alerte, P.alerte); gl.uniform1f(u.u_clair, P.clair || 0); gl.uniform1f(u.u_bloom, .9 + .3 * P.activite);
+        gl.uniform1f(u.u_pouls, P.pouls); gl.uniform1f(u.u_lumiere, P.lumiere); gl.uniform1f(u.u_alerte, P.alerte); gl.uniform1f(u.u_clair, P.clair || 0); gl.uniform1f(u.u_film, this.film ? 1 : 0); gl.uniform1f(u.u_bloom, .9 + .3 * P.activite);
         const T = P.teinte || [1, 1, 1]; gl.uniform4f(u.u_teinte, T[0], T[1], T[2], P.teinte ? 1 : 0);
       });
       gl.activeTexture(gl.TEXTURE0);

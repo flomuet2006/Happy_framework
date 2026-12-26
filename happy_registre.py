@@ -48,7 +48,7 @@ OUTILS = {
         "lister_veilles", "maison_etat", "obtenir_meteo", "prevision_meteo", "rechercher_web", "resumer_video",
         "ameliorations_en_attente", "fenetre_active", "regarder_ecran", "liste_courses_lire", "appareils_reseau",
         "lister_attentes", "decrire_dernier_poste", "expliquer_erreur_ecran", "consulter_ecole",
-        "chercher_lieux", "etat_taches_fond", "lire_tache_fond",
+        "chercher_lieux", "etat_taches_fond", "lire_tache_fond", "etat_equipe",
     )},
     # ---------------------------------------------------------------- écriture réversible (reste dans HAPPY)
     **{nom: (ECRITURE, AUCUNE, "") for nom in (
@@ -61,6 +61,7 @@ OUTILS = {
         "verrouiller_pc", "liste_courses_ajouter", "liste_courses_retirer",
         "prevenir_quand", "annuler_attentes", "memoriser_poste",
         "confier_tache_fond", "annuler_tache_fond",          # happy_taches_fond : le « oui » est demandé DANS la tâche
+        "confier_equipe", "annuler_equipe",                  # happy_equipe : même « oui », agent par agent
     )},
     # ---------------------------------------------------------------- préparations : le module attend ton « oui »
     "rediger_mail": (ECRITURE, MODULE, ""),               # brouillon seulement ; l'envoi est envoyer_mail_brouillon
@@ -186,15 +187,21 @@ def controler_appel(nom: str, arguments: dict, role=None):
         if nom not in annonces:        # (s'il est annoncé, c'est qu'un module de remplacement manque : on le laisse)
             return f"Refusé : « {nom} » est un outil interne de HAPPY, que l'IA ne peut pas appeler."
         return None
-    if regle != OUI:
+    confiance = getattr(_core, "_confiance", None)
+    inhabituel = confiance.demande(nom, arguments) if confiance is not None and regle != OUI else ""
+    if regle != OUI and not inhabituel:
         return None
     lecteur = _lecteur()
     if getattr(lecteur, "confirmation_registre", None) == nom:
         return None                                   # c'est ton « oui » qui relance l'appel
+    if inhabituel and (role == "agent" or not confiance.en_conversation()):
+        return (f"Refusé sans l'accord de l'utilisateur : {inhabituel}. "
+                + ("Continue sans l'ouvrir." if nom.startswith("ouvrir_f") or nom == "ouvrir_document" else
+                   "Prends une adresse trouvée par rechercher_web, telle quelle, ou continue sans."))
     if role == "agent":
         return f"Refusé : « {nom} » exige le « oui » de l'utilisateur et ne peut pas faire partie d'une tâche agent."
     distant = _distant()
-    description = _decrire(nom, arguments or {})
+    description = inhabituel or _decrire(nom, arguments or {})
     with _verrou:
         _attente.clear()
         _attente.update(nom=nom, arguments=dict(arguments or {}), description=description, distant=distant,

@@ -4,12 +4,16 @@ Installer, régler, utiliser. Le guide complet, avec les images, est dans `GUIDE
 
 ## 1. Installer (10 minutes)
 
-Il faut un PC sous Windows 10 ou 11, Internet, et environ 1 Go libre. Un micro est utile, pas obligatoire.
+Il faut un PC sous Windows 10 ou 11 (ou un Mac, ou Linux : versions bêta), Internet, et environ 2 Go libres. Un micro est utile, pas obligatoire.
 
-**Avec l'installeur**
+**Sous Windows, avec l'installeur**
 
 1. Double-clique sur `Happy-Setup.exe`. Si Windows affiche « Windows a protégé votre ordinateur », clique sur **Informations complémentaires**, puis **Exécuter quand même**.
 2. Clique sur **Suivant** jusqu'à la fin et laisse **Lancer HAPPY** coché.
+
+**Sur Mac (bêta)** : ouvre `HAPPY-Mac-Apple-Silicon.dmg` (puce M1 ou plus récente) ou `HAPPY-Mac-Intel.dmg`, et fais glisser HAPPY dans **Applications**. La première fois, macOS le bloque : **Réglages Système › Confidentialité et sécurité › Ouvrir quand même**.
+
+**Sous Linux (bêta)** : clic droit sur `HAPPY-Linux-x86_64.AppImage` › **Propriétés** › **Exécutable comme un programme**, puis double-clique dessus.
 
 **Avec le dossier du code (fichier .zip)**
 
@@ -18,7 +22,7 @@ Il faut un PC sous Windows 10 ou 11, Internet, et environ 1 Go libre. Un micro e
 3. Ferme HAPPY s'il tourne, puis double-clique sur `build_exe.bat`. Il prépare un Python réservé à HAPPY, puis fabrique l'installeur. Le dossier `.venv` est recréé à chaque fois.
 4. Double-clique sur `Lancer_HAPPY_Web.pyw`, ou installe `installateur\Happy-Setup.exe`. Cet installeur n'est créé que si le logiciel gratuit [Inno Setup](https://jrsoftware.org/isinfo.php) est sur le PC.
 
-**Sur macOS ou Linux (expérimental)** : `./installer.sh`, puis `./lancer_happy.sh`. Sous Ubuntu, `sudo apt install libxcb-cursor0 portaudio19-dev` avant l'installation donne la fenêtre et le micro.
+**Le code sur macOS ou Linux** : `./installer.sh`, puis `./lancer_happy.sh`. Sous Ubuntu, `sudo apt install libxcb-cursor0 portaudio19-dev` avant l'installation donne la fenêtre et le micro.
 
 **Changer de version** : décompresse le nouveau .zip dans un dossier neuf, pas par-dessus l'ancien, et lance HAPPY depuis ce dossier. S'il en restait un ouvert près de l'horloge, le nouveau le ferme. La date de la version est en bas du menu de gauche.
 
@@ -75,4 +79,4 @@ Réglages, mémoire, journal, empreintes de visage et de voix restent sur ton PC
 | Il n'entend rien | Réglages › Audio : choisis le bon micro |
 | Il répond par écrit seulement | Installe une voix dans la langue choisie : Réglages › Audio |
 | L'hologramme rame | Réglages › Système affiche les images par seconde ; ferme les jeux, la netteté baisse toute seule |
-| Autre chose | Page **Diagnostic**, ou `REPARER_HAPPY.bat` |
+| Autre chose | **Entretien › Diagnostic**, ou `REPARER_HAPPY.bat` |

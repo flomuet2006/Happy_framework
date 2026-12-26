@@ -94,8 +94,16 @@ Les modules sont tous au premier niveau du dépôt, avec un nom qui dit leur rô
 
 ## Les tests
 
-`python tests/lancer.py` lance les suites avec des services d'IA simulés et compare chaque résultat à celui attendu. GitHub Actions les lance sous Windows, Linux et macOS à chaque envoi ; l'essai sous macOS est encore facultatif : son échec se voit, mais ne bloque pas.
+`python tests/lancer.py` lance les suites avec des services d'IA simulés et compare chaque résultat à celui attendu. GitHub Actions les lance sous Windows, Linux et macOS à chaque envoi.
 
 HAPPY les lance aussi avant l'envoi (`happy_essais.py`), sur une copie de ce que GitHub recevra et sur le seul système du PC. En cas d'échec, une IA peut proposer une correction du code, gardée seulement si tous les tests passent. Elle n'a pas le droit de modifier les tests.
+
+## Publier une version
+
+**Problème.** Le code est dans un dépôt, les fichiers à installer dans un autre : ils peuvent finir par ne plus dire la même chose.
+
+**Choix.** `publier_github.py` refuse de publier l'installeur Windows si le code en ligne n'est pas exactement le sien, puis pose la même étiquette (`v10.2.1`) des deux côtés. GitHub fabrique alors les versions Mac et Linux à partir de ce code (`construire_app.py`), les démarre une fois, et ne les publie que si elles répondent. Les consignes de happy_release sont rangées ici, dans `.github/happy_release/`, et recopiées à chaque publication.
+
+**Limite.** Ce démarrage ne vérifie ni la voix, ni le micro, ni la caméra.
 
 Le code repris d'autres projets est cité dans [`LICENCES_TIERCES.md`](../LICENCES_TIERCES.md).

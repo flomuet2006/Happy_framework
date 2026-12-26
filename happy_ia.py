@@ -171,7 +171,7 @@ def remplacer_modele_retire(retire: str, raison: str = "") -> str:
                 _core.sauvegarder_config()
             _core._REMPLACEMENT["faits"][retire] = candidat
             texte = (f"Groq a retiré le modèle {retire}. Je suis passé tout seul sur {candidat} "
-                     "(testé, outils compris) : tout fonctionne. Tu peux en choisir un autre dans Réglages › IA.")
+                     "(testé, outils compris) : tout fonctionne. Tu peux en choisir un autre dans Mes IA.")
             _core.logger.warning(texte)
             _core.notifier(texte, "info")
             try:
@@ -180,7 +180,7 @@ def remplacer_modele_retire(retire: str, raison: str = "") -> str:
                 pass
             return candidat
         _core.notifier(f"Groq a retiré le modèle {retire} et aucun remplaçant n'a passé le test. "
-                 "Choisis un modèle dans Réglages › IA.", "alerte")
+                 "Choisis un modèle dans Mes IA.", "alerte")
         return ""
     finally:
         _core._REMPLACEMENT["en_cours"] = False
@@ -219,7 +219,7 @@ def controler_modele(force: bool = False):
 # ------------------------------------------------------------
 # Dès que Groq publie une version plus récente de la MÊME famille et de la MÊME taille (qwen3.8-27b ->
 # qwen3.9-27b, kimi-k2-instruct -> kimi-k2-instruct-0905), HAPPY la TESTE (outils compris) et passe
-# dessus, avant même que l'ancienne soit retirée. Désactivable (Réglages › IA). Si tu choisis toi-même
+# dessus, avant même que l'ancienne soit retirée. Désactivable (Mes IA). Si tu choisis toi-même
 # une version plus ancienne alors qu'une plus récente existe, ton choix est respecté (épinglé).
 def maj_auto_active() -> bool:
     return bool(_core.CONFIG.get("modele_maj_auto", True))
@@ -252,7 +252,7 @@ def monter_de_version(modele: str = "", disponibles=None) -> str:
         _core.CONFIG["modele_precedent"] = modele
         _core.sauvegarder_config()
         texte = (f"Groq a sorti une nouvelle version de ton modèle : je suis passé de {modele} à {nouveau} "
-                 "(testée, outils compris). Pour revenir en arrière : Réglages › IA.")
+                 "(testée, outils compris). Pour revenir en arrière : Mes IA.")
         _core.logger.warning(texte)
         _core.notifier(texte, "info")
         try:
@@ -518,7 +518,7 @@ def definir_ia_principale(f: str, cle: str = "") -> dict:
             return r0
     if f:
         if f not in [x for x, _ in _core.services_principaux()]:
-            return {"ok": False, "message": "Ce service n'est pas connecté : ajoute sa clé dans Réglages › Général."}
+            return {"ok": False, "message": "Ce service n'est pas connecté : ajoute sa clé dans Mes IA."}
         sec = _core._module_secours()
         pg = getattr(sec, "PASSERELLE", None)
         outil = [{"type": "function", "function": {"name": "test", "description": "test",

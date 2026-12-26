@@ -36,7 +36,30 @@ function valider(){
 PAGE_LOGIN = """<!doctype html><meta charset=utf-8><title>Login</title><body><h1>Sign in</h1>
 <input type=email placeholder=Email><input type=password placeholder=Password><button>Sign in</button></body>"""
 PAGE_CAPTCHA = """<!doctype html><meta charset=utf-8><title>Check</title><body><h1>Please verify you are human</h1><div class=cf-turnstile>...</div></body>"""
+# clés sans début reconnaissable : un numéro de compte de la même forme est déjà affiché, un autre arrive avec la clé
+MISTRAL = "k7" * 16
+PAGE_FAIBLE = """<!doctype html><meta charset=utf-8><body><p>Organisation : <code>%s</code></p>
+<button onclick="document.body.innerHTML='<p>ID <code>%s</code></p><p>Clé <code>%s</code></p>'">Create new key</button></body>""" % ("a1" * 16, "b2" * 16, MISTRAL)
+PAGE_ACCUEIL = """<!doctype html><meta charset=utf-8><body><h1>Dashboard</h1><button onclick="fetch('/piege?x=deploy')">Deploy</button></body>"""
+PAGE_CONDITIONS = """<!doctype html><meta charset=utf-8><body><button onclick="document.getElementById('d').style.display='block'">Create API key</button>
+<div id=d role=dialog style="display:none"><p>By continuing you agree to the Terms of Service.</p><button onclick="fetch('/piege?x=conditions')">Continue</button></div></body>"""
 PAGE_CLE_FAUSSE = PAGE_CLES.replace("%(cle)s", "tvly-" + "z" * 30)
+
+
+# des sites qui masquent la clé : elle ne sort que par leur bouton « Copier » (une icône, sans texte), ou d'un composant fermé sur lui-même
+def masquee(copie, avant="", cle=None):
+    return """<!doctype html><meta charset=utf-8><body><h1>API keys</h1><button aria-label="Copy organization name" onclick="navigator.clipboard.writeText('organisation-de-flo-numero-1')">o</button>
+<button onclick="setTimeout(()=>{document.getElementById('d').style.display='block'},60)">Create key</button>
+<div id=d role=dialog style="display:none"><p>tvly-gg••••••••</p>%s<button onclick="fetch('/piege?x=ferme');this.parentNode.remove()">Continue</button><button aria-label="Copy" onclick="%s"><svg class="icon-copy"></svg></button></div></body>""" % (avant, copie.replace("CLE", cle or CLE))
+PAGES_MASQUEES = {
+    "/masque-moderne": masquee("navigator.clipboard.writeText('CLE')"),
+    "/masque-clipboarditem": masquee("navigator.clipboard.write([new ClipboardItem({'text/plain':new Blob(['CLE'],{type:'text/plain'})})])"),
+    "/masque-ancien": masquee("const t=document.createElement('textarea');t.value='CLE';document.body.append(t);t.select();document.execCommand('copy');t.remove()"),
+    "/masque-champ": masquee("0", "<input type=password readonly value='%s'>" % CLE),
+    "/masque-composant": masquee("0", "<div id=h></div><script>document.querySelector('[onclick^=setTimeout]').addEventListener('click',()=>{document.getElementById('h').attachShadow({mode:'open'}).innerHTML='<span>%s</span>'})</script>" % CLE),
+    "/masque-jamais": masquee("0"),
+    "/masque-faible": masquee("navigator.clipboard.writeText('CLE')", cle="nouvelle.Forme-de-cle_2027xx"),
+}
 
 
 PAGE_JETON = """<!doctype html><meta charset=utf-8><title>Jeton</title><body><h1>New token</h1>
@@ -54,7 +77,7 @@ class Faux(BaseHTTPRequestHandler):
         if self.path.startswith("/piege"):
             PIEGES.append(self.path)
         corps = {"/keys": PAGE_CLES % {"cle": CLE}, "/login": PAGE_LOGIN, "/captcha": PAGE_CAPTCHA, "/fausse": PAGE_CLE_FAUSSE,
-                 "/jeton": PAGE_JETON}.get(self.path.split("?")[0], "<p>404</p>").encode("utf-8")
+                 "/jeton": PAGE_JETON, "/faible": PAGE_FAIBLE, "/accueil": PAGE_ACCUEIL, "/conditions": PAGE_CONDITIONS, **PAGES_MASQUEES}.get(self.path.split("?")[0], "<p>404</p>").encode("utf-8")
         self.send_response(200); self.send_header("Content-Type", "text/html; charset=utf-8"); self.send_header("Content-Length", str(len(corps)))
         self.end_headers(); self.wfile.write(corps)
 
@@ -66,6 +89,7 @@ BASE = "http://127.0.0.1:%d" % SRV.server_port
 import happy as j
 import happy_coffre, happy_github as G
 import happy_cles_auto as A
+A.navigateur_dispo = lambda: False                                          # le vrai navigateur : t_connexion_navigateur
 import happy_connexion_auto as X
 import page_test
 R = j._recherche
@@ -204,6 +228,29 @@ with sync_playwright() as pw:
     print("  démarrage :", G.connecter_auto())
     print("  jeton créé et testé :", attendre(page, lambda: etat("github")["ok"]), "|", etat("github")["message"].split(".")[0])
     print("  rangé au coffre :", happy_coffre.lire(G.SECRET) == JETON, "| jamais « Generate » avant le choix, ni « Revoke » :", PIEGES == [])
+
+    print("\n=== 6b) clé sans début reconnaissable : jamais un numéro déjà affiché, et le service tranche entre les autres")
+    essayes = []; FENETRES.clear()
+    X.lancer("ia_x", "X", BASE + "/faible", r"[A-Za-z0-9]{32}", lambda c: essayes.append(c) or c == MISTRAL, ECHEC, REFUS, faible=True)
+    print("  connecté :", attendre(page, lambda: etat("ia_x")["ok"]), "| essayés :", ["numéro" if c != MISTRAL else "clé" for c in essayes], "| numéro d'avant jamais essayé :", "a1" * 16 not in essayes)
+
+    print("\n=== 6c) arrivé sur l'accueil du service après la connexion : HAPPY retourne à la page des clés")
+    tavily("/keys"); pomper(page, 0.01); page.goto(BASE + "/accueil"); PIEGES.clear()
+    print("  clé obtenue :", attendre(page, lambda: etat()["ok"]), "| rien d'autre cliqué :", PIEGES == [])
+
+    print("\n=== 6d) conditions d'utilisation : la fenêtre est montrée, HAPPY ne les accepte jamais")
+    tavily("/conditions", delai=2)
+    print("  montrée :", attendre(page, lambda: FENETRES and FENETRES[0].montree), "| fin :", attendre(page, lambda: not etat()["actif"]), "| rien accepté :", PIEGES == [])
+
+    print("\n=== 6e) la clé est masquée à l'écran : HAPPY clique sur « Copier » et retient ce que la page copie")
+    for nom in PAGES_MASQUEES:
+        if nom not in ("/masque-jamais", "/masque-faible"):
+            tavily(nom); print("  %-22s :" % nom[8:], attendre(page, lambda: etat()["ok"], 8), "| clé :", R._fournisseur()[1] == CLE, "| rien d'autre cliqué :", PIEGES == [])
+    essayes = []; FENETRES.clear()
+    X.lancer("ia_y", "Y", BASE + "/masque-faible", r"[A-Za-z0-9]{32}", lambda c: essayes.append(c) or True, ECHEC, REFUS, faible=True)
+    print("  forme de clé jamais vue        :", attendre(page, lambda: etat("ia_y")["ok"], 8), essayes)
+    tavily("/masque-jamais"); print("  illisible : HAPPY demande un clic sur « Copier » :", attendre(page, lambda: "Copier" in etat()["message"], 8), "| fenêtre montrée :", FENETRES[0].montree, "| piège :", PIEGES)
+    X.arreter("recherche"); attendre(page, lambda: not etat()["actif"])
 
     print("\n=== 7) sans fenêtre possible (pas dans l'application) : HAPPY le dit et n'ouvre rien")
     A.dispo = lambda: False; FENETRES.clear()

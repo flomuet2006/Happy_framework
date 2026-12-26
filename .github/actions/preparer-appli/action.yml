@@ -1,0 +1,30 @@
+# Prépare un Mac ou un Linux de GitHub à fabriquer l'appli. Partagé par l'essai (ce dépôt) et la publication (happy_release).
+name: Préparer la fabrication de l'appli
+description: Installe les bibliothèques du système, les modules de HAPPY et PyInstaller
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+    - name: Bibliothèques du système (Linux)
+      if: runner.os == 'Linux'
+      shell: bash
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y portaudio19-dev xvfb libegl1 libxcb-cursor0 libxcb-xkb1 libxcb-icccm4 libxcb-keysyms1 \
+          libxkbcommon-x11-0 libxcb-image0 libxcb-render-util0 libxcb-shape0 libxcb-xinerama0 libxcb-randr0
+        curl -fsSL -o "$RUNNER_TEMP/appimagetool" https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+        chmod +x "$RUNNER_TEMP/appimagetool"
+    - name: Bibliothèques du système (Mac)
+      if: runner.os == 'macOS'
+      shell: bash
+      run: |
+        brew install portaudio
+        echo "CFLAGS=-I$(brew --prefix)/include" >> "$GITHUB_ENV"
+        echo "LDFLAGS=-L$(brew --prefix)/lib" >> "$GITHUB_ENV"
+    - name: Modules de HAPPY
+      shell: bash
+      run: |
+        bash installer.sh
+        .venv/bin/python -m pip install pyinstaller

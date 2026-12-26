@@ -1603,12 +1603,13 @@ const cadrerArmure = () => {
   if (S.mode !== "atelier") { S.depart = true; mode("atelier"); S.depart = false; }
   atelier.visible = true; if (S.rendu !== "holo") changerRendu("holo"); Object.assign(ATC, { d: 2.75, el: 0.24, az: 0 });
 };
-const armureLa = () => objet?.userData.assetKey === "mark2";
+/** L'objet du grand moment : l'armure, ou un objet de l'étagère pour la vidéo à publier (happy_film.py). */
+const vedetteLa = cle => !!objet && (objet.userData.assetKey || objet.userData.integre) === cle;
 /** Avant la première phrase : l'armure est posée, tous ses effets sont compilés et quelques images sont dessinées, derrière le noir.
     Sous Windows, la carte graphique peut y passer plusieurs secondes : au moment de la montrer, il ne reste rien à attendre. */
-async function chaufferAtelier() {
+async function chaufferAtelier(cle) {
   await fxPret; if (!PRESENTATION.enCours) return;
-  cadrerArmure(); if (!armureLa()) await montrerObjet("mark2");
+  cadrerArmure(); if (!vedetteLa(cle)) await montrerObjet(cle);
   for (const cible of [FX.composer?.renderTarget1, null]) {                         // avec et sans la lueur : HAPPY la coupe si le PC peine
     if (cible === undefined || !PRESENTATION.enCours) continue;
     rendu.setRenderTarget(cible); const prets = rendu.compileAsync(scene, camera); rendu.setRenderTarget(null); await auPlus(prets, 12000);
@@ -1617,20 +1618,20 @@ async function chaufferAtelier() {
   S.pause = false; await imagesDessinees(4); const mesures = await verifierAtelier(); if (PRESENTATION.enCours) S.pause = true;
   return mesures;
 }
-const PRESENTATION = creerPresentation({ jeton: JETON, pause: oui => { S.pause = oui; if (oui || !PRESENTATION.enCours) copierAtelier(false); }, dire: (quoi, mesures) => regler("presentation_" + quoi, mesures),
-  armure: async acte => {                // le grand moment : l'armure s'assemble, s'ouvre, se referme
+const PRESENTATION = creerPresentation({ jeton: JETON, film: () => !!S.qualiteFixe, pause: oui => { S.pause = oui; if (oui || !PRESENTATION.enCours) copierAtelier(false); }, dire: (quoi, mesures) => regler("presentation_" + quoi, mesures),
+  armure: async (acte, cle = "mark2") => {                // le grand moment : l'armure s'assemble, s'ouvre, se referme
     clearTimeout(S.eclatPresentation);
     if (acte === "range") { SCENE.arreter(); return; }
-    if (acte === "prepare") return chaufferAtelier();
-    cadrerArmure(); if (!armureLa()) await montrerObjet("mark2");
+    if (acte === "prepare") return chaufferAtelier(cle);
+    cadrerArmure(); if (!vedetteLa(cle)) await montrerObjet(cle);
     if (!PRESENTATION.enCours || !objet) return;
-    objet.rotation.y = 0; copierAtelier(true); assemblerMkCinema(); await imagesDessinees(2); const mesures = await verifierAtelier();
+    objet.rotation.y = 0; copierAtelier(true); if (cle === "mark2") assemblerMkCinema(); else { objet.userData.eclate = 1; objet.userData.cible = 0; } await imagesDessinees(2); const mesures = await verifierAtelier();
     if (!PRESENTATION.enCours) return;
     S.eclatPresentation = setTimeout(() => { eclater(1); S.eclatPresentation = setTimeout(() => eclater(0), 2600); }, 3300);
     return mesures;
   } });
 function presentation(c) {
-  if (c.acte === "prepare" || (c.acte === "debut" && !PRESENTATION.enCours)) { SCENE.arreter(); SCENE.fermerFiche(); if (!armureLa()) preparerArmure("mark2").catch(() => { }); }
+  if (c.acte === "prepare" || (c.acte === "debut" && !PRESENTATION.enCours)) { SCENE.arreter(); SCENE.fermerFiche(); if (!c.objet && !vedetteLa("mark2")) preparerArmure("mark2").catch(() => { }); }
   PRESENTATION.recevoir(c);
   if (c.acte === "fin" && !objet && S.mode === "atelier") montrerObjet("reacteur");
 }

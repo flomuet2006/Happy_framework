@@ -78,6 +78,10 @@ with sync_playwright() as pw:
     e = next(e for e in S.etapes() if e["cle"] == "mark2"); H._evt("holo_cmd", cmd="presentation", acte="debut", total=14, musique=""); H._evt("holo_cmd", cmd="presentation", acte="etape", n=12, duree=9, **e)
     p.wait_for_function("DITS.includes('presentation_vue')", timeout=60000); p.wait_for_timeout(1300)
     print("l'atelier est à l'écran :", p.evaluate("[getComputedStyle(document.querySelector('#presentation'), '::before').opacity, __holo.S.pause, __holo.objet.visible]"))
+    import happy_film; p.add_style_tag(content=happy_film.LISIBLE)          # la version courte : le titre de la turbine est en haut, celui de la fin revient en bas, au milieu
+    H._evt("holo_cmd", cmd="presentation", acte="etape", n=5, duree=4, **dict(e, **happy_film.VEDETTE)); H._evt("holo_cmd", cmd="presentation", acte="etape", n=6, duree=4, **next(e for e in S.etapes() if e["cle"] == "fin"))
+    p.wait_for_function("document.querySelector('#presentation').dataset.cle === 'fin'")
+    print("après la turbine, le titre de la fin est à sa place :", p.evaluate("(() => { const b = document.querySelector('#pz-scene').getBoundingClientRect(); return [b.top > innerHeight * .6, Math.abs((b.left + b.right) / 2 - innerWidth / 2) < 12]; })()"))
     p.keyboard.press("Escape"); print("Échap rend l'atelier :", p.evaluate("[document.querySelector('#presentation').hidden, __holo.S.pause]"))
     print("erreurs de la page :", erreurs)
 sys.stdout.flush(); os._exit(0)

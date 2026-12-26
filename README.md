@@ -11,7 +11,7 @@ HAPPY answers by voice or text, remembers what matters to you, keeps your calend
 ![HAPPY asking for permission before it reads a folder](docs/images/conversation.jpg)
 <sub>Desktop screenshots use sample data.</sub>
 
-**[Download for Windows](https://github.com/flomuet2006/happy_release/releases/latest)** · [At a glance](#at-a-glance) · [Highlights](#highlights) · [Everything it does](#what-happy-can-do) · [What is new](#what-is-new) · [Run from source](#run-from-source) · [Limits](#known-limits) · [User guide (French)](GUIDE_HAPPY.html)
+**[Download for Windows, Mac or Linux](https://github.com/flomuet2006/happy_release/releases/latest)** · [At a glance](#at-a-glance) · [Highlights](#highlights) · [Everything it does](#what-happy-can-do) · [What is new](#what-is-new) · [Run from source](#run-from-source) · [Limits](#known-limits) · [User guide (French)](GUIDE_HAPPY.html)
 
 ## At a glance
 
@@ -127,7 +127,7 @@ I'm Florian Muet, a student in **BTS SIO, SLAM track** (a two-year French diplom
 
 ## What HAPPY can do
 
-104 capabilities, sorted by area. Click an area to open it. You speak normally, there are no commands to learn.
+109 capabilities, sorted by area. Click an area to open it. You speak normally, there are no commands to learn.
 
 <sub><sup>10.1</sup> and <sup>10.2</sup>: needs at least that version. The [releases page](https://github.com/flomuet2006/happy_release/releases) shows the one the installer gives you today. <sup>installer only</sup>: not in this repository, see [what differs](#installer-and-source-what-differs).</sub>
 
@@ -198,6 +198,8 @@ I'm Florian Muet, a student in **BTS SIO, SLAM track** (a two-year French diplom
 | **Pick up where you left off** | Reopens your apps and documents, each window in place. |
 | **Routines** | Several actions in one sentence, or at a set time. |
 | **Tells you when it is done** | The end of a download, an export or a calculation. |
+| **Secure web navigation** <sup>10.2</sup> <!-- cap:64f69ffb --> | HAPPY can open web pages, browse the site and waits for your confirmation before any purchase or sending. “I can visit the site and ask for your approval before proceeding.” |
+| **Mac/Linux compatibility** <sup>10.2</sup> <!-- cap:c38c9d40 --> | HAPPY is available in beta for Mac (Apple Silicon and Intel) and Linux, requiring no Python or terminal installation. “HAPPY now installs on Mac and Linux.” |
 
 </details>
 
@@ -291,6 +293,9 @@ I'm Florian Muet, a student in **BTS SIO, SLAM track** (a two-year French diplom
 | **Smart home** | Lights, heating and shutters through Home Assistant. It never unlocks a door. |
 | **MCP tools** | Notion, databases, scientific search: a catalogue to plug in. |
 | **Linked to other AIs** | An AI such as Claude can read your HAPPY calendar, if you turn it on. |
+| **Free AI without account** <sup>10.2</sup> <!-- cap:05bce749 --> | Add a free third‑party AI with a single click in “My AIs” without needing an account. “You can connect a free AI without an account.” |
+| **Free AI discovery** <sup>10.2</sup> <!-- cap:c64d9568 --> | HAPPY automatically searches for available free AIs and lists them in “My AIs”. “I’m searching for free AIs for you.” |
+| **New free services** <sup>10.2</sup> <!-- cap:ac355c0c --> | Access the free services Vaaya, Runcrate and CLōD directly through HAPPY. “You now have Vaaya, Runcrate and CLōD.” |
 
 </details>
 
@@ -350,15 +355,32 @@ These rules are enforced in the code, not just written in a prompt:
 
 **What leaves your PC:** HAPPY uses online AI services (Groq by default). Your requests, and the content needed to answer them, are sent to the service you connected. Settings, memory and API keys are stored on your PC. On Windows, keys, face prints and voice prints are encrypted with your account; elsewhere they are in a file only you can read. A local model through Ollama is optional and off by default.
 
-## Install on Windows 10 or 11
+## Install
 
 The [short guide](documentation/GUIDE_COURT.md) (in French) fits on one page: install, set up, use.
+
+### Windows 10 or 11
 
 1. Download `Happy-Setup.exe` from the [latest release](https://github.com/flomuet2006/happy_release/releases/latest) and run it.
 2. Create a free API key at [console.groq.com/keys](https://console.groq.com/keys).
 3. The setup assistant asks for your name, the key, your microphone and a voice.
 
-Each release includes a SHA-256 checksum so you can check the file.
+### Mac (beta)
+
+1. Download the file for your Mac from the [latest release](https://github.com/flomuet2006/happy_release/releases/latest): `HAPPY-Mac-Apple-Silicon.dmg` (M1 chip or later) or `HAPPY-Mac-Intel.dmg`. The Apple menu › **About This Mac** tells you which one you have.
+2. Open it and drag HAPPY into **Applications**.
+3. Open HAPPY. macOS blocks it the first time, because the app is not registered with Apple: go to **System Settings › Privacy & Security**, scroll to **Security**, then click **Open Anyway**. The button stays there for about an hour.
+4. Allow the microphone when macOS asks.
+
+### Linux (beta)
+
+1. Download `HAPPY-Linux-x86_64.AppImage` from the [latest release](https://github.com/flomuet2006/happy_release/releases/latest). You need a 64-bit PC (Intel or AMD) running Ubuntu 22.04 or a system at least as recent.
+2. Allow it to run: right-click › **Properties** › **Executable as Program**, or `chmod +x HAPPY-Linux-x86_64.AppImage`.
+3. Double-click it.
+
+The Mac and Linux versions arrive with 10.2.1, shortly after the Windows one. They are started on GitHub's machines before being published, but voice, microphone and camera are not tested there: please report problems in the [Issues](https://github.com/flomuet2006/Happy_framework/issues). PC repair, drivers, Windows Hello and the agent that clicks in your windows are Windows only.
+
+Each file comes with a SHA-256 checksum so you can check it.
 
 ## Run from source
 
@@ -373,7 +395,7 @@ pip install -r requirements.txt
 python happy_web.py
 ```
 
-**macOS and Linux (experimental)**
+**macOS and Linux**
 
 ```bash
 ./installer.sh
@@ -384,9 +406,9 @@ Modules in `requirements-options.txt` are optional. If one is missing, only the 
 
 ## Installer and source: what differs
 
-This repository contains the core of HAPPY. The installer, published in [happy_release](https://github.com/flomuet2006/happy_release), is the full version.
+This repository contains the core of HAPPY. The downloads, published in [happy_release](https://github.com/flomuet2006/happy_release), are the full version.
 
-| | This repository | Windows installer |
+| | This repository | Downloads |
 |---|:-:|:-:|
 | Voice, memory, plans, background tasks, PC control, connections | ✅ | ✅ |
 | Phone app | ❌ | ✅ |
@@ -394,9 +416,9 @@ This repository contains the core of HAPPY. The installer, published in [happy_r
 | Autonomous research missions | ❌ | ✅ |
 | Catalogue of 260,000 3D models and the hologram's suits | ❌ (files too large for this repository) | ✅ (10.2) |
 
-Those three modules are private (`happy_mobile.py`, `happy_cerveau_agent.py`, `happy_missions.py`). A few large third-party files are also left out, so diagrams and in-browser hand tracking need the installer. For the same reasons, `build_web.bat` cannot build the installer from this repository alone.
+Those three modules are private (`happy_mobile.py`, `happy_cerveau_agent.py`, `happy_missions.py`). A few large third-party files are also left out, so diagrams and in-browser hand tracking need the installer. For the same reasons, `build_web.bat` (Windows) and `construire_app.py --complet` (Mac and Linux) cannot build the full version from this repository alone. Without `--complet`, `construire_app.py` builds the app without those features.
 
-The source can be ahead of the installer. For example, the GitHub features arrived with version 10.1, so an older installer does not have them. The [releases page](https://github.com/flomuet2006/happy_release/releases) shows the current installer.
+Each download is built from the code carrying the same tag here (for example `v10.2.1`). Between two versions, the source can be ahead. For example, the GitHub features arrived with version 10.1, so an older installer does not have them. The [releases page](https://github.com/flomuet2006/happy_release/releases) shows the current installer.
 
 <p align="center"><img src="docs/images/telephone.jpg" width="240" alt="The phone app, full version only"></p>
 
@@ -405,7 +427,7 @@ The source can be ahead of the installer. For example, the GitHub features arriv
 - From version 10.2, the interface, listening and answers are available in French, English, Spanish, German and Japanese. The last three are machine-translated and partly reviewed. Speech depends on the voices installed on your PC.
 - Free AI services have daily quotas. HAPPY switches to another connected service when one is exhausted, but answers can slow down or fail.
 - Like any AI assistant, it can misunderstand or be wrong. Check anything important.
-- macOS and Linux support is recent. GitHub runs the tests on Linux and macOS at every push, but voice, camera and display are not checked there.
+- macOS and Linux support is recent. GitHub runs the tests on Linux and macOS at every push, but voice and camera are not checked there. Connecting Google there requires creating your own access.
 - EcoleDirecte (French school platform): two-factor login is not supported yet, so homework and grades will not load on accounts that require it.
 - The phone app goes through your PC, which must stay on.
 - PC diagnosis and repairs, drivers and Windows Hello are Windows only.
@@ -420,7 +442,7 @@ Python core with one module per feature, each loaded independently so that one f
 python tests/lancer.py
 ```
 
-The repository has more than 90 test suites. About 70 run here with simulated AI services, and the others are skipped because they need a private module or the Internet. GitHub Actions runs them on Windows, Linux and macOS at every push. The macOS run is still optional: a failure shows but does not block.
+The repository has more than 90 test suites. About 70 run here with simulated AI services, and the others are skipped because they need a private module or the Internet. GitHub Actions runs them on Windows, Linux and macOS at every push.
 
 Version history: [`CHANGELOG.md`](CHANGELOG.md) (French).
 
@@ -434,4 +456,4 @@ Third-party code and credits: [`LICENCES_TIERCES.md`](LICENCES_TIERCES.md).
 
 Copyright (C) 2026 Florian Muet
 
-<!-- capacites:vues 01004941 016c3e52 08c7567b 0d2522eb 11e7008e 147b4032 1bf7817f 1f0c59b6 206fa7a9 21038c8f 23bc3f52 241f372b 2c67b4d2 3042b4e5 35a5e9d4 42ae4314 4aeaa2d2 4fa20fec 54f4f25c 5642f219 5ab54343 5ce3af30 648ed55a 6d6ed67c 7488eb02 7621dcfd 7d8b5bae 7e618ac6 7f898b17 7fca1e94 84ac714d 8660816b 8c057b6a 970fe4b8 9f65d95a a308779f a3206706 a6851912 b2857c85 b36dff1b b86a76d3 bb25959c bc84d481 c17af329 c7e92d90 c87cfd5b ce702a57 cfe8c2f2 d4ae6cf0 de8f8346 e11c6b2d e643f638 e6efd898 e6fa4472 f81d7947 fb1e15bb -->
+<!-- capacites:vues 01004941 016c3e52 05bce749 08c7567b 0d2522eb 11e7008e 147b4032 1bf7817f 1f0c59b6 206fa7a9 21038c8f 23bc3f52 241f372b 2c67b4d2 3042b4e5 35a5e9d4 42ae4314 4aeaa2d2 4fa20fec 54f4f25c 5642f219 5ab54343 5ce3af30 5d7f61e3 5dd6958a 648ed55a 64f69ffb 6d6ed67c 7488eb02 7621dcfd 7d8b5bae 7d9b9f8c 7e618ac6 7f898b17 7fca1e94 84ac714d 8660816b 8c057b6a 970fe4b8 9f65d95a a308779f a3206706 a6851912 ac355c0c b2857c85 b36dff1b b86a76d3 bb25959c bc84d481 c17af329 c38c9d40 c64d9568 c7e92d90 c87cfd5b ce702a57 cfe8c2f2 d4ae6cf0 de60310b de8f8346 e11c6b2d e643f638 e6efd898 e6fa4472 f201d18d f81d7947 fb1e15bb -->

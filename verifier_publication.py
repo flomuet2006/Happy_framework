@@ -35,7 +35,7 @@ FUITES = [
     (r"\btvly-[A-Za-z0-9-]{10,}", "clé Tavily"),
     (r"\b\d{6,}:[A-Za-z0-9_-]{30,}\b", "jeton de bot Telegram"),
     (r"GOCSPX-[A-Za-z0-9_-]{10,}", "secret Google"),
-    (r"AIza[0-9A-Za-z_-]{30,}", "clé Google"),
+    (r"AIza[0-9A-Za-z_-]{30,}|\bAQ\.[0-9A-Za-z_-]{30,}", "clé Google"),
     (r"\b(?!(?:toi|moi|exemple|example|test|jarvis|paul|prenom\.nom)@)[\w.+-]+@gmail\.com", "adresse Gmail"),
     (r"muetf|florianmuet", "nom de ton compte"),
     (r"[A-Za-z]:\\\\?Users\\\\?(?!TonNom|<)[A-Za-z]", "chemin d'un dossier utilisateur Windows"),

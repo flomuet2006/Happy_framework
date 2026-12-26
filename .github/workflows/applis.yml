@@ -1,0 +1,39 @@
+# Essaie de fabriquer les applis Mac et Linux quand ce qui les fabrique change : un problème se voit ici, avant de publier.
+# Rien n'est mis à télécharger : la vraie fabrication a lieu dans happy_release (.github/happy_release/workflows/mac-linux.yml).
+name: Applis Mac et Linux (essai)
+
+on:
+  pull_request:
+    paths:
+      - construire_app.py
+      - installer.sh
+      - requirements*.txt
+      - happy_web.py
+      - happy_os.py
+      - .github/workflows/applis.yml
+      - .github/actions/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  essai:
+    name: Appli ${{ matrix.nom }}
+    runs-on: ${{ matrix.machine }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - nom: Linux
+            machine: ubuntu-22.04
+          - nom: Mac (Apple Silicon)
+            machine: macos-15
+          - nom: Mac (Intel)
+            machine: macos-15-intel
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/preparer-appli
+      - name: Fabriquer l'appli et vérifier qu'elle démarre
+        run: bash .github/actions/preparer-appli/fabriquer.sh
