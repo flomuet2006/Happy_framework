@@ -264,6 +264,11 @@ def _importer_revision():
     return happy_revision
 
 
+def _importer_publication():
+    import happy_publication
+    return happy_publication
+
+
 def _importer_vigie():
     import happy_vigie
     return happy_vigie

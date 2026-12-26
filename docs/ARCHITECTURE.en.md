@@ -104,6 +104,8 @@ HAPPY also runs them before sending (`happy_essais.py`), on a copy of what GitHu
 
 **Choice.** `publier_github.py` refuses to publish the Windows installer unless the code online is exactly the code it was built from, then puts the same tag (`v10.2.1`) on both sides. GitHub then builds the Mac and Linux versions from that code (`construire_app.py`), starts each one, and publishes it only if it responds. The happy_release instructions live here, in `.github/happy_release/`, and are copied over at every release.
 
+“Publie l'installateur” (publish the installer) runs the whole chain from the creator's PC (`happy_publication.py`): version number, code sent after the tests and the “yes”, merge if every GitHub test passes, then a separate window (`publier_tout.bat`) to build, sign and release. Every step is recorded, so an interrupted release resumes where it stopped. The AI has no access to it, and the passphrase is typed only in that window.
+
 **Limit.** That start does not check voice, microphone or camera.
 
 Code taken from other projects is credited in [`LICENCES_TIERCES.md`](../LICENCES_TIERCES.md).

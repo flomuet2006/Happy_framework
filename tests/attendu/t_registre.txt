@@ -33,3 +33,12 @@
 9. Une tâche agent ne peut pas utiliser un outil à « oui »
     Action refusée par le Guardian : outil critique réservé au propriétaire.
    rien en attente : True
+10. Un « oui » trop tard n'exécute jamais rien
+   note, 6 minutes : True | gardée pour en reparler : False | « oui » : None
+   envoi GitHub, 6 minutes : github_publier
+   « j'ai dit oui, tu peux publier » : Je n'ai pas encore ton accord pour cette demande-ci. Réponds juste « oui », et je le fais. | fait : []
+   31 minutes : True | « oui » n'envoie rien : None [] | on peut le dire : github_publier True
+   un message plus tard : False
+   une autre demande la remplace : True | ce « oui » est pour la note : Note supprimée : « garder cette note ». | envoi : []
+   pas depuis un autre canal : True
+   oubliée après trois heures : True

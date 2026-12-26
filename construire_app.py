@@ -41,7 +41,7 @@ ENTIERS = ["webview", "piper", "onnxruntime", "speech_recognition", "groq", "mss
            "tokenizers", "pynput", "pypresence", "certifi"]
 SIMPLES = ["pypdf", "cv2", "PIL.ImageGrab", "tzlocal"]
 # Hors de HAPPY : outils du dépôt, jamais utilisés par l'appli.
-OUTILS = {"construire_app", "changer_version", "publier_github", "verifier_publication", "cle_createur", "lire_version", "modele_entrainement",
+OUTILS = {"construire_app", "changer_version", "publier_github", "publier_tout", "verifier_publication", "cle_createur", "lire_version", "modele_entrainement",
           "relais_happy"}
 
 
@@ -208,4 +208,9 @@ def main(argv=None) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except SystemExit as e:
+        if isinstance(e.code, str) and os.environ.get("GITHUB_ACTIONS"):
+            print("::error::" + e.code.replace("\n", " "))      # la cause s'affiche sur la page de l'essai, sans ouvrir le journal
+        raise

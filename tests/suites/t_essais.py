@@ -50,6 +50,27 @@ print("l'IA a vu l'écart et la fonction :", "+total : 5" in DEMANDES[1], "def t
 r = E.essayer(projet(CASSE), RACINE, GARDE, ia=ia(LIRE, corrige(modifie="    return 5"), corrige()))
 print("première idée fausse, seconde bonne :", court(r), "PAS SUFFI" in DEMANDES[2])
 
+print("=== 3 bis) une correction qui casse autre chose est retirée, celles qui marchent restent")
+AUTRE = b"import os, sys\nsys.path.insert(0, os.environ['JARVIS_RACINE'])\nimport happy_autre\nprint('fois :', happy_autre.fois(3))\n"
+DEPEND = b"import os, sys\nsys.path.insert(0, os.environ['JARVIS_RACINE'])\nimport happy_compte\nprint('nom :', happy_compte.total.__name__)\n"
+def deux(autre="n * 3", code=CASSE):
+    return projet(code, **{"happy_autre.py": f"def fois(n):\n    return {autre}\n".encode(), "tests/suites/t_autre.py": AUTRE, "tests/attendu/t_autre.txt": b"fois : 6\n",
+                           "tests/suites/t_nom.py": DEPEND, "tests/attendu/t_nom.txt": b"nom : total\n"})
+LIRE2 = json.dumps({"lire": ["happy_autre.py:fois"]})
+AUTRE_BON = json.dumps({"fichier": "happy_autre.py", "original": "    return n * 3", "modifie": "    return n * 2", "explication": "Fois deux."})
+CASSEUR = corrige(modifie="    return sum(liste)\n\n\ntotal.__name__ = 'cassé'")
+r = E.essayer(deux(), RACINE, GARDE, ia=ia(LIRE2, AUTRE_BON, LIRE, CASSEUR))
+print("une bonne, une qui casse t_nom :", court(r), "| gardées :", {c: v[1] for c, v in r["corrections"].items()})
+r = E.essayer(deux("n * 2"), RACINE, GARDE, ia=ia(LIRE, CASSEUR))
+print("la seule casse t_nom, retour au départ :", court(r), "| gardées :", r["corrections"])
+archive = E.chemin_version(RACINE, GARDE)
+import zipfile
+def en_reserve():
+    with zipfile.ZipFile(archive) as z: return z.read("happy_compte.py").decode() == BON
+print("version qui marche en réserve, malgré ces échecs :", en_reserve())
+E.essayer(projet(CASSE), RACINE, GARDE, ia=ia(LIRE, corrige()))
+print("remplacée après un essai réussi, correction comprise :", en_reserve(), sorted(zipfile.ZipFile(archive).namelist())[0])
+
 print("=== 4) ce qu'elle ne peut pas faire")
 for nom, rep in (("changer le test", corrige(fichier="tests/suites/t_compte.py", original="print('total :', happy_compte.total([1, 2, 3]))", modifie="print('total : 6')")),
                  ("changer le résultat attendu", corrige(fichier="tests/attendu/t_compte.txt", original="total : 6", modifie="total : 5")),

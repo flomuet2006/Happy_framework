@@ -33,6 +33,8 @@ if [ ! -x .venv/bin/python ]; then
 fi
 VPY="$DOSSIER/.venv/bin/python"
 "$VPY" -m pip install --upgrade pip >/dev/null
+# Une version déjà compilée plutôt qu'une plus récente à compiler ici. Mac Intel : « cryptography » n'est plus fournie compilée depuis la 49.
+export PIP_PREFER_BINARY=1
 
 echo "Modules obligatoires ..."
 "$VPY" -m pip install -r requirements.txt || { echo "Échec de l'installation des modules obligatoires."; exit 1; }

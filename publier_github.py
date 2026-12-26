@@ -126,22 +126,43 @@ def _dans_appli(chemin: str) -> bool:
     return chemin.startswith("web/") or chemin in FABRIQUE or bool(re.fullmatch(r"happy\w*\.py", chemin))
 
 
-def comparer(en_ligne: dict) -> dict:
-    """Le code en ligne ({chemin: empreinte git}) face à celui de l'installeur, pour ce qui entre dans l'appli.
-    {"differents", "absents" (à envoyer), "en_trop", "gros" (fichiers de web/ jamais publiés dans le code)}"""
+TROP_GROS = 2_000_000          # au-delà, HAPPY n'envoie pas un fichier dans Happy_framework (happy_github.PROJET_FICHIER_MAX)
+
+
+def _retires() -> set:
+    """Les fichiers de .happyretires : HAPPY ne les envoie plus, même s'ils sont encore sur ce PC."""
+    try:
+        with open(os.path.join(ICI, ".happyretires"), encoding="utf-8") as f:
+            return {x.strip() for x in f if x.strip() and not x.startswith("#")}
+    except OSError:
+        return set()
+
+
+def fichiers_appli() -> list:
+    """Les fichiers de ce dossier qui entrent dans l'appli, modules privés compris."""
     locaux = [f for f in os.listdir(ICI) if _dans_appli(f)]
     for dossier, sous, fichiers in os.walk(os.path.join(ICI, "web")):
         sous[:] = [d for d in sous if not d.startswith((".", "__pycache__"))]
         locaux += [os.path.relpath(os.path.join(dossier, f), ICI).replace(os.sep, "/") for f in fichiers if not f.startswith(".") and f.lower() not in ("thumbs.db", "desktop.ini")]
+    return locaux
+
+
+def comparer(en_ligne: dict) -> dict:
+    """Le code en ligne ({chemin: empreinte git}) face à celui de l'installeur, pour ce qui entre dans l'appli.
+    {"differents", "absents" (à envoyer), "en_trop", "gros" (fichiers de web/ jamais publiés dans le code, ou trop lourds pour y être mis à jour)}"""
+    locaux, retires = fichiers_appli(), _retires()
     r = {"differents": [], "absents": [], "en_trop": [], "gros": []}
     for chemin in sorted(c for c in locaux if c not in MODULES_PRIVES and not c.endswith((".bak", ".pyc"))):
+        local = os.path.join(ICI, *chemin.split("/"))
+        lourd = chemin.startswith("web/") and os.path.getsize(local) > TROP_GROS
         if chemin not in en_ligne:
-            r["gros" if chemin.startswith(("web/modeles/", "web/vendor/")) else "absents"].append(chemin)
+            if chemin not in retires:
+                r["gros" if lourd or chemin.startswith(("web/modeles/", "web/vendor/")) else "absents"].append(chemin)
             continue
-        with open(os.path.join(ICI, *chemin.split("/")), "rb") as f:
+        with open(local, "rb") as f:
             contenu = f.read()
         if en_ligne[chemin] not in (_blob(contenu), _blob(contenu.replace(b"\r\n", b"\n"))):
-            r["differents"].append(chemin)
+            r["gros" if lourd else "differents"].append(chemin)
     r["en_trop"] = sorted(c for c in en_ligne if _dans_appli(c) and c not in locaux)
     return r
 
@@ -163,6 +184,24 @@ def verifier_code(code: str, v: str) -> tuple:
         liste = "\n".join(f"           {f} ({quoi})" for f, quoi in ecarts[:10]) + (f"\n           … et {len(ecarts) - 10} autres" if len(ecarts) > 10 else "")
         raise SystemExit(f"[ERREUR] Les deux dépôts ne coïncident pas : le code en ligne n'est pas celui de ce dossier.\n{liste}\n         {aide}")
     return commit, c["gros"]
+
+
+def pret(v: str, depot: str = "") -> tuple:
+    """(dépôt, dépôt du code, commit, gros fichiers) si tout est prêt pour publier la version v ; sinon arrête en disant pourquoi."""
+    if not shutil.which("gh"):
+        raise SystemExit("[ERREUR] GitHub CLI absent : installe-le (cli.github.com, ou « winget install GitHub.cli »), "
+                         "puis lance une fois « gh auth login ».")
+    if gh("auth", "status", verifier=False).returncode != 0:
+        raise SystemExit("[ERREUR] Tu n'es pas connecté à GitHub : lance une fois « gh auth login » (connexion dans le navigateur).")
+    depot = depot or depot_par_defaut()
+    if not re.fullmatch(r"[\w.-]+/[\w.-]+", depot or ""):
+        raise SystemExit("[ERREUR] Dépôt inconnu : précise-le avec --depot propriétaire/nom.")
+    manquants = [m for m in MODULES_PRIVES if not os.path.isfile(os.path.join(ICI, m))]
+    if manquants:
+        raise SystemExit(f"[ERREUR] Modules privés absents de ce dossier : {', '.join(manquants)}. Publie depuis ton dossier HAPPY complet.")
+    droit_workflow()
+    code = depot.split("/")[0] + "/Happy_framework"
+    return depot, code, *verifier_code(code, v)
 
 
 def droit_workflow():
@@ -293,20 +332,7 @@ def main(argv=None) -> int:
     if os.path.getmtime(INSTALLEUR) < os.path.getmtime(os.path.join(ICI, "happy.py")):
         raise SystemExit("[ERREUR] L'installeur est plus vieux que happy.py : relance build_web.bat pour qu'il contienne la version "
                          f"{v}.")
-    if not shutil.which("gh"):
-        raise SystemExit("[ERREUR] GitHub CLI absent : installe-le (cli.github.com, ou « winget install GitHub.cli »), "
-                         "puis lance une fois « gh auth login ».")
-    if gh("auth", "status", verifier=False).returncode != 0:
-        raise SystemExit("[ERREUR] Tu n'es pas connecté à GitHub : lance une fois « gh auth login » (connexion dans le navigateur).")
-    depot = o.depot or depot_par_defaut()
-    if not re.fullmatch(r"[\w.-]+/[\w.-]+", depot or ""):
-        raise SystemExit("[ERREUR] Dépôt inconnu : précise-le avec --depot propriétaire/nom.")
-    manquants = [m for m in MODULES_PRIVES if not os.path.isfile(os.path.join(ICI, m))]
-    if manquants:
-        raise SystemExit(f"[ERREUR] Modules privés absents de ce dossier : {', '.join(manquants)}. Publie depuis ton dossier HAPPY complet.")
-    droit_workflow()
-    code = depot.split("/")[0] + "/Happy_framework"
-    commit, gros = verifier_code(code, v)
+    depot, code, commit, gros = pret(v, o.depot)
     info = json.loads(gh("repo", "view", depot, "--json", "visibility,url").stdout or "{}")
     public = str(info.get("visibility", "")).upper() == "PUBLIC"
     empreinte = sha256(INSTALLEUR)

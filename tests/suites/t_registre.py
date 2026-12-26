@@ -108,5 +108,33 @@ finally:
     j._local_lecteur.orchestration_role = None
     j._local_lecteur.orchestration_scope = None
 print("   rien en attente :", R.en_attente() == {})
+
+print("10. Un « oui » trop tard n'exécute jamais rien")
+FAITS = []
+j.OUTILS_DISPONIBLES["github_publier"] = lambda **k: FAITS.append(k) or "envoyé"
+
+
+def vieillir(minutes):
+    R._attente["t"] -= minutes * 60
+
+
+O.ajouter_note("note à garder")
+appel("supprimer_note", numero=1); vieillir(6)
+print("   note, 6 minutes :", R.en_attente() == {}, "| gardée pour en reparler :", R.expiree() != {}, "| « oui » :", message("oui"))
+appel("github_publier", depot="flo-dev/carnet", titre="x"); vieillir(6)
+print("   envoi GitHub, 6 minutes :", R.en_attente().get("nom"))
+print("   « j'ai dit oui, tu peux publier » :", message("j'ai dit oui, tu peux publier"), "| fait :", FAITS)
+vieillir(25)
+print("   31 minutes :", R.en_attente() == {}, "| « oui » n'envoie rien :", message("oui"), FAITS, "| on peut le dire :", R.expiree().get("nom"), R.expiree()["juste_apres"])
+message("quelle heure est-il")
+print("   un message plus tard :", R.expiree()["juste_apres"])
+appel("supprimer_note", numero=1)
+print("   une autre demande la remplace :", R.expiree() == {}, "| ce « oui » est pour la note :", message("oui")[:40], "| envoi :", FAITS)
+appel("github_publier", depot="flo-dev/carnet", titre="x"); vieillir(31)
+j._local_lecteur.distant = True
+print("   pas depuis un autre canal :", R.expiree() == {})
+j._local_lecteur.distant = False
+R._expiree["t"] -= 3 * 3600
+print("   oubliée après trois heures :", R.expiree() == {})
 sys.stdout.flush()           # os._exit ne vide pas le tampon (sortie vide sous Windows)
 os._exit(0)

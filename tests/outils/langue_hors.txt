@@ -7,6 +7,8 @@ changer_version.py
 cle_createur.py
 construire_app.py
 publier_github.py
+publier_tout.py
+happy_publication.py
 relais_happy.py
 happy_polyglotte.py
 verifier_publication.py

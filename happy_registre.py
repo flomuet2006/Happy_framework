@@ -18,8 +18,10 @@ Un outil absent du registre garde l'ancienne classification par préfixe de nom
 
 Le « oui » est reconnu par une expression régulière sur TON message, jamais
 par le modèle. Il doit être ton message SUIVANT, venir du même canal (PC ou
-téléphone) que la demande, dans les 5 minutes, et pas d'une voix inconnue.
-Tout autre message abandonne l'action en attente.
+téléphone) que la demande, dans les 5 minutes (30 pour un envoi sur GitHub, dont
+les tests finissent souvent en ton absence), et pas d'une voix inconnue.
+Tout autre message abandonne l'action en attente. Un « oui » arrivé trop tard
+n'exécute jamais rien : au mieux, le module concerné repose sa question.
 """
 import json
 import re
@@ -31,6 +33,8 @@ from types import SimpleNamespace as NS
 LECTURE, ECRITURE, ACTION, CRITIQUE = "lecture", "ecriture", "action", "critique"
 AUCUNE, MODULE, OUI, INTERNE = "aucune", "module", "oui", "interne"
 ATTENTE_MAX_S = 5 * 60
+ATTENTES_S = {"github_publier": 30 * 60}        # les outils qui attendent plus longtemps, et dont le module sait reposer la question
+EXPIREE_GARDEE_S = 3 * 3600
 
 # Niveau -> catégorie de risque utilisée par happy_permissions.
 RISQUE_PERMISSIONS = {LECTURE: "read", ECRITURE: "write", ACTION: "action", CRITIQUE: "critical"}
@@ -106,11 +110,15 @@ OUTILS = {
 DESCRIPTIONS = {}
 
 _RE_OUI = re.compile(r"^\W*(?:oui|ouais|ok|d'accord|vas[- ]y|go|c'est bon|valide|confirme|fais[- ]le)\b")
+# « j'ai dit oui, tu peux publier » : pas un « oui » (le contrôle de la voix ne le verrait pas), mais pas un autre sujet non plus
+_RE_DEJA_DIT = re.compile(r"^\W*(?:(?:mais|happy|jarvis|si)\W+)*j'ai (?:deja )?(?:dit|repondu)\W+oui\b"
+                          r"(?:\W+(?:(?:donc|alors)\W+)?(?:(?:tu peux|vas[- ]y)\W+)?(?:y aller|publie[rs]?|envoie[rs]?|envoyer|vas[- ]y))?(?:\W+(?:sur github|maintenant|stp))*\W*$")
 _RE_NON = re.compile(r"^\W*(?:non|annule|laisse tomber|pas maintenant|stop|ne (?:le )?fais pas)\b")
 
 _core = None
 _verrou = threading.RLock()
 _attente = {}          # l'action en attente de ton « oui »
+_expiree = {}          # la dernière action de ATTENTES_S restée sans réponse : jamais exécutée, gardée pour te le dire
 _tour = [0]            # n° du message de l'utilisateur sur le PC (les messages du téléphone comptent à part)
 _tour_distant = [0]
 
@@ -204,6 +212,7 @@ def controler_appel(nom: str, arguments: dict, role=None):
     description = inhabituel or _decrire(nom, arguments or {})
     with _verrou:
         _attente.clear()
+        _expiree.clear()
         _attente.update(nom=nom, arguments=dict(arguments or {}), description=description, distant=distant,
                         tour=(_tour_distant if distant else _tour)[0], t=time.time())
     return (f"ACTION NON EXÉCUTÉE, EN ATTENTE DE CONFIRMATION : {description}. "
@@ -213,9 +222,27 @@ def controler_appel(nom: str, arguments: dict, role=None):
 
 def en_attente() -> dict:
     with _verrou:
-        if _attente and time.time() - _attente["t"] > ATTENTE_MAX_S:
+        if _attente and time.time() - _attente["t"] > ATTENTES_S.get(_attente["nom"], ATTENTE_MAX_S):
+            if _attente["nom"] in ATTENTES_S:
+                _expiree.clear()
+                _expiree.update(_attente)
             _attente.clear()
         return dict(_attente)
+
+
+def expiree() -> dict:
+    """L'action de ATTENTES_S que tu n'as pas confirmée à temps, sur ce canal. `juste_apres` : ce message est le premier depuis la demande."""
+    en_attente()
+    distant = _distant()
+    with _verrou:
+        if not _expiree or _expiree["distant"] != distant or time.time() - _expiree["t"] > EXPIREE_GARDEE_S:
+            return {}
+        return dict(_expiree, juste_apres=(_tour_distant if distant else _tour)[0] <= _expiree["tour"] + 1)
+
+
+def oublier_expiree():
+    with _verrou:
+        _expiree.clear()
 
 
 def est_un_non(texte: str) -> bool:
@@ -250,6 +277,10 @@ def _repondre(texte: str, distant: bool):
     n = _norm(texte)
     if _RE_NON.match(n):
         return annuler()
+    if p["nom"] in ATTENTES_S and _RE_DEJA_DIT.match(n):
+        with _verrou:
+            _attente["tour"] = (_tour_distant if distant else _tour)[0]      # la question vient d'être reposée
+        return "Je n'ai pas encore ton accord pour cette demande-ci. Réponds juste « oui », et je le fais."
     if not _RE_OUI.match(n):
         with _verrou:                 # tu es passé à autre chose : le « oui » doit venir au message suivant
             _attente.clear()

@@ -58,7 +58,8 @@ def travail(demande, *chef):
     return Q._projets[max(Q._projets)]
 
 
-fini = lambda p: attendre(lambda: p["etat"] not in Q.ACTIFS)
+# la phrase de fin est dite juste après le changement d'état : l'attendre aussi, sinon elle tombe dans l'essai suivant (une équipe arrêtée ne dit rien)
+fini = lambda p: attendre(lambda: p["etat"] not in Q.ACTIFS) and (attendre(lambda: VOIX, 0 if p["etat"] == "annule" else 5) or True)
 voir = lambda p: [(x["agent"], x["etat"], x["ia"], x.get("relais", 0)) for x in p["parties"]]
 
 print("=== 1) le chef répartit, les agents se passent le relais, un seul rapport")

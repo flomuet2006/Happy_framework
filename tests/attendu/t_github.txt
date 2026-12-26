@@ -215,6 +215,14 @@ Le carnet range les notes.
    testé : ce que GitHub aura : True True ['CHANGELOG.md', 'README.fr.md', 'README.md', 'carnet.py', 'tests/lancer.py', 'vieux.txt']
    « non » : D'accord, je ne fais rien. | la barre : echec
    rien n'a changé, pas de second essai : 1 True
+   dix minutes après, la demande tient : en_cours github_publier
+   trop tard, la barre : accord echec Rien n'est parti : je n'ai pas eu ton « oui » à temps. Dis « publie » et je te repose la question.
+   « oui » : Ton « oui » est arrivé trop tard : j'attends 30 minutes au plus. Rien n'est parti. Je te repose la question. | question : True | rien envoyé : True | pas de nouveaux tests : True | la barre : accord en_cours
+   « j'ai dit oui tu peux publier » : True True
+   « oui » à une autre question : None
+   on parle d'autre chose : None | puis « oui » : None | puis « publie » : True
+   « non » : D'accord, rien n'est parti sur GitHub. | c'est fini : None
+   le code a changé, les tests d'abord : True Je lance d'abord les mêmes tests que GitHub, ici, sur une co | 12 tests réussis, aucun échec. Je vais publier sur GitHub dans flo-dev/carnet : 2 fichier(s) (carnet.py modifié +2 −0, tests/lancer.py créé +1 −0) sur une nouvelle branche « happy/… » avec une demande 1
    pas de tests en cours, « oui » ne nous regarde pas : None
    « oui » pendant la préparation : Pas encore : je prépare les tests. Rien n'est parti. Je te demande ton « oui » dès qu'ils sont réussis.
    « oui » trop tôt : Pas encore : les tests sont en cours (34 sur 91). Rien n'est parti. Je te demande ton « oui » dès qu'ils sont réussis.
@@ -223,7 +231,8 @@ Le carnet range les notes.
    avant l'IA : True | rien envoyé : 4
    un test échoue : Rien n'est parti sur GitHub : des tests de carnet échouent. 1 test(s) en échec, 11 réussi(s) :
 • t_compter : attendu « un », obtenu « deux »
-Mon avis : t_compter : le test attend 1.
+Mon avis : t_compter : le test attend 1
+Ton code sur ce PC n'a pas changé.
 Le détail est dans DOSSIER/essais/resultat-tests.json. Dis « corrige les erreurs » pour que je réessaie. Pour envoyer quand même : « publie sans les tests ».
    comparé à la version en ligne : [b'def ranger_par_matiere():\n    pass\n']
    « les erreurs sur github » : Rien n'est parti sur GitHub : des tests de carnet échouent.
@@ -242,6 +251,12 @@ Le détail est dans DOSSIER/essais/resultat-tests.json. Dis « corrige les erreu
    la barre à la fin : envoi fini True ['preparation', 'outils', 'tests', 'accord', 'envoi']
    après le « oui » : True True True
    ancienne version gardée : ['def compter():\n    return 3\n']
+   un test réparé, un autre non : True | PC pas changé : True
+   essai suivant, la réparation est déjà là : b'def compter():\n    return 8\n'
+   une ancienne préparation, écrite autrement, n'est pas mélangée : ['flo-dev/carnet'] True b'def compter():\n    return 9\n'
+   rien en réserve : Je n'ai pas encore de version qui marche en réserve : j'en g
+   C'est fait : 2 fichier(s) remis comme au dernier essai réussi (happy.py, web/app.js). Ce qu'il  | bon
+   l'ancien est gardé : ['happy.py'] | encore : Ton code est déjà celui de la version qui marche.
    code illisible, tout de suite : Rien n'est parti : ce code ne peut pas démarrer. carnet.py, ligne 1 : invalid syntax.
    tests impossibles : Rien n'est parti sur GitHub : je n'ai pas pu lancer les tests de carnet. il faut Python. Dis « corrige les err
    conversation : True

@@ -36,7 +36,8 @@ Garde-fous appliqués PAR LE CODE :
     * après la publication : HAPPY relit chaque fichier sur la branche et le compare à ce qui a été préparé. Au
       moindre écart, la branche qu'il vient de créer est supprimée et la préparation est gardée ;
     * chaque publication est notée (dépôt, branche, demande de fusion, anciennes description et sujets) pour
-      pouvoir l'annuler. HAPPY ne supprime jamais un dépôt ni une branche qu'il n'a pas créée, et ne fusionne rien.
+      pouvoir l'annuler. HAPPY ne supprime jamais un dépôt ni une branche qu'il n'a pas créée, et ne fusionne rien. Seule
+      exception, sur le PC du créateur : « publie l'installateur », quand ton « oui » le dit (happy_publication).
 """
 import base64
 import datetime
@@ -51,6 +52,7 @@ import sys
 import threading
 import time
 import unicodedata
+import zipfile
 
 import happy_coffre
 import happy_domaines as D
@@ -69,6 +71,9 @@ EN_TETE_LANGUES = {"en": "**English** · [Français](README.fr.md)", "fr": "[Eng
 
 _cache = {}                    # clé -> (t, valeur)
 _approbations = {}             # dépôt -> (empreinte décrite au moment de la demande de « oui », t)
+_relances = {}                 # dépôt -> (dossier, contrôle) du dernier envoi demandé, pour reposer la question
+SUITES_DU_OUI = []             # f(dépôt) -> ce que l'accord déclenche ensuite, ajouté à la demande de « oui » (happy_publication)
+APRES_ENVOI = []               # f(dépôt, entrée du journal) : un envoi vient de réussir
 _transport = None              # requests.request (les tests le remplacent par un faux GitHub)
 
 
@@ -1957,8 +1962,7 @@ def github_synchroniser_projet(depot: str, dossier: str = "") -> str:
     """PRÉPARE l'envoi des fichiers modifiés sur le PC vers un dépôt qui existe déjà (branche + demande de fusion)."""
     depot = _depot(depot)
     info = _infos(depot)
-    if info.get("full_name") and info["full_name"].lower() != depot.lower():
-        depot = info["full_name"]                       # dépôt renommé sur GitHub (HAPPY-code -> HAPPY-framework)
+    depot = info.get("full_name") or depot              # le nom exact : renommé sur GitHub, ou tapé sans ses majuscules
     racine = _dossier_du_depot(depot, dossier)
     principale = info.get("default_branch") or "main"
     base = _api("GET", f"/repos/{depot}/git/ref/heads/{principale}")["object"]["sha"]
@@ -2009,6 +2013,11 @@ def github_synchroniser_projet(depot: str, dossier: str = "") -> str:
     garde = (f" Gardés tels quels car modifiés sur GitHub depuis l'envoi du PC (à reprendre à la main si besoin) : "
              f"{', '.join(sur_github[:8])}{' …' if len(sur_github) > 8 else ''}." if sur_github else "")
     if not changes and not a_retirer:
+        with _verrou:                                   # une ancienne préparation du PC n'a plus lieu d'être
+            p = preparation()
+            for k in [k for k in p if k.lower() == depot.lower()]:
+                p[k]["fichiers"] = {c: f for c, f in (p[k].get("fichiers") or {}).items() if not f.get("depuis_pc")}
+            _sauver_prep(p)
         return f"{depot} est déjà à jour avec {racine} : rien à envoyer." + (
             f" ({len(ecartes)} fichier(s) écartés : secret ou information personnelle possible)" if ecartes else "") + garde + note_readme
     _verifier_dossier(depot, racine, en_ligne, changes)
@@ -2016,7 +2025,11 @@ def github_synchroniser_projet(depot: str, dossier: str = "") -> str:
     note_readme += f" Nom de l'envoi : « {titre} »."
     with _verrou:
         p = preparation()
-        e = p.setdefault(depot, {"fichiers": {}, "metadonnees": {}, "t": time.time()})
+        memes = [p.pop(k) for k in list(p) if k.lower() == depot.lower()]      # « happy_framework » et « Happy_framework » : le même
+        e = p[depot] = {"fichiers": {c: f for x in memes for c, f in (x.get("fichiers") or {}).items() if not f.get("depuis_pc")},
+                        "metadonnees": {c: v for x in memes for c, v in (x.get("metadonnees") or {}).items()},
+                        "t": time.time(), **({"creer_depot": True} if any(x.get("creer_depot") for x in memes) else {})}
+        # Une préparation du PC remplace toute la précédente : sinon d'anciens fichiers se mêlent aux nouveaux.
         # L'envoi depuis le PC n'emporte QUE les fichiers du PC : ce qu'une autre demande avait préparé (README écrit
         # par l'IA…) est retiré, jamais publié en passant sans que l'utilisateur l'ait vu.
         mis_de_cote = sorted(c for c, f in e.get("fichiers", {}).items() if not f.get("depuis_pc"))
@@ -2443,6 +2456,8 @@ def decrire_publication(arguments: dict) -> str:
     if meta:
         texte_ += " ; et changer directement sur le dépôt : " + ", ".join(
             f"{k} → {', '.join(v) if isinstance(v, list) else v}" for k, v in meta.items())
+    if morceaux:
+        texte_ += "".join(f(depot) for f in SUITES_DU_OUI)
     if not connecte():
         texte_ += " — GitHub n'est pas connecté : connecte-le d'abord (Outils MCP › GitHub Manager), sinon rien ne partira"
     return texte_ + f" [empreinte {empreinte}]"
@@ -2544,13 +2559,59 @@ def _pendant_les_essais(question: str):
     les confirmations en attente ; un « oui » à une autre question posée entre-temps n'est pas pour nous."""
     suivi = next((s for s in list(_essais.values()) if s["etat"] == "en_cours"), None)
     if not suivi:
-        return _apres_un_echec(question or "")
+        return _oui_trop_tard(question or "") or _apres_un_echec(question or "")
     if not _REPONSE_TROP_TOT.search(question or ""):
         return None
     dernier = (_core.historique_conversation or [None])[-1]
     if D.ACCORD.match(question) and dernier is not suivi["avant"] and D._est_question(dernier):
         return None
     return _dire_avancee(suivi)
+
+
+_OUI_SEUL = re.compile(r"^\W*(?:oui|ouais|ok|okay|d'accord|vas[- ]y|go|c'est bon|valide|confirme)(?:\W+(?:oui|vas[- ]y|happy|c'est bon|stp|merci))*\W*$", re.I)
+_OUI_PUBLIE = re.compile(r"^\W*(?:(?:mais|si|happy|jarvis|oui|ouais|ok|d'accord|vas[- ]y|go|c'est bon)\W+)*"
+                         r"(?:j'ai (?:d[ée]j[àa] )?(?:dit|r[ée]pondu)\W+oui|(?:tu peux\s+)?(?:publie[rs]?|envoie[rs]?|envoyer)(?![\w-]))"
+                         r"(?:\W+(?:(?:donc|alors)\W+)?(?:tu peux\s+)?(?:y aller|vas[- ]y|publie[rs]?|envoie[rs]?|envoyer))?"
+                         r"(?:\W+(?:le code|la mise [àa] jour|sur github|maintenant|stp|s'il te pla[iî]t))*\W*$", re.I)
+
+
+def _oui_trop_tard(question: str):
+    """Un « oui » arrivé après l'expiration de la demande d'envoi : le dire et reposer la question. N'envoie jamais rien lui-même.
+    Passe après toutes les confirmations en attente ; un « oui » à une autre question posée entre-temps n'est pas pour nous."""
+    import happy_registre
+    lecteur = _core._local_lecteur
+    p = happy_registre.expiree()
+    if p.get("nom") != "github_publier" or getattr(lecteur, "orchestration_role", None):
+        return None
+    historique = getattr(lecteur, "historique", None)
+    if D._est_question(((_core.historique_conversation if historique is None else historique) or [None])[-1]):
+        return None
+    question = question.replace("’", "'")
+    if p["juste_apres"] and happy_registre.est_un_non(question):
+        happy_registre.oublier_expiree()
+        return "D'accord, rien n'est parti sur GitHub."
+    if not (_OUI_PUBLIE.match(question) or p["juste_apres"] and _OUI_SEUL.match(question)):
+        return None
+    happy_registre.oublier_expiree()
+    r = _reposer(str(p["arguments"].get("depot") or ""), str(p["arguments"].get("titre") or ""))
+    minutes = happy_registre.ATTENTES_S["github_publier"] // 60
+    dit = f"Ton « oui » est arrivé trop tard : j'attends {minutes} minutes au plus. Rien n'est parti."
+    if happy_registre.en_attente().get("nom") == "github_publier":
+        dit += " Je te repose la question."
+    return dit + "\n\n" + r
+
+
+def _reposer(depot: str, titre: str) -> str:
+    """La même demande de « oui », sur le code d'aujourd'hui. Les tests ne sont refaits que si le code a changé."""
+    try:
+        depot = _depot(depot)
+        fichiers = (preparation().get(depot) or {}).get("fichiers") or {}
+        if depot.lower() in _relances and fichiers and all(f.get("depuis_pc") for f in fichiers.values()):
+            dossier, controle = _relances[depot.lower()]
+            return _mettre_a_jour(depot, dossier, controle)
+        return _essayer(depot, titre) or _demander_publication(depot, titre)      # préparé autrement (README, captures…) : tel quel
+    except ErreurGitHub as ex:
+        return f"GitHub : {ex}."
 
 
 _CORRIGE_LES_ERREURS = re.compile(
@@ -2635,7 +2696,7 @@ def _lire_pour_le_point(maintenant: float) -> dict:
 
 
 # Le parcours d'un envoi, étape par étape, pour la barre de la conversation et « Activité ».
-ETAPES_ENVOI = ("preparation", "outils", "tests", "correction", "accord", "envoi")
+ETAPES_ENVOI = ("preparation", "outils", "tests", "correction", "accord", "envoi", "github")      # github : publication d'une version seulement
 ENVOI_VISIBLE_S = 600                 # une fois fini ou arrêté, la barre reste dix minutes
 _envoi = {}                           # {"id", "depot", "etape", "etat": en_cours | fini | echec, "vues", "detail", "fait", "total", "t0", "t_tests", "fin", "lien"}
 
@@ -2667,7 +2728,8 @@ def envoi_pour_interface():
     if e["etat"] == "en_cours" and e["etape"] == "accord":
         import happy_registre
         if happy_registre.en_attente().get("nom") != "github_publier" and _envoi.get("etape") == "accord":     # « non », ou ton accord a expiré
-            _suivre_envoi(e["depot"], etat="echec", detail="Rien n'est parti.")
+            _suivre_envoi(e["depot"], etat="echec", detail="Rien n'est parti : je n'ai pas eu ton « oui » à temps. Dis « publie » et je te repose la question."
+                          if happy_registre.expiree().get("nom") == "github_publier" else "Rien n'est parti.")
             e = dict(_envoi, vues=list(_envoi["vues"]))
     if e["fin"] and time.time() - e["fin"] > ENVOI_VISIBLE_S:
         return None
@@ -2675,7 +2737,7 @@ def envoi_pour_interface():
     if e["etape"] == "tests" and e["fait"] >= 10 and e["etat"] == "en_cours":
         reste = int((time.time() - e["t_tests"]) / e["fait"] * (e["total"] - e["fait"]))
     return {"id": e["id"], "nom": e["nom"], "etape": e["etape"], "etat": e["etat"], "detail": e["detail"], "fait": e["fait"], "total": e["total"],
-            "etapes": [{"cle": c, "vue": c in e["vues"]} for c in ETAPES_ENVOI if c != "correction" or c in e["vues"]],
+            "etapes": [{"cle": c, "vue": c in e["vues"]} for c in ETAPES_ENVOI if c not in ("correction", "github") or c in e["vues"]],
             "duree_s": int((e["fin"] or time.time()) - e["t0"]), "reste_s": reste, "lien": e["lien"]}
 
 
@@ -2693,6 +2755,7 @@ def _fil_essais(depot: str, e: dict, suivi: dict, titre: str):
         r = happy_essais.essayer(_copie_a_tester(depot, e), _dossier_du_depot(depot), os.path.join(_dossier_github(), "essais"), avance,
                                  dire, lambda consigne, contenu: _ia(consigne, contenu, "correction du code", 2500),
                                  None if suivi.get("en_ligne") else lambda: _copie_a_tester(depot, {}))      # rien à comparer : c'est la version en ligne qui échoue
+        _retenir_corrections(depot, r["corrections"], r["ok"])
         if r["ok"]:
             if r["corrections"]:
                 _garder_corrections(depot, r["corrections"], suivi["cle"])
@@ -2707,7 +2770,9 @@ def _fil_essais(depot: str, e: dict, suivi: dict, titre: str):
         else:
             suivi["texte"] = (f"{len(r['echecs'])} test(s) en échec, {r['reussis']} réussi(s) :\n"
                               + "\n".join("• " + happy_essais.expliquer(x) for x in r["echecs"][:6])
-                              + ("\nMon avis : " + " ; ".join(r["avis"][:3]) if r["avis"] else ""))
+                              + ("\nMon avis : " + " ; ".join(r["avis"][:3]) if r["avis"] else "")
+                              + ("\nDéjà réparé, gardé pour le prochain essai : " + " ; ".join(f"{c} ({raison})" for c, (_t, raison) in r["corrections"].items()) if r["corrections"] else "")
+                              + "\nTon code sur ce PC n'a pas changé")
             suivi["etat"] = "echec"
             _suivre_envoi(depot, etat="echec", detail=f"{len(r['echecs'])} test(s) en échec : rien n'est parti.")
     except Exception as ex:
@@ -2811,6 +2876,71 @@ def _garder_corrections(depot: str, corrections: dict, cle: str):
         _sauver_prep(p)
 
 
+def _chemin_corrections() -> str:
+    return os.path.join(_dossier_github(), "essais", "corrections.json")
+
+
+def _retenir_corrections(depot: str, corrections: dict, ok: bool = True):
+    """Une correction qui a fait ses preuves n'est pas à retrouver : elle est remise au prochain essai, tant que le fichier du PC n'a pas
+    changé. Un essai raté sans rien de réparé oublie les anciennes : elles sont peut-être en cause."""
+    racine, depot = _dossier_du_depot(depot), depot.lower()
+    with _verrou:
+        tout = _lire_json(_chemin_corrections(), {})
+        gardees = tout.pop(depot, {}) if corrections else {}
+        if not corrections and ok and (_essais.get(depot) or {}).get("etat") == "en_cours":
+            return                                             # réussi avec celles d'avant : l'envoi n'est pas encore accepté
+        for chemin, (texte_, raison) in corrections.items():
+            with open(os.path.join(racine, *chemin.split("/")), "rb") as f:
+                gardees[chemin] = {"pc": _sha_git(f.read()), "texte": texte_, "raison": raison}
+        tout.pop(depot, None)
+        if gardees:
+            tout[depot] = gardees
+        _ecrire_json(_chemin_corrections(), tout)
+
+
+def _remettre_corrections(depot: str):
+    depot, a_remettre = _depot(depot), {}
+    for chemin, c in _lire_json(_chemin_corrections(), {}).get(depot.lower(), {}).items():
+        local = os.path.join(_dossier_du_depot(depot), *chemin.split("/"))
+        if os.path.isfile(local):
+            with open(local, "rb") as f:
+                if _sha_git(f.read()) == c["pc"]:
+                    a_remettre[chemin] = (c["texte"], c["raison"])
+    if a_remettre:
+        _garder_corrections(depot, a_remettre, _cle_essais(preparation().get(depot) or {}))
+
+
+def _version_qui_marche(m, texte_):
+    """« Reviens à la version qui marche » : le code de HAPPY tel qu'il était au dernier essai entièrement réussi. Rien n'est perdu :
+    chaque fichier remplacé est d'abord copié à part. Les fichiers ajoutés depuis restent là."""
+    racine = _dossier_happy()
+    archive = happy_essais.chemin_version(racine, os.path.join(_dossier_github(), "essais"))
+    if getattr(sys, "frozen", False) or not os.path.isfile(archive):
+        return "Je n'ai pas encore de version qui marche en réserve : j'en garde une à chaque envoi dont tous les tests réussissent."
+    a_part = os.path.join(_dossier_github(), "essais", "avant_retour", datetime.datetime.now().strftime("%Y%m%d-%H%M%S"))
+    remis = []
+    with zipfile.ZipFile(archive) as z:
+        for chemin in z.namelist():
+            local, voulu = os.path.join(racine, *chemin.split("/")), z.read(chemin)
+            actuel = None
+            if os.path.isfile(local):
+                with open(local, "rb") as f:
+                    actuel = f.read()
+                if actuel == voulu:
+                    continue
+                os.makedirs(os.path.dirname(os.path.join(a_part, *chemin.split("/"))), exist_ok=True)
+                shutil.copy2(local, os.path.join(a_part, *chemin.split("/")))
+            os.makedirs(os.path.dirname(local), exist_ok=True)
+            with open(local + ".nouveau", "wb") as f:
+                f.write(voulu)
+            os.replace(local + ".nouveau", local)
+            remis.append(chemin)
+    if not remis:
+        return "Ton code est déjà celui de la version qui marche."
+    return (f"C'est fait : {len(remis)} fichier(s) remis comme au dernier essai réussi ({', '.join(remis[:6])}{' …' if len(remis) > 6 else ''}). "
+            f"Ce qu'il y avait avant est gardé dans {a_part}. Relance-moi pour l'utiliser.")
+
+
 def _corriger_le_pc(depot: str, corriges: dict) -> str:
     """Après la publication : la même correction sur le PC, avec une copie de l'ancien fichier. Un fichier changé entre-temps est laissé."""
     racine, faits, laisses = _dossier_du_depot(depot), [], []
@@ -2848,6 +2978,9 @@ def github_publier(depot: str, titre: str = "") -> str:
     if r.startswith("Publié sur GitHub"):
         lien = re.search(r"https://\S+/pull/\d+", r)
         _suivre_envoi(depot, etat="fini", lien=lien.group(0) if lien else "")
+        for f in APRES_ENVOI:
+            f(depot, _journal()[-1])
+        _retenir_corrections(depot, {})                        # en ligne : plus rien à remettre
     elif not r.startswith("Non publié pour l'instant"):
         _suivre_envoi(depot, etat="echec", detail="Rien n'est parti.")
     return r + _corriger_le_pc(depot, corriges) if corriges and r.startswith("Publié sur GitHub") else r
@@ -3437,8 +3570,8 @@ def _titre_prepare(depot: str) -> str:
     return (e.get("titre") if tout else "") or "Mise à jour depuis le PC"
 
 
-def _mettre_a_jour(depot: str, dossier: str = "") -> str:
-    """Prépare l'envoi des fichiers du PC, puis lance les tests ou demande le « oui »."""
+def _mettre_a_jour(depot: str, dossier: str = "", controle=None) -> str:
+    """Prépare l'envoi des fichiers du PC, puis lance les tests ou demande le « oui ». `controle()` : une raison de s'arrêter là, ou « »."""
     if not any(s["etat"] == "en_cours" for s in list(_essais.values())):           # des tests tournent : leur barre reste
         _suivre_envoi(depot, "preparation")
     try:
@@ -3453,6 +3586,12 @@ def _mettre_a_jour(depot: str, dossier: str = "") -> str:
         _suivre_envoi(depot, etat="echec" if "déjà à jour" not in prep else "fini", detail="Déjà à jour : rien à envoyer." if "déjà à jour" in prep else "Rien n'est parti.")
         return prep
     resume = prep.split(" Publie avec github_publier")[0]
+    _relances[_depot(depot).lower()] = (dossier, controle)
+    _remettre_corrections(depot)
+    raison = controle() if controle else ""
+    if raison:
+        _suivre_envoi(depot, etat="echec", detail="Rien n'est parti.")
+        return raison
     return resume + "\n\n" + (_essayer(depot, _titre_prepare(depot)) or _demander_publication(depot, _titre_prepare(depot)))
 
 
@@ -3580,6 +3719,8 @@ def enregistrer(core):
             (_CAPTURES, _captures_reflexe),
             (_SYNCHRO, _synchro_reflexe),
             (re.compile(r"^\W*(?:(?:happy|jarvis)\W+)?(?:publie|envoie|pousse)(?:[- ]le)? (?:quand m[êe]me )?sans (?:faire |lancer |attendre )?les tests\W*$", re.I), _sans_tests_reflexe),
+            (re.compile(r"^\W*(?:(?:happy|jarvis)\W+)?(?:reviens|retourne|remets?(?:[- ]moi)?)\s+(?:[àa]\s+)?la (?:derni[èe]re )?version qui (?:marche|marchait|fonctionne|fonctionnait)\W*$", re.I),
+             _version_qui_marche),
             (_PUBLIER_CODE, _publier_code),
             (_MISSIONS_DIRECTES, _mission_directe),
         ]))

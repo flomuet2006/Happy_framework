@@ -18,7 +18,7 @@ import importlib.util
 # IMPORTANT : garder cette valeur synchronisée avec la version de l'installeur dans
 # installer.iss à chaque nouvelle release, sinon le vérificateur de mise
 # à jour comparera une version obsolète.
-VERSION_JARVIS = "10.2.1"
+VERSION_JARVIS = "10.3.0"
 # Le numéro affiché suit la version majeure ; le troisième chiffre suit les correctifs distribués.
 VERSION_AFFICHEE = ".".join(VERSION_JARVIS.split(".")[:2])
 
@@ -1234,7 +1234,7 @@ from happy_conversation import (
     _importer_vigie, _importer_archives, _importer_competences, _importer_docteur, _importer_agent,
     _importer_fournisseurs, _importer_passerelle, _importer_quotidien, _importer_reseau, _importer_serveur_mcp, _importer_visage, _importer_partage, _importer_emploi, _importer_poste, _importer_temps_reel, _importer_images,
     _importer_kokoro, _importer_pocket, _importer_hud, _importer_copilote, _importer_bureau, _importer_connaissances, _importer_whatsapp, _importer_focus,
-    _importer_accueil, _importer_registre, _importer_confiance, _importer_journal, _importer_projets, _importer_scene, _importer_point, _importer_modele, _importer_taches_fond, _importer_equipe, _importer_github, _brancher, contextes_memoire, contexte_memoire,
+    _importer_accueil, _importer_registre, _importer_confiance, _importer_journal, _importer_projets, _importer_scene, _importer_point, _importer_modele, _importer_taches_fond, _importer_equipe, _importer_github, _importer_publication, _brancher, contextes_memoire, contexte_memoire,
     _contextes_voix, _apres_echange, noter_dit, oublier_fil, _fil_complet, effacer_memoire, voix_piper_disponible, voix_wav, transcrire_audio,
     repondre_a_distance, _limiter_resultat, _executer_appel_outil, _executer_outils, _cle_appel,
     _reponse_finale_sans_outils, _tour_en_flux, demander_a_lia, _calcul_direct,
@@ -1330,6 +1330,7 @@ _bureau = _brancher("happy_bureau", _importer_bureau)            # « ouvre Word
 _taches_fond = _brancher("happy_taches_fond", _importer_taches_fond)   # tâches de fond : HAPPY travaille seul, « oui » avant tout geste irréversible
 _equipe = _brancher("happy_equipe", _importer_equipe)            # l'équipe d'agents (un chef, six métiers, un cerveau commun)
 _github = _brancher("happy_github", _importer_github)            # GitHub Manager : dépôts analysés, documentés, publiés après ton « oui »
+_publication = _brancher("happy_publication", _importer_publication)      # « publie l'installateur » : du numéro à la mise en ligne (créateur seulement)
 _applis = _brancher("happy_applis", _importer_applis)              # 6.0 : mini-applis à la demande (isolées)           # 6.0 : rédiger, faire critiquer par un autre modèle, corriger  # 6.0 : Python isolé + dossier de travail        # 6.0 : quiz + cartes mémoire (répétition espacée)                 # 6.0 : « surveille pour moi » (toutes les 30 min)       # 6.0 : mémoire des conversations (recherche, résumés)  # 6.0 : plans réussis -> recettes réutilisables
 _secours = _brancher("happy_fournisseurs", _importer_fournisseurs)  # 6.0 : cerveau de secours (Mistral, Gemini...)
 _passerelle = _brancher("happy_passerelle", _importer_passerelle)  # 7.1 : passerelle IA (bascule entre plusieurs services gratuits)

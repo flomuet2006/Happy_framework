@@ -1,0 +1,88 @@
+=== 1) seulement sur le PC du créateur
+   le HAPPY de quelqu'un d'autre : Seul le créateur de HAPPY peut publier une version, depuis son PC. Rien n'a changé.
+   sans la clé privée : Seul le créateur de HAPPY peut publier une version, depuis s…
+   autre compte GitHub : Le compte GitHub connecté n'est pas moi, à qui sont les dépôts de HAPPY. Rien n'a changé.
+   appli installée : Je tourne depuis l'appli installée, sans mon code. Ferme-moi, ouvre Lancer_HAPPY_Web.pyw d…
+   dossier incomplet : Il manque happy_mobile.py dans DOSSIER. Rien n'a changé.
+   pas sous Windows : L'installeur se fabrique seulement sous Windows.
+   depuis le téléphone : None
+   aucun outil pour l'IA : True | version : 9.1.0 | fenêtres : 0
+=== 2) les phrases
+   Publie l'installateur -> ['']
+   Happy, publie l’installeur en 10.4 -> ['10.4']
+   tu peux publier l'installateur de happy sur github ? -> ['']
+   publie la version dix point quatre -> ['10 point 4']
+   sors une nouvelle version -> ['']
+   publie l'installateur sur happy_release version 10,4,1 -> ['10,4,1']
+   publie mon code sur github -> pas pour nous
+   publie la version finale de mon CV -> pas pour nous
+   ne publie pas l'installateur -> pas pour nous
+   installe l'installateur -> pas pour nous
+   réponse « 10.4 » -> ['10.4']
+   réponse « euh, dix point quatre » -> ['10 point 4']
+   réponse « la 10,4. » -> ['10,4']
+   réponse « version 10.4.1 stp » -> ['10.4.1']
+   réponse « dix point dix-sept » -> ['10 point 17']
+   réponse « oui » -> ['P']
+   réponse « quel temps fait-il ? » -> pas pour nous
+   réponse « 10 » -> pas pour nous
+   réponse « mets le volume à 10.4 % » -> pas pour nous
+   réponse « non » -> D'accord, je ne publie rien.
+   « oui » à une question posée depuis -> None
+=== 3) le numéro
+   Quel numéro de version ? HAPPY 9.1.0 est en ligne, je propose 9.2.0. Donne un numéro, ou réponds « oui » pour celui-là.
+   déjà en ligne : La 9.1.0 est déjà en ligne : il faut un numéro plus grand. Je propose 9.2.0.
+   rien n'a bougé : 9.1.0 {}
+   HAPPY passe en 9.2.0. J'envoie d'abord le code sur Happy_framework, puis je m'occupe de l'installeur. Préparé (pas encore en ligne) : 3 fichier(s) du PC à envoyer sur moi/Happy_framework (1 nouveau(x), 2 modifié(s)) : CHANGELOG.md, changer_version.py, happy.py. À savoir : nouveautés non résumées (IA indisponible). Nom de l'envoi : « Met à jour changer_version.py, happy.py et 1 autre fichier ». Je vais publier sur GitHub dans moi/Happy_framework : 3 fichier(s) (CHANGELOG.md modifié +9 −0, changer_version.py créé +640 −0, happy.py modifié +2 −0) sur une nouvelle branche « happy/… » avec une demande de fusion (la branche principale ne change pas) ; puis, seulement si tous les tests de GitHub réussissent : FUSIONNER cette demande dans la branche principale, me fermer, fabriquer l'installeur 9.2.0 et te demander ton accord avant de le publier [empreinte]. Réponds « oui » pour publier, ou « no…
+   version : 9.2.0 | journal : True | rien n'est parti : True | étape : code
+   « où en est la publication ? » : HAPPY 9.2.0 : j'en suis à l'envoi du code sur Happy_framework. Dis « reprends la publication » pour continuer.
+   un fichier changé sur GitHub : Publication en pause, rien n'est parti : même après l'envoi, le code en ligne ne serait pas celui de ce dossier (happy.py). Ces fichiers ont été changés sur GitHub, écartés de l'envoi par prudence, ou n'existent plus ici. Quand c'est réglé, dis « reprends la publication ». | en attente : {}
+=== 4) « non », puis reprise ; « oui » ; GitHub vert : fusion, puis la fenêtre
+   redemandé : True | version inchangée : 9.2.0
+   envoyé : Publié sur GitHub (moi/Happy_framework, publication n°1). Br… | étape : github | barre : ['envoi', 'github']
+   aucun essai encore : fusions [], fenêtres 0
+   en cours : fusions [], fenêtres 0
+   vert, mais pas « Tests » : fusions [], fenêtres 0
+   un sur deux : fusions [], fenêtres 0
+   tout vert : Le code de HAPPY 9.2.0 est en ligne. J'ouvre la fenêtre de fabrication, et elle me ferme dans quelques secondes. Elle prend plusieurs minutes, puis elle te demande ton accord et ta phrase de passe. Tape ta phrase dans cette fenêtre, jamais ici.
+   fusions : [1] | fenêtre : [(['cmd', '/c', 'publier_tout.bat'], True, False)] | étape : fabrication
+   en ligne : True | privé en ligne : False
+   « reprends la publication » : Je reprends la publication de HAPPY 9.2.0 à l'installeur. J'ouvre la fenêtre de … | fusions : [1] | fenêtres : 2
+=== 5) un essai rouge, une demande modifiée, l'arrêt
+   Publication de HAPPY 9.2.0 arrêtée. Rien n'est effacé. | None
+   Publication en pause, rien n'a été fusionné : un essai a échoué sur GitHub (Applis Mac et Linux (essai)). Corrige et renvoie le code, relance l'essai, ou fusionne toi-même si tu le juges sans gravité : https://github.com/moi/Happy_framework/pull/2. Quand c'est réglé, dis « reprends la publication ».
+   fusions : [1] | reprise : Toujours en pause : un essai a échoué sur GitHub (Applis Mac et Linux (essai)). Corrige et…
+   fusionnée à la main, puis reprise : Le code de HAPPY 9.3.0 est en ligne. J'ouvre la fenêtre de f | fenêtres : 3
+   Publication en pause, rien n'a été fusionné : la demande a changé sur GitHub depuis ton « oui » : relis-la et fusionne-la toi-même. Quand c'est réglé, dis « reprends la publication ». | fusions : [1]
+   Publication de HAPPY 9.5.0 arrêtée. Rien n'est effacé. La demande de fusion reste ouverte sur GitHub : https://github.com/moi/Happy_framework/pull/4.
+   arrêtée : fusions [1] | fenêtres 3
+=== 6) un envoi ordinaire ne fusionne rien
+   demande : Préparé (pas encore en ligne) : 3 fichier(s) du PC à envoyer… | fusion : False | Publié sur GitHub (moi/Happy_framework, …
+   fusions : [1] | messages : 4 | barre : envoi
+=== 7) la fenêtre : vérifier, fabriquer, publier
+   rien en cours : [ERREUR] Aucune publication n'en est à cette étape. Dis à HAPPY « publie l'installateur ».
+   autre numéro : [ERREUR] La publication en cours est la 8.0.0, mais ce dossier est en 9.5.0. Dis à HAPPY « arrête la publication », puis « publie l'installateur ».
+  Publication de HAPPY 9.5.0
+  1. Le code en ligne est-il celui de ce dossier ?
+     Oui.
+   vérifier : 0 ['vérifié 9.5.0']
+  2. Fabrication de l'installeur (plusieurs minutes, tu n'as rien à faire).
+  HAPPY se ferme dans 0 secondes, le temps de fabriquer l'installeur. Il se rouvrira tout seul.
+   à fabriquer : 0 | HAPPY fermé : [('/api/quitter', 'abc')]
+   fabrication ratée : [ERREUR] L'installeur n'a pas été fabriqué : lis les messages au-dessus. Rien n'a été publié.
+   code changé entre-temps : [ERREUR] Le code a changé pendant la fabrication : l'installeur est à refaire. Rien n'a été publié.
+  3. Mise en ligne sur GitHub.
+  2. L'installeur de cette version est déjà fabriqué.
+   tu réponds non : 1 | étape : fabrication | déjà fabriqué, pas refait : 10
+  3. Mise en ligne sur GitHub.
+  Phrase de passe incorrecte, rien n'est parti. Essai 2 sur 3.
+  Phrase de passe incorrecte, rien n'est parti. Essai 3 sur 3.
+   phrase fausse, 3 essais : [ERREUR] Phrase de passe incorrecte : rien n'a été publié. [[], ['--oui'], ['--oui']]
+  3. Mise en ligne sur GitHub.
+  Phrase de passe incorrecte, rien n'est parti. Essai 2 sur 3.
+   puis juste : 0 [[], ['--oui'], 'photo 9.5.0'] | HAPPY 9.5.0 est en ligne.
+   phrase de passe lue ou gardée par HAPPY : False | dans le fichier de suivi : ['debut', 'etape', 'installeur', 'sources', 't', 'version']
+=== 8) publier_tout.bat : l'ordre des étapes (essayé pour de vrai sous Windows)
+   fabrique : verifier fabriquer BUILD publier rouvrir
+   deja pret : verifier fabriquer publier rouvrir
+   arret : verifier fabriquer rouvrir
