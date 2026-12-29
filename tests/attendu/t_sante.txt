@@ -98,7 +98,7 @@
    score : 4 | diagnostics : 8 | chronologie : 14
    sans santé lue, pas de catégorie : False
    admin vérifier disque : ['$x = Repair-Volume -DriveLetter $env:SystemDrive.Substring(0, 1) -Scan; if ("$x" -ne \'NoErrorsFound\') { throw "erreurs trouvées ($x) : une réparation au prochain redémarrage est nécessaire (Explorateur › clic droit sur C: › Propriétés › Outils › Vérifier)" }']
-   admin fichiers Windows : ['Dism.exe /Online /Cleanup-Image /RestoreHealth | Out-Null', 'sfc.exe /scannow | Out-Null; if ($LASTEXITCODE -ne 0) { throw "SFC a trouvé des fichiers qu\'il n\'a pas pu tous réparer (code $LASTEXITCODE)" }']
+   admin fichiers Windows : ['Dism.exe /Online /Cleanup-Image /RestoreHealth | Out-Null; if ($LASTEXITCODE -notin 0, 3010) { throw "DISM n\'a pas pu réparer (code $LASTEXITCODE)" }', 'sfc.exe /scannow | Out-Null; if ($LASTEXITCODE -ne 0) { throw "SFC a trouvé des fichiers qu\'il n\'a pas pu tous réparer (code $LASTEXITCODE)" }']
    contexte IA : ["DIAGNOSTIC (ko) « 2 écrans bleus en 30 jours » : cause probable : Le pilote de la carte graphique n'a pas pu r", "DIAGNOSTIC (ko) « 1 écran bleu en 30 jours » : cause probable : Un pilote ne s'est pas réveillé de la veille (", 'DIAGNOSTIC (alerte) « Carte graphique qui décroche (2 fois) » : cause probable : Pilote graphique instable, ca']
    outil docteur_pc trouvé pour « mon pc plante » : True
 === 6) veille : nouveautés et prévision du disque

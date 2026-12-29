@@ -38,6 +38,8 @@ import threading
 import time
 from types import SimpleNamespace
 
+import happy_disque
+
 _core = None
 _verrou = threading.RLock()
 _np = None
@@ -83,11 +85,7 @@ def _chemin(*p) -> str:
 
 
 def _lire_etat() -> dict:
-    try:
-        with open(_chemin("etat.json"), encoding="utf-8") as f:
-            d = json.load(f)
-    except (OSError, ValueError):
-        d = {}
+    d = happy_disque.lire_json(_chemin("etat.json"), {}, dict)
     d.setdefault("observation", [])        # [[sûr (0/1), juste (0/1), outil], ...] : 300 derniers
     d.setdefault("actions", {"n": 0, "erreurs": 0})
     d.setdefault("historique", [])
@@ -97,15 +95,7 @@ def _lire_etat() -> dict:
 
 def _ecrire_etat(d: dict):
     with _verrou:
-        tmp = _chemin(f"etat.{threading.get_ident()}.tmp")
-        with open(tmp, "w", encoding="utf-8") as f:
-            json.dump(d, f, ensure_ascii=False, indent=1)
-        for i in range(5):
-            try:
-                os.replace(tmp, _chemin("etat.json"))
-                return
-            except PermissionError:          # Windows : fichier lu au même instant
-                time.sleep(0.1 * (i + 1))
+        happy_disque.ecrire_json(_chemin("etat.json"), d, indent=1)
 
 
 def _cfg(cle, defaut):

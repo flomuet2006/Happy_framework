@@ -18,6 +18,8 @@ import threading
 import time
 import unicodedata
 
+import happy_disque
+
 try:
     import happy_spotify as _spotify
 except Exception:      # module absent : les playlists s'ouvrent seulement
@@ -46,10 +48,11 @@ ACTIONS = {
     "dire": {"texte": str},
     "briefing": {},
     "maison_action": {"cible": str, "action": str, "valeur": str},      # Home Assistant (mode cinéma...)
+    "piloter_tele": {"action": str, "valeur": str},                     # la télé LG (mode cinéma sans Home Assistant)
 }
 OBLIGATOIRES = {"lancer_application": ["nom"], "fermer_programme": ["nom"], "ouvrir_site": ["site"],
                 "ouvrir_fichier": ["nom"], "ouvrir_projet": ["dossier"], "lancer_playlist": ["lien"], "controle_media": ["action"], "gerer_fenetre": ["action"],
-                "attendre": ["secondes"], "dire": ["texte"], "maison_action": ["cible", "action"]}
+                "attendre": ["secondes"], "dire": ["texte"], "maison_action": ["cible", "action"], "piloter_tele": ["action"]}
 
 
 def _norm(texte) -> str:
@@ -70,21 +73,12 @@ def _chemin() -> str:
     return os.path.join(getattr(_core, "DOSSIER_DONNEES", __import__("happy_chemins").dossier_donnees()), "routines.json")
 
 
-def _lire() -> dict:
-    try:
-        with open(_chemin(), "r", encoding="utf-8") as f:
-            d = json.load(f)
-        return d if isinstance(d, dict) else {}
-    except (OSError, ValueError):
-        return {}
+def _lire(pour_ecrire: bool = False) -> dict:
+    return happy_disque.lire_json(_chemin(), {}, dict, pour_ecrire=pour_ecrire)
 
 
 def _ecrire(d: dict):
-    os.makedirs(os.path.dirname(_chemin()), exist_ok=True)
-    tmp = _chemin() + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(d, f, ensure_ascii=False, indent=2)
-    os.replace(tmp, _chemin())
+    happy_disque.ecrire_json(_chemin(), d)
 
 
 _CARACTERES_INTERDITS = re.compile(r'[&|<>^%"!`;\n\r]')
@@ -141,6 +135,7 @@ def _decrire(e: dict) -> str:
         "attendre": lambda: f"attend {a.get('secondes')} s",
         "dire": lambda: f"dit « {a.get('texte')} »",
         "briefing": lambda: "dit le briefing (météo, agenda, tâches, mails, actus)",
+        "piloter_tele": lambda: f"télé : {a.get('action')}" + (f" {a['valeur']}" if a.get("valeur") else ""),
         "maison_action": lambda: f"maison : {a.get('action')} {a.get('cible')}" + (f" ({a['valeur']})" if a.get("valeur") else ""),
     }[o]()
 
@@ -171,7 +166,7 @@ def creer_routine(nom: str, etapes) -> str:
     if any(p["outil"] == "eteindre_pc" for p in propres[:-1]):
         return "Routine non enregistrée : l'extinction du PC doit être la DERNIÈRE étape."
     with _verrou:
-        d = _lire()
+        d = _lire(pour_ecrire=True)
         existait = cle in d
         d[cle] = {"etapes": propres, "creee": time.strftime("%Y-%m-%d %H:%M")}
         _ecrire(d)
@@ -294,7 +289,7 @@ def supprimer_routine(nom: str) -> str:
     if not r:
         return f"Je ne trouve pas la routine « {nom} »."
     with _verrou:
-        d = _lire()
+        d = _lire(pour_ecrire=True)
         d.pop(cle, None)
         _ecrire(d)
     return f"Routine « {cle} » supprimée."
@@ -413,7 +408,7 @@ _DEFINITIONS = [
                                               "ouvrir_fichier{nom}, ouvrir_projet{dossier} (VS Code sur un dossier), lancer_playlist{lien} (playlist Spotify), eteindre_pc{delai} (DERNIÈRE étape seulement, compte à rebours annulable), regler_volume{action,niveau}, "
                                               "regler_luminosite{niveau}, controle_media{action}, "
                                               "gerer_fenetre{action,cible}, attendre{secondes}, dire{texte}, briefing{} (dit le briefing du matin), "
-                                              "maison_action{cible,action,valeur} (Home Assistant : lumières, chauffage, volets, scènes)"},
+                                              "maison_action{cible,action,valeur} (Home Assistant : lumières, chauffage, volets, scènes), piloter_tele{action,valeur} (télé LG : allumer, éteindre, volume, lancer Netflix, source PS5)"},
                      "arguments": {"type": "object", "description": "Arguments de l'outil."}},
                      "required": ["outil"]}}}, ["nom", "etapes"]),
     (lancer_routine, "Exécute une routine enregistrée (ex : « lance le mode travail »).",

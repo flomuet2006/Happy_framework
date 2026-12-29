@@ -345,6 +345,7 @@ def _traiter(chat_id: str, msg: dict):
         return
     historique = _historiques.setdefault(chat_id, [])
     with _Ecrit(chat_id):
+        _core._local_lecteur.appareil = f"telegram:{chat_id}"
         reponse = _core.repondre_a_distance(texte, list(historique))
     historique += [{"role": "user", "content": texte}, {"role": "assistant", "content": reponse}]
     del historique[:-HISTORIQUE_MAX]

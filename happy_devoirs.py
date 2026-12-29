@@ -22,6 +22,9 @@ import threading
 import time
 import unicodedata
 
+import happy_disque
+import happy_pannes
+
 CACHE = "scolaire.json"
 INTERVALLE_S = 30 * 60
 
@@ -52,13 +55,7 @@ def _chemin() -> str:
 
 
 def _cache() -> dict:
-    try:
-        import json
-        with open(_chemin(), encoding="utf-8") as f:
-            d = json.load(f)
-        return d if isinstance(d, dict) else {}
-    except (OSError, ValueError):
-        return {}
+    return happy_disque.lire_json(_chemin(), {}, dict)
 
 
 def devoirs() -> list:
@@ -153,7 +150,7 @@ def actualiser(signaler: bool = True, maintenant=None) -> dict:
         dv = ED.devoirs(maintenant=now)
         nt = ED.notes()
     except Exception as e:
-        _etat["message"] = f"Devoirs et notes injoignables ({str(e)[:140]})."
+        _etat["message"] = f"Devoirs et notes injoignables ({happy_pannes.raison(e)})."
         return {"ok": False, "message": _etat["message"]}
     phrases = []
     with _verrou:
@@ -296,7 +293,7 @@ def repondre_devoirs(texte: str, maintenant=None) -> str:
     now = maintenant or datetime.datetime.now()
     n = _n(texte)
     if not _cache().get("maj"):
-        return ("Je n'ai pas encore lu ton cahier de texte : connecte EcoleDirecte (Réglages › Agenda) et je m'en occupe."
+        return ("Je n'ai pas encore lu ton cahier de texte : connecte EcoleDirecte (Réglages › Connexions) et je m'en occupe."
                 if not relie() else "Je lis ton cahier de texte sur EcoleDirecte, redemande-moi dans un instant.")
     liste = [d for d in devoirs() if d["date"] >= now.date().isoformat()]
     jour = _jour_vise(n, now)
@@ -338,7 +335,7 @@ def repondre_notes(texte: str, maintenant=None) -> str:
     now = maintenant or datetime.datetime.now()
     n = _n(texte)
     if not _cache().get("maj"):
-        return ("Je n'ai pas accès à tes notes : connecte EcoleDirecte (Réglages › Agenda)."
+        return ("Je n'ai pas accès à tes notes : connecte EcoleDirecte (Réglages › Connexions)."
                 if not relie() else "Je lis tes notes sur EcoleDirecte, redemande-moi dans un instant.")
     toutes = sorted(notes(), key=lambda x: (x["saisie"], x["id"]), reverse=True)
     mat = _matiere_visee(n, [x["matiere"] for x in toutes] + [m["matiere"] for p in periodes() for m in p["matieres"]])
@@ -425,7 +422,7 @@ def consulter_ecole(sujet: str = "devoirs", quand: str = "", matiere: str = "") 
     sujet = _n(sujet or "devoirs")
     if not relie() and not _cache().get("maj"):
         return ("EcoleDirecte n'est pas relié : aucun devoir ni note disponible. "
-                "Dis à l'utilisateur de le connecter dans Réglages › Agenda (bouton « Connecter EcoleDirecte »).")
+                "Dis à l'utilisateur de le connecter dans Réglages › Connexions (bouton « Connecter EcoleDirecte »).")
     now = datetime.datetime.now()
     q = " ".join(x for x in (quand, f"en {matiere}" if matiere else "") if x)
     if sujet.startswith("moyenne"):

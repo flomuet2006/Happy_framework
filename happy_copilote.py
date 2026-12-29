@@ -26,6 +26,7 @@ import threading
 import time
 import unicodedata
 
+import happy_disque
 import happy_mains as mains
 import happy_reacteur as reacteur
 
@@ -283,25 +284,11 @@ def _choisir(messages: list, url_image: str = "") -> str:
     if not url_image:
         rep, _ = _core.creer_completion(_core.MODELE_IA, messages, optionnels={"reasoning_effort": "none"}, description="Pilotage du PC", **options)
         return rep.choices[0].message.content or ""
-    vision, loc, pg = _core._vision, getattr(_core, "_local", None), getattr(_core, "_passerelle", None)
+
     messages = messages[:-1] + [{"role": "user", "content": [{"type": "text", "text": messages[-1]["content"]},
                                                              {"type": "image_url", "image_url": {"url": url_image}}]}]
-    essais = []
-    if _core.client_ia:
-        essais.append(lambda: _core.creer_completion(vision.modele_vision(), messages, optionnels={"reasoning_format": "hidden"}, secours=False,
-                                                     description="Pilotage du PC (image)", **options)[0])
-    if pg is not None and "gemini" in pg.utilisables():
-        essais.insert(0 if _core.ia_principale() == "gemini" else len(essais), lambda: pg.completion_service("gemini", messages, **options))
-    if loc is not None and loc.vision_disponible():
-        essais.append(lambda: _core.creer_completion(loc.nom(loc.modele_vision()), messages, secours=False, description="Pilotage du PC (image)", **options)[0])
-    derniere = RuntimeError("Aucune IA connectée ne sait lire une image : ajoute une clé Groq ou Gemini.")
-    for essai in essais:
-        try:
-            return essai().choices[0].message.content or ""
-        except Exception as e:
-            derniere = e
-            _core.logger.warning("Pilotage : image refusée (%s).", str(e)[:160])
-    raise derniere
+    rep, _ = _core._vision.completer_image(messages, description="Pilotage du PC (image)", optionnels={"reasoning_format": "hidden"}, **options)
+    return rep.choices[0].message.content or ""
 
 
 # ============================================================
@@ -804,11 +791,7 @@ def _fichier_savoir() -> str:
 
 
 def _lire_savoir() -> list:
-    try:
-        with open(_fichier_savoir(), encoding="utf-8") as f:
-            return [s for s in json.load(f) if isinstance(s, dict) and s.get("mots") and s.get("etapes")]
-    except (OSError, ValueError):
-        return []
+    return [s for s in happy_disque.lire_json(_fichier_savoir(), [], list) if isinstance(s, dict) and s.get("mots") and s.get("etapes")]
 
 
 def _cles(mission: str) -> set:
@@ -834,10 +817,7 @@ def apprendre(mission: str, journal: list):
         return
     try:
         liste = [s for s in _lire_savoir() if s["mots"] != cles] + [{"mots": cles, "etapes": etapes}]
-        chemin = _fichier_savoir()
-        with open(chemin + ".tmp", "w", encoding="utf-8") as f:
-            json.dump(liste[-SAVOIR_MAX:], f, ensure_ascii=False, indent=1)
-        os.replace(chemin + ".tmp", chemin)
+        happy_disque.ecrire_json(_fichier_savoir(), liste[-SAVOIR_MAX:], indent=1)
     except OSError:
         _core.logger.exception("Pilotage : savoir-faire non gardé.")
 
@@ -980,15 +960,15 @@ def traiter_reflexe(t: str, original: str = ""):
             return arreter()
         a = _m["attente"]
         if a and a["tour"] < _m["tour"]:
+            if a["genre"] not in ("question", "reprise") and _m["tour"] - a["tour"] > 1 and _RE_OUI.match(n):
+                a["tour"] = _m["tour"]                     # ce « oui » répond peut-être à autre chose : on repose la question
+                return a["texte"]
             return _repondre_a(a, texte, n)
         return None
     if _NEGATION.search(n):
         return None
     if _RE_OUBLIE.match(n):
-        try:
-            os.remove(_fichier_savoir())
-        except OSError:
-            pass
+        happy_disque.effacer(_fichier_savoir())
         return "C'est oublié : je repars de zéro à l'écran."
     m = _RE_PRENDS.match(n)
     clic = _RE_CLIQUE.match(n)

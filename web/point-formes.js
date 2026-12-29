@@ -57,6 +57,20 @@ function journee(n, d) {
   return { ...remplir(n, tirages), lignes: lignes(aretes), socle: 1, balance: .22 };
 }
 
+// Les rappels : une cloche ; son battant est en or quand il y a un rappel à venir.
+function rappels(n, d) {
+  const rayon = k => k > .5 ? .42 * Math.sqrt(Math.max(0, 1 - Math.pow((k - .5) / .5, 2))) : .42 + .34 * Math.pow(1 - k / .5, 2), haut = k => -.42 + k * 1.1, sur = (k, a) => [rayon(k) * Math.cos(a), haut(k), rayon(k) * Math.sin(a)];
+  const aretes = [], or = d.nombre ? 1 : 0, e = or ? .85 : .45;
+  for (const k of [0, .08, .55, .9]) for (let i = 0; i < 60; i++) aretes.push([sur(k, i * TAU / 60), sur(k, (i + 1) * TAU / 60), e]);
+  for (let j = 0; j < 12; j++) for (let i = 0; i < 14; i++) aretes.push([sur(i / 14, j * TAU / 12), sur((i + 1) / 14, j * TAU / 12), e * .45]);
+  return { ...remplir(n, [
+    [6, () => [...sur(hasard(), hasard() * TAU), entre(.3, e), 0]],
+    [1.2, () => [...sur(entre(0, .08), hasard() * TAU), e, 0]],
+    [1, () => { const v = surSphere(.14); return [v[0], v[1] - .52, v[2], or ? 1 : .4, or]; }],
+    [.6, () => { const a = hasard() * TAU; return [Math.cos(a) * .12, .79 + Math.sin(a) * .12, entre(-.02, .02), e, 0]; }],
+  ]), lignes: lignes(aretes), socle: 1, balance: .3 };
+}
+
 // Les devoirs : une feuille par devoir, le plus proche devant ; en or, une interro. Rien à rendre : une coche.
 function devoirs(n, d) {
   const F = d.feuilles;
@@ -127,5 +141,5 @@ function alerte(n) {
   ]), lignes: null, socle: 0, tourne: 0 };
 }
 
-const FORMES = { noyau, journee, devoirs, meteo, pc, github, alerte };
+const FORMES = { noyau, journee, rappels, devoirs, meteo, pc, github, alerte };
 export const fabriquer = (nom, donnees, n) => FORMES[nom](n, donnees || {});

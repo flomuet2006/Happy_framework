@@ -7,9 +7,9 @@ H.A.P.P.Y. -- PUBLIER UNE VERSION, D'UNE SEULE DEMANDE (outil du créateur)
     2. CODE          l'envoi habituel sur Happy_framework : tests ici, barre dorée, ton « oui » ;
     3. FUSION        HAPPY attend les tests de GitHub. Tous verts : il fusionne CETTE demande, et elle seule. Un seul rouge :
                      il ne fusionne rien et te dit lequel ;
-    4. FABRICATION   une fenêtre « publier_tout.bat » s'ouvre et ferme HAPPY (build_exe.bat refait son dossier .venv, ouvert tant
-                     que HAPPY tourne). Elle fabrique l'installeur, te demande « o », puis ta phrase de passe, et publie sur
-                     happy_release. HAPPY se rouvre à la fin.
+    4. FABRICATION   une fenêtre « publier_tout.bat » s'ouvre. GitHub fabrique l'installeur (publier_windows.py) ; s'il n'y arrive
+                     pas, elle ferme HAPPY et le fabrique ici (build_exe.bat refait son dossier .venv, ouvert tant que HAPPY
+                     tourne), puis le rouvre à la fin. Elle te demande « o », puis ta phrase de passe, et publie sur happy_release.
 
 « Reprends la publication » repart de l'étape où ça s'est arrêté, « où en est la publication » le dit, « arrête la publication »
 abandonne (rien n'est effacé, ni ici ni sur GitHub).
@@ -116,7 +116,7 @@ def empechement() -> str:
         prives = _outils()[0].MODULES_PRIVES
     except ImportError as ex:
         return f"Il manque {ex.name}.py dans {ici}. Rien n'a changé."
-    absents = [f for f in (FENETRE, "publier_tout.py", "build_exe.bat", "cle_createur.py", *prives) if not os.path.isfile(os.path.join(ici, f))]
+    absents = [f for f in (FENETRE, "publier_tout.py", "publier_windows.py", "build_exe.bat", "cle_createur.py", *prives) if not os.path.isfile(os.path.join(ici, f))]
     if absents:
         return f"Il manque {', '.join(absents)} dans {ici}. Rien n'a changé."
     if not _gh_pret():
@@ -248,8 +248,9 @@ def suite_du_oui(depot: str) -> str:
     if e.get("etape") not in ("code", "github") or depot.lower() != depots()[1].lower():
         return ""
     _noter(annonce=True)
-    return (f" ; puis, seulement si tous les tests de GitHub réussissent : FUSIONNER cette demande dans la branche principale, me fermer, "
-            f"fabriquer l'installeur {e['version']} et te demander ton accord avant de le publier")
+    return (f" ; puis, seulement si tous les tests de GitHub réussissent : FUSIONNER cette demande dans la branche principale, "
+            f"fabriquer l'installeur {e['version']} (par GitHub, dans un brouillon que toi seul vois ; sinon ici, et je me ferme pendant ce temps) "
+            f"et te demander ton accord avant de le publier")
 
 
 def apres_envoi(depot: str, entree: dict):
@@ -282,6 +283,9 @@ def _veiller():
         _veilleur.start()
 
 
+DEMANDE_CHANGEE = "la demande a changé sur GitHub depuis ton « oui » : relis-la et fusionne-la toi-même"
+
+
 def _regarder(e: dict) -> tuple:
     """("attendre" | "fusionnee" | "verte" | "arret", ce qu'il faut dire)"""
     pr = G._api("GET", f"/repos/{e['depot']}/pulls/{e['pr']}")
@@ -290,7 +294,7 @@ def _regarder(e: dict) -> tuple:
     if pr.get("state") == "closed":
         return "arret", "la demande a été fermée sans être fusionnée"
     if (pr.get("head") or {}).get("sha") != e["sha"]:
-        return "arret", "la demande a changé sur GitHub depuis ton « oui » : relis-la et fusionne-la toi-même"
+        return "arret", DEMANDE_CHANGEE
     passages = G._api("GET", f"/repos/{e['depot']}/actions/runs", params={"head_sha": e["sha"], "per_page": "100"}).get("workflow_runs") or []
     rates = sorted({x["name"] for x in passages if x.get("status") == "completed" and x.get("conclusion") not in ("success", "skipped", "neutral")})
     if rates:
@@ -319,6 +323,8 @@ def _attendre_github():
                     quoi = "fusionnee"
             except G.ErreurGitHub as ex:
                 quoi, detail = ("attendre", "") if re.search(r"injoignable|en panne|quota", str(ex)) else ("arret", str(ex))
+                if "branch was modified" in str(ex):                # changée juste entre la lecture et la fusion : GitHub a refusé
+                    detail = DEMANDE_CHANGEE
             if quoi == "attendre" and time.time() - debut > ATTENTE_GITHUB_S:
                 quoi, detail = "arret", "les tests de GitHub ne sont toujours pas finis"
             if quoi == "arret":
@@ -346,8 +352,8 @@ def fabriquer() -> str:
         subprocess.Popen(["cmd", "/c", FENETRE], cwd=G._dossier_happy(), env=env, creationflags=getattr(subprocess, "CREATE_NEW_CONSOLE", 0))
     except OSError as ex:
         return f"Je n'ai pas pu ouvrir la fenêtre de fabrication ({ex}). Double-clique {FENETRE} dans mon dossier."
-    return ("J'ouvre la fenêtre de fabrication, et elle me ferme dans quelques secondes. Elle prend plusieurs minutes, puis elle te demande "
-            "ton accord et ta phrase de passe. Tape ta phrase dans cette fenêtre, jamais ici.")
+    return ("J'ouvre la fenêtre de fabrication. GitHub fabrique l'installeur et je reste ouvert ; s'il n'y arrive pas, ton PC le fait et je me "
+            "ferme pendant ce temps. Au bout de plusieurs minutes, elle te demande ton accord et ta phrase de passe. Tape ta phrase dans cette fenêtre, jamais ici.")
 
 
 # ---------------------------------------------------------------- reprendre, arrêter, savoir

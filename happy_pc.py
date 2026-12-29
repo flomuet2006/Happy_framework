@@ -1385,7 +1385,7 @@ _RE_MIN_TOUT = re.compile(r"\bminimise\s+tout(?:es les fen[êe]tres)?\b|\bminimi
 _PC = r"(?:l'|le\s+|mon\s+)?(?:ordinateur|ordi|pc)"
 _RE_ETEINDRE = re.compile(rf"\b(?:[ée]teins|arr[êe]te)\s+{_PC}\b")
 _RE_REDEMARRER = re.compile(rf"\bred[ée]marre\s+{_PC}\b")
-_RE_VEILLE = re.compile(rf"\bmets?\s+{_PC}\s+en\s+veille\b|\bmise en veille\b")
+_RE_VEILLE = re.compile(rf"\bmets?\s+{_PC}\s+en\s+veille\b|^\W*(?:(?:happy|jarvis|kairo)\W+)?mise en veille\W*$")
 _RE_ANNULER_ALIM = re.compile(r"\bannule\s+(?:l'|la\s+)?(?:extinction|arr[êe]t|red[ée]marrage)\b")
 
 
@@ -1433,7 +1433,8 @@ def traiter_reflexe(t: str, original: str = ""):
     if _RE_ANNULER_ALIM.search(t):
         return annuler_alimentation()
     for motif, cle in ((_RE_ETEINDRE, "eteindre"), (_RE_REDEMARRER, "redemarrer"), (_RE_VEILLE, "veille")):
-        if motif.search(t):
+        ordre = motif.search(t)
+        if ordre and _core.est_un_ordre_direct(t, ordre):          # une question, un récit ou une parole rapportée n'éteint rien
             return _demande_directe(cle, t)
     if _RE_PAUSE.search(t):
         return controle_media("pause")
@@ -1463,6 +1464,8 @@ def traiter_local(t: str):
     verbe = re.search(r"\b(?:ouvre|lance|d[ée]marre|ferme|va|vas|aller)\b", t)
     if not verbe or not _core.est_un_ordre(t, verbe.start()):
         return None
+    if re.search(r"\b(?:minuteur|chrono|chronom[èe]tre)\b", t) and not re.search(r"\bappli(?:cation)?\b", t):
+        return None                                   # « lance un minuteur de 5 minutes » : ce n'est pas une application
     dossiers = {_norm(k) for k in getattr(_core, "DOSSIERS", {})}
     m = re.search(r"\b(?:ouvre|lance|d[ée]marre)\s+(?:le\s+fichier|le\s+document)\s+(.+)", t)
     if m:

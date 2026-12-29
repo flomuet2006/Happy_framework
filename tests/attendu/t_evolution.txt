@@ -1,7 +1,7 @@
 === 1) le journal se remplit tout seul (vrais crochets)
 entrée : ouvre spotify | outils : [{'n': 'outil_test', 'a': {'nom': 'Spotify'}, 'ok': True, 'ms': N}, {'n': 'outil_test', 'a': {'nom': 'x'}, 'ok': False, 'ms': N}] | texte privé gardé ? False
 === 2) habitudes -> mode proposé
-J'ai réfléchi à ma journée : 2 proposition(s) d'amélioration t'attendent. Réglages › Évolution, ou /propositions sur Telegram.
+J'ai réfléchi à ma journée : 2 proposition(s) d'amélioration t'attendent. Réglages › Système › HAPPY se perfectionne, ou /propositions sur Telegram.
   [mode] Créer la routine « travail »
       Tu fais souvent ceci ensemble, vers HH:MM (4 jours sur les 21 derniers) : ouvre Visual Studio Code, ouvre Spotify, volume à 30 %. Avec cette routine, «
   [lecon] Leçon : Quand l'utilisateur demande la météo sans ville, utiliser Lyon, sa ville habituelle.
@@ -24,7 +24,7 @@ re-proposé tout de suite ? False
 === 5) une leçon qui empire les choses est retirée seule
 leçons actives : [] | historique : Leçon retirée (les corrections ont augmenté de 0 % à 91 %) : Quand l'utilisateur demande l
 === 6) mode Autonome : seules les leçons sûres et prouvées
-J'ai réfléchi à ma journée : 1 proposition(s) d'amélioration t'attendent, 1 leçon(s) appliquée(s) d'office (annulables). Réglages › Évolution, ou /propositions sur Telegram.
+J'ai réfléchi à ma journée : 1 proposition(s) d'amélioration t'attendent, 1 leçon(s) appliquée(s) d'office (annulables). Réglages › Système › HAPPY se perfectionne, ou /propositions sur Telegram.
 actives : ['Pour la météo, préciser toujours la vill (auto)']
 === 7) progrès et désactivation
 progrès : {'recent': 0.4, 'n_recent': 30, 'avant': 0.0, 'n_avant': 12} | outils fragiles : []

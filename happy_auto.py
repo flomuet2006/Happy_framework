@@ -21,6 +21,8 @@ import threading
 import time
 import uuid
 
+import happy_disque
+
 _core = None
 _verrou = threading.RLock()
 TYPES = ("heure", "arrivee", "depart")
@@ -34,21 +36,12 @@ def _chemin() -> str:
     return os.path.join(getattr(_core, "DOSSIER_DONNEES", __import__("happy_chemins").dossier_donnees()), "automatisations.json")
 
 
-def _lire() -> dict:
-    try:
-        with open(_chemin(), "r", encoding="utf-8") as f:
-            d = json.load(f)
-        return d if isinstance(d, dict) else {}
-    except (OSError, ValueError):
-        return {}
+def _lire(pour_ecrire: bool = False) -> dict:
+    return happy_disque.lire_json(_chemin(), {}, dict, pour_ecrire=pour_ecrire)
 
 
 def _ecrire(d: dict):
-    os.makedirs(os.path.dirname(_chemin()), exist_ok=True)
-    tmp = _chemin() + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(d, f, ensure_ascii=False, indent=2)
-    os.replace(tmp, _chemin())
+    happy_disque.ecrire_json(_chemin(), d)
 
 
 def _modes() -> list:
@@ -92,7 +85,7 @@ def creer_regle(mode: str, type_: str, heure: str = "", jours=None, rappel: str 
             return False, "Choisis au moins un jour."
         regle.update(heure=str(heure), jours=j)
     with _verrou:
-        d = _lire()
+        d = _lire(pour_ecrire=True)
         liste = d.get("regles") or []
         if len(liste) >= MAX_REGLES:
             return False, f"Limite de {MAX_REGLES} automatisations atteinte."
@@ -104,7 +97,7 @@ def creer_regle(mode: str, type_: str, heure: str = "", jours=None, rappel: str 
 
 def supprimer_regle(ident: str) -> bool:
     with _verrou:
-        d = _lire()
+        d = _lire(pour_ecrire=True)
         avant = d.get("regles") or []
         d["regles"] = [r for r in avant if r.get("id") != ident]
         _ecrire(d)
@@ -113,7 +106,7 @@ def supprimer_regle(ident: str) -> bool:
 
 def basculer_regle(ident: str) -> bool:
     with _verrou:
-        d = _lire()
+        d = _lire(pour_ecrire=True)
         for r in d.get("regles") or []:
             if r.get("id") == ident:
                 r["actif"] = not r.get("actif", True)
@@ -124,7 +117,7 @@ def basculer_regle(ident: str) -> bool:
 
 def definir_telephone(nom: str):
     with _verrou:
-        d = _lire()
+        d = _lire(pour_ecrire=True)
         d["telephone"] = (nom or "").strip()[:80]
         _ecrire(d)
 
@@ -252,6 +245,7 @@ class Automatisations:
             try:
                 question = (f"[Demande programmée par l'utilisateur, lancée automatiquement {_quand(r)} ; "
                             f"réponds directement, de façon concise.] {r['demande']}")
+                _core._local_lecteur.appareil = "programme"
                 reponse = _core.repondre_a_distance(question)
                 titre = r["demande"][:60]
                 self.ctrl._toast(f"🗓 {titre} :\n{reponse[:600]}", "info")

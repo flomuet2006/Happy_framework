@@ -18,7 +18,7 @@ for nom in P.MODULES_PRIVES:
     open(os.path.join(PROJ, nom), "w", encoding="utf-8").write(f"# {nom}\nSECRET = 'code privé'\n")
 for nom, contenu in {"web/index.html": "<html>", "web/app.js": "1;\r\n", "web/modeles/gros.glb": "x" * 5000, "construire_app.py": "", "installer.sh": "",
                      ".github/happy_release/README.md": "en", ".github/happy_release/README.fr.md": "fr",
-                     ".github/happy_release/index.html": "page", ".github/happy_release/workflows/mac-linux.yml": "name: x"}.items():
+                     ".github/happy_release/index.html": "page", ".github/happy_release/workflows/mac-linux.yml": "name: x", ".github/happy_release/workflows/windows.yml": "name: w"}.items():
     os.makedirs(os.path.dirname(os.path.join(PROJ, nom)), exist_ok=True)
     open(os.path.join(PROJ, nom), "w", encoding="utf-8", newline="").write(contenu)
 P.ICI, P.INSTALLEUR = PROJ, exe

@@ -1,6 +1,6 @@
 mauvais jeton: Home Assistant refuse le jeton : recrée un jeton d'accès longue durée.
 bon jeton: Connecté à « Maison test » : 8 appareils et capteurs.
-réglages renvoyés à la page: {'url': 'http://127.0.0.1:PORT', 'jeton': True}
+réglages renvoyés à la page: {'url': 'http://127.0.0.1:PORT', 'jeton': True, 'connecte': True, 'auto': {'actif': False, 'ok': False, 'message': ''}}
 - lumières du salon: Fait (allumer) : Plafonnier salon, Lampadaire salon. -> [('light/turn_on', ''), ('light/turn_on', '')]
 - lampadaire à 40 %: Fait (luminosité) : Lampadaire salon. -> [('light/turn_on', {'brightness_pct': 40})]
 - cuisine en bleu: Fait (couleur) : Lumière cuisine. -> [('light/turn_on', {'rgb_color': [0, 0, 255]})]

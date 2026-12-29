@@ -45,7 +45,7 @@ LIBELLES = {
     "demander_alimentation": "Extinction ou veille du PC", "valider_amelioration": "Validation d'une amélioration",
     "proteger_pc": "Protection du PC", "controle_media": "Musique ou vidéo", "lancer_application": "Ouverture d'une application",
     "lancer_minuteur": "Départ d'un minuteur", "lancer_mission": "Départ d'une mission", "lancer_routine": "Départ d'une routine",
-    "maison_action": "Maison connectée", "ouvrir_document": "Ouverture d'un document", "ouvrir_dossier": "Ouverture d'un dossier",
+    "maison_action": "Maison connectée", "piloter_tele": "Télé", "ouvrir_document": "Ouverture d'un document", "ouvrir_dossier": "Ouverture d'un dossier",
     "ouvrir_fichier": "Ouverture d'un fichier", "ouvrir_site": "Ouverture d'un site", "ouvrir_vscode_projet": "Ouverture d'un projet dans VS Code",
     "regler_volume": "Réglage du volume", "regler_luminosite": "Réglage de la luminosité", "gerer_fenetre": "Rangement d'une fenêtre",
     "fermer_programme": "Fermeture d'un programme", "naviguer": "Navigation sur le web", "agir_sur_pc": "Pilotage du PC", "ecrire_dans_application": "Rédaction d'un document", "programmer_demande": "Programmation d'une demande",
@@ -112,7 +112,7 @@ def _charger() -> list:
     if _lignes is None:
         _lignes = []
         try:
-            with open(_chemin(), encoding="utf-8") as f:
+            with open(_chemin(), encoding="utf-8", errors="replace") as f:
                 for brut in f:
                     try:
                         d = json.loads(brut)
@@ -120,8 +120,12 @@ def _charger() -> list:
                             _lignes.append(d)
                     except ValueError:
                         continue                       # ligne coupée par une extinction brutale
-        except OSError:
+        except FileNotFoundError:
             pass
+        except OSError:                                # fichier refusé : relu au prochain appel, jamais réécrit d'ici là
+            _core.logger.warning("Journal des actions illisible pour l'instant.")
+            _lignes = None
+            return []
         _elaguer()
     return _lignes
 
@@ -162,8 +166,9 @@ def noter(libelle: str, detail: str = "", statut: str = FAIT, canal: str = "") -
         d = {"t": round(time.time(), 1), "quoi": str(libelle)[:80], "detail": _propre(detail), "statut": statut,
              "canal": canal or _canal()}
         with _verrou:
-            _charger().append(d)
-            if len(_lignes) > MAX_LIGNES + 200:
+            lignes = _charger()
+            lignes.append(d)
+            if len(lignes) > MAX_LIGNES + 200:
                 _elaguer()
             else:
                 with open(_chemin(), "a", encoding="utf-8") as f:

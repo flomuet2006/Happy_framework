@@ -2,7 +2,8 @@
 HAPPY -- LA FIN DE « PUBLIE L'INSTALLATEUR » (lancé par publier_tout.bat, ouvert par HAPPY une fois le code fusionné)
 
     python publier_tout.py verifier     le code en ligne est-il bien celui de ce dossier ? (avant de passer 15 minutes à fabriquer)
-    python publier_tout.py fabriquer    ferme HAPPY si l'installeur est à refaire.  Code 0 : à refaire ; 10 : déjà prêt ; 1 : arrêt
+    python publier_tout.py fabriquer    demande l'installeur à GitHub (publier_windows.py) ; s'il n'y arrive pas, ferme HAPPY pour que ce
+                                        PC le fabrique.  Code 0 : à fabriquer ici ; 10 : prêt ; 1 : arrêt
     python publier_tout.py publier      ton « o », ta phrase de passe, la mise en ligne, puis HAPPY se rouvre
 
 Arrêté en route ? Relance publier_tout.bat, ou dis à HAPPY « reprends la publication » : ce qui est déjà fait n'est pas refait.
@@ -18,6 +19,7 @@ import urllib.request
 
 import happy_chemins
 import publier_github as P
+import publier_windows as W
 
 DEJA_PRET = 10
 ESSAIS_PHRASE = 3
@@ -126,7 +128,16 @@ def fabriquer() -> int:
         print("  2. L'installeur de cette version est déjà fabriqué.")
         return DEJA_PRET
     print("  2. Fabrication de l'installeur (plusieurs minutes, tu n'as rien à faire).")
-    noter(installeur="", sources=empreinte_sources(), debut=time.time())
+    sources = empreinte_sources()
+    noter(installeur="", sources=sources, debut=time.time())
+    try:
+        W.par_github(e, sources, noter)
+        noter(installeur=P.sha256(P.INSTALLEUR))
+        print("     Installeur fabriqué par GitHub, téléchargé et vérifié.")
+        return DEJA_PRET
+    except (Exception, SystemExit) as ex:            # l'aide de GitHub ne doit jamais empêcher de publier
+        print(f"     Sans l'aide de GitHub cette fois : {ex}\n     Ce PC fabrique l'installeur lui-même.")
+    noter(debut=time.time())
     fermer_happy()
     return 0
 

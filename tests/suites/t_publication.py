@@ -22,7 +22,7 @@ j.pousser_alerte = lambda t, **k: None
 PROJ = os.path.abspath("projet_pub")
 FICHIERS = {"happy.py": 'VERSION_JARVIS = "9.1.0"\nX = {"url_verification_maj": "https://github.com/moi/happy_maj"}\n', "README.md": "# HAPPY\n",
             "CHANGELOG.md": "# HAPPY 9.1\n\n## 9.1 · Avant\n- vieux\n", "web/index.html": "<html>\n", ".happypublie": "*.py\n*.md\nweb/\n",
-            "publier_tout.bat": "", "publier_tout.py": "", "build_exe.bat": "", "cle_createur.py": "print('ok')\n"}
+            "publier_tout.bat": "", "publier_tout.py": "", "publier_windows.py": "", "build_exe.bat": "", "cle_createur.py": "print('ok')\n"}
 for nom, texte in FICHIERS.items():
     os.makedirs(os.path.dirname(os.path.join(PROJ, nom)), exist_ok=True)
     open(os.path.join(PROJ, nom), "w", encoding="utf-8", newline="").write(texte)
@@ -267,6 +267,16 @@ class Faux(http.server.BaseHTTPRequestHandler):
 
 serveur = http.server.HTTPServer(("127.0.0.1", 0), Faux); threading.Thread(target=serveur.serve_forever, kwargs={"poll_interval": .05}).start()
 json.dump({"port": serveur.server_address[1], "jeton": "abc", "pid": 1}, open(os.path.join(j.DOSSIER_DONNEES, "instance.json"), "w"))
+def github(quoi):
+    """Le faux GitHub de la fabrication : il répond « quoi », ou dépose un installeur."""
+    def par_github(e, sources, noter):
+        if quoi:
+            raise F.W.Echec(quoi)
+        open(P.INSTALLEUR, "wb").write(b"MZ de GitHub")
+    F.W.par_github = par_github
+
+
+github("la fabrication a échoué")
 print("   à fabriquer :", etape("fabriquer"), "| HAPPY fermé :", QUITTE)
 print("   fabrication ratée :", etape("publier"))
 os.makedirs(os.path.dirname(P.INSTALLEUR), exist_ok=True)
@@ -275,6 +285,10 @@ page = os.path.join(PROJ, "web", "index.html"); garde = open(page).read()
 open(page, "w").write("changé"); print("   code changé entre-temps :", etape("publier")); open(page, "w").write(garde)
 P.main = lambda a: MAINS.append(a) or 1
 print("   tu réponds non :", etape("publier"), "| étape :", F.etat()["etape"], "| déjà fabriqué, pas refait :", etape("fabriquer"))
+
+
+os.remove(P.INSTALLEUR); github(""); avant = len(QUITTE)
+print("   fabriqué par GitHub :", etape("fabriquer"), "| HAPPY fermé :", len(QUITTE) > avant, "| tu réponds non :", etape("publier"))
 
 
 def phrase_fausse(a):

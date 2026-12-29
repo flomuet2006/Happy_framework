@@ -1,0 +1,51 @@
+=== 1) publication, outil MCP, plan
+   ok   publication : « oui » au message juste après
+   ok   publication : « oui » deux messages plus tard, rien
+   ok   publication : « ok vas-y » un message plus tard, rien
+   ok   publication : « publie-le » plus tard
+   ok   publication : « ne publie pas » plus tard, rien
+   ok   publication : demandé au téléphone, un « oui » du PC ne suffit pas
+   ok   outil MCP : « oui » au message juste après
+   ok   outil MCP : « oui » deux messages plus tard, rien
+   ok   outil MCP : « ok vas-y » un message plus tard, rien
+   ok   outil MCP : « lance l'action » plus tard
+   ok   outil MCP : « ne lance pas » plus tard, rien
+   ok   outil MCP : demandé au téléphone, un « oui » du PC ne suffit pas
+   ok   plan : « oui » au message juste après
+   ok   plan : « oui » deux messages plus tard, rien
+   ok   plan : « ok vas-y » un message plus tard, rien
+   ok   plan : « lance le plan » plus tard
+   ok   plan : « ne lance pas » plus tard, rien
+   ok   plan : demandé au téléphone, un « oui » du PC ne suffit pas
+   ok   outil MCP : « oui, toujours » plus tard, rien
+=== 2) navigateur et pilotage : la question est reposée
+   ok   navigateur : « oui » juste après
+   ok   navigateur : « oui » tardif, aucun clic et la question revient
+   ok   navigateur : « oui » à la question reposée
+   ok   pilotage : « oui » tardif, rien et la question revient
+   ok   pilotage : « oui » à la question reposée
+   ok   travail en cours : « oui » tardif, rien et la question revient
+   ok   travail en cours : « oui » à la question reposée
+=== 3) portfolio et souvenirs
+   ok   portfolio : « oui » tardif, rien n'est retenu
+   ok   portfolio : « ok merci » n'est pas un oui
+   ok   portfolio, dans l'Atelier : « oui » tardif, rien
+   ok   portfolio : « oui » juste après
+   ok   souvenirs : « oui » tardif, rien n'est effacé
+=== 4) liste de courses
+   ok   « vide la liste de courses » demande un oui
+   ok   « non » : la liste reste
+   ok   « oui » à une autre question : la liste reste
+   ok   « oui » juste après : elle est vidée
+   ok   liste déjà vide : rien à confirmer
+=== 5) un autre appareil ne confirme pas
+   ok   un autre téléphone ne confirme pas
+   ok   Telegram ne confirme pas à sa place
+   ok   le PC non plus
+   ok   le téléphone qui a demandé confirme
+   ok   une autre discussion du même téléphone ne confirme pas
+   ok   demandé sur le PC : le téléphone ne confirme pas
+   ok   les messages d'un autre appareil n'annulent pas la question
+=== 6) chaque canal dit qui il est
+   ok   Discord
+   ok   téléphone et Telegram

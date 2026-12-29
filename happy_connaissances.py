@@ -111,8 +111,8 @@ def actualiser(force: bool = False) -> dict:
         _index.update(fichiers=fichiers, passages=passages, maj=time.time())
         try:
             _core._ecrire_json_atomique(_cache(), _index)
-        except Exception:
-            pass
+        except Exception as e:
+            _core.logger.warning("L'index de tes documents n'a pas été enregistré : %s", e)
         synchroniser = SYNCHRONISER_SEMANTIQUE
         passages_a_synchroniser = list(passages)
     if callable(synchroniser):

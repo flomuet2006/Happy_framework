@@ -127,7 +127,7 @@ function majVoyant(qui) {
 }
 
 const Capteurs = { claps: false, gestes: false, guide: false, zone: false };
-const aLEcran = id => { const e = $(id); return !document.hidden && !!e && e.offsetParent !== null; };
+const aLEcran = id => { const e = $(id); return !document.hidden && !!e && e.offsetParent !== null && e.checkVisibility(); };
 document.addEventListener("happy:flux", e => {
   const m = e.detail;
   if (m.type === "claquement") majClaquement(m);

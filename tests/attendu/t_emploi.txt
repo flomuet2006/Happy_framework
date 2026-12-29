@@ -29,7 +29,7 @@ il fait beau demain                                    -> None
 j'ai cours de Réseaux demain à HH:MM                   -> None
 proposé (téléphone) : 📅 Ajouter à ton agenda : « Oral de PHP », jeudi à 10h ? | écran du PC : Oral de PHP / jeudi à 10h
 pas reproposé : True
-« Ajouter » : C'est noté : « Oral de PHP », jeudi à 10
+« Ajouter » : C'est noté : « Oral de PHP », jeudi
 dans l'agenda : True | préavis 1 h (examen) : [60]
 2e clic : Cette proposition a déjà été traitée.
 déjà dans l'agenda -> rien : True
@@ -127,7 +127,7 @@ rappelle-moi de faire mes devoirs à 18h  -> None
 agenda (consulter_agenda) : [('DATE', 'À rendre : Anglais LV1 — Apprendre le vocabulaire (fait)', True), ('DATE', 'À rendre : Mathématiques — Exercices 3 et 4 page 45', True), ('DATE', 'À rendre : CEJM — Lire le chapitre 4', True)]
 briefing jeudi : [{'matiere': 'Anglais LV1', 'resume': 'Apprendre le vocabulaire', 'fait': True, 'interro': False}, {'matiere': 'Mathématiques', 'resume': 'Exercices 3 et 4 page 45', 'fait': False, 'interro': False}] | suite : {'quand': 'vendredi', 'date': 'DATE', 'nb': 1, 'matieres': ['CEJM']} | note : {'matiere': 'Mathématiques', 'note': '17,JJ/MM', 'devoir': 'Probabilités', 'classe': '11,20'}
 frise : devoirs à part : [] 2 vendredi
-oublié : [] [] | réponse : Je n'ai pas encore lu ton cahier de texte : connecte EcoleDirecte (Réglages › Agenda) et je m'en occupe.
+oublié : [] [] | réponse : Je n'ai pas encore lu ton cahier de texte : connecte EcoleDirecte (Réglages › Connexions) et je m'en occupe.
 === 14. Point du matin (une fois par jour, discret si occupé) et préparation de la veille
 Bonjour. 3 cours aujourd'hui : tu commences à 8 h, SLAM en B204, et tu finis à 16 h. Annulé : EPS. À rendre aujourd'hui : Mathématiques (Exercices 3 et 4 page 45). Nouvelle note : SLAM 15,JJ/MM (TP PHP). À l'agenda : Basket à 18 h.
 vacances : Pas de cours : vacances jusqu'au lundi 4 janvier.
@@ -151,5 +151,5 @@ mets de la musique                         -> proposé : False
 interros : Aucune interro ni contrôle signalé dans le cahier de texte EcoleDirecte (à venir).
 notes : True | moyenne maths : Ta moyenne en Mathématiques, 1er semestre : 12,50 (classe : 10,80).
 paramètre inconnu ignoré : Moyenne générale, 1er semestre : 13,42 (classe : 11,90).
-non relié : EcoleDirecte n'est pas relié : aucun devoir ni note disponible. Dis à l'utilisateur de le connecter dans Réglages › Agenda (bouton « Connecter EcoleDirecte »).
+non relié : EcoleDirecte n'est pas relié : aucun devoir ni note disponible. Dis à l'utilisateur de le connecter dans Réglages › Connexions (bouton « Connecter EcoleDirecte »).
 anneau du jour : sans ouvrir le briefing : ['jour', 'lien'] | journée : True

@@ -6,36 +6,13 @@ const DELAI_MS = 20000;
 let cadre = null, pret = null, numero = 0;
 const attentes = new Map();
 
-// Ce code tourne DANS le cadre (envoyé en texte, avec un nonce)
-function interieur() {
-  const repondre = m => parent.postMessage({ diagramme: true, ...m }, "*");
-  addEventListener("message", async e => {
-    if (e.source !== parent) return;
-    const { id, code, theme } = e.data || {};
-    try {
-      window.mermaid.initialize({ startOnLoad: false, securityLevel: "strict", theme, fontFamily: "Segoe UI, Arial, sans-serif" });
-      const { svg } = await window.mermaid.render("jdiag" + id, String(code));
-      const zone = document.createElement("div"); zone.innerHTML = svg;
-      const s = zone.querySelector("svg"), vue = (s.getAttribute("viewBox") || "").split(/[\s,]+/).map(Number);
-      if (vue.length === 4 && vue[2] > 0 && vue[3] > 0) { s.setAttribute("width", vue[2]); s.setAttribute("height", vue[3]); }
-      repondre({ id, svg: new XMLSerializer().serializeToString(s) });   // XML bien formé, exigé par une image
-    } catch (err) { repondre({ id, erreur: String((err && err.message) || err).slice(0, 300) }); }
-    finally { document.querySelectorAll("body > [id^=djdiag]").forEach(x => x.remove()); }
-  });
-  repondre({ pret: !!window.mermaid });
-}
-
 function ouvrirCadre() {
   if (pret) return pret;
   pret = new Promise((ok, ko) => {
-    const nonce = [...crypto.getRandomValues(new Uint8Array(16))].map(x => x.toString(16).padStart(2, "0")).join("");
-    const biblio = new URL("vendor/mermaid.min.js", import.meta.url).href;
-    const regles = `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'`;
     cadre = document.createElement("iframe");
     cadre.setAttribute("sandbox", "allow-scripts"); cadre.setAttribute("aria-hidden", "true"); cadre.tabIndex = -1;
     cadre.style.cssText = "position:fixed;left:-10000px;top:0;width:1200px;height:800px;border:0;visibility:hidden;pointer-events:none";
-    cadre.srcdoc = `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${regles}"><body>`
-      + `<script nonce="${nonce}" src="${biblio}"></script><script nonce="${nonce}">(${interieur})()</script>`;
+    cadre.src = new URL("diagramme.html", import.meta.url).href;           // ses règles arrivent avec la page (happy_serveur.CSP_DIAGRAMME)
     const minuterie = setTimeout(() => { fermerCadre(); ko(new Error("mermaid introuvable")); }, DELAI_MS);
     attentes.set("pret", m => { clearTimeout(minuterie); if (m.pret) ok(cadre); else { fermerCadre(); ko(new Error("mermaid introuvable")); } });
     document.body.appendChild(cadre);

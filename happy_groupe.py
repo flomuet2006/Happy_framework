@@ -46,6 +46,8 @@ import requests
 
 import happy as core
 import happy_coffre
+import happy_disque
+import happy_pannes
 
 CHEMIN = os.path.join(core.DOSSIER_DONNEES, "groupe.json")
 DUREE_CLE_S = 600                 # une clé de liaison vaut 10 minutes
@@ -146,13 +148,7 @@ class Groupe:
 
     # ------------------------------------------------------------------ stockage
     def _charger(self) -> dict:
-        try:
-            with open(CHEMIN, "r", encoding="utf-8") as f:
-                d = json.load(f)
-            if not isinstance(d, dict):
-                raise ValueError
-        except Exception:
-            d = {}
+        d = happy_disque.lire_json(CHEMIN, {}, dict, en_memoire=True)
         self._secret_range = happy_coffre.lire("groupe.secret")       # le secret du groupe est au coffre, pas dans le fichier
         en_clair = bool(d.get("secret"))                             # version d'avant : rangé plus bas
         d["secret"] = str(d.get("secret") or self._secret_range)
@@ -181,6 +177,10 @@ class Groupe:
         return {**self._d, "secret": ""}
 
     def _sauver(self):
+        if happy_disque.a_relire(CHEMIN):              # illisible au démarrage : le vrai groupe l'emporte sur l'identité provisoire
+            lu = self._charger()
+            if not happy_disque.a_relire(CHEMIN):
+                self._d = lu
         try:
             core._ecrire_json_atomique(CHEMIN, self._sans_secret())
             try:
@@ -513,7 +513,7 @@ class Groupe:
                               json={"code": code, "moi": self.moi()})
             reponse = r.json()
         except Exception as e:
-            return {"ok": False, "message": f"L'autre PC ne répond pas ({str(e)[:80]}). Est-il allumé, avec HAPPY ouvert ?"}
+            return {"ok": False, "message": f"L'autre PC ne répond pas ({happy_pannes.raison(e, local=True)}). Est-il allumé, avec HAPPY ouvert ?"}
         if r.status_code != 200 or not reponse.get("ok"):
             return {"ok": False, "message": reponse.get("message") or f"Liaison refusée (code {r.status_code})."}
         secret = str(reponse.get("secret", ""))
@@ -620,10 +620,7 @@ class Groupe:
     def _effacer_depot(self):
         dossier = self.dossier_relais()
         if dossier:
-            try:
-                os.remove(os.path.join(dossier, self.moi()["id"] + ".happy"))
-            except OSError:
-                pass
+            happy_disque.effacer(os.path.join(dossier, self.moi()["id"] + ".happy"))
         self._relais.update(depose="", lus={})
 
     def retirer(self, ident: str) -> dict:

@@ -108,7 +108,7 @@ with sync_playwright() as pw:
     for mode, lumiere in (("travail", "clair"), ("concentration", "sombre"), ("silence", "clair"), ("nuit", "sombre")):
         page.evaluate("HAPPY.coque.allerA('repos')"); page.evaluate("async m => HappyModes.recevoir(await HAPPY.api('modes', { mode: m }))", mode)
         page.evaluate("l => { if (document.querySelector('#v-mode').textContent !== (l === 'clair' ? 'Clair' : 'Sombre')) document.querySelector('#v-mode').click(); }", lumiere); time.sleep(2)
-        accueil = mesurer(page); page.evaluate("HAPPY.coque.allerA('travail'); HAPPY.reglages('modes')"); time.sleep(1)
+        accueil = mesurer(page); page.evaluate("HAPPY.coque.allerA('travail'); HAPPY.reglages('modes', '#rg-modes')"); time.sleep(1)
         print(f"  {mode:13} {lumiere:6} : accueil", accueil[1], "| réglages", mesurer(page)[1])
     print("  erreurs dans la page :", ERREURS)
     page.close()
@@ -127,7 +127,7 @@ with sync_playwright() as pw:
     for mode in ORDRE:
         if mode != "perso":
             tel.tap("#hb-mode"); time.sleep(.5); tel.tap(f"#hb-modes button[data-mode={mode}]:not([data-min])")
-        attendre(tel, f"document.documentElement.dataset.vie === '{mode}' && !document.documentElement.dataset.passage"); time.sleep(1.2)
+        attendre(tel, f"document.documentElement.dataset.vie === '{mode}' && !document.documentElement.dataset.passage"); time.sleep(5.2 if mode == "nuit" else 1.2)     # la liste du soir arrive au relevé suivant (toutes les 5 s)
         n, pales = mesurer(tel)
         print(f"  {tel.evaluate(AMBIANCE.replace('getComputedStyle(h)', 'getComputedStyle(document.body)'))} | PC : {j._modes.actuel()}")
         print("     à l'écran :", " ".join(tel.evaluate(VISIBLES, BLOCS)), "| voix :", tel.evaluate("HappyModes.etat.modes.find(m => m.id === HappyModes.etat.actuel).reglages.voix !== false ? 'oui' : 'par écrit'"), "| trop pâles :", pales)

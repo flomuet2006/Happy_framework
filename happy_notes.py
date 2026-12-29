@@ -20,6 +20,8 @@ import time
 import unicodedata
 import wave
 
+import happy_disque
+
 _core = None
 SEGMENT_S = 180                  # l'audio est transcrit par morceaux de 3 minutes
 DUREE_MAX_S = 4 * 3600           # sécurité : 4 h d'enregistrement au plus
@@ -80,10 +82,7 @@ def _transcripteur(s: dict):
                 f.write(f"[{minute:02d} min] {texte}\n\n")
         s["morceaux_faits"] += 1
         if not _core.CONFIG.get("notes_garder_audio", False):
-            try:
-                os.remove(chemin)
-            except OSError:
-                pass
+            happy_disque.effacer(chemin)
     s["transcrit"].set()
 
 

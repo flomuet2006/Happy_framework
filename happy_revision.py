@@ -23,6 +23,8 @@ import re
 import threading
 import time
 
+import happy_disque
+
 _core = None
 _verrou = threading.Lock()
 INTERVALLES = [0, 1, 3, 7, 16]          # jours avant de revoir une carte, selon sa boîte (1 à 5)
@@ -34,12 +36,7 @@ def _chemin() -> str:
 
 
 def paquets() -> list:
-    try:
-        with open(_chemin(), encoding="utf-8") as f:
-            d = json.load(f)
-        return [p for p in d if isinstance(p, dict) and p.get("id")] if isinstance(d, list) else []
-    except (OSError, ValueError):
-        return []
+    return [p for p in happy_disque.lire_json(_chemin(), [], list) if isinstance(p, dict) and p.get("id")]
 
 
 def _sauver(l: list):

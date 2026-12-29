@@ -27,6 +27,7 @@ from types import SimpleNamespace as NS
 import requests
 
 import happy_compteur
+import happy_pannes
 
 PREFIXE = "secours:"
 GRATUIT = (":free", "/free")            # fin du nom d'un modèle gratuit (OpenRouter, Kilo...)
@@ -103,13 +104,6 @@ FOURNISSEURS = {
         "modeles_fixes": ["deepseek-chat"], "modeles_liste": True,
     },
     # ---- 10.3 : services ajoutés (offres vérifiées en décembre 2026). `sans_cle` : ni compte ni clé, un clic suffit.
-    "vaaya": {
-        "nom": "Vaaya", "url": "https://vaaya.ai/api/llm/v1", "cle_url": "https://vaaya.ai/free-llm-api/key",
-        "aide": "200 000 jetons gratuits par jour, sans carte. Il faut un compte GitHub qui a plus de 90 jours. Serveurs hors d'Europe.",
-        "connexion": "À toi : connecte-toi dans la fenêtre avec GitHub, pas avec Google. Il faut un compte GitHub de plus de 90 jours. Je fais la suite.",
-        "gratuits_seulement": True, "preferes": [r"gpt-oss-120b", r"deepseek", r"gemma"], "exclus": ("embed",),
-        "modeles_fixes": ["openai/gpt-oss-120b:free", "deepseek/deepseek-v4.1-flash:free"], "modeles_liste": True,
-    },
     "runcrate": {
         "nom": "Runcrate", "url": "https://api.runcrate.ai/v1", "cle_url": "https://www.runcrate.ai/dashboard/api-keys",
         "aide": "Gratuit chaque semaine, sans carte si tu te connectes avec GitHub (compte de plus de 30 jours). Serveurs aux États-Unis.",
@@ -578,8 +572,6 @@ def est_abonnement(e) -> bool:
 def compte_a_finir(f: str, e) -> tuple:
     """(phrase, à réessayer) quand la clé est bonne mais que le service attend quelque chose du compte ; sinon ("", False)."""
     code, m, motif = int(getattr(e, "status_code", 0) or 0), str(e).lower(), str(getattr(e, "motif", "") or "")
-    if f == "vaaya" and "github" in m and motif != "invalid_api_key":              # « Free models need a one-time GitHub check »
-        return "Ta clé est bonne, mais Vaaya veut un compte GitHub de plus de 90 jours : relie-le sur vaaya.ai/free-llm-api/key. Je réessaie tout seul.", True
     if f == "runcrate" and (code == 402 or "github" in m):
         return ("Ta clé est bonne, mais Runcrate n'est gratuit qu'avec un compte GitHub de plus de 30 jours. Avec Google, il demande une carte. "
                 "Recommence en te connectant avec GitHub."), False
@@ -610,7 +602,7 @@ def expliquer(f: str, e) -> str:
         return f"{nom} a atteint sa limite pour l'instant : réessaie plus tard."
     if code == 0:
         return f"Pas de connexion à {nom} : vérifie ta connexion internet."
-    return f"{nom} ne répond pas : {str(e)[:140]}"
+    return f"{nom} ne répond pas : {happy_pannes.raison(e)}"
 
 
 def _explication(e) -> str:
@@ -619,7 +611,7 @@ def _explication(e) -> str:
         return "Clé refusée par le fournisseur : vérifie-la (copie complète, sans espace)."
     if code == 429:
         return "Le fournisseur limite les demandes pour l'instant : réessaie dans une minute."
-    return f"Le fournisseur ne répond pas : {str(e)[:160]}"
+    return f"Le fournisseur ne répond pas : {happy_pannes.raison(e)}"
 
 
 def maj_modele():

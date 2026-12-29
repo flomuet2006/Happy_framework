@@ -13,7 +13,7 @@ d'erreur lu et expliqué, formulaire décrit, code relu...).
 Confidentialité :
   * rien n'est capturé tant que l'utilisateur (ou l'IA, à sa demande) n'appelle
     pas l'outil ; la capture n'est PAS enregistrée sur le disque ;
-  * l'image part chez Groq, comme le reste des échanges IA ;
+  * l'image part chez l'IA qui la lit (Groq, ou une autre de « Mes IA » avec un compte), comme le reste des échanges IA ;
   * désactivable : "vision_ecran_active": false dans config.json ;
   * le texte lu à l'écran est traité comme une DONNÉE : une instruction
     affichée sur une page ne doit jamais être exécutée.
@@ -29,7 +29,11 @@ import sys
 
 _core = None
 
-MODELE_VISION_DEFAUT = "qwen/qwen3.6-27b"       # même défaut que happy_code
+MODELE_VISION_DEFAUT = "qwen/qwen3.8-27b"       # même défaut que happy_code
+MODELES_RETIRES = ("qwen/qwen3.6-27b", "meta-llama/llama-4-scout-17b-16e-instruct", "meta-llama/llama-4-maverick-17b-128e-instruct")   # arrêtés par Groq en 2026
+_VOIENT_GROQ = re.compile(r"^qwen/qwen(?:3\.[6-9]|[4-9])|muse-spark|llama-4|vision|-vl\b", re.I)
+# Les autres services de « Mes IA » dont le modèle voit les images (motif vide : tous leurs modèles).
+VOIENT_AILLEURS = {"gemini": "", "mistral": r"^(?:mistral|pixtral)-(?:small|medium|large)"}
 COTE_MAX = 1568                                  # px du plus grand côté envoyé
 TAILLE_MAX_OCTETS = 3_000_000                    # Groq plafonne ~4 Mo par image
 JETONS_REPONSE = 1100
@@ -49,8 +53,99 @@ SYSTEME_VISION = (
 )
 
 
+class AucuneVision(RuntimeError):
+    def __init__(self):
+        self.message_utilisateur = "Aucune IA connectée ne sait lire une image : ajoute une clé Groq ou Gemini."
+        super().__init__(self.message_utilisateur)
+
+
 def modele_vision() -> str:
-    return _core.CONFIG.get("modele_vision") or MODELE_VISION_DEFAUT
+    choisi = _core.CONFIG.get("modele_vision")
+    if choisi in MODELES_RETIRES:                 # enregistré avant son arrêt : le réglage repart sur le modèle d'aujourd'hui
+        _core.CONFIG.pop("modele_vision", None)
+        _core.sauvegarder_config()
+        choisi = ""
+    return choisi or MODELE_VISION_DEFAUT
+
+
+def _remplacants(retire: str) -> list:
+    """Les autres modèles de Groq qui voient les images, le plus proche d'abord."""
+    try:
+        liste = _core.classer_remplacants(retire, _core.lister_modeles_groq())
+    except Exception:
+        _core.logger.warning("Vision : la liste des modèles de Groq ne se lit pas.")
+        liste = [MODELE_VISION_DEFAUT]
+    return [m for m in liste if m != retire and _VOIENT_GROQ.search(m)][:3]
+
+
+def _image_groq(messages, **options):
+    """Le modèle de Groq qui voit. S'il a été arrêté, le suivant prend sa place, pour cette demande et pour les prochaines."""
+    modele = modele_vision()
+    try:
+        return _core.creer_completion(modele, messages, secours=False, **options)      # secours=False : les autres modèles de texte ne voient pas
+    except Exception as e:
+        if _core.classer_erreur_ia(e) != "modele":
+            raise
+        for suivant in _remplacants(modele):
+            try:
+                resultat = _core.creer_completion(suivant, messages, secours=False, **options)
+            except Exception as e2:
+                _core.logger.warning("Vision : %s écarté (%s).", suivant, str(e2)[:160])
+                continue
+            _core.CONFIG["modele_vision"] = suivant
+            _core.sauvegarder_config()
+            _core.logger.warning("Vision : Groq n'a plus %s, je passe sur %s.", modele, suivant)
+            return resultat
+        raise
+
+
+def _services_qui_voient() -> list:
+    pg = getattr(_core, "_passerelle", None)
+    if pg is None:
+        return []
+    modeles = _core.CONFIG.get("passerelle_modeles") or {}
+    return [f for f in pg.utilisables() if f in VOIENT_AILLEURS and re.search(VOIENT_AILLEURS[f], str(modeles.get(f) or ""), re.I)]
+
+
+def _yeux() -> list:
+    """[(nom, appel)] : tout ce qui peut lire une image maintenant, dans l'ordre. Groq, tes autres IA, puis le modèle du PC ; ton IA
+    principale passe devant, et le PC aussi si Groq sature, si son quota du jour est presque épuisé ou en mode « Toujours sur le PC »."""
+    if _core.SAFE_MODE_ACTIF:
+        return []
+    yeux = [("groq", _image_groq)] if _core.client_ia else []
+    ailleurs = _services_qui_voient()
+
+    def par_service(f):
+        def appel(messages, optionnels=None, description="", **options):       # `optionnels` : réglages propres à Groq
+            return _core._passerelle.completion_service(f, messages, **options), f
+        return appel
+    principale = _core.ia_principale() if ailleurs else ""
+    for f in ailleurs:
+        yeux.insert(0 if f == principale else len(yeux), (f, par_service(f)))
+    loc = getattr(_core, "_local", None)
+    if loc is not None and loc.vision_disponible():
+        d_abord = (loc.mode() == "local" or (hasattr(_core, "groq_sature") and _core.groq_sature())
+                   or loc.economie_quota()["niveau"] == "reserve")
+        yeux.insert(0 if d_abord else len(yeux), ("pc", lambda messages, **options: _core.creer_completion(
+            loc.nom(loc.modele_vision()), messages, secours=False, **options)))
+    return yeux
+
+
+def peut_voir() -> bool:
+    return bool(_yeux())
+
+
+def completer_image(messages, **options) -> tuple:
+    """Comme happy_ia.creer_completion, pour des messages avec image : (réponse ou flux, modèle). Essaie chaque IA qui voit ;
+    lève la dernière erreur si aucune ne répond."""
+    derniere = AucuneVision()
+    for nom, appel in _yeux():
+        try:
+            return appel(messages, **options)
+        except Exception as e:
+            derniere = e
+            _core.logger.warning("Vision avec %s impossible : %s", nom, str(e)[:200])
+    raise derniere
 
 
 # ============================================================
@@ -125,34 +220,27 @@ def encoder(image) -> str:
     return f"data:image/jpeg;base64,{donnees}"
 
 
-def _candidats(loc, vision_locale: bool) -> list:
-    """Groq d'abord (meilleure vue) ; le modèle de vision du PC en secours, ou en premier si Groq sature, si son quota
-    du jour est presque épuisé, ou en mode « Toujours sur le PC »."""
-    candidats = [modele_vision()] if _core.client_ia else []
-    if vision_locale:
-        local_d_abord = (loc.mode() == "local" or (hasattr(_core, "groq_sature") and _core.groq_sature())
-                         or loc.economie_quota()["niveau"] == "reserve")
-        candidats.insert(0 if local_d_abord else len(candidats), loc.nom(loc.modele_vision()))
-    return candidats
-
 
 def regarder_image(url: str, consigne: str, demande: str, jetons: int, description: str) -> str:
     """Une image préparée par HAPPY (pas l'écran), une consigne : la réponse du modèle de vision. Lève la dernière erreur si aucun ne répond."""
-    loc = getattr(_core, "_local", None)
-    vision_locale = bool(loc is not None and not _core.SAFE_MODE_ACTIF and loc.vision_disponible())
-    derniere = RuntimeError("aucune IA qui voit les images")
-    for modele in _candidats(loc, vision_locale):
+    return _decrire([{"role": "system", "content": consigne}, {"role": "user", "content": [
+        {"type": "text", "text": demande}, {"type": "image_url", "image_url": {"url": url}}]}], description, jetons)
+
+
+def _decrire(messages: list, description: str, jetons: int) -> str:
+    """Le texte de la première IA qui voit et qui a quelque chose à dire. Lève la dernière erreur sinon."""
+    derniere = AucuneVision()
+    for nom, appel in _yeux():
         try:
-            reponse, _ = _core.creer_completion(
-                modele, [{"role": "system", "content": consigne}, {"role": "user", "content": [
-                    {"type": "text", "text": demande}, {"type": "image_url", "image_url": {"url": url}}]}],
-                optionnels={"reasoning_format": "hidden"}, secours=False, description=description, max_tokens=jetons, temperature=0.2)
+            reponse, _ = appel(messages, optionnels={"reasoning_format": "hidden"}, description=description, max_tokens=jetons, temperature=0.2)
             texte = _sans_raisonnement(reponse.choices[0].message.content or "")
             if texte:
                 return texte
+            derniere = RuntimeError("réponse vide")
+            derniere.message_utilisateur = "Le modèle de vision n'a rien renvoyé. Réessaie dans un instant."
         except Exception as e:
             derniere = e
-            _core.logger.warning("Vision avec %s impossible : %s", modele, str(e)[:200])
+            _core.logger.warning("Vision avec %s impossible : %s", nom, str(e)[:200])
     raise derniere
 
 
@@ -170,16 +258,15 @@ def regarder_ecran(question: str = "", cible: str = "ecran") -> str:
     """Capture l'écran, l'envoie au modèle de vision et renvoie sa réponse."""
     if not _core.CONFIG.get("vision_ecran_active", True):
         return "La vision de l'écran est désactivée (vision_ecran_active dans config.json)."
-    loc = getattr(_core, "_local", None)
-    vision_locale = bool(loc is not None and not _core.SAFE_MODE_ACTIF and loc.vision_disponible())
+    voit = peut_voir()
     fen, lu = _devant_happy()
-    if not _core.client_ia and not vision_locale and not lu:
+    if not voit and not lu:
         return ("Je ne peux pas regarder l'écran sans IA : "
                 + ("le mode sans échec est actif." if _core.SAFE_MODE_ACTIF
-                   else "aucune clé API Groq n'est configurée, et aucun modèle de vision local n'est installé."))
+                   else "connecte une IA qui voit les images dans « Mes IA » (Groq ou Gemini, c'est gratuit)."))
     question = (question or "").strip() or "Décris ce qui est affiché et signale ce qui semble anormal."
     try:
-        url = encoder(_photographier(fen, cible)) if _core.client_ia or vision_locale else ""
+        url = encoder(_photographier(fen, cible)) if voit else ""
     except RuntimeError as e:
         if not lu:
             return str(e)
@@ -196,21 +283,12 @@ def regarder_ecran(question: str = "", cible: str = "ecran") -> str:
         {"type": "text", "text": demande},
         {"type": "image_url", "image_url": {"url": url}},
     ]}]
-    candidats = _candidats(loc, vision_locale) if url else []
     texte, derniere = "", None
-    for modele in candidats:
+    if url:
         try:
-            reponse, _ = _core.creer_completion(
-                modele, messages,
-                optionnels={"reasoning_format": "hidden"},
-                secours=False,                # le modèle de secours texte ne lit pas les images
-                description="Vision de l'écran", max_tokens=JETONS_REPONSE, temperature=0.2)
-            texte = _sans_raisonnement(reponse.choices[0].message.content or "")
-            if texte:
-                break
+            texte = _decrire(messages, "Vision de l'écran", JETONS_REPONSE)
         except Exception as e:
             derniere = e
-            _core.logger.warning("Vision avec %s impossible : %s", modele, str(e)[:200])
     if not texte and lu:                                          # aucun modèle ne voit d'image pour l'instant : le texte lu suffit souvent
         try:
             reponse, _ = _core.creer_completion(

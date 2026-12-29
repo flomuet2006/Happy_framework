@@ -5,12 +5,15 @@ ne peuvent qu'être modifiées par une action explicitement confirmée par le
 propriétaire. Les refus ont priorité sur les autorisations temporaires.
 """
 from dataclasses import dataclass
+import copy
 import json
 import os
 import tempfile
 import threading
 import time
 from typing import FrozenSet
+
+import happy_disque
 
 ROLE_OWNER = "owner"
 ROLE_GUEST = "guest"
@@ -68,7 +71,7 @@ def classify_tool(name: str) -> str:
         return "read"
     if name in CONFIRMATION_TOOLS or name.startswith(OWNER_ONLY_PREFIXES):
         return "critical"
-    if name.startswith(("ouvrir_", "lancer_", "regler_", "controle_", "maison_action")):
+    if name.startswith(("ouvrir_", "lancer_", "regler_", "controle_", "maison_action", "piloter_")):
         return "action"
     if name:
         return "write"
@@ -84,31 +87,39 @@ def _store_path():
     return os.path.join(root, "permissions.json")
 
 
-def _load():
+_derniere = {}                      # dernières règles lues : un refus reste un refus pendant que le fichier est indisponible
+
+
+def _load(pour_ecrire=False):
     path = _store_path()
+    vide = {"version": 1, "denied": [], "grants": [], "temporary": []}
+    data = happy_disque.lire_json(path, None, dict, pour_ecrire=pour_ecrire)
+    if happy_disque.a_relire(path):
+        return copy.deepcopy(_derniere.get(path, vide))
+    if data is None:
+        return vide
     try:
-        with open(path, "r", encoding="utf-8") as f:
-            data = json.load(f)
-        if not isinstance(data, dict) or data.get("version") != 1:
-            return {"version": 1, "denied": [], "grants": [], "temporary": []}
-        if not all(isinstance(data.get(k, default), expected) for k, default, expected in (
-            ("denied", [], list), ("grants", [], list), ("temporary", [], list))):
-            return {"version": 1, "denied": [], "grants": [], "temporary": []}
+        if data.get("version") != 1 or not all(isinstance(data.get(k, []), list) for k in ("denied", "grants", "temporary")):
+            if pour_ecrire:
+                happy_disque.mettre_de_cote(path)       # format inconnu : jamais écrasé
+            return vide
         for key in ("denied", "grants", "temporary"):
-            data[key] = [item for item in data[key] if isinstance(item, dict)
+            data[key] = [item for item in data.get(key, []) if isinstance(item, dict)
                          and isinstance(item.get("role"), str) and item.get("role") in ROLES
                          and isinstance(item.get("tool"), str) and bool(item.get("tool"))]
         data["temporary"] = [item for item in data["temporary"]
                              if isinstance(item.get("expires"), (int, float))]
         data["grants"] = [item for item in data["grants"]
                           if item.get("access") in {"read", "write", "action"}]
+        _derniere[path] = copy.deepcopy(data)
         return data
-    except (OSError, ValueError, TypeError):
-        return {"version": 1, "denied": [], "grants": [], "temporary": []}
+    except (ValueError, TypeError):
+        return vide
 
 
 def _save(data):
     path = _store_path()
+    happy_disque.verifier(path)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     fd, tmp = tempfile.mkstemp(prefix=".permissions-", suffix=".tmp", dir=os.path.dirname(path))
     try:
@@ -152,7 +163,7 @@ def configurer_permission(role: str, tool: str, access: str, *, actor_role: str,
     if classify_tool(tool) == "critical" and role != ROLE_OWNER and access != "deny":
         return False
     with _lock:
-        data = _load()
+        data = _load(pour_ecrire=True)
         rules = data["denied"] if access == "deny" else data["grants"]
         rules[:] = [r for r in rules if not (r.get("role") == role and r.get("tool") == tool)]
         if access == "deny":
@@ -178,7 +189,7 @@ def accorder_temporaire(role: str, tool: str, duree_secondes: int, *,
     if ttl < 1 or ttl > 86400:
         return False
     with _lock:
-        data = _load()
+        data = _load(pour_ecrire=True)
         data["temporary"] = [g for g in data["temporary"] if g.get("expires", 0) > time.time()]
         data["temporary"].append({"role": role, "tool": tool, "expires": time.time() + ttl})
         _save(data)
@@ -191,7 +202,7 @@ def revoquer_permission(role: str, tool: str, *, actor_role: str,
     if actor_role != ROLE_OWNER or not owner_confirmed or role not in ROLES or not tool:
         return False
     with _lock:
-        data = _load()
+        data = _load(pour_ecrire=True)
         before = (len(data["grants"]), len(data["temporary"]), len(data["denied"]))
         data["grants"] = [r for r in data["grants"] if not (r.get("role") == role and r.get("tool") == tool)]
         data["temporary"] = [r for r in data["temporary"] if not (r.get("role") == role and r.get("tool") == tool)]
@@ -207,7 +218,7 @@ def lister_permissions():
         data = _load()
         now = time.time()
         active = [g for g in data["temporary"] if isinstance(g, dict) and g.get("expires", 0) > now]
-        if len(active) != len(data["temporary"]):
+        if len(active) != len(data["temporary"]) and not happy_disque.a_relire(_store_path()):
             data["temporary"] = active
             _save(data)
         return {"denied": list(data["denied"]), "grants": list(data["grants"]),

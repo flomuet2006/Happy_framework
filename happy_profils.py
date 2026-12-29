@@ -13,6 +13,7 @@ Partagés entre tous : l'agenda, les tâches, les modes, les réglages.
 """
 import contextlib
 import contextvars
+import copy
 import importlib
 import json
 import os
@@ -23,10 +24,13 @@ import threading
 import unicodedata
 import uuid
 
+import happy_disque
+
 _core = None
 _verrou = threading.RLock()
 PRINCIPAL = "principal"
 MAX_PROFILS = 8
+_dernier = {}                            # dernier profils.json lu : il sert pendant que le fichier est refusé
 _courant = contextvars.ContextVar("jarvis_profil", default=None)
 
 
@@ -48,14 +52,12 @@ def _norm(t) -> str:
     return re.sub(r"[^a-z0-9]+", " ", "".join(c for c in t if unicodedata.category(c) != "Mn")).strip()
 
 
-def _lire() -> dict:
-    try:
-        with open(_fichier(), "r", encoding="utf-8") as f:
-            d = json.load(f)
-        if not isinstance(d, dict):
-            d = {}
-    except (OSError, ValueError):
-        d = {}
+def _lire(pour_ecrire: bool = False) -> dict:
+    d = happy_disque.lire_json(_fichier(), {}, dict, pour_ecrire=pour_ecrire)
+    if happy_disque.a_relire(_fichier()):
+        d = copy.deepcopy(_dernier.get(_fichier(), {}))
+    else:
+        _dernier[_fichier()] = copy.deepcopy(d)
     liste = [p for p in (d.get("liste") or []) if isinstance(p, dict) and p.get("id") and p["id"] != PRINCIPAL]
     d["liste"] = liste
     if not isinstance(d.get("appareils"), dict):
@@ -64,6 +66,13 @@ def _lire() -> dict:
     if d.get("actif") not in ids:
         d["actif"] = PRINCIPAL
     d["appareils"] = {k: v for k, v in d["appareils"].items() if v in ids}
+    return d
+
+
+def _connu(d: dict) -> dict:
+    """`d`, sauf si le profil actif est inconnu (fichier refusé et jamais lu) : ne pas prendre les données d'un autre."""
+    if _fichier() not in _dernier:
+        happy_disque.verifier(_fichier())
     return d
 
 
@@ -98,7 +107,7 @@ def actif_id() -> str:
     c = _courant.get()
     if c and trouver(c):
         return c
-    return _lire()["actif"]
+    return _connu(_lire())["actif"]
 
 
 @contextlib.contextmanager
@@ -123,7 +132,7 @@ def chemin_historique(core=None) -> str:
     """Historique de conversation du PC : toujours celui du profil ACTIF du PC."""
     if core is not None and _core is None:
         lier(core)
-    i = _lire()["actif"]
+    i = _connu(_lire())["actif"]
     return os.path.join(_dossier_profil(i), "memoire.json")
 
 
@@ -147,7 +156,7 @@ def creer(nom: str, prenom_: str = "") -> tuple:
     with _verrou:
         if trouver_par_nom(nom) or trouver_par_nom(prenom_):
             return False, "Un profil porte déjà ce nom."
-        d = _lire()
+        d = _lire(pour_ecrire=True)
         if len(d["liste"]) + 1 >= MAX_PROFILS:
             return False, f"Limite de {MAX_PROFILS} profils atteinte."
         ident = uuid.uuid4().hex[:8]
@@ -164,7 +173,7 @@ def modifier_prenom(ident: str, prenom_: str) -> bool:
         _core.sauvegarder_config()
         return True
     with _verrou:
-        d = _lire()
+        d = _lire(pour_ecrire=True)
         for p in d["liste"]:
             if p["id"] == ident:
                 p["prenom"] = prenom_
@@ -179,7 +188,7 @@ def activer(ident: str) -> tuple:
     if not p:
         return False, "Profil inconnu."
     with _verrou:
-        d = _lire()
+        d = _lire(pour_ecrire=True)
         if d["actif"] == ident:
             return True, f"Profil « {p['nom']} » déjà actif."
         _core.sauvegarder_memoire()                       # on range la conversation de l'ancien profil
@@ -199,9 +208,9 @@ def existe_encore(ident: str) -> bool:
         return True
     try:
         with open(_fichier(), "r", encoding="utf-8") as f:
-            return any(p["id"] == ident for p in json.load(f)["liste"])
+            return any(p["id"] == ident for p in json.load(f)["liste"]) or happy_disque.mis_de_cote(_fichier())
     except FileNotFoundError:
-        return os.path.isdir(_dossier_profil(ident))
+        return os.path.isdir(_dossier_profil(ident)) or happy_disque.mis_de_cote(_fichier())
     except (OSError, ValueError, KeyError, TypeError):
         return True
 
@@ -238,7 +247,7 @@ def supprimer(ident: str) -> tuple:
     with _verrou:
         if _lire()["actif"] == ident:
             activer(PRINCIPAL)
-        d = _lire()
+        d = _lire(pour_ecrire=True)
         d["liste"] = [x for x in d["liste"] if x["id"] != ident]
         d["appareils"] = {k: v for k, v in d["appareils"].items() if v != ident}
         _ecrire(d)
@@ -251,7 +260,7 @@ def lier_appareil(appareil: str, ident: str) -> bool:
     if ident and not trouver(ident):
         return False
     with _verrou:
-        d = _lire()
+        d = _lire(pour_ecrire=True)
         if ident and ident != PRINCIPAL:
             d["appareils"][appareil] = ident
         else:
@@ -268,11 +277,7 @@ def etat() -> dict:
     d = _lire()
     n = {}
     for p in tous():
-        try:
-            with open(chemin_souvenirs(p["id"]), "r", encoding="utf-8") as f:
-                n[p["id"]] = len(json.load(f))
-        except Exception:
-            n[p["id"]] = 0
+        n[p["id"]] = len(happy_disque.lire_json(chemin_souvenirs(p["id"]), [], list))
     return {"actif": d["actif"], "appareils": d["appareils"],
             "profils": [{**p, "souvenirs": n.get(p["id"], 0)} for p in tous()]}
 
@@ -281,7 +286,7 @@ def etat() -> dict:
 _RE_PASSE = re.compile(r"^(?:(?:jarvis|kairo|happy)[, ]+)?(?:passe|bascule|change|mets?)\s+(?:sur|au|en|le)\s+(?:le\s+)?(?:profil|compte)\s+(?:de\s+|d')?(.+)$")
 _RE_QUI = re.compile(r"^(?:(?:jarvis|kairo|happy)[, ]+)?(?:c est|ici|ici c est|moi c est)\s+(.+?)(?:\s+qui\s+(?:parle|est la|te parle))?$")
 _RE_JE = re.compile(r"^(?:(?:jarvis|kairo|happy)[, ]+)?je suis\s+(.+)$")
-_RE_QUEL = re.compile(r"\b(?:quel|c est quoi|dis moi)(?: est)?(?: le| mon)? profil\b|\bqui (?:est|suis)\b.*\b(?:actif|connecte)\b|\bprofil actif\b")
+_RE_QUEL = re.compile(r"\b(?:quel|c est quoi|dis moi)(?: est)?(?: le| mon)? profil\b|\bqui (?:est|suis je)(?: le| la)?(?: \w+)? (?:actif|connectee?)(?: (?:en ce moment|maintenant|la|ici|(?:a|sur) happy))*\W*$|\bprofil actif\b")
 
 
 def traiter_reflexe(t: str, original: str = ""):

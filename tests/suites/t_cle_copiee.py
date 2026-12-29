@@ -11,7 +11,7 @@ sys.path.insert(0, RACINE)
 import faux_trousseau; faux_trousseau.installer()
 
 CLES = {"nvidia": "nvapi-" + "N1_-" * 16, "gemini": "AIza" + "g" * 35, "mistral": "M1" * 16, "openrouter": "sk-or-v1-" + "a" * 40, "clod": "cl" + "7x" * 20,
-        "vaaya": "vaaya_sk_" + "v7" * 16, "runcrate": "rc_live_" + "r7" * 16}
+        "runcrate": "rc_live_" + "r7" * 16}
 # le vrai catalogue de NVIDIA (26 décembre 2026) : aucun des modèles que HAPPY essayait avant
 CATALOGUE = """bigcode/starcoder2-15b fastino/gliner2-pii google/gemma-3-12b-it google/gemma-3-4b-it minimaxai/minimax-m3.1-flash moonshotai/kimi-k3.1-pro
 nvidia/ai-synthetic-video-detector nvidia/cosmos-reason2-8b nvidia/embed-qa-4 nvidia/ising-calibration-1.5-31b nvidia/llama-3.1-nemoguard-8b-topic-control
@@ -48,8 +48,6 @@ class Faux(BaseHTTPRequestHandler):
             return self._json(402, {"error": {"message": "Insufficient credits", "code": "insufficient_credits"}})
         if MODE.get(f) in ("human_check_required", "free_allowance_unavailable"):
             return self._json(402, {"error": {"message": "nothing is charged", "code": MODE[f]}})
-        if MODE.get(f) == "github":
-            return self._json(403, {"error": {"message": "Free models need a one-time GitHub check"}})
         if f == "nvidia":
             if MODE[f] == "403":
                 return self._json(403, {"status": 403, "title": "Forbidden", "detail": "Authorization failed"})
@@ -157,21 +155,20 @@ copier("une phrase sans rapport"); print("  autre chose copié : proposition ret
 P.regler("confirmer_cle", "clod"); copier(CLES["gemini"]); time.sleep(.2); print("  la clé d'un autre service n'est pas proposée :", etat("clod")["propose"] == 0, len(RECUS) == n)
 copier(CLES["clod"]); attendre(lambda: etat("clod")["propose"]); print("  jamais montrée ni gardée dans l'état :", CLES["clod"] not in json.dumps(P.etat()))
 P.regler("confirmer_cle", "clod"); print("  « C'est ma clé » :", attendre(lambda: etat("clod")["ok"]), P.connecte("clod"))
-for f in ("vaaya", "runcrate"):
+for f in ("runcrate",):
     P.creer_cle(f); time.sleep(.1); copier(CLES[f]); print("  %s, prise sans rien demander :" % f, attendre(lambda: etat(f)["ok"]), P.connecte(f)); P.deconnecter(f)
-P.creer_cle("vaaya"); time.sleep(.1); copier("identifiant-de-compte-2026-0001"); attendre(lambda: etat("vaaya")["propose"]); P.regler("confirmer_cle", "vaaya")
-print("  un autre texte confirmé par erreur :", attendre(lambda: "commence" in etat("vaaya")["message"]), "|", etat("vaaya")["message"]); finir("vaaya")
-MODE["vaaya"] = "github"; print("  Vaaya sans compte GitHub relié :", P.connecter("vaaya", CLES["vaaya"])); MODE["vaaya"] = "ok"
+P.creer_cle("runcrate"); time.sleep(.1); copier("identifiant-de-compte-2026-0001"); attendre(lambda: etat("runcrate")["propose"]); P.regler("confirmer_cle", "runcrate")
+print("  un autre texte confirmé par erreur :", attendre(lambda: "commence" in etat("runcrate")["message"]), "|", etat("runcrate")["message"]); finir("runcrate")
 
 print("=== 2b) la clé est bonne, le compte n'est pas prêt : HAPPY garde la clé et réessaie")
 Fenetre.reponse = {"phase": "cle", "etat": {}, "cle": CLES["runcrate"]}
 P.deconnecter("runcrate"); MODE["runcrate"] = "neuve"; P.creer_cle("runcrate", True)
 print("  clé trop neuve, refusée une fois :", attendre(lambda: etat("runcrate")["ok"]), etat("runcrate")["message"]); P.deconnecter("runcrate")
 MODE["runcrate"] = "carte"; P.creer_cle("runcrate", True); print("  Runcrate avec Google :", attendre(lambda: not etat("runcrate")["actif"]), "|", etat("runcrate")["message"], "|", P.connecte("runcrate"))
-Fenetre.reponse = {"phase": "cle", "etat": {}, "cle": CLES["vaaya"]}
-P.deconnecter("vaaya"); MODE["vaaya"] = "github"; n = len(FENETRES); P.creer_cle("vaaya", True); print("  Vaaya :", attendre(lambda: "GitHub" in etat("vaaya")["message"]), "|", etat("vaaya")["message"])
+Fenetre.reponse = {"phase": "cle", "etat": {}, "cle": CLES["clod"]}
+P.deconnecter("clod"); MODE["clod"] = "human_check_required"; n = len(FENETRES); P.creer_cle("clod", True); print("  CLōD :", attendre(lambda: "humain" in etat("clod")["message"]), "|", etat("clod")["message"])
 time.sleep(.5); print("  la fenêtre reste ouverte et montrée :", FENETRES[-1].ouverte, FENETRES[-1].montree, "| une seule :", len(FENETRES) - n)
-MODE["vaaya"] = "ok"; print("  GitHub relié, sans rien recoller :", attendre(lambda: etat("vaaya")["ok"]), P.coffre_lire("vaaya") == CLES["vaaya"])
+MODE["clod"] = "ok"; print("  vérification faite, sans rien recoller :", attendre(lambda: etat("clod")["ok"]), P.coffre_lire("clod") == CLES["clod"])
 for m in ("human_check_required", "free_allowance_unavailable"):
     MODE["clod"] = m; r = P.connecter("clod", CLES["clod"]); print("  CLōD :", r)
 MODE["clod"] = "ok"; Fenetre.reponse = {"phase": "humain", "etat": {}, "raison": "page"}

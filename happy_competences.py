@@ -23,6 +23,8 @@ import threading
 import time
 import unicodedata
 
+import happy_disque
+
 _core = None
 _verrou = threading.Lock()
 MAX = 30
@@ -99,14 +101,7 @@ def _erreur_structure(comp: dict, *, verifier_empreinte=True, require_id=True) -
 
 
 def lister() -> list:
-    try:
-        with open(_chemin(), encoding="utf-8") as f:
-            l = json.load(f)
-        if not isinstance(l, list):
-            return []
-        return [c for c in l if not _erreur_structure(c)]
-    except (OSError, ValueError):
-        return []
+    return [c for c in happy_disque.lire_json(_chemin(), [], list) if not _erreur_structure(c)]
 
 
 def _sauver(liste: list):

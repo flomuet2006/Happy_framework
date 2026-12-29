@@ -15,6 +15,7 @@ clavier, depuis le téléphone (discussion, Live, raccourci Siri) et sur Telegra
     notes         « note que le code du portail est 4521 », « lis mes notes »
     courses       « ajoute du lait et des œufs à la liste de courses », « qu'est-ce qu'il y a sur ma liste
                   de courses ? », « enlève le lait de la liste », « j'ai acheté les œufs », « vide la liste de courses »
+    chronomètre   « démarre le chronomètre », « où en est le chrono ? », « arrête le chronomètre »
     pratique      « convertis 50 dollars en euros », « est-ce qu'il va pleuvoir demain ? »
 
 Une phrase qui ne rentre pas exactement dans ces formes (ou dont la date est incomprise) n'est PAS
@@ -27,7 +28,11 @@ import datetime
 import re
 import sys
 import threading
+import time
 import uuid
+
+import happy_disque
+import happy_quand
 
 _core = None
 _verrou = threading.Lock()
@@ -35,19 +40,6 @@ _verrou = threading.Lock()
 # minuscules sans accents, MÊME LONGUEUR que le texte d'origine : les positions trouvées dans le
 # texte normalisé servent à découper le texte d'origine (on garde « Karim » avec sa majuscule)
 _TABLE = str.maketrans("àâäáãéèêëíìîïóòôöõúùûüçñÿ’‘`", "aaaaaeeeeiiiiooooouuuucny'''")
-_MOIS = "janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre"
-_JOURS = "lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche"
-_NB = r"(?:\d+(?:[.,]\d+)?|une?|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|quinze|vingt|trente|quarante|cinquante|soixante)"
-# les morceaux de date/heure qu'on retire du titre d'un rappel
-_RE_TEMPS = re.compile(
-    r"\b(?:dans\s+(?:une\s+)?(?:demi[- ]?heure|quart d'?heure)"
-    rf"|dans\s+{_NB}\s*(?:minutes?|mins?|heures?|h|jours?|semaines?)(?:\s*(?:et\s+)?\d{{1,2}}(?:\s*min(?:utes?)?)?)?"
-    r"|(?:(?:le|ce|cet|cette)\s+)?(?:apres[- ]?demain|demain|aujourd'?hui|ce soir|ce matin|cet apres[- ]?midi|cette nuit)"
-    r"(?:\s+(?:matin|midi|soir|apres[- ]?midi))?"
-    rf"|(?:(?:ce|le)\s+)?(?:{_JOURS})(?:\s+prochain)?(?:\s+(?:matin|midi|soir|apres[- ]?midi))?"
-    rf"|(?:le\s+)?\d{{1,2}}(?:er)?\s+(?:{_MOIS})(?:\s+\d{{4}})?|(?:le\s+)?\d{{1,2}}/\d{{1,2}}(?:/\d{{2,4}})?"
-    r"|(?:(?:a|vers|pour|des)\s+)?(?:\d{1,2}\s*(?:h|heures?|:)\s*(?:\d{2})?(?:\s*et\s+(?:demie?|quart))?|midi(?:\s+et\s+demie?)?|minuit)"
-    r"(?:\s+(?:du matin|du soir|de l'apres[- ]?midi))?)(?![\w])")
 _POLI = re.compile(r"^(?:(?:hey|ok|dis|eh)\s+)?(?:happy|kairo|jarvis)\s*[,:!]?\s*|^(?:s'il te plait|stp|svp)\s*,?\s*", re.I)
 _FIN_POLIE = re.compile(r"[\s,]*(?:s'il te plait|s'il vous plait|stp|svp|merci)?[\s.!?]*$")
 
@@ -73,15 +65,7 @@ def _outils():
 
 def _separer_quand(texte: str):
     """('d'appeler Karim', 'à 14h') : le titre sans les morceaux de date, et ces morceaux."""
-    n = _n(texte)
-    morceaux, reste, pos = [], [], 0
-    for m in _RE_TEMPS.finditer(n):
-        morceaux.append(texte[m.start():m.end()])
-        reste.append(texte[pos:m.start()])
-        pos = m.end()
-    reste.append(texte[pos:])
-    titre = re.sub(r"\s{2,}", " ", " ".join(x.strip() for x in reste if x.strip())).strip(" ,.;:")
-    return titre, " ".join(morceaux)
+    return happy_quand.separer(texte)
 
 
 def _titre(brut: str) -> str:
@@ -93,14 +77,16 @@ def _titre(brut: str) -> str:
 def _creer_evenement(titre: str, quand: str, avant: int = 0):
     """Crée l'événement si la date est comprise, sinon None (la phrase repart vers l'IA)."""
     O = _outils()
-    if O is None or not titre or not quand or O.analyser_quand(quand) is None:
+    if O is None or not titre or not quand:
+        return None
+    if O.analyser_quand(quand) is None and not happy_quand.doute(quand):
         return None
     return O.ajouter_evenement(titre, quand, rappel_avant_minutes=avant)
 
 
 # ------------------------------------------------------------------ rappels, réveil, agenda
 _RE_RAPPEL = re.compile(r"^(?:(?:tu peux|peux[- ]tu)\s+)?(?:rappelle[- ]moi|fais[- ]moi penser|pense a me rappeler|"
-                        r"n'oublie pas de me rappeler|(?:mets?|mettre|cree|ajoute|programme|fais|note)(?:[- ]moi)? (?:un |le )?rappel|rappel(?=\s+(?:pour |a |dans |demain|ce |\d)))\b\s*(?:a\s+(?=\D))?")
+                        r"n'oublie pas de me rappeler|(?:mets?|mettre|cree|ajoute|programme|fais|note)(?:[- ]moi)? (?:un |le )?rappel|rappel(?=\s+(?:pour |a |dans |demain|ce |\d)))\b\s*(?:a\s+(?!\d|midi|minuit|[a-z]+(?:[- ][a-z]+){0,2} heures?\b))?")
 _RE_REVEIL = re.compile(r"^(?:(?:tu peux|peux[- ]tu)\s+)?(?:reveille[- ]moi|(?:mets?|programme|regle|cree)(?:[- ]moi)?\s+(?:un |le |une )?(?:reveil|alarme))\b")
 _RE_AGENDA_AJOUT = re.compile(r"^(?:ajoute|rajoute|mets?|note|inscris|enregistre|cree)\s+(?P<a>.+?)\s+(?:a|dans|sur)\s+(?:mon|l'|le)\s*(?:agenda|calendrier)\b(?P<b>.*)$"
                               r"|^(?:ajoute|note|mets?|inscris)\s+(?:dans|a|sur)\s+(?:mon|l'|le)\s*(?:agenda|calendrier)\s*:?\s*(?P<c>.+)$")
@@ -115,26 +101,30 @@ _RE_A_FAIRE = re.compile(r"^(?:qu'est[- ]ce que j'ai a faire|j'ai quoi a faire|q
                          r"(?:\s+aujourd'?hui)?$")
 
 
-def _rappel(c: str, n: str):
+def _rappel(c: str, n: str, question: bool = False):
     m = _RE_RAPPEL.match(n)
-    if not m:
+    if not m or question:                # « rappelle-moi à quelle heure j'ai cours » : une question
         return None
     titre, quand = _separer_quand(c[m.end():])
     # « mets-moi un rappel pour 19 h 10 », sans dire de quoi : il sonne quand même à l'heure
     seul = "rappel" in n[:m.end()].replace("rappelle", "").replace("rappeler", "")
+    if quand and not seul and not _titre(titre):        # « rappelle-moi tous les mois »
+        return happy_quand.doute(quand) or "De quoi veux-tu que je te parle ? Redis-moi le rappel en entier, par exemple « rappelle-moi demain à 9h d'appeler le dentiste ». Je n'ai rien noté."
     return _creer_evenement(_titre(titre) or ("C'est l'heure" if seul else ""), quand)
 
 
-def _reveil(c: str, n: str):
+def _reveil(c: str, n: str, _question: bool = False):
     m = _RE_REVEIL.match(n)
     if not m:
         return None
     _, quand = _separer_quand(c[m.end():])
+    if quand and not happy_quand.a_une_heure(quand):
+        return "À quelle heure ? Dis-moi par exemple « réveille-moi demain à 7h ». Je n'ai rien noté."
     r = _creer_evenement("Réveil", quand)
-    return r and r.replace("C'est noté : « Réveil »", "Réveil programmé") + " Je sonnerai sur le PC et en notification sur ton téléphone."
+    return r if not r or not r.startswith("C'est noté") else r.replace("C'est noté : « Réveil »", "Réveil programmé") + " Je sonnerai sur le PC et en notification sur ton téléphone."
 
 
-def _agenda_ajout(c: str, n: str):
+def _agenda_ajout(c: str, n: str, question: bool = False):
     m = _RE_AGENDA_AJOUT.match(n)
     if m:
         if m.group("c") is not None:
@@ -143,7 +133,7 @@ def _agenda_ajout(c: str, n: str):
             brut = c[m.start("a"):m.end("a")] + " " + c[m.start("b"):m.end("b")]
     else:
         m = _RE_RDV.match(n)
-        if not m:
+        if not m or question:
             return None
         brut = c[m.start("t"):]
     titre, quand = _separer_quand(brut)
@@ -151,12 +141,30 @@ def _agenda_ajout(c: str, n: str):
     return _creer_evenement(titre, quand, 30 if _MOTS_PREAVIS.search(_n(titre)) and re.search(r"\d|midi|minuit", _n(quand)) else 0)
 
 
+_RE_JAI = re.compile(r"\b(?:j'ai|ai[- ]je)\s+(?:un |une |des )?(?:rendez[- ]vous|rdv|reunion|entretien|diner|dejeuner|cours|match|seance|visite|consultation|quelque chose|quoi)\b|\bce que j'ai\b")
+
+
+def _question_agenda(c: str, n: str, question: bool):
+    """« j'ai cours demain ? », « j'ai rendez-vous à quelle heure lundi » : l'agenda est lu, rien n'y est écrit."""
+    if not question or not _RE_JAI.search(n):
+        return None
+    _, quand = _separer_quand(c)
+    if quand and not re.search(r"maintenant|en ce moment", n) and _outils().analyser_quand(quand):
+        return _outils().consulter_agenda(quand)
+    if re.search(r"\bquand\b", n):
+        return _suite()
+    return None
+
+
+def _suite() -> str:
+    lignes = [l for l in _outils().consulter_agenda("prochain").splitlines() if l.startswith("- ")]
+    return f"Prochain dans ton agenda : {lignes[0][2:]}." if lignes else "Rien de prévu dans ton agenda pour l'instant."
+
+
 def _prochain(n: str):
     if not _RE_PROCHAIN.search(n) or not re.search(r"\b(?:quand|quel|quelle|c'est quoi|a quelle heure|ou)\b|\?$", n):
         return None
-    O = _outils()
-    lignes = [l for l in O.consulter_agenda("prochain").splitlines() if l.startswith("- ")]
-    return f"Prochain dans ton agenda : {lignes[0][2:]}." if lignes else "Rien de prévu dans ton agenda pour l'instant."
+    return _suite()
 
 
 def _programme(n: str):
@@ -183,7 +191,7 @@ def _a_faire(n: str):
 
 
 # ------------------------------------------------------------------ tâches et notes
-_RE_TACHE_AJOUT = re.compile(r"^(?:ajoute|rajoute|mets?|note)\s+(?P<a>.+?)\s+(?:a|dans|sur)\s+(?:ma|la)\s+(?:liste de taches|liste des taches|to[- ]?do(?: list)?|liste des choses a faire)$"
+_RE_TACHE_AJOUT = re.compile(r"^(?:ajoute|rajoute|mets?|note)\s+(?P<a>.+?)\s+(?:a|dans|sur)\s+(?:(?:ma|la)\s+(?:liste de taches|liste des taches|to[- ]?do(?: list)?|liste des choses a faire)|(?:mes|les)\s+taches)$"
                              r"|^(?:ajoute|nouvelle|cree|rajoute)\s+(?:une\s+)?tache\s*(?:que|:)?\s*(?P<b>.+)$")
 _RE_TACHE_FINIE = re.compile(r"^(?:j'ai (?:fini|termine|fait|regle|paye|envoye|appele)|c'est fait\s*:?|coche|marque comme (?:faite?|terminee?))\s+(?:la tache\s+)?(?P<a>.+)$"
                              r"|^(?P<b>.+?)\s*,?\s*c'est (?:fait|regle|bon)$")
@@ -213,22 +221,36 @@ def _meilleure(cible: str, textes: list):
     return meilleur if score >= .6 else None
 
 
-def _tache(c: str, n: str):
+_VAGUES = _VIDES | {"tout", "tous", "toute", "toutes", "ce", "cette", "ces"}
+
+
+def _parle_de(phrase: str, texte: str) -> bool:
+    """« j'ai fini mes devoirs » parle de la tâche « Devoirs » ; « j'ai fait une erreur dans mes devoirs » parle d'une erreur."""
+    dits = [m for m in re.findall(r"[a-z0-9]+", _n(phrase)) if m not in _VAGUES and len(m) > 1]
+    mots = _mots(texte)
+    connu = [any(d == b or (len(d) > 3 and len(b) > 3 and d[:4] == b[:4]) for b in mots) for d in dits]
+    return bool(connu) and connu[0] and sum(connu) >= len(connu) / 2
+
+
+def _tache(c: str, n: str, question: bool = False):
     m = _RE_TACHE_AJOUT.match(n)
     if m:
         g = "a" if m.group("a") is not None else "b"
         return _outils().ajouter_tache(_titre(c[m.start(g):m.end(g)]))
     m = _RE_TACHE_FINIE.match(n)
-    if not m:
+    if not m or question:
         return None
     g = "a" if m.group("a") is not None else "b"
     O = _outils()
     a_faire = [t for t in O._lire("taches.json", []) if isinstance(t, dict) and not t.get("fait")]
-    i = _meilleure(c[m.start(g):m.end(g)], [t["texte"] for t in a_faire])
-    return None if i is None else O.terminer_tache(i + 1)       # rien de ressemblant : on laisse l'IA comprendre
+    dit = c[m.start(g):m.end(g)]
+    i = _meilleure(dit, [t["texte"] for t in a_faire])
+    if i is None or not _parle_de(dit, a_faire[i]["texte"]):    # rien de ressemblant : on laisse l'IA comprendre
+        return None
+    return O.terminer_tache(i + 1)
 
 
-def _note(c: str, n: str):
+def _note(c: str, n: str, _question: bool = False):
     m = _RE_NOTE.match(n)
     if m:
         return _outils().ajouter_note(c[m.start("a"):m.end("a")].strip())
@@ -240,12 +262,25 @@ def _note(c: str, n: str):
 # ------------------------------------------------------------------ liste de courses
 _LISTE = r"(?:ma |la |notre )?(?:liste de courses|liste des courses|liste de course|courses)"
 _RE_COURSES_AJOUT = re.compile(rf"^(?:ajoute|rajoute|mets?|note|inscris)\s+(?P<a>.+?)\s+(?:a|dans|sur|aux)\s+{_LISTE}$"
-                               r"|^(?:il faut|faut|je dois|il faudra)\s+(?:que j'achete|que je rachete|acheter|racheter|prendre)\s+(?P<b>.+)$")
+                               r"|^(?:il faut|faut|je dois|il faudra)\s+(?:que j'achete|que je rachete|acheter|racheter|(?P<prendre>prendre))\s+(?P<b>.+)$")
+# « il faut prendre… » : des courses seulement si c'est un produit courant (« une décision », « le train », « des vacances » n'en sont pas)
+_RE_PRODUIT = re.compile(
+    r"(?:pains?|baguettes?|croissants?|brioches?|biscottes?|cereales|farine|levure|sucre|sel|poivre|epices?|huile|vinaigre|moutarde|mayonnaise|ketchup|sauces?|pates|riz|semoule|quinoa|lentilles"
+    r"|haricots?|pois|mais|conserves?|soupes?|lait|beurre|creme|yaourts?|fromages?|gruyere|mozzarella|parmesan|oeufs?|œufs?|jambon|poulet|viande|steaks?|saucissons?|saucisses?|lardons|bacon|dinde|boeuf|bœuf"
+    r"|porc|poissons?|saumon|thon|crevettes|legumes?|fruits?|pommes?|poires?|bananes?|oranges?|citrons?|fraises?|framboises?|raisins?|melons?|pasteques?|peches?|abricots?|cerises?|kiwis?|ananas|mangues?|avocats?"
+    r"|tomates?|salades?|concombres?|carottes?|courgettes?|aubergines?|poivrons?|oignons?|ail|echalotes?|poireaux?|choux?|brocolis?|epinards?|champignons?|patates?|herbes|persil|basilic|cafe|the|tisanes?|chocolat|cacao"
+    r"|confitures?|miel|pate|gateaux?|biscuits?|bonbons?|chips|glaces?|desserts?|compotes?|pizzas?|eau|jus|sodas?|coca|limonade|sirop|bieres?|vin|lessive|savon|shampoing|dentifrice|deodorant|gel|papier|mouchoirs?"
+    r"|essuie[- ]tout|eponges?|liquide|sacs?|piles?|ampoules?|couches?|croquettes?|litiere)\b")
+# « je dois acheter une voiture un jour » : un projet, pas la liste de courses
+_RE_PAS_COURSES = re.compile(
+    r"\b(?:voitures?|motos?|scooters?|velos?|trottinettes?|camions?|bateaux?|maisons?|appartements?|appart|immeubles?|terrains?|garages?|billets?|places?|tickets?|abonnements?|assurances?|actions|bitcoins?"
+    r"|pc|ordinateurs?|ordi|portables?|telephones?|smartphones?|iphones?|tablettes?|consoles?|ecrans?|teles?|televisions?|canapes?|meubles?|lits?|frigos?|refrigerateurs?|machines? a laver|lave[- ]\w+)\b"
+    r"|\b(?:un jour|une fois|plus tard|bientot|un de ces jours|annee prochaine|mois prochain|quand|si|avant|apres)\b")
 _RE_COURSES_LIRE = re.compile(rf"^(?:qu'est[- ]ce qu'il y a|qu'y a[- ]t[- ]il|c'est quoi|il y a quoi|quoi)\s+(?:sur|dans)\s+{_LISTE}$"
                               rf"|^(?:lis|relis|donne|montre|dis)[- ]?(?:moi\s+)?{_LISTE}$|^{_LISTE}$|^qu'est[- ]ce que je dois acheter$")
 _RE_COURSES_RETIRE = re.compile(rf"^(?:enleve|retire|supprime|barre|raye|efface)\s+(?P<a>.+?)\s+(?:de|des|du)\s+{_LISTE}$|^j'ai (?:achete|pris|trouve)\s+(?P<b>.+)$")
 _RE_COURSES_VIDE = re.compile(rf"^(?:vide|efface|supprime|remets? a zero|reinitialise)\s+{_LISTE}$|^j'ai fait les courses$")
-_ARTICLE = re.compile(r"^(?:du|de la|de l'|des|un|une|le|la|les|l'|d'|quelques|encore|aussi|deux|trois)\s*", re.I)
+_ARTICLE = re.compile(r"^(?:(?:du|de la|des|une|un|les|le|la|quelques|encore|aussi|deux|trois)\s+|(?:de l|l|d)['’]\s*)", re.I)      # un mot entier : « lait » reste « lait »
 
 
 def _articles(brut: str) -> list:
@@ -258,15 +293,15 @@ def _articles(brut: str) -> list:
     return sortie
 
 
-def courses() -> list:
+def courses(pour_ecrire: bool = False) -> list:
     O = _outils()
-    return [x for x in O._lire("courses.json", []) if isinstance(x, dict) and x.get("texte")]
+    return [x for x in O._lire("courses.json", [], pour_ecrire) if isinstance(x, dict) and x.get("texte")]
 
 
 def courses_ajouter(articles: list) -> str:
     O = _outils()
     with _verrou:
-        liste = courses()
+        liste = courses(pour_ecrire=True)
         deja = {_n(x["texte"]) for x in liste}
         ajoutes = []
         for a in articles:
@@ -282,11 +317,13 @@ def courses_ajouter(articles: list) -> str:
 def courses_retirer(articles: list, strict: bool = False):
     O = _outils()
     with _verrou:
-        liste = courses()
+        liste = courses(pour_ecrire=True)
         retires = []
         for a in articles:
             i = _meilleure(a, [x["texte"] for x in liste])
             if i is not None:
+                if strict and not _parle_de(a, liste[i]["texte"]):      # « j'ai pris une photo du pain »
+                    continue
                 retires.append(liste.pop(i)["texte"])
         if not retires:
             return None if strict else "Je ne trouve pas ça sur la liste de courses."
@@ -299,7 +336,7 @@ def courses_retirer_id(ident: str) -> str:
     """Coché sur le téléphone : on retire l'article par son identifiant."""
     O = _outils()
     with _verrou:
-        liste = courses()
+        liste = courses(pour_ecrire=True)
         garde = [x for x in liste if x.get("id") != ident]
         if len(garde) == len(liste):
             return "Déjà retiré."
@@ -317,24 +354,34 @@ def courses_lire() -> str:
 def courses_vider() -> str:
     O = _outils()
     with _verrou:
-        n = len(courses())
+        n = len(courses(pour_ecrire=True))
         O._ecrire("courses.json", [])
     return f"Liste de courses vidée ({n} article(s))." if n else "La liste de courses était déjà vide."
 
 
-def _courses(c: str, n: str):
-    if _RE_COURSES_VIDE.match(n):
-        return courses_vider()
+def _courses(c: str, n: str, question: bool = False):
+    if _RE_COURSES_VIDE.match(n):                      # tout effacer demande ton « oui », dit ou tapé (happy_registre)
+        registre = getattr(_core, "_registre", None)
+        return registre.demander("liste_courses_vider") if courses(pour_ecrire=True) and registre else "La liste de courses était déjà vide."
     if _RE_COURSES_LIRE.match(n.rstrip(" ?")):
         return courses_lire()
     m = _RE_COURSES_RETIRE.match(n)
     if m:
         g = "a" if m.group("a") is not None else "b"
+        if g == "b" and question:
+            return None
         return courses_retirer(_articles(c[m.start(g):m.end(g)]), strict=(g == "b"))   # « j'ai acheté une voiture » : pas une course
     m = _RE_COURSES_AJOUT.match(n)
     if m:
         g = "a" if m.group("a") is not None else "b"
-        articles = _articles(c[m.start(g):m.end(g)])
+        brut = c[m.start(g):m.end(g)]
+        if g == "b":
+            brut, quand = _separer_quand(brut)              # « du beurre demain » : du beurre ; « à 8h » : ce n'est plus une liste
+            if question or happy_quand.a_une_heure(quand) or _RE_PAS_COURSES.search(_n(brut)):
+                return None
+        articles = _articles(brut)
+        if m.group("prendre") and not all(_RE_PRODUIT.match(_n(a)) for a in articles):
+            return None
         return courses_ajouter(articles) if articles else None
     return None
 
@@ -346,7 +393,25 @@ _RE_PLUIE = re.compile(r"\b(?:va[- ]t[- ]il|est[- ]ce qu'il va|il va|risque[- ]t
                        r"|\b(?:faut[- ]il|il faut|dois[- ]je|je prends?|besoin d')\s*(?:un |prendre (?:un |mon )?)?parapluie\b")
 
 
-def _pratique(c: str, n: str):
+_RE_LIEU = re.compile(r"(?:^|\s)(?P<p>à|a|au|aux|sur|vers|en|dans)\s+(?P<l>.+)$", re.I)
+_RE_PAS_VILLE = re.compile(r"^(?:l'|la |le |les |mon |ma |mes |ton |ta |notre |votre |ce |cet |cette |une? |partir|midi|minuit|cause|pied|velo|moto|peu|quel|quoi|dehors|ici|nouveau|ton|\d)")
+
+
+def _ville(c: str):
+    """« il va pleuvoir demain à Lyon » : Lyon ; « à la maison », « à midi » ou rien : None (la ville habituelle)."""
+    m = _RE_PLUIE.search(_n(c))
+    reste = re.sub(r"[\s,]*(?:ou (?:pas|non))?[\s?!.]*$", "", _separer_quand(c[:m.start()] + " " + c[m.end():])[0])
+    m = _RE_LIEU.search(re.sub(r"\s+(?:est[- ]ce que?|est[- ]ce qu'|dis[- ]moi)$", "", reste, flags=re.I))
+    if not m:
+        return None
+    lieu, p = re.split(r"\s+(?:et|ou|avec|pour)\s+|,", m["l"].strip())[0], m["p"].lower()
+    nom = re.sub(r"^(?:la |les |le |l['’])", "", lieu, flags=re.I)
+    if not nom or ((nom != lieu or p in ("au", "aux", "en", "dans")) and not nom[:1].isupper()) or (nom == lieu and _RE_PAS_VILLE.match(_n(lieu))):
+        return None                                         # « à la plage », « au travail » : pas une ville ; « à La Rochelle », « au Havre » : si
+    return ({"au": "le ", "aux": "les "}.get(p, "").capitalize()) + lieu
+
+
+def _pratique(c: str, n: str, _question: bool = False):
     m = _RE_DEVISE.match(n.rstrip(" ?"))
     if m and getattr(_core, "convertir_devise", None):
         de, vers = (_SYMBOLES.get(m["de"].strip(), m["de"].strip()), _SYMBOLES.get(m["vers"].strip(), m["vers"].strip()))
@@ -355,8 +420,36 @@ def _pratique(c: str, n: str):
     if _RE_PLUIE.search(n) and getattr(_core, "prevision_meteo", None):
         jour = next((j for j in ("apres-demain", "demain", "aujourd'hui", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche")
                      if j in n.replace("apres demain", "apres-demain").replace("aujourdhui", "aujourd'hui")), "aujourd'hui")
-        return _core.prevision_meteo(None, jour.replace("apres-demain", "après-demain"))
+        return _core.prevision_meteo(_ville(c), jour.replace("apres-demain", "après-demain"))
     return None
+
+
+# ------------------------------------------------------------------ chronomètre (il compte le temps qui passe ; avec une durée, c'est un minuteur)
+_CHRONO = r"\s+(?:le\s+|un\s+|mon\s+)?chrono(?:metre)?"
+_RE_CHRONO_LANCER = re.compile(rf"^(?:demarre|lance|mets|declenche|commence|fais|active)(?:[- ]moi)?{_CHRONO}(?:\s+en (?:route|marche))?$|^chrono(?:metre)?$")
+_RE_CHRONO_ARRETER = re.compile(rf"^(?:arrete|stoppe?|coupe|termine){_CHRONO}$")
+_RE_CHRONO_LIRE = re.compile(rf"^(?:ou en est|combien (?:affiche|dit|marque|au|sur)|que dit|donne[- ]?(?:moi)?|lis){_CHRONO}$|^combien au chrono(?:metre)?$")
+_chrono_debut = None
+
+
+def _chrono(c: str, n: str, question: bool = False):
+    global _chrono_debut
+    n = n.rstrip(" ?!.")
+    if _RE_CHRONO_LANCER.match(n):
+        if _chrono_debut is None:
+            _chrono_debut = time.time()
+            return "Chronomètre lancé. Dis « arrête le chronomètre » quand tu as fini."
+        return f"Le chronomètre tourne déjà : {_core.duree_lisible_s(time.time() - _chrono_debut)}."
+    arreter = bool(_RE_CHRONO_ARRETER.match(n))
+    if not arreter and not _RE_CHRONO_LIRE.match(n):
+        return None
+    if _chrono_debut is None:
+        return "Aucun chronomètre en cours."
+    duree = _core.duree_lisible_s(time.time() - _chrono_debut)
+    if arreter:
+        _chrono_debut = None
+        return f"Chronomètre arrêté : {duree}."
+    return f"Le chronomètre est à {duree}."
 
 
 # ------------------------------------------------------------------ entrée
@@ -371,11 +464,14 @@ def repondre(texte: str):
     if not n:
         return None
     try:
-        for f in (_brief_regle, _courses, _rappel, _reveil, _agenda_ajout, _tache, _note, _pratique):
-            r = f(c, n)
+        question = happy_quand.est_question(texte)          # une question n'écrit rien : ni agenda, ni tâches, ni courses
+        for f in (_brief_regle, _courses, _rappel, _reveil, _agenda_ajout, _tache, _note, _chrono, _pratique):
+            r = f(c, n, question)
             if r:
                 return r
-        return _prochain(n) or _programme(n) or _a_faire(n)
+        return _prochain(n) or _programme(n) or _a_faire(n) or _question_agenda(c, n, question)
+    except happy_disque.Illisible:                          # rien n'a été écrit : celui qui demande le dit
+        raise
     except Exception:
         _core.logger.exception("Quotidien : « %s » non traité.", texte[:80])
         return None
@@ -436,7 +532,7 @@ _RE_BRIEF_REGLE = re.compile(r"^(?P<v>active|desactive|coupe|arrete|remets)\s+(?
                              r"|^(?:envoie[- ]moi\s+|mets?\s+|regle\s+)?(?:le\s+)?(?:brief|briefing)\s+du\s+matin\s+a\s+(?P<h>\d{1,2})\s*(?:h|:)\s*(?P<mn>\d{2})?$")
 
 
-def _brief_regle(c: str, n: str):
+def _brief_regle(c: str, n: str, _question: bool = False):
     m = _RE_BRIEF_REGLE.match(n)
     if not m:
         return None

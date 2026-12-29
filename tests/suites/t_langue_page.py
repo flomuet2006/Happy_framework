@@ -37,7 +37,7 @@ def ouvrir_reglages(page):
 
 
 def bouton_langue(page, code):
-    page.evaluate("HAPPY.coque.allerA('travail'); HAPPY.aller('reglages'); document.querySelector('.rg-onglets [data-rg=\"general\"]').click()")
+    page.evaluate("HAPPY.coque.allerA('travail'); HAPPY.reglages('general', '#rg-langue')")
     page.click(f"#p-reglages .lg-choix button[data-langue='{code}']")
     page.wait_for_function(f"HappyLangue.code() === '{code}'", timeout=10_000)
     time.sleep(.6)

@@ -871,37 +871,6 @@ def lecteur_audio(chemin: str):
     return None
 
 
-def jouer_wav(chemin: str, attendre: bool = True) -> bool:
-    """Joue un .wav avec le lecteur du système. Renvoie False si aucun lecteur n'est là."""
-    if macos():
-        lecteur = ["afplay", chemin]
-    else:
-        outil = _premier("pw-play", "paplay", "aplay")
-        if not outil:
-            return False
-        lecteur = [outil, "-q", chemin] if outil == "aplay" else [outil, chemin]
-    try:
-        if attendre:
-            _executer(lecteur, timeout=600)
-        else:
-            _executer(lecteur, attendre=False)
-        return True
-    except Exception:
-        return False
-
-
-def arreter_sons():
-    """Coupe un son joué par jouer_wav (le bouton « stop » de HAPPY)."""
-    try:
-        import psutil
-        moi = os.getpid()
-        for p in psutil.Process(moi).children(recursive=True):
-            if p.name() in ("afplay", "pw-play", "paplay", "aplay"):
-                p.terminate()
-    except Exception:
-        pass
-
-
 def message_erreur(message: str, titre: str = "HAPPY"):
     """Boîte d'erreur au démarrage (quand l'interface n'a pas pu s'ouvrir)."""
     try:

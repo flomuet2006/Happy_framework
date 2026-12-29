@@ -15,6 +15,8 @@ import re
 import unicodedata
 from urllib.parse import quote
 
+import happy_pannes
+
 _core = None
 SERVICE = "https://image.pollinations.ai/prompt/"
 _RE_NOM = re.compile(r"^[A-Za-z0-9-]{1,80}\.(?:png|jpg|jpeg|webp)$")
@@ -47,7 +49,7 @@ def generer(description: str, largeur: int = 1024, hauteur: int = 1024) -> dict:
                          params={"width": int(largeur), "height": int(hauteur), "nologo": "true",
                                  "seed": random.randint(1, 10 ** 6)})
     except Exception as e:
-        return {"ok": False, "message": f"Le service d'images ne répond pas ({str(e)[:80]}). Réessaie dans un moment."}
+        return {"ok": False, "message": f"Le service d'images ne répond pas ({happy_pannes.raison(e)}). Réessaie dans un moment."}
     type_ = (r.headers.get("Content-Type") or "").lower()
     if r.status_code != 200 or not type_.startswith("image/") or len(r.content) < 1000:
         return {"ok": False, "message": f"Le service d'images a refusé la demande (code {r.status_code}). Reformule ou réessaie."}

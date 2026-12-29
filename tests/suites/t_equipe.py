@@ -11,6 +11,7 @@ import happy as j
 import happy_passerelle as P
 import happy_fournisseurs as F
 Q, T = j._equipe, j._taches_fond
+j.CONFIG["equipe_duo"] = False                             # les binômes ont leur partie (8 bis) ; ailleurs, chaque agent travaille seul
 T.ATTENTE_OUI_S = 30; Q.PAS_S = Q.ATTENTE_PAS_S = 0.02
 j._local = None; j.client_ia = None; j.notifier = lambda *a, **k: None
 VOIX, ENVOIS = [], []
@@ -92,6 +93,11 @@ print("   Iris ne reçoit pas la demande entière :", not any("DEMANDE COMPLÈTE
 print("   demandes privées parties chez elle :", sum(ia == "web_x" and prive for _, ia, prive, _ in APPELS))
 DISPO[:] = ["kilo", "web_x"]; print("   Kilo seulement s'il n'y a rien d'autre :", Q._ias(True)); DISPO[:] = ["mistral", "gemini", "kilo", "web_x"]
 
+print("=== 4 bis) l'IA de chaque agent est annoncée, et c'est bien elle qui travaille")
+prevues = {a["nom"]: a["prevue"] for a in Q.etat()["agents"]}; print("  ", prevues)
+AGENTS["zoe"] = [fin("Lu.")]; p = travail("Lis mes mails", {"titre": "Mails", "parties": [partie("zoe", "Lire les mails")]}); fini(p); print("   Zoé avait annoncé", prevues["Zoé"], "et a travaillé avec", p["parties"][0]["ia"])
+DISPO[:] = []; print("   aucune IA :", {a["prevue"] for a in Q.etat()["agents"]}); DISPO[:] = ["mistral", "gemini", "kilo", "web_x"]
+
 print("=== 5) toutes les IA en pause : l'agent attend, puis reprend")
 DISPO[:] = ["mistral"]; PANNES.append(("milo", "mistral")); AGENTS["milo"] = [fin("Ta semaine est prête.")]
 vrai = Q._choisir_ia; PAUSE = [False]
@@ -119,6 +125,51 @@ attendre(lambda: p["parties"] and p["parties"][0]["etat"] == "en_cours"); print(
 print("=== 8) bilans réels, et rien n'est rejoué après un redémarrage")
 print("  ", {a["nom"]: a["bilan"] for a in Q.etat()["agents"]})
 p["etat"] = "en_cours"; Q._sauver(); Q._projets.clear(); Q._charger(); print("   au redémarrage :", Q._projets[max(Q._projets)]["etat"])
+
+print("=== 8 bis) les binômes : chaque agent a un coéquipier avec une autre IA ; ce qui agit n'est jamais fait deux fois")
+DISPO[:] = ["mistral", "gemini", "cerebras", "nvidia"]; ECRITS = []; j._agent.enregistrer_document = lambda **k: (ECRITS.append(k.get("titre")), "Document enregistré.")[1]
+del j.CONFIG["equipe_duo"]; print("   activés au départ :", Q.etat()["duo"]); Q.regler("duo", True)
+print("  ", [(a["nom"], a["prevue"], a["duo"]["nom"], a["duo"]["ia"]) for a in Q.etat()["agents"]], "| réserve de Zoé :", Q.etat()["agents"][4]["reserve"])
+AGENTS.update(iris=[{"outil": "rechercher_web", "arguments": {"requete": "prix Pi 5"}}, fin("89 € chez Kubii")], plume=[{"outil": "enregistrer_document", "arguments": {"titre": "Pi", "contenu": "89 €"}}, fin("Fiche : 89 €.")],
+              zoe=[{"outil": "envoyer_mail_brouillon", "arguments": {}}, fin("Mail envoyé.")])
+vraie_fausse, SECONDS = Q._appeler_ia, {}
+def fausse_duo(ia, messages, *a, **k):
+    s = messages[0]["content"]; time.sleep(.03)
+    for i, nom in Q.COEQUIPIERS.items():
+        if f"Tu es {nom}," in s:
+            SECONDS.setdefault(i, set()).add(ia); messages = [{**messages[0], "content": s.replace(f"Tu es {nom},", f"Tu es {Q.AGENTS[i]['nom']},")}, *messages[1:]]
+    return vraie_fausse(ia, messages, *a, **k)
+Q._appeler_ia = fausse_duo; ENVOIS.clear()
+p = travail("Trouve le prix du Pi 5, fais une fiche et envoie-la", {"titre": "Pi 5", "parties": [partie("iris", "Trouver le prix du Pi 5"), partie("plume", "Écrire et enregistrer la fiche", 1), partie("zoe", "Envoyer la fiche", 2)]})
+attendre(lambda: any(a["question"] for a in Q.etat()["agents"])); a = next(a for a in Q.etat()["agents"] if a["question"]); print("   le « oui » n'est demandé qu'une fois :", a["nom"], a["question"]["libelle"]); Q.regler("repondre", {"id": a["question"]["id"], "oui": True}); fini(p)
+print("  ", p["etat"], [(x["agent"], x["etat"], x["ia"], x["duo"]) for x in p["parties"]], "| les coéquipiers ont travaillé avec :", SECONDS)
+print("   deux IA différentes par binôme :", all(x["ia"] != x["duo"]["ia"] for x in p["parties"]), "| document enregistré :", len(ECRITS), "fois | mail envoyé :", len(ENVOIS), "fois")
+s = [t for a, _, _, t in APPELS if a == "iris" and "BINÔME (données" in t]; print("   Iris voit les deux réponses et les preuves :", bool(s) and "--- Léo :" in s[0] and "--- Toi, au premier passage :" in s[0] and "RÉSULTATS DÉJÀ OBTENUS" in s[0], "| la demande privée n'y est pas :", not any("DEMANDE COMPLÈTE" in t for t in s))
+AGENTS["iris"] = [fin("Réponse.")]; PANNES[:] = [("iris", "gemini"), ("iris", "nvidia"), ("iris", "cerebras")]; p = travail("Cherche un prix", {"titre": "Prix", "parties": [partie("iris", "Chercher le prix du Pi")]}); fini(p); PANNES.clear(); print("   une IA tombe, une autre prend le relais :", p["etat"], p["parties"][0]["duo"]["ok"])
+DISPO[:] = ["mistral"]; p = travail("Cherche un prix", {"titre": "Prix", "parties": [partie("iris", "Chercher le prix du Pi")]}); fini(p); print("   une seule IA : pas de binôme :", p["etat"], p["parties"][0].get("duo"), p["parties"][0]["ia"], {a["duo"] for a in Q.etat()["agents"]}); DISPO[:] = ["mistral", "gemini", "cerebras"]
+Q._appeler_ia = lambda *a, **k: (time.sleep(.3), vraie_fausse(*a, **k))[1]; p = travail("Cherche un prix", {"titre": "Prix", "parties": [partie("iris", "Chercher le prix du Pi")]}); attendre(lambda: p["parties"] and p["parties"][0].get("_passages") and all(e.get("tache") for e in p["parties"][0]["_passages"]))
+Q.annuler_equipe(); print("   arrêt :", fini(p), p["etat"], "| plus rien ne tourne :", attendre(lambda: not any(t["etat"] in T.ETATS_ACTIFS for t in T._taches.values()))); Q._appeler_ia = vraie_fausse
+print("   un premier passage ne peut que lire :", sorted(set().union(*(T.DOMAINES_TACHES["binome_" + i]["outils"] for i in Q.AGENTS)))); Q.regler("duo", False); print("   désactivés :", Q.etat()["duo"], {a["duo"] for a in Q.etat()["agents"]})
+
+print("=== 8 ter) les quotas : une longue recherche à deux reste légère, et personne ne repart de zéro")
+DISPO[:] = ["mistral", "gemini", "cerebras", "nvidia"]; Q.regler("duo", True); MENU = "\n".join(f"Bouton {i} du rayon, livraison et panier" for i in range(150)); ENVOYES = []
+j._agent_appeler, j._agent._appeler = j._agent._appeler, lambda outil, args, distant: f"Contenu de la page « {args} »\n{MENU}\nMicro USB pour PC\nNote : 4,6 sur 5 (448 avis)\nPrix : 29,99 €\n{MENU}"
+def longue(ia, messages, max_tokens, description, *a, **k):
+    ENVOYES.append(sum(len(m["content"]) for m in messages))
+    if "Tu es " not in messages[0]["content"] or "Équipe" in description or "vérification" in description:
+        return vraie_fausse(ia, messages, max_tokens, description, *a, **k)
+    CONCLUS.append("Plus aucune action" in messages[-1]["content"]); derniers[:] = messages
+    return json.dumps(fin("Un micro à 29,99 €, noté 4,6.") if CONCLUS[-1] else {"outil": "lire_page", "arguments": {"url": f"https://a.fr/{len(CONCLUS)}"}})
+CONCLUS, derniers = [], []; Q._appeler_ia = longue
+p = travail("Trouve un micro", {"titre": "Micro", "parties": [partie("iris", "Trouver un micro USB pour PC, avec sa note et son prix"), partie("vera", "Vérifier la note et le prix du micro", 1)]}); fini(p)
+print("  ", p["etat"], [(x["agent"], x["etat"], x["actions"], (x.get("duo") or {}).get("ok")) for x in p["parties"]], "| budget atteint, ils concluent :", sum(CONCLUS))
+print("   le plus gros envoi tient dans une petite IA :", max(ENVOYES) < 14000, "| les chiffres utiles restent :", all("448 avis" in m["content"] and "29,99 €" in m["content"] for m in derniers if m["content"].startswith("RÉSULTAT")), "| pas les menus :", "Bouton 40" not in "".join(m["content"] for m in derniers))
+MAIL = "Bonjour,\n" + "Une phrase du mail.\n" * 60 + "La convention est signée.\n"; fil = [{"role": "system", "content": ""}, {"role": "user", "content": ""}]
+for o in ("lire_mail", "lire_page", "lire_mail", "lire_mail"): fil += [{"role": "assistant", "content": json.dumps({"outil": o})}, {"role": "user", "content": "RÉSULTAT :\n" + MAIL}]
+T._alleger(fil, "convention"); print("   un mail reste entier, une page est résumée :", ["convention" in m["content"] and len(m["content"]) > 1000 for m in fil[3::2]])
+print("   les IA fatiguent :", Q._seul({"parties": [], "_relais": 2}, {"agent": "iris", "apres": []}), Q._seul({"parties": [], "_relais": 1}, {"agent": "iris", "apres": []}))
+Q._charge.clear(); Q._charge["mistral"] = [(time.time(), 9000)]; Q._charge["gemini"] = [(time.time() - 99, 9000)]; print("   le relais va à l'IA la plus reposée :", Q._relais({"parties": []}, True), "puis", Q._relais({"parties": []}, True, ["gemini"]))
+Q._appeler_ia = vraie_fausse; j._agent._appeler = j._agent_appeler; Q.regler("duo", False)
 
 print("=== 9) à la voix")
 dits = []; Q.confier_equipe = lambda o: dits.append(o) or "C'est parti"

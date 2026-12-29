@@ -12,19 +12,16 @@ import os
 import re
 import requests
 import subprocess
+import time
 from urllib.parse import urlparse
+
+import happy_disque
 
 _core = sys.modules.get("happy") or sys.modules["__main__"]
 
 
 def _lire_etat_session() -> dict:
-    if os.path.exists(_core.CHEMIN_ETAT_SESSION):
-        try:
-            with open(_core.CHEMIN_ETAT_SESSION, "r", encoding="utf-8") as f:
-                return json.load(f)
-        except Exception:
-            _core.logger.exception("Impossible de lire session.json.")
-    return {"session_ouverte": False, "crashs_consecutifs": 0}
+    return happy_disque.lire_json(_core.CHEMIN_ETAT_SESSION, {"session_ouverte": False, "crashs_consecutifs": 0}, dict)
 
 
 def _ecrire_etat_session(etat: dict):
@@ -36,12 +33,64 @@ def _ecrire_etat_session(etat: dict):
         _core.logger.exception("Impossible d'écrire session.json.")
 
 
-def marquer_session_demarree() -> bool:
+def _naissance(pid) -> float:
+    """L'heure de lancement d'un programme encore ouvert, 0 s'il est fermé (Windows redonne les numéros : le numéro seul ne suffit pas)."""
+    try:
+        import psutil
+        return psutil.Process(int(pid)).create_time()
+    except Exception:
+        return 0.0
+
+
+def _deja_ouvert(etat: dict) -> bool:
+    """La session notée appartient à un autre HAPPY encore ouvert : ce n'est pas un plantage."""
+    pid = etat.get("pid")
+    if not etat.get("session_ouverte") or not pid or pid == os.getpid():
+        return False
+    ne = _naissance(pid)
+    return bool(ne) and abs(ne - float(etat.get("ne") or 0)) < 2
+
+
+def _signer(etat: dict):
+    """Qui écrit, et quand : pour reconnaître un HAPPY déjà ouvert, ou une version plus ancienne sur les mêmes données."""
+    moi = {"version": _core.VERSION_JARVIS, "livraison": _core.LIVRAISON, "dossier": os.path.dirname(os.path.abspath(_core.__file__))}
+    if _rang(moi) >= _rang(etat.get("plus_recente")):
+        etat["plus_recente"] = moi
+    etat.update(pid=os.getpid(), ne=_naissance(os.getpid()), ecrit=time.time())
+
+
+def _rang(v) -> tuple:
+    v = v if isinstance(v, dict) else {}
+    return _core._decouper_version(str(v.get("version", ""))), str(v.get("livraison", ""))
+
+
+def _autre_version(etat: dict) -> str:
+    """« Deux HAPPY partagent les mêmes données » : la phrase à montrer, ou ""."""
+    autre = etat.get("plus_recente")
+    lisible = lambda v: ".".join(str(v).split(".")[:2])
+    if autre and _rang(autre) > _rang({"version": _core.VERSION_JARVIS, "livraison": _core.LIVRAISON}):
+        return (f"Ce HAPPY ({_core.VERSION_AFFICHEE}) est plus ancien que celui que tu utilisais ({lisible(autre.get('version'))}), et il se sert des mêmes données. "
+                f"Ferme-le et ouvre l'autre : {autre.get('dossier') or 'dossier inconnu'}")
+    try:                                             # les versions d'avant la 10.4 réécrivent ce fichier sans le signer
+        if etat.get("ecrit") and os.path.getmtime(_core.CHEMIN_ETAT_SESSION) - float(etat["ecrit"]) > 60:
+            return ("Un HAPPY plus ancien s'est ouvert depuis la dernière fois, et il se sert des mêmes données. "
+                    "Désinstalle-le, ou supprime son raccourci, pour ne garder que celui-ci.")
+    except OSError:
+        pass
+    return ""
+
+
+def marquer_session_demarree(remplace: bool = False) -> bool:
     """À appeler une seule fois, tout au début du programme. Retourne
     True si la session précédente ne s'est pas terminée proprement
-    (crash probable) et incrémente le compteur de crashs consécutifs."""
+    (crash probable) et incrémente le compteur de crashs consécutifs.
+    Un autre HAPPY est déjà ouvert : rien n'est compté ni écrit. `remplace` : celui-ci vient de le fermer et prend sa place."""
     etat = _core._lire_etat_session()
-    crash_precedent = bool(etat.get("session_ouverte"))
+    if not remplace and _deja_ouvert(etat):
+        _core.logger.info("HAPPY est déjà ouvert : cette ouverture n'est pas comptée comme un plantage.")
+        return False
+    _core.AUTRE_VERSION = _autre_version(etat) or _core.AUTRE_VERSION
+    crash_precedent = bool(etat.get("session_ouverte")) and not remplace
     if crash_precedent:
         etat["crashs_consecutifs"] = etat.get("crashs_consecutifs", 0) + 1
         _core.logger.warning(
@@ -51,6 +100,7 @@ def marquer_session_demarree() -> bool:
     else:
         etat["crashs_consecutifs"] = 0
     etat["session_ouverte"] = True
+    _signer(etat)
     _core._ecrire_etat_session(etat)
     return crash_precedent
 
@@ -60,19 +110,27 @@ def marquer_session_terminee():
     GUI, ou sortie propre du mode texte). Remet le compteur de crashs à
     zéro : une fermeture propre casse la série d'échecs."""
     etat = _core._lire_etat_session()
+    if _deja_ouvert(etat):                           # la session d'un autre HAPPY, encore ouvert
+        return
     etat["session_ouverte"] = False
     etat["crashs_consecutifs"] = 0
+    _signer(etat)
     _core._ecrire_etat_session(etat)
 
 
 def quitter_mode_sans_echec():
-    """Réactive IA et voix manuellement (bouton dans Réglages) sans
+    """Réactive IA et voix manuellement (bouton du Diagnostic) sans
     attendre un prochain redémarrage propre."""
-    pass
     _core.SAFE_MODE_ACTIF = False
     etat = _core._lire_etat_session()
     etat["crashs_consecutifs"] = 0
+    _signer(etat)
     _core._ecrire_etat_session(etat)
+    if _core.client_ia is None and _core.IA_DISPONIBLE and _core.CLE_API:        # coupé au démarrage
+        try:
+            _core.client_ia = _core._creer_client_ia(_core.CLE_API)
+        except Exception:
+            _core.logger.exception("Groq n'a pas pu être relancé après le mode sans échec.")
     _core.logger.info("Mode sans échec désactivé manuellement.")
 
 
@@ -295,5 +353,8 @@ def _chemin_historique() -> str:
     try:
         import happy_profils
         return happy_profils.chemin_historique(_core)
+    except happy_disque.Illisible:                      # profil actif inconnu : jamais la conversation d'un autre
+        raise
     except Exception:
+        _core.logger.exception("Profil actif inconnu : conversation du profil principal.")
         return _core.CHEMIN_MEMOIRE

@@ -25,13 +25,13 @@ vraie clé : ('principal', '') | liste : True
 ouverture de HAPPY, visage inconnu : True | Hello demandé : 0
 ouverture de HAPPY, Léa : True | Hello demandé : 0
 créateur, Hello annulé : True | Vérification annulée.
-« Me reconnaître » : False | Créateur reconnu (visage + Windows Hello) : analyse du réseau ouverte pour cette session. | scan avec mouvement : True
+« Me reconnaître » : False | Créateur reconnu (visage + Windows Hello) : analyse du réseau et signalements ouverts pour cette session. | scan avec mouvement : True
 rien sur le disque : True
 Léa passe devant (« qui suis-je ? ») : True
-à la voix sur le PC : Créateur reconnu (visage + Windows Hello) : analyse du réseau ouverte pour cette session. Dis « qui est connecté au Wi-Fi ? ».
+à la voix sur le PC : Créateur reconnu (visage + Windows Hello) : analyse du réseau et signalements ouverts pour cette session. Dis « qui est connecté au Wi-Fi ? ».
 clé retirée : True
 Analyse du réseau fermée : elle se rouvrira quand HAPPY reconnaîtra ton visage. | fermée : True
-sans Windows Hello sur ce PC : Créateur reconnu : analyse du réseau ouverte pour cette session. Windo | ouverte : True | hello : False
+sans Windows Hello sur ce PC : Créateur reconnu : analyse du réseau et signalements ouverts pour cett | ouverte : True | hello : False
 écran Réseau ouvert : « chez toi ? » : True
 analyse automatique avant toute demande :  | paquets envoyés : 0
 demandée sans confirmation : Avant d'analyser : es-tu chez toi, sur le Wi-Fi de ta propre | à confirmer : True | paquets : 0

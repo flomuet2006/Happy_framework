@@ -1,0 +1,14 @@
+=== 1) la page principale, onglet par onglet
+   ok   16 onglets ouverts, rien de refusé : []
+   ok   un diagramme se dessine dans son cadre isolé
+   ok   pywebview peut encore parler à la page (eval)
+   ok   rien de refusé après le dessin : []
+=== 2) les autres fenêtres
+   ok   hud.html : rien de refusé [] []
+   ok   bulle.html : rien de refusé [] []
+   ok   hologramme.html : rien de refusé [] []
+=== 3) ce qui doit être refusé
+   ok   un code posé dans la page ne s'exécute pas
+   ok   un script d'un site est refusé
+   ok   rien ne part vers un site
+   ok   images : celles de Sony passent, les autres non : ['img-src https://pirate.example/a.png']

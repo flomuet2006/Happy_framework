@@ -1,0 +1,139 @@
+=== 1) rien de connecté
+   [] [('Salon', 0.0, 0.0), ('Coin bureau', 5.0, 0.0), ('Chambre', 0.0, 4.0), ('Cuisine', 4.0, 4.0)]
+   Aucune télé connectée : page « Ma maison », puis « Chercher mes appareils ».
+   Aucune console connectée : page « Ma maison », puis « Chercher mes appareils ».
+=== 2) chercher : la console est ajoutée, la télé attend un clic
+   {'ok': True, 'message': 'Je cherche ta télé et ta console…'}
+   fini : True [{'type': 'ps5', 'ip': '127.0.0.1', 'nom': 'PS5 de Flo', 'connecte': True}, {'type': 'tele_lg', 'ip': '127.0.0.1', 'nom': 'Télé LG', 'connecte': False}] ['ps5']
+=== 3) connecter la télé : la question s'affiche, l'utilisateur répond
+   adresse d'Internet : {'ok': False, 'message': "Cette adresse n'est pas sur ton réseau."}
+   Je me connecte à la télé…
+   Regarde ta télé : une question s'affiche. Choisis « Oui » avec la télécommande.
+   refus : La télé n'a pas donné son accord. Réessaie, puis choisis « Oui » sur la télé. ['ps5']
+   annulé : False False
+   accepté : True {'ip': '127.0.0.1', 'nom': 'Télé LG', 'mac': 'aa:bb:cc:HH:MM'}
+   clé au coffre : True True | jamais vers la page : True | ni dans config.json : True
+=== 4) l'état
+   {'allume': True, 'volume': 12, 'muet': False, 'detail': 'HDMI 1', 'piece': 'Salon'} ['Netflix', 'YouTube', 'Disney+'] ['HDMI 1', 'PlayStation 5', 'HDMI 3']
+   {'nom': 'PS5 de Flo', 'allume': True, 'detail': 'Astro Bot', 'entree': 'HDMI_2', 'piece': 'Salon'}
+   en veille : False False | Ta PS5 est en veille.
+   muette : False True | Ta PS5 ne répond pas : elle est éteinte, ou en veille sans réseau.
+=== 5) à la voix
+   volume 20 -> Volume de la télé à 20. [('audio/setVolume', {'volume': 20})]
+   volume plus -> Volume de la télé à 25. [('audio/setVolume', {'volume': 25})]
+   baisser le volume  -> Volume de la télé à 20. [('audio/setVolume', {'volume': 20})]
+   volume 900 -> Volume de la télé à 100. [('audio/setVolume', {'volume': 100})]
+   muet  -> Son de la télé coupé. [('audio/setMute', {'mute': True})]
+   remettre le son  -> Son de la télé remis. [('audio/setMute', {'mute': False})]
+   lancer netflix -> Netflix est lancé sur la télé. [('system.launcher/launch', {'id': 'netflix'})]
+   ouvrir disney -> Disney+ est lancé sur la télé. [('system.launcher/launch', {'id': 'com.disney'})]
+   source PS5 -> La télé affiche PlayStation 5. [('tv/switchInput', {'inputId': 'HDMI_2'})]
+   source hdmi 1 -> La télé affiche HDMI 1. [('tv/switchInput', {'inputId': 'HDMI_1'})]
+   lancer inconnue -> Je ne trouve pas « inconnue » sur la télé. []
+   lecture  -> Lecture. [('media.controls/play', {})]
+   pause  -> La télé n'a pas voulu. [('media.controls/pause', {})]
+   danser  -> Je ne sais pas faire « danser » sur la télé. []
+   état  -> Télé allumée, HDMI 1, volume 100. []
+   PS5 : Connecte d'abord ta PS5 : page « Ma maison », touche-la, puis « Connecter ma PS5 ». | La télé affiche PlayStation 5.
+   « allume la télé » sans Home Assistant : Volume de la télé à 15. | Télé allumée, PlayStation 5, volume 15.
+   choisi par l'IA : True | téléphone : True
+=== 6) la connexion se coupe : elle est rouverte, sans nouvelle question
+   Volume de la télé à 10. True
+=== 7) éteindre, puis allumer
+   Télé éteinte. False | La télé est déjà éteinte. | La télé est éteinte ou ne répond pas.
+   J'allume la télé. Si elle reste éteinte, active « Allumer la télé avec le mobile » (ou « via le Wi-Fi ») dans ses réglages. ['aa:bb:cc:HH:MM']
+   rallumée : True | La télé est déjà allumée.
+=== 8) la télé a oublié HAPPY
+   La télé a oublié HAPPY : reconnecte-la dans « Ma maison ». True
+=== 9) une télé récente refuse l'inscription signée
+   {'allume': True, 'volume': 12, 'muet': False, 'app': 'com.webos.app.hdmi1'} aa:bb:cc:HH:MM
+=== 10) ce qui n'est pas une PS5 : None None {'nom': 'bx/b', 'allume': True, 'jeu': ''} [True, False, False, False, False, False]
+=== 10 bis) la télé et la console ne répondent pas à l'appel : la box connaît leur nom, la télé a son port ouvert
+   [('ps5', '192.168.1.187', 'PS5-35AA16', True), ('tele_lg', '192.168.1.166', 'Télé LG', False), ('tele_lg', '192.168.1.40', 'LGwebOSTV', False)]
+   console : PS5-35AA16 True True | Ta PS5 est sur ton réseau, mais elle ne me dit pas si elle est allumée.
+   elle répond enfin : False True | Ta PS5 est allumée.
+   analyse ouverte : True [('192.168.1.166', 'Télé LG'), ('192.168.1.24', 'webOS TV UP75006LF'), ('192.168.1.40', 'LGwebOSTV')]
+   analyse ouverte : False [('192.168.1.166', 'Télé LG'), ('192.168.1.40', 'LGwebOSTV')]
+   un port qui répond comme une télé : True
+   pas une télé : False
+=== 10 ter) une phrase, sans IA : « ma PS5 est allumée ? » a une réponse sûre
+   sa prise : HDMI_2
+   ma ps5 est elle allumé ? -> Ta PS5 est allumée : Astro Bot. []
+   Happy, est-ce que ma PS5 est allumée ? -> Ta PS5 est allumée : Astro Bot. []
+   à quoi je joue sur la ps5 ? -> Ta PS5 est allumée : Astro Bot. []
+   allume la ps5 -> Connecte d'abord ta PS5 : page « Ma maison », touche-la, puis « Connecter ma PS5 ». []
+   éteins ma PS5 -> Connecte d'abord ta PS5 : page « Ma maison », touche-la, puis « Connecter ma PS5 ». []
+   mets la ps5 sur la télé -> La télé affiche PlayStation 5. [('tv/switchInput', {'inputId': 'HDMI_2'})]
+   je veux jouer à la PS5 -> La télé affiche PlayStation 5. [('tv/switchInput', {'inputId': 'HDMI_2'})]
+   la télé est allumée ? -> Télé allumée, PlayStation 5, volume 10. []
+   mets le volume de la télé à 12 -> Volume de la télé à 12. [('audio/setVolume', {'volume': 12})]
+   baisse le son de la télé -> Volume de la télé à 7. [('audio/setVolume', {'volume': 7})]
+   coupe le son de la télé -> Son de la télé coupé. [('audio/setMute', {'mute': True})]
+   remets le son de la télé -> Son de la télé remis. [('audio/setMute', {'mute': False})]
+   mets Netflix sur la télé -> Netflix est lancé sur la télé. [('system.launcher/launch', {'id': 'netflix'})]
+   éteins la télé -> Télé éteinte. [('system/turnOff', {})]
+   j'ai fini de jouer à la ps5 -> La télé est déjà éteinte. []
+   laissé à l'IA : ['combien coûte une PS5 ?', 'éteins la télé dans 20 minutes', 'allume la lampe à côté de la télé', 'quand la ps5 est allumée, mets la télé', 'quelle télé acheter ?', 'elle est allumée ?', 'monte le son', 'éteins la télé et allume la lumière', 'ouvre la console de debug', 'quoi de neuf à la télé ce soir ?', 'raconte-moi une blague', 'mon programme tourne sur la ps5 en state']
+   devant la PS5 : Ta PS5 est allumée : Astro Bot. | J'allume la télé. Si elle reste éteinte, active « Allumer la télé avec le mobile » (ou « via le Wi-Fi ») dans ses réglages. | None
+   jouer, télé éteinte : {'ok': True, 'message': "J'allume la télé et je la mets sur ta PS5."} | réveillée : 1 | puis sur la PS5 : True
+   la barre : {'ok': True, 'message': 'Ta PS5 est allumée : Astro Bot.'} {'ok': True, 'message': '', 'inconnu': True} {'ok': False, 'message': 'Écris ce que tu veux faire.'}
+   dans la conversation : ['Ta PS5 est allumée : Astro Bot.']
+   l'IA a l'outil aussi : True
+=== 10 quater) connecter la PS5, sans télé : le compte PlayStation, puis le code de la console
+   avant : Connecte d'abord ta PS5 : page « Ma maison », touche-la, puis « Connecter ma PS5 ». | {'ok': False, 'message': "Connecte d'abord ta PS5 : page « Ma maison », touche-la, puis « Connecter ma PS5 »."}
+   ailleurs que sur Windows : {'ok': False, 'message': 'Cette connexion se fait depuis HAPPY sur ton PC Windows.'}
+   {'ok': True, 'message': 'Connecte-toi à ton compte PlayStation dans ton navigateur.'} site {'ok': True, 'message': ''} avant 1 {'ok': True, 'message': ''} page ['https://www.playstation.com/fr-fr/', 'https://ca.account.sony.com/api/v1/ssocookie']
+   autre chose copié : rien n'est envoyé [] | Ce n'est pas la bonne ligne. Clique une fois dans la page de Sony, puis refais Ctrl + A et Ctrl + C. | page
+   pas connecté chez Sony : site Sony dit que tu n'es pas connecté. Connecte-toi sur playstation.com, puis clique de nouveau sur « J'ai fini ».
+   mauvais jeton : Sony dit que tu n'es pas connecté. Connecte-toi sur playstation.com, puis clique de nouveau sur « J'ai fini ». | False
+   connecté : True True | presse-papiers vidé : True | HAPPY revient devant : 1 C'est bon, j'ai la clé. Il reste le code de ta PS5.
+   le jeu : True {'nom': 'Grand Theft Auto VI', 'image': 'https://image.api.playstation.com/gta.png', 'minutes': 725} [{'nom': 'Astro Bot', 'image': '', 'minutes': 45}] | Ta PS5 est allumée : Grand Theft Auto VI (12 h de jeu).
+   pas encore associée : False Connecte d'abord ta PS5 : page « Ma maison », touche-la, puis « Connecter ma PS5 ».
+   le code : {'ok': False, 'message': 'Le code de la PS5 a huit chiffres.'}
+     {'ok': False, 'message': 'La console refuse ce code. Affiche un nouveau code sur la PS5 et réessaie.'}
+     {'ok': False, 'message': "Ta PS5 n'affiche pas de code. Va dans Paramètres › Système › Lecture à distance › Associer le périphérique, et laisse le code à l'écran."}
+     {'ok': True, 'message': "C'est fait : HAPPY peut allumer ta PS5 et la mettre en veille."} True
+   au coffre : True | jamais vers la page : True | le jeton copié n'est pas gardé : True | ni dans config.json : True
+   en veille : Je mets ta PS5 en veille. ['0x1fe', '0x50'] 620 | Ta PS5 est déjà en veille. | None
+   allumer : J'allume ta PS5. ['user-credential:489438026', 'client-type:vr'] True | {'ok': True, 'message': 'Ta PS5 est déjà allumée.'}
+   elle ne s'allume pas : True True
+   depuis le téléphone : J'allume ta PS5. True | Je mets ta PS5 en veille. True | l'IA aussi : J'allume ta PS5.
+   profil avec code : {'ok': True, 'message': 'Je mets ta PS5 en veille.'} 620
+   laissé à l'IA : ['allume la lumière de la ps5', 'éteins la ps5 et la lampe', 'allume la ps5 dans une heure']
+   accès renouvelé : Grand Theft Auto VI 2 suite2
+   aucun jeu : None Ta PS5 est allumée : Astro Bot.
+   Sony redemande : True False | elle s'allume toujours : True
+   une version plus récente : True ['1.0', '2.0']
+   elle refuse : {'ok': False, 'message': 'Ta PS5 a refusé (code 403-80108bff). Vérifie que ta session est ouverte sur la console et connectée au PlayStation Network, puis réessaie. Si elle refuse encore, associe-la de nouveau.'} 3 | la clé reste : True True
+   pas activée pour ce compte : {'ok': False, 'message': "La lecture à distance n'est pas activée pour ton compte sur la PS5. Va dans Paramètres › Système › Lecture à distance, active-la, avec l'interrupteur à côté de ton nom s'il y en a un, puis réessaie."} 1 | associer de nouveau : False
+   puis accepte : {'ok': True, 'message': 'Je mets ta PS5 en veille.'} False
+   {'ok': True, 'message': 'Ta PS5 est déconnectée de HAPPY.'} True
+=== 11) le plan
+   {'ok': True, 'message': ''} {'pieces': [{'nom': 'Salon', 'x': 0.0, 'z': 0.0, 'l': 9.0, 'p': 2.0}, {'nom': 'Chambre b', 'x': 5.0, 'z': 0.0, 'l': 4.0, 'p': 3.0}], 'places': {'tele': 'Chambre b'}}
+   {'tele': 'Chambre b', 'ps5': 'Salon'}
+   ['Plan illisible.', 'Garde au moins une pièce.', 'Plan illisible.', 'Plan illisible.'] {'ok': True, 'message': 'Pièces remises comme au départ.'} 4
+=== 12) avec Home Assistant : ses pièces, ses appareils
+   ['Séjour', 'Chambre']
+   [('tele', 'Séjour', True, None, None, None), ('ps5', 'Séjour', True, None, None, None), ('light.x', 'Séjour', True, 50, None, None), ('light.y', 'Chambre', False, None, None, None), ('cover.v', 'Séjour', True, None, 30, None), ('climate.c', 'Séjour', True, None, None, 19.5), ('sensor.t', 'Séjour', False, None, None, '18.2'), ('lock.p', 'Séjour', False, None, None, None)]
+   {'ok': True, 'message': 'Fait (luminosité) : Lampe.'} False Appareil inconnu. [('/api/services/light/turn_on', {'entity_id': 'light.x', 'brightness_pct': 40})]
+=== 13) la page
+   3D : [True, True] | 3 ALLUMÉS
+   panneau : ['FERMER', 'ÉTEINDRE', 'COUPER LE SON', 'PAUSE', 'LECTURE', 'NETFLIX', 'YOUTUBE', 'DISNEY+', 'HDMI 1', 'PLAYSTATION 5', 'RETIRER CET APPAREIL']
+   Netflix : [('system.launcher/launch', {'id': 'netflix'})]
+   volume : True
+   PS5 : ['FERMER', 'CONNECTER MA PS5', 'JOUER', 'FINI DE JOUER', 'VÉRIFIER SON ÉTAT', 'COUPER LE SON', 'HDMI 1', 'PLAYSTATION 5', 'HDMI 3', 'RETIRER CET APPAREIL'] | Que veux-tu faire avec ta PS5 ?
+   la barre : Ta PS5 est allumée : Astro Bot. | vidée : True
+   le reste va à HAPPY : [{'texte': 'raconte une blague (PS5 de Flo)'}] | sa réponse : Voilà.
+   connecter la PS5 : ÉTAPE 1 SUR 3 : CONNECTE-TOI | https://www.playstation.com/fr-fr/
+   avant d'ouvrir : ÉTAPE 2 SUR 3 : COPIE LA CLÉ | Clique une fois dans la page. Sélectionne tout : Ctrl + A Copie : Ctrl + C | https://www.playstation.com/fr-fr/
+   puis : ÉTAPE 3 SUR 3 : TA CONSOLE | Le code de la PS5 a huit chiffres.
+   connectée : En cours Grand Theft Auto VI 12 h de jeu | Astro Bot 45 min de jeu
+   en veille : 620 | Je mets ta PS5 en veille.
+   rallumée : 200
+   refermé : True
+   arrangé : ['Séjour', 'Chambre de Flo', 'Pièce 1'] Chambre de Flo
+   vue simple : ['SÉJOUR', 'CHAMBRE DE FLO'] 8 | tient à l'écran : True
+   lampe : True [('/api/services/light/turn_on', {'entity_id': 'light.y'})]
+   erreurs : []
+=== 14) oublier
+   {'ok': True, 'message': 'Appareil retiré.'} False True ['ps5']

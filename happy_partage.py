@@ -34,6 +34,8 @@ import threading
 import time
 import uuid
 
+import happy_disque
+
 _core = None
 _verrou = threading.RLock()
 ETAT = "partage.json"
@@ -66,11 +68,7 @@ def _verrou_module(rel: str):
 
 
 def _lire_json(chemin: str, defaut):
-    try:
-        with open(chemin, encoding="utf-8") as f:
-            return json.load(f)
-    except (OSError, ValueError):
-        return defaut
+    return happy_disque.lire_json(chemin, defaut, type(defaut) if defaut is not None else None)
 
 
 def _liste(rel: str, brut):

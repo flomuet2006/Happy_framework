@@ -20,6 +20,8 @@ coché sur le téléphone : 1 article(s) restant(s). | encore : Déjà retiré.
 j'ai acheté une voiture
    -> [IA] (réponse de l'IA)
 vide la liste de courses
+   -> Je vais vider toute la liste de courses. Dis oui pour confirmer.
+oui
    -> Liste de courses vidée (1 article(s)).
 fichier : []
 === 3. Tâches
@@ -40,9 +42,9 @@ note que le code du portail est 4521
    -> Note enregistrée : « le code du portail est 4521 » (n°1).
 === 5. Rappels, réveil, agenda
 rappelle-moi demain à HH:MM d'appeler le dentiste
-   -> C'est noté : « Appeler le dentiste », QUAND à HH:MM.
+   -> C'est noté : « Appeler le dentiste », QUAND, QUAND à HH:MM.
 mets une alarme à HH:MM
-   -> Réveil programmé, QUAND à HH:MM. Je sonnerai sur le PC et en notification sur ton téléphone.
+   -> Réveil programmé, QUAND, QUAND à HH:MM. Je sonnerai sur le PC et en notification sur ton téléphone.
 c'est quand mon prochain rendez-vous ?
    -> Prochain dans ton agenda : QUAND à HH:MM : Réveil.
 j'ai rendez-vous chez le coiffeur jeudi à 18h

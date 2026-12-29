@@ -34,7 +34,7 @@ _LANGUES = {
         "modes": (r"personal|home", r"work", r"focus|concentration", r"silent|silence|quiet", r"night"),
         "commandes": {
             "oui": r"yes|yeah|yep|yes do it|go ahead|confirm|of course", "non": r"no|nope|no thanks|cancel|never mind|don't",
-            "stop": r"stop|be quiet|shut up|stop talking",
+            "stop": r"stop|be quiet|shut up|stop talking", "au revoir": r"goodbye|good bye|bye|bye bye|quit|exit",
             "quelle heure est-il": r"what(?:'s| is) the time|what time is it|tell me the time",
             "quel jour sommes-nous": r"what(?:'s| is) (?:the date|today's date|the date today)|what day is it(?: today)?",
             "météo": r"(?:what(?:'s| is|'ll| will) the weather(?: be)?(?: like)?|how(?:'s| is) the weather|weather(?: forecast)?|will it rain)(?: (?:in|for|at) (?P<x>.+?))?",
@@ -65,7 +65,7 @@ _LANGUES = {
         "modes": (r"personal", r"trabajo", r"concentracion", r"silencio|silencioso", r"noche|nocturno"),
         "commandes": {
             "oui": r"si|claro|de acuerdo|adelante|confirmo|hazlo", "non": r"no|no gracias|cancela(?:lo)?|dejalo",
-            "stop": r"para|callate|silencio|basta|detente",
+            "stop": r"para|callate|silencio|basta|detente", "au revoir": r"adios|hasta luego",
             "quelle heure est-il": r"que hora es|dime la hora", "quel jour sommes-nous": r"que (?:dia|fecha) es(?: hoy)?|a que (?:dia )?estamos",
             "météo": r"(?:que tiempo (?:hace|hara|va a hacer)|como esta el tiempo|el tiempo|va a llover)(?: en (?P<x>.+?))?",
             "agenda": r"que tengo(?: previsto| planeado| en (?:la|mi) agenda)?|que hay(?: previsto)?|ensename mi agenda|muestrame mi agenda|mi agenda",
@@ -93,7 +93,7 @@ _LANGUES = {
                   "lundi": r"am montag", "mardi": r"am dienstag", "mercredi": r"am mittwoch", "jeudi": r"am donnerstag", "vendredi": r"am freitag", "samedi": r"am samstag", "dimanche": r"am sonntag"},
         "modes": (r"personlich(?:en|er)?|privat(?:en|er)?", r"arbeits?", r"konzentrations?|fokus", r"ruhe|stille?n?|lautlos(?:en|er)?", r"nacht"),
         "commandes": {
-            "oui": r"ja|ja gerne|klar|mach das|mach es|bestatigen", "non": r"nein|nein danke|abbrechen|lass es", "stop": r"stopp?|sei still|sei ruhig|ruhe|hor auf",
+            "oui": r"ja|ja gerne|klar|mach das|mach es|bestatigen", "non": r"nein|nein danke|abbrechen|lass es", "stop": r"stopp?|sei still|sei ruhig|ruhe|hor auf", "au revoir": r"auf wiedersehen|tschuss",
             "quelle heure est-il": r"wie spat ist es|wie viel uhr ist es|wieviel uhr ist es|sag mir die uhrzeit", "quel jour sommes-nous": r"(?:welcher|was fur ein) tag ist(?: heute)?|welches datum (?:ist|haben wir)(?: heute)?|den wievielten haben wir(?: heute)?",
             "météo": r"(?:wie (?:ist|wird) das wetter|das wetter|wetter|wird es regnen|regnet es)(?: in (?P<x>.+?))?",
             "agenda": r"was (?:habe ich|steht)(?: vor| an| geplant)?|zeig(?:e)?(?: mir)? mein(?:en)? (?:kalender|terminkalender|termine)|meine termine",
@@ -119,7 +119,7 @@ _LANGUES = {
                   "lundi": r"月曜日?に?", "mardi": r"火曜日?に?", "mercredi": r"水曜日?に?", "jeudi": r"木曜日?に?", "vendredi": r"金曜日?に?", "samedi": r"土曜日?に?", "dimanche": r"日曜日?に?"},
         "modes": (r"パーソナル|個人", r"仕事|ワーク", r"集中", r"サイレント|静か", r"夜間?|ナイト"),
         "commandes": {
-            "oui": r"はい|うん|いいよ|オーケー|ok|実行して", "non": r"いいえ|いや|やめて|キャンセル(?:して)?", "stop": r"ストップ|止めて|止まって|黙って|静かに(?:して)?",
+            "oui": r"はい|うん|いいよ|オーケー|ok|実行して", "non": r"いいえ|いや|やめて|キャンセル(?:して)?", "au revoir": r"さようなら|さよなら|バイバイ", "stop": r"ストップ|止めて|止まって|黙って|静かに(?:して)?",
             "quelle heure est-il": r"(?:今|いま)?(?:は)?何時(?:ですか|だ|なの)?|時間(?:を)?教えて", "quel jour sommes-nous": r"何日(?:ですか|だ)?|何曜日(?:ですか|だ)?|日付(?:を|は)?(?:教えて)?",
             "météo": r"(?:(?P<x>.+?)の)?(?:お)?天気(?:は|を)?(?:どう|教えて|何)?(?:ですか|だ)?|雨(?:は|が)?降る(?:かな|の)?",
             "agenda": r"(?:私の)?(?:予定|スケジュール)(?:は|を)?(?:何|教えて|見せて|ある)?(?:ですか|の)?", "rappel": r"(?P<x>.+?)(?:と|って|のを|のことを|を)?(?:リマインドして|思い出させて|知らせて|リマインダー(?:を)?(?:設定|セット)して)",

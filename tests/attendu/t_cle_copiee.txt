@@ -20,16 +20,14 @@
   la clé d'un autre service n'est pas proposée : True True
   jamais montrée ni gardée dans l'état : True
   « C'est ma clé » : True True
-  vaaya, prise sans rien demander : True True
   runcrate, prise sans rien demander : True True
-  un autre texte confirmé par erreur : True | Ce texte n'est pas une clé Vaaya : elle commence par « vaaya_sk_ ».
-  Vaaya sans compte GitHub relié : {'ok': False, 'message': 'Ta clé est bonne, mais Vaaya veut un compte GitHub de plus de 90 jours : relie-le sur vaaya.ai/free-llm-api/key. Je réessaie tout seul.', 'attente': 'compte'}
+  un autre texte confirmé par erreur : True | Ce texte n'est pas une clé Runcrate : elle commence par « rc_live_ ».
 === 2b) la clé est bonne, le compte n'est pas prêt : HAPPY garde la clé et réessaie
   clé trop neuve, refusée une fois : True C'est connecté.
   Runcrate avec Google : True | Ta clé est bonne, mais Runcrate n'est gratuit qu'avec un compte GitHub de plus de 30 jours. Avec Google, il demande une carte. Recommence en te connectant avec GitHub. | False
-  Vaaya : True | Ta clé est bonne, mais Vaaya veut un compte GitHub de plus de 90 jours : relie-le sur vaaya.ai/free-llm-api/key. Je réessaie tout seul.
+  CLōD : True | Ta clé est bonne, mais CLōD veut vérifier une fois que tu es humain : fais-le sur app.clod.io. Je réessaie tout seul.
   la fenêtre reste ouverte et montrée : True True | une seule : 1
-  GitHub relié, sans rien recoller : True True
+  vérification faite, sans rien recoller : True True
   CLōD : {'ok': False, 'message': 'Ta clé est bonne, mais CLōD veut vérifier une fois que tu es humain : fais-le sur app.clod.io. Je réessaie tout seul.', 'attente': 'compte'}
   CLōD : {'ok': False, 'message': 'Ta clé est bonne, mais CLōD demande un achat pour ce compte en ce moment. Passe ce service.', 'attente': ''}
   presse-papiers occupé un instant par le navigateur : True

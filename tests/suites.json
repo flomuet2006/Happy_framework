@@ -1,4 +1,9 @@
 {
+ "t_audit_finitions": {"masques": [["Fichier absent de la sauvegarde : \\S+", "Fichier absent de la sauvegarde : FICHIER"]]},
+ "t_audit2_demarrage": {"necessite": ["happy_mobile"]},
+ "t_audit2_ia": {"necessite": ["happy_mobile"]},
+ "t_audit_accords": {"necessite": ["happy_mobile"]},
+ "t_audit_donnees": {"necessite": ["happy_mobile"]},
  "t_reveil": {
   "reseau": true
  },
@@ -27,6 +32,14 @@
    [
     "Dans \\d+ minutes",
     "Dans N minutes"
+   ],
+   [
+    "demain, \\w+ \\d+(?:er)? \\w+(?: \\d{4})? à",
+    "demain, DATE à"
+   ],
+   [
+    "répété chaque \\w+",
+    "répété chaque JOUR"
    ]
   ]
  },
@@ -71,6 +84,7 @@
  },
  "t_navigateur": {
   "necessite": [
+   "happy_cerveau_agent",
    "playwright"
   ],
   "masques": [
@@ -108,6 +122,22 @@
  "t_connexion_navigateur": {
   "necessite": [
    "playwright"
+  ]
+ },
+ "t_ma_maison": {
+  "necessite": [
+   "playwright"
+  ]
+ },
+ "t_mail": {
+  "necessite": [
+   "playwright"
+  ],
+  "masques": [
+   [
+    "^Date : .*",
+    "Date : DATE"
+   ]
   ]
  },
  "t_connexion_auto": {
@@ -211,7 +241,8 @@
    "playwright"
   ]
  },
- "t_diagrammes": {"necessite": ["playwright"]},
+ "t_diagrammes": {"fichiers": ["web/vendor/mermaid.min.js"], "necessite": ["playwright"]},
+ "t_csp_page": {"fichiers": ["web/vendor/mermaid.min.js"], "necessite": ["playwright"]},
  "t_maj_signee": {"necessite": ["cryptography"]},
  "t_publier": {"necessite": ["cryptography"]},
  "t_page": {
@@ -221,15 +252,22 @@
  },
  "t_langue_page": {
   "necessite": [
+   "happy_mobile",
    "playwright"
   ]
  },
  "t_equipe_edge": {
   "necessite": [
+   "happy_cerveau_agent",
    "playwright"
   ]
  },
  "t_menus_page": {
+  "necessite": [
+   "playwright"
+  ]
+ },
+ "t_reglages_page": {
   "necessite": [
    "playwright"
   ]
@@ -241,6 +279,7 @@
  },
  "t_theme_clair": {
   "necessite": [
+   "happy_mobile",
    "playwright",
    "numpy",
    "PIL"
@@ -253,17 +292,18 @@
  },
  "t_modes_page": {
   "necessite": [
+   "happy_mobile",
    "playwright",
    "numpy",
    "PIL"
   ]
  },
- "t_gestes_holo": {
+ "t_gestes_holo": {"fichiers": ["web/modeles/IronMan-MarkII-opt.glb"], 
   "necessite": [
    "playwright"
   ]
  },
- "t_hologramme_page": {
+ "t_hologramme_page": {"fichiers": ["web/modeles/IronMan-MarkII-opt.glb", "web/modeles/IronMan-Reshade-opt.glb", "web/modeles/catalogue3d.npz"], 
   "necessite": [
    "playwright"
   ]
@@ -278,12 +318,12 @@
    "playwright"
   ]
  },
- "t_pieces": {
+ "t_pieces": {"fichiers": ["web/modeles/IronMan-MarkII-opt.glb", "web/modeles/IronMan-Reshade-opt.glb", "web/modeles/drone-mavic-3.glb"], 
   "necessite": [
    "playwright"
   ]
  },
- "t_scene_page": {
+ "t_scene_page": {"fichiers": ["web/modeles/IronMan-MarkII-opt.glb"], 
   "necessite": [
    "playwright"
   ]
@@ -292,5 +332,10 @@
   "necessite": [
    "happy_mobile"
   ]
- }, "t_point_page": {"necessite": ["playwright"]}
+ }, "t_point_page": {"necessite": ["playwright"]},
+ "t_retours": {
+  "necessite": [
+   "cryptography"
+  ]
+ }
 }

@@ -26,6 +26,8 @@ import tempfile
 import threading
 import time
 
+import happy_disque
+
 try:
     import psutil
 except ImportError:                          # pragma: no cover
@@ -544,6 +546,14 @@ def analyser_demarrage(r: dict) -> dict:
     return res
 
 
+def commande_elevee(script: str) -> str:
+    """PowerShell qui lance `script` avec la fenêtre d'autorisation de Windows. Start-Process ne met AUCUN guillemet autour des
+    arguments : sans ceux-ci, un nom d'utilisateur avec une espace coupait le chemin en deux et rien ne se lançait."""
+    chemin = str(script).replace("'", "''")
+    return ("Start-Process powershell -Verb RunAs -Wait -WindowStyle Hidden -ArgumentList "
+            f"'-NoProfile -ExecutionPolicy Bypass -File \"{chemin}\"'")
+
+
 def lire_demarrage(admin: bool = False) -> dict:
     if not WINDOWS:
         return {"ok": False, "message": "Le journal de démarrage n'existe que sous Windows."}
@@ -562,14 +572,12 @@ def lire_demarrage(admin: bool = False) -> dict:
         script = os.path.join(tempfile.gettempdir(), "happy_demarrage.ps1")
         with open(script, "w", encoding="utf-8-sig") as f:
             f.write(_SCRIPT_DEMARRAGE.replace("$r | ConvertTo-Json -Depth 5 -Compress",
-                                              f"$r | ConvertTo-Json -Depth 5 -Compress | Out-File -LiteralPath '{sortie}' -Encoding utf8"))
+                                              f"$r | ConvertTo-Json -Depth 5 -Compress | Out-File -LiteralPath '{sortie.replace(chr(39), chr(39) * 2)}' -Encoding utf8"))
         try:
             os.remove(sortie)
         except OSError:
             pass
-        subprocess.run(["powershell", "-NoProfile", "-Command",
-                        f"Start-Process powershell -Verb RunAs -Wait -WindowStyle Hidden -ArgumentList "
-                        f"'-NoProfile','-ExecutionPolicy','Bypass','-File','{script}'"],
+        subprocess.run(["powershell", "-NoProfile", "-Command", commande_elevee(script)],
                        timeout=180, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         try:
             with open(sortie, encoding="utf-8-sig") as f:
@@ -828,20 +836,11 @@ def _chemin_historique(dossier_donnees: str) -> str:
 
 
 def lire_historique(dossier_donnees: str) -> list:
-    try:
-        with open(_chemin_historique(dossier_donnees), encoding="utf-8") as f:
-            h = json.load(f)
-        return h if isinstance(h, list) else []
-    except (OSError, ValueError):
-        return []
+    return happy_disque.lire_json(_chemin_historique(dossier_donnees), [], list)
 
 
 def ecrire_historique(dossier_donnees: str, h: list):
-    chemin = _chemin_historique(dossier_donnees)
-    tmp = chemin + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(h[-20:], f, ensure_ascii=False)
-    os.replace(tmp, chemin)
+    happy_disque.ecrire_json(_chemin_historique(dossier_donnees), h[-20:], indent=None)
 
 
 _banc = Banc()

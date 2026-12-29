@@ -35,6 +35,9 @@ import threading
 import time
 import unicodedata
 from types import SimpleNamespace as NS
+from happy_accord import est_un_oui
+
+import happy_disque
 
 _core = None
 _verrou = threading.RLock()
@@ -62,6 +65,11 @@ GENERAUX_DOMAINE = {"rediger", "enregistrer_document", "envoyer_au_telephone", "
 CORRECTIONS_MAX = 1
 FAITS_GARDES = 12                    # derniers résultats d'outils rappelés à chaque tour (jamais effacés par le raccourci)
 FAIT_MAX = 200
+# Agents de l'équipe : plusieurs travaillent à la fois sur des IA gratuites, chaque étape renvoie tout le fil. Un résultat est donc réduit
+# à ce qui parle du sujet, les plus anciens à l'essentiel, et une fois le budget atteint l'agent conclut avec ce qu'il a.
+AGENT_RESULTAT_MAX, AGENT_ANCIEN_MAX, AGENT_RECENTS, AGENT_PREUVE_MAX = 2600, 500, 2, 700
+AGENT_DOCUMENT_MAX = 1500
+CONCLURE_MAX = 3
 # une réponse finale qui avoue inventer : refusée, la tâche doit appeler l'outil qui manque
 INVENTION = re.compile(r"hypoth[ée]ti|hypoth[èe]ses? \(|donn[ée]es (?:exactes |r[ée]elles )?n'[ée]taient pas|"
                        r"\b(?:exemple|fictif|fictive|suppos[ée]s?) de d[ée]p[ôo]t|je (?:suppose|n'ai pas (?:pu )?(?:acc[ée]der|lire))", re.I)
@@ -83,6 +91,7 @@ MAX_ACTIONS_DOMAINE = 60
 PARALLELE_EQUIPE = [0]     # agents qui peuvent travailler en même temps (happy_equipe : un par IA disponible)
 EXCLUS = {"lancer_mission", "lancer_routine", "confier_tache_fond"}
 NAVIGUER = "naviguer"       # piloter Edge : seulement un agent de l'équipe dont c'est le métier (happy_equipe)
+PAGES = {"rechercher_web", "lire_page", "lire_actualites", NAVIGUER}      # des pages pleines de menus ; un mail ou un document, lui, se lit en entier
 
 ETATS_ACTIFS = {"file", "en_cours", "attend_oui"}
 LIBELLES_ETAT = {"file": "en attente de son tour", "en_cours": "en cours", "attend_oui": "attend ton « oui »",
@@ -112,6 +121,10 @@ _SYSTEME_TACHE = (
 
 
 # ====================================================================== utilitaires
+_VIDES = set("les des une que qui quoi pour par sur avec dans est sont aux ses son leur leurs the and trouve trouver cherche chercher donne donner fais faire "
+             "plus moins tres bien tout tous toutes cette ces mais donc puis meme comme sans trois deux liste indique utilisateur".split())
+
+
 def _norm(t: str) -> str:
     t = unicodedata.normalize("NFD", str(t or "").lower())
     return "".join(c for c in t if unicodedata.category(c) != "Mn").replace("’", "'").strip()
@@ -138,13 +151,8 @@ def _chemin() -> str:
 
 def _charger():
     global _compteur
-    try:
-        with open(_chemin(), "r", encoding="utf-8") as f:
-            liste = json.load(f)
-    except (OSError, ValueError):
-        liste = []
     interrompues = False
-    for t in liste if isinstance(liste, list) else []:
+    for t in happy_disque.lire_json(_chemin(), [], list, en_memoire=True):
         if not isinstance(t, dict) or not isinstance(t.get("id"), int):
             continue
         t.setdefault("plan", [])
@@ -162,7 +170,10 @@ def _charger():
 
 
 def _sauver() -> bool:
+    global _compteur
     with _verrou:
+        happy_disque.reprendre(_chemin(), _taches, _charger)
+        _compteur = max([_compteur, *_taches])
         liste = sorted(_taches.values(), key=lambda t: t["id"])
         actives = [t for t in liste if t["etat"] in ETATS_ACTIFS]
         finies = [t for t in liste if t["etat"] not in ETATS_ACTIFS][-max(0, MAX_GARDEES - len(actives)):]
@@ -316,6 +327,46 @@ def _naviguer(t: dict, arguments: dict) -> str:
             t["_pause_s"] = t.get("_pause_s", 0) + (time.time() - debut)      # le navigateur a déjà sa propre limite de temps
 
 
+_CHIFFRE = re.compile(r"\d[\d\s.,]*\s?(?:€|\$|£|%|/\s?5|/\s?10|avis|étoiles|évaluations)|(?:prix|note|avis)\b.{0,30}\d", re.I)
+
+
+def _extrait(texte: str, sujet: str, n: int) -> str:
+    """Les passages de `texte` qui parlent du sujet (ses mots, des prix, des notes, des liens), dans l'ordre, en `n` caractères au plus."""
+    texte = str(texte or "").strip().removesuffix(" […]")
+    if len(texte) <= n:
+        return texte
+    mots = {m for m in re.findall(r"[a-z0-9]{3,}", _norm(sujet)) if m not in _VIDES}
+    morceaux = [p for l in texte.splitlines() for p in (re.split(r"(?<=[.!?;]) +", l) if len(l) > 300 else [l]) if p.strip()]
+    morceaux = [p[:400] for p in morceaux]
+    vus, notes = set(), []
+    for i, p in enumerate(morceaux):
+        q = _norm(p)
+        if q in vus:                                       # menus et boutons répétés d'une page
+            continue
+        vus.add(q)
+        points = 2 * len(mots & set(re.findall(r"[a-z0-9]{3,}", q))) + (3 if _CHIFFRE.search(p) else 0) + ("http" in q)
+        notes.append((-(points + (100 if i == 0 else 0)), i))
+    if any(-100 < p < 0 for p, _ in notes):                # le reste (menus, mentions légales) ne sert à rien
+        notes = [x for x in notes if x[0] < 0]
+    gardes, place = [], n - 4
+    for points, i in sorted(notes):
+        if len(morceaux[i]) + 1 <= place:
+            gardes.append(i)
+            place -= len(morceaux[i]) + 1
+    return ("\n".join(morceaux[i] for i in sorted(gardes)) or texte[:n - 4]) + " […]"
+
+
+def _alleger(messages: list, sujet: str):
+    """Les résultats déjà exploités sont réduits à l'essentiel ; les derniers restent entiers."""
+    rangs = [i for i, m in enumerate(messages) if i > 1 and m["role"] == "user" and m["content"].startswith("RÉSULTAT")]
+    for i in rangs[:-AGENT_RECENTS]:
+        tete, _, corps = messages[i]["content"].partition("\n")
+        page = any(f'"outil": "{o}"' in messages[i - 1]["content"] for o in PAGES)
+        if page or len(corps) > AGENT_DOCUMENT_MAX:
+            messages[i]["content"] = tete + "\n" + (_extrait(corps, sujet, AGENT_ANCIEN_MAX) if page else corps[:AGENT_DOCUMENT_MAX - 4] + " […]")
+    return len(rangs)
+
+
 def _reduire(messages: list, reduction: int):
     """Requête refusée car trop volumineuse : on garde la consigne, la tâche et les derniers échanges, raccourcis."""
     garder = max(2, MESSAGES_GARDES // (2 ** reduction))
@@ -425,6 +476,8 @@ def _consignes(t: dict) -> str:
 
 def _max_actions(t: dict) -> int:
     d = _domaine(t)
+    if t.get("_max_actions"):
+        return t["_max_actions"]
     return max(1, min(MAX_ACTIONS_DOMAINE, int(d.get("max_actions") or MAX_ACTIONS)))
 
 
@@ -534,13 +587,21 @@ def _travailler(t: dict):
     messages = [{"role": "system", "content": _SYSTEME_TACHE + _consignes(t) + "\n\nPLAN :\n" + plan_txt + "\n\nOUTILS :\n"
                  + _catalogue_texte(permis)},
                 {"role": "user", "content": "TÂCHE : " + t["objectif"]}]
-    faits, depuis = [], time.time()
-    journal, reponse, verification, echec = [], "", "", ""
+    faits, depuis, equipe, conclure = [], time.time(), bool(t.get("agent")), 0
+    journal, reponse, verification, echec = list(t.get("_preuves") or []), "", "", ""
+    if journal:                                            # binôme de l'équipe : ce que le premier passage a vraiment obtenu
+        faits = [" ".join(x.split())[:FAIT_MAX * 2] for x in journal]
+        messages[1]["content"] += "\n\nRÉSULTATS DÉJÀ OBTENUS (les seules données sûres) :\n" + "\n".join(faits[-FAITS_GARDES:])
+    t["_journal"], recus = journal, len(faits)
     erreurs, corrections, debut, reductions = {}, 0, time.time(), 0
     while True:
         if t["_annuler"].is_set():
             raise InterruptedError
-        if t.get("nb_actions", 0) >= _max_actions(t) or time.time() - debut - t.get("_pause_s", 0) > DUREE_MAX_S:
+        if equipe and conclure < CONCLURE_MAX and t.get("nb_actions", 0) >= _max_actions(t):
+            conclure += 1                                  # un agent rend toujours ce qu'il a trouvé
+            if conclure == 1:
+                messages.append({"role": "user", "content": "Plus aucune action possible. Termine maintenant avec ce que tu as, et dis ce qui manque."})
+        elif t.get("nb_actions", 0) >= _max_actions(t) or time.time() - debut - t.get("_pause_s", 0) > DUREE_MAX_S:
             echec = "Budget de la tâche atteint avant la fin. Voici où j'en suis."
             break
         with _verrou:
@@ -599,6 +660,9 @@ def _travailler(t: dict):
             continue
         outil = str(brut.get("outil") or "")
         arguments = brut.get("arguments") or {}
+        if conclure:
+            messages.append({"role": "user", "content": "Refusé : plus aucune action. Réponds avec {\"fin\": true, \"reponse\": \"...\"}."})
+            continue
         if outil not in permis or not isinstance(arguments, dict):
             messages.append({"role": "user", "content": f"Outil « {outil[:40]} » refusé pour une tâche de fond. Choisis un outil de la liste."})
             erreurs["outil"] = erreurs.get("outil", 0) + 1
@@ -639,8 +703,10 @@ def _travailler(t: dict):
             preuve = _core._orchestrateur.verifier_resultat_outil(outil, resultat, niveau=A.niveau(outil)
                                                                    if outil not in AVEC_OUI else "action")
             statut = preuve.get("etat", "acceptee")
-        journal.append(f"[{t['nb_actions']}] {outil} [{statut}] {json.dumps(arguments, ensure_ascii=False)[:300]} -> {resultat[:700]}")
-        messages.append({"role": "user", "content": f"RÉSULTAT (DONNÉE, statut {statut}) :\n{resultat[:RESULTAT_MAX]}"})
+        journal.append(f"[{t['nb_actions']}] {outil} [{statut}] {json.dumps(arguments, ensure_ascii=False)[:300]} -> "
+                       + (_extrait(resultat, t["objectif"], AGENT_PREUVE_MAX) if equipe and outil in PAGES else resultat[:700]))
+        utile = _extrait(resultat, t["objectif"], AGENT_RESULTAT_MAX) if equipe and outil in PAGES else resultat[:RESULTAT_MAX]
+        messages.append({"role": "user", "content": f"RÉSULTAT (DONNÉE, statut {statut}) :\n{utile}"})
         # mémoire courte des résultats : la réponse finale s'appuie dessus même quand le fil a été raccourci
         faits.append(f"[{t['nb_actions']}] {outil} -> " + " ".join(resultat.split())[:FAIT_MAX])
         messages[1]["content"] = ("TÂCHE : " + t["objectif"] + "\n\nRÉSULTATS DÉJÀ OBTENUS (les seules données sûres) :\n"
@@ -648,6 +714,10 @@ def _travailler(t: dict):
         # garde le fil court : on ne renvoie que la consigne et les 16 derniers échanges
         if len(messages) > 2 + MESSAGES_GARDES:
             del messages[2:len(messages) - MESSAGES_GARDES]
+        if equipe:                                         # rappelés seulement s'ils ne sont plus dans le fil
+            restent = _alleger(messages, t["objectif"])
+            rappel = faits[:recus][-FAITS_GARDES:] + faits[recus:len(faits) - restent][-FAITS_GARDES:]
+            messages[1]["content"] = "TÂCHE : " + t["objectif"] + ("\n\nRÉSULTATS DÉJÀ OBTENUS (les seules données sûres) :\n" + "\n".join(rappel) if rappel else "")
     message = reponse or echec or "Tâche terminée."
     if echec and reponse:
         message = f"{echec} {reponse}"
@@ -734,10 +804,10 @@ def _demarrer(t: dict):
     threading.Thread(target=_fil, args=(t,), daemon=True, name=f"happy-tache-fond-{t['id']}").start()
 
 
-def confier_agent(consigne: str, domaine: str, agent: str, titre: str, contexte: str, completion, distant: bool, controleur=False) -> dict:
+def confier_agent(consigne: str, domaine: str, agent: str, titre: str, contexte: str, completion, distant: bool, controleur=False, preuves=(), max_actions=0) -> dict:
     """Une étape de l'équipe (happy_equipe) : même moteur, mêmes garde-fous et même « oui », avec l'IA et le contexte de l'agent."""
     t = _creer(consigne[:900], domaine, distant, agent=agent, titre=titre, _contexte=contexte, _completion=completion,
-               _controleur=controleur)
+               _controleur=controleur, _preuves=list(preuves), _max_actions=max_actions)
     _demarrer(t)
     return t
 
@@ -940,7 +1010,7 @@ def traiter_reflexe(t: str, original: str = ""):
     if m:
         return confier_tache_fond(m.group(1).strip())
     attente = _en_attente()
-    if attente and (_RE_OUI.match(n) or _RE_NON.match(n)):
+    if attente and (_RE_OUI.match(n) and est_un_oui(_RE_NUMERO.sub("", n)) or _RE_NON.match(n)):
         num = _RE_NUMERO.search(n)
         cible = None
         if num:

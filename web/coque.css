@@ -188,7 +188,7 @@ body.cq.cq-demarrage #coque, body.cq.cq-demarrage #app { visibility: hidden; }
   #cq-etats button { padding: 5px 9px; letter-spacing: .06em; }
   .cq-marque, #cq-pal-bouton, #cq-heure { display: none; }
   #cq-noyau { width: min(260px, 70vw); height: min(260px, 70vw); top: 38%; }
-  .cq-widgets { bottom: 92px; gap: 8px; } .cq-w { width: calc(50% - 8px); padding: 10px 12px; } .cq-w b { font-size: 20px; }
+  .cq-widgets { bottom: 92px; gap: 8px; } .cq-w { width: calc(20% - 8px); padding: 10px 12px; } .cq-w b { font-size: 20px; }
   body[data-cq="conversation"] #cq-noyau { width: 190px; height: 190px; }
   .cq-voix { top: 200px; } #cq-fil { top: 250px; }
   .cq-carte { min-width: 0; }
@@ -196,6 +196,10 @@ body.cq.cq-demarrage #coque, body.cq.cq-demarrage #app { visibility: hidden; }
   body.cq #rail { padding-top: 0; }
   #cq-centre { width: 100%; }
 }
+@media (min-width: 901px) and (max-width: 1040px) { .cq-w { width: calc(20% - 12px); } }
+@media (max-width: 760px) { .cq-w { width: calc(50% - 8px); } }
+/* Fenêtre peu haute : le noyau tient entre le salut et les cadres, au lieu de passer dessous */
+@media (max-height: 860px) { body[data-cq="repos"] #cq-noyau { --cq-place: min(460px, 100vh - 390px, 70vw); width: var(--cq-place); height: var(--cq-place); top: calc(50vh - 37px); transform: translate(-50%, -50%); } }
 @media (prefers-reduced-motion: reduce) { body.cq * { animation-duration: .01s !important; transition-duration: .01s !important; } }
 body.cq #toasts { top: calc(var(--cq-h) + 12px); z-index: 85; }
 /* Les boutons-widgets gardent leur cadre malgré le style général des boutons */

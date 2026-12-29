@@ -1,0 +1,7 @@
+=== 1) la fenêtre
+   ok   ouverte : photo tout de suite
+   ok   réduite puis rouverte : on attend la bonne taille
+   ok   toujours réduite : pas de photo
+=== 2) l'envoi
+   ok   aucune photo : l'envoi continue sans rien annoncer
+   ok   l'ancienne image est gardée

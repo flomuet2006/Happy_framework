@@ -22,6 +22,7 @@ ouvert dans le navigateur) :
 """
 
 import base64
+import hashlib
 import json
 import math
 import mimetypes
@@ -37,6 +38,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
 import happy as core
+import happy_disque
 import happy_film
 import happy_musique
 import happy_reacteur
@@ -115,7 +117,7 @@ _MODULES_CONNEXION = {"/api/google": "_google", "/api/telegram": "_telegram", "/
                       "/api/archives": "_archives", "/api/vigie": "_vigie",
                       "/api/revision": "_revision", "/api/conseil": "_conseil", "/api/applis": "_applis",
                       "/api/explication": "_explication", "/api/portfolio": "_portfolio",
-                      "/api/github": "_github", "/api/journal": "_journal", "/api/projets": "_projets", "/api/copilote": "_copilote", "/api/point": "_point"}
+                      "/api/github": "_github", "/api/journal": "_journal", "/api/retours": "_retours", "/api/projets": "_projets", "/api/copilote": "_copilote", "/api/point": "_point"}
 
 
 def _etat_connexion(chemin: str) -> dict:
@@ -188,7 +190,7 @@ def _regler_connexion(chemin: str, c: dict) -> dict:
         elif chemin in ("/api/secours", "/api/passerelle"):
             if action == "regler":
                 r = m.regler(str(c.get("cle", "")), c.get("valeur")) or {}
-        elif chemin in ("/api/allumage", "/api/reseau", "/api/visage", "/api/emploi", "/api/serveur_mcp", "/api/github", "/api/journal", "/api/projets", "/api/copilote", "/api/point"):
+        elif chemin in ("/api/allumage", "/api/reseau", "/api/visage", "/api/emploi", "/api/serveur_mcp", "/api/github", "/api/journal", "/api/retours", "/api/projets", "/api/copilote", "/api/point"):
             if action == "regler":
                 r = m.regler(str(c.get("cle", "")), c.get("valeur")) or {}
         elif chemin == "/api/temps_reel":
@@ -335,6 +337,7 @@ class Controleur:
                 core.logger.exception("Annonce de démarrage impossible")
             finally:
                 self._pret.set()
+                happy_disque.brancher(lambda texte: core.notifier(texte, "urgent"))     # fichiers abîmés ou refusés
         threading.Thread(target=travail, daemon=True, name="jarvis-annonce").start()
 
     def montrer(self):
@@ -372,6 +375,9 @@ class Controleur:
         self.arret_veille.set()
         self.arret_conversation.set()
         self._fermeture.set()
+        reseau = getattr(core, "_reseau", None)
+        if reseau is not None:
+            reseau.arreter()                               # avant la fermeture : plus aucune question aux appareils
         try:
             if hasattr(core, "arreter_parole"):
                 core.arreter_parole()
@@ -625,6 +631,10 @@ class Controleur:
     # -- actions ---------------------------------------------------
     def envoyer_texte(self, texte: str) -> bool:
         texte = (texte or "").strip()
+        if self.traitement_en_cours and core.est_un_stop(texte):       # il travaille ou parle encore : le même effet que le bouton Stop
+            self._sortie(f"Toi > {texte}")
+            self.stop()
+            return True
         if not texte or self.traitement_en_cours:
             return False
         self._sortie(f"Toi > {texte}")
@@ -1197,6 +1207,9 @@ class Controleur:
             if not os.path.exists(chemin):
                 return {"ok": False, "message": "Aucun journal pour l'instant."}
             return {"ok": diag.ouvrir(chemin), "message": "Journal ouvert."}
+        if action == "reactiver":                          # quitter le mode sans échec
+            core.quitter_mode_sans_echec()
+            return {"ok": True, "message": "L'IA et la voix sont réactivées."}
         return {"ok": False, "message": "Action inconnue."}
 
     def maj_etat(self) -> dict:
@@ -1729,11 +1742,18 @@ class Controleur:
         c = c or {}
         a = str(c.get("action", ""))
         if a == "connecter":
+            port = c.get("port")
             return {"dispo": True, **ex.mail_connecter(str(c.get("adresse", ""))[:120], str(c.get("mdp", ""))[:120],
-                                                       str(c.get("imap", ""))[:80], str(c.get("smtp", ""))[:80])}
+                                                       str(c.get("imap", ""))[:80], str(c.get("smtp", ""))[:80], port if isinstance(port, int) else 0)}
+        import happy_connexion_auto
+        if a == "auto":                                  # « Connecter ma boîte » : HAPPY crée le mot de passe d'application
+            import happy_mail
+            return {**ex.mail_etat(), "dispo": True, **happy_mail.connecter(str(c.get("adresse", ""))[:120])}
+        if a == "annuler":
+            happy_connexion_auto.arreter("mail")
         if a == "deconnecter":
             return {"dispo": True, **ex.mail_deconnecter()}
-        return {"ok": True, "dispo": True, **ex.mail_etat()}
+        return {"ok": True, "dispo": True, **ex.mail_etat(), "auto": happy_connexion_auto.etat("mail")}
 
     # ---- profils
     def profils_action(self, c=None) -> dict:
@@ -2363,6 +2383,32 @@ SYS = systeme.Systeme(CTRL) if systeme is not None else None
 TEL = mobile.Telephone(CTRL) if mobile is not None else None
 
 
+# ------------------------------------------------------------
+# Ce que les pages du PC ont le droit de charger (Content-Security-Policy)
+# ------------------------------------------------------------
+# Un texte venu d'un mail ou d'une page web qui réussirait à poser du code dans la page ne s'exécuterait pas, et rien ne
+# pourrait partir vers un site : les pages ne parlent qu'à HAPPY.
+#   * scripts : les fichiers de HAPPY, et les scripts écrits dans la page reconnus à leur empreinte. 'unsafe-eval' reste
+#     nécessaire : pywebview passe par eval() pour parler à la page, et le suivi des mains (MediaPipe) est en WebAssembly ;
+#   * images : celles de HAPPY, et les jaquettes de jeux que Sony héberge (happy_ps5._image n'accepte que ces adresses) ;
+#   * cadres : les mini-applis et les diagrammes, servis avec leurs propres règles, plus strictes.
+_CSP = ("default-src 'self'; script-src 'self' 'unsafe-eval' blob:{empreintes}; style-src 'self' 'unsafe-inline'; "
+        "img-src 'self' data: blob: https://*.playstation.com https://*.playstation.net; media-src 'self' data: blob:; "
+        "font-src 'self' data:; connect-src 'self' data: blob:; worker-src 'self' blob:; frame-src 'self'; object-src 'none'; "
+        "base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+# Le cadre des diagrammes : aucune origine (il ne voit ni la page ni le jeton) et aucun réseau.
+CSP_DIAGRAMME = ("sandbox allow-scripts; default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src data:; "
+                 "base-uri 'none'; form-action 'none'; frame-ancestors 'self'")
+_RE_SCRIPT_ECRIT = re.compile(rb"<script>(.*?)</script>", re.S)
+
+
+def csp_page(html: bytes) -> str:
+    """Les règles d'une page, avec l'empreinte de ses scripts écrits dedans, calculée sur ce qui est vraiment envoyé."""
+    empreintes = "".join(" 'sha256-" + base64.b64encode(hashlib.sha256(s.replace(b"\r\n", b"\n")).digest()).decode() + "'"
+                         for s in _RE_SCRIPT_ECRIT.findall(html))
+    return _CSP.replace("{empreintes}", empreintes)
+
+
 class Gestionnaire(BaseHTTPRequestHandler):
     server_version = "Happy"
     protocol_version = "HTTP/1.1"
@@ -2378,7 +2424,14 @@ class Gestionnaire(BaseHTTPRequestHandler):
         jeton = self.headers.get("X-Jarvis-Token") or (parametres.get("t") or [""])[0]
         return secrets.compare_digest(jeton or "", self.server.jeton)
 
-    def _repondre(self, code, contenu, type_="application/json; charset=utf-8", extra=None):
+    def _repondre(self, *a, **k):
+        try:
+            self._ecrire_reponse(*a, **k)
+        except ConnectionError:                        # page fermée ou rechargée avant la fin : rien d'anormal
+            self.close_connection = True
+
+    def _ecrire_reponse(self, code, contenu, type_="application/json; charset=utf-8", extra=None):
+        self._repondu = True
         octets = contenu if isinstance(contenu, bytes) else contenu.encode("utf-8")
         self.send_response(code)
         self.send_header("Content-Type", type_)
@@ -2417,6 +2470,22 @@ class Gestionnaire(BaseHTTPRequestHandler):
 
     # -- GET --------------------------------------------------------
     def do_GET(self):
+        self._repondu = False
+        try:
+            self._lire_page()
+        except ConnectionError:
+            self.close_connection = True
+        except Exception as e:                         # la page reçoit toujours une réponse
+            if not isinstance(e, happy_disque.Illisible):
+                core.logger.exception("Lecture impossible : %s", urlparse(self.path).path)
+            if self._repondu:                          # une réponse était déjà en route : la couper ici, sans la mélanger à une autre
+                self.close_connection = True
+            elif isinstance(e, happy_disque.Illisible):
+                self._json({"ok": False, "erreur": str(e), "message": str(e)}, 409)
+            else:
+                self._json({"erreur": "erreur interne"}, 500)
+
+    def _lire_page(self):
         url = urlparse(self.path)
         params = parse_qs(url.query)
         if url.path == "/events":
@@ -2459,7 +2528,10 @@ class Gestionnaire(BaseHTTPRequestHandler):
             type_ += "; charset=utf-8"
         with open(complet, "rb") as f:
             donnees = f.read()
-        if relatif in ("index.html", "hud.html", "bulle.html", "hologramme.html"):  # le jeton est injecté dans la page (jamais dans l'URL)
+        extra = None
+        if relatif == "diagramme.html":
+            extra = {"Content-Security-Policy": CSP_DIAGRAMME}
+        elif relatif in ("index.html", "hud.html", "bulle.html", "hologramme.html"):  # le jeton est injecté dans la page (jamais dans l'URL)
             donnees = donnees.replace(b"__JETON__", self.server.jeton.encode())
             modes = getattr(core, "_modes", None)
             if relatif == "index.html" and str(core.CONFIG.get("theme_mode")) == "clair" \
@@ -2467,10 +2539,12 @@ class Gestionnaire(BaseHTTPRequestHandler):
                 donnees = donnees.replace(b'<html lang="fr">', b'<html lang="fr" data-mode="clair">', 1)
             if getattr(core, "_langue", None) is not None:
                 donnees = core._langue.page(donnees)
-        self._repondre(200, donnees, type_)
+            extra = {"Content-Security-Policy": csp_page(donnees)}
+        self._repondre(200, donnees, type_, extra)
 
     def _flux_evenements(self):
         q = CTRL.s_abonner()
+        self._repondu = True
         self.send_response(200)
         self.send_header("Content-Type", "text/event-stream; charset=utf-8")
         self.send_header("Cache-Control", "no-store")
@@ -2570,6 +2644,9 @@ class Gestionnaire(BaseHTTPRequestHandler):
         if chemin == "/api/mission":
             mi = getattr(core, "_missions", None)
             return self._json(mi.detail((params.get("id") or [""])[0]) if mi else {})
+        if chemin == "/api/domotique":
+            ap = getattr(getattr(core, "_domotique", None), "happy_appareils", None)
+            return self._json(ap.vue() if ap else {"dispo": False})
         if chemin == "/api/maison":
             dm = getattr(core, "_domotique", None)
             return self._json({"dispo": bool(dm), **(dm.etat_reglages() if dm else {})})
@@ -2637,6 +2714,8 @@ class Gestionnaire(BaseHTTPRequestHandler):
         self._demande = (url.path, corps)            # lue par _json : le journal des actions note l'issue
         try:
             self._api_post(url.path, corps)
+        except happy_disque.Illisible as e:          # rien n'a été écrit : la page affiche pourquoi
+            self._json({"ok": False, "erreur": str(e), "message": str(e)}, 409)
         except Exception:
             core.logger.exception("Erreur API %s", url.path)
             self._json({"erreur": "erreur interne"}, 500)
@@ -2791,12 +2870,23 @@ class Gestionnaire(BaseHTTPRequestHandler):
             return self._json(CTRL.cerveau(c))
         if chemin in _MODULES_CONNEXION:
             return self._json(_regler_connexion(chemin, c))
+        if chemin == "/api/domotique":
+            ap = getattr(getattr(core, "_domotique", None), "happy_appareils", None)
+            return self._json(ap.http(c) if ap else {"ok": False, "dispo": False, "message": "Module absent de cette version."})
         if chemin == "/api/maison":
             dm = getattr(core, "_domotique", None)
             if not dm:
                 return self._json({"ok": False, "message": "Module domotique absent."})
             if c.get("action") == "tester":
                 return self._json({**dm.tester(), **dm.etat_reglages()})
+            if c.get("action") == "apercu":
+                return self._json({**dm.apercu(), **dm.etat_reglages()})
+            if c.get("action") == "basculer":
+                return self._json(dm.basculer(str(c.get("entite", ""))))
+            if c.get("action") in ("auto", "annuler", "deconnecter"):
+                r = {"auto": lambda: dm.happy_maison.connecter(str(c.get("url", ""))), "annuler": dm.happy_maison.annuler,
+                     "deconnecter": dm.happy_maison.deconnecter}[c["action"]]()
+                return self._json({**r, **dm.etat_reglages()})
             jeton = c.get("jeton")
             r = dm.definir(str(c.get("url", "")), None if jeton in (None, "") else str(jeton))
             return self._json({**r, **dm.etat_reglages()})

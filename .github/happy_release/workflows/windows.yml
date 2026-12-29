@@ -1,0 +1,79 @@
+# Fabrique l'installeur Windows à la place du PC, pendant « publie l'installateur ». Lancé par publier_windows.py, jamais tout seul.
+#
+# Ce fichier vit dans Happy_framework (.github/happy_release/) : publier_windows.py le recopie ici avant de le lancer.
+# Rien n'est public à cette étape : les fichiers passent par une Release en brouillon, que seul le propriétaire voit. L'installeur
+# n'est mis en ligne qu'après, depuis le PC, avec l'accord et la signature du créateur. S'il échoue ici, le PC le fabrique lui-même.
+name: Installeur Windows
+run-name: Installeur Windows ${{ inputs.version }} (${{ inputs.brouillon }})
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version à fabriquer, par exemple v10.4.0"
+        required: true
+      commit:
+        description: "Commit exact de Happy_framework"
+        required: true
+      brouillon:
+        description: "Release en brouillon qui reçoit l'installeur"
+        required: true
+
+permissions: {}
+
+env:
+  VERSION: ${{ inputs.version }}
+  BROUILLON: ${{ inputs.brouillon }}
+  PYTHONUTF8: "1"
+
+jobs:
+  fabriquer:
+    name: Windows
+    runs-on: windows-2025
+    timeout-minutes: 90
+    permissions:
+      contents: write                 # lire et compléter le brouillon ; le jeton n'est donné qu'aux deux étapes qui s'en servent
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Fins de ligne de Windows (les .bat en ont besoin)
+        run: git config --global core.autocrlf true
+      - name: Code de HAPPY, exactement celui du PC
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/Happy_framework
+          ref: ${{ inputs.commit }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Est-ce la bonne version ?
+        run: |
+          code="v$(python publier_github.py --version | tr -d '\r')"
+          if [ "$code" != "$VERSION" ]; then
+            echo "::error::Version demandée : $VERSION, code de Happy_framework : $code."
+            exit 1
+          fi
+      - name: Gros fichiers (modèles 3D, diagrammes, suivi des mains)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "$BROUILLON" --repo "$GITHUB_REPOSITORY" --pattern fichiers-pour-la-fabrication.zip --dir gros
+          python publier_github.py --deballer gros/fichiers-pour-la-fabrication.zip
+          rm -r gros
+      - name: Modules privés
+        env:
+          MODULES_PRIVES_1: ${{ secrets.MODULES_PRIVES_1 }}
+          MODULES_PRIVES_2: ${{ secrets.MODULES_PRIVES_2 }}
+          MODULES_PRIVES_3: ${{ secrets.MODULES_PRIVES_3 }}
+          MODULES_PRIVES_4: ${{ secrets.MODULES_PRIVES_4 }}
+        run: python publier_github.py --deballer-prives
+      - name: Fabriquer l'installeur et vérifier que l'appli démarre
+        env:
+          GOOGLE_ACCES: ${{ secrets.GOOGLE_ACCES }}
+        run: python publier_windows.py construire
+      - name: Remettre l'installeur au PC
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$BROUILLON" installateur/Happy-Setup.exe installateur/Happy-Setup.exe.sha256 --repo "$GITHUB_REPOSITORY"

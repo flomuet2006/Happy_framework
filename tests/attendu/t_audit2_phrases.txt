@@ -1,0 +1,195 @@
+=== n° 6) une question n'écrit rien
+   ok   rien d'écrit : « j'ai cours demain ? »
+   ok   rien d'écrit : « j'ai cours de quoi demain »
+   ok   rien d'écrit : « j'ai rendez-vous à quelle heure demain ? »
+   ok   rien d'écrit : « j'ai rendez-vous à quelle heure demain »
+   ok   rien d'écrit : « J'ai une réunion demain à 10h ? »
+   ok   rien d'écrit : « j'ai rendez-vous avec qui jeudi à 18h »
+   ok   rien d'écrit : « j'ai rendez-vous où demain à 9h »
+   ok   rien d'écrit : « j'ai entretien quand »
+   ok   rien d'écrit : « est-ce que j'ai cours demain »
+   ok   rien d'écrit : « est-ce que j'ai rendez-vous demain à 10h ? »
+   ok   rien d'écrit : « j'ai cours demain ou pas »
+   ok   rien d'écrit : « ai-je cours demain à 8h ? »
+   ok   rien d'écrit : « quand est-ce que j'ai cours lundi »
+   ok   rien d'écrit : « rappelle-moi à quelle heure j'ai rendez-vous demain »
+   ok   rien d'écrit : « rappelle-moi ce que j'ai demain »
+   ok   rien d'écrit : « rappelle-moi quand est mon rendez-vous chez le dentiste »
+   ok   rien d'écrit : « rappelle-moi quel jour est le contrôle, lundi ? »
+   ok   rien d'écrit : « comment on ajoute une tâche à ma liste ? »
+   ok   rien d'écrit : « comment ajouter une tâche »
+   ok   rien d'écrit : « comment j'ajoute une note »
+   ok   rien d'écrit : « est-ce que la tâche 1 est terminée ? »
+   ok   rien d'écrit : « la tâche 1 est faite ? »
+   ok   rien d'écrit : « pourquoi tu ajoutes une tâche tout seul »
+   ok   rien d'écrit : « qui ajoute une note ici »
+   ok   rien d'écrit : « est-ce que je peux ajouter une tâche ? »
+   ok   rien d'écrit : « où je mets ma liste de courses »
+   ok   rien d'écrit : « c'est quoi la nouvelle tâche de Paul »
+   ok   rien d'écrit : « est-ce que tu ajoutes une note quand je parle ? »
+   ok   rien d'écrit : « comment on termine la tâche 1 »
+   ok   rien d'écrit : « est-ce que tu me rappelles demain à 9h de payer ? »
+   ok   rien d'écrit : « je dois acheter quoi »
+   ok   rien d'écrit : « il faut acheter du beurre ? »
+   ok   rien d'écrit : « faut acheter combien de lait »
+   ok   rien d'écrit : « il faut prendre du pain ? »
+   ok   rien d'écrit : « est-ce qu'il faut acheter du lait »
+   ok   rien d'écrit : « j'ai acheté le lait ? »
+   ok   rien d'écrit : « j'ai pris du pain ou pas »
+   ok   rien d'écrit : « j'ai fini mes devoirs ? »
+   ok   rien d'écrit : « j'ai fait mes devoirs ou pas »
+   ok   rien d'écrit : « le loyer c'est fait ? »
+   ok   rien d'écrit : « les devoirs c'est fait ou non »
+   ok   rien d'écrit : « j'ai payé le loyer ou pas ? »
+   ok   rien d'écrit : « tu peux me dire si j'ai cours demain ? »
+   ok   rien d'écrit : « combien j'ai de tâches »
+   ok   rien d'écrit : « qu'est-ce que j'ai demain ? »
+   ok   rien d'écrit : « c'est quand mon prochain rendez-vous ? »
+   ok   rien d'écrit : « qu'est-ce qu'il y a sur ma liste de courses ? »
+  un ordre reste un ordre, même poli
+   ok   « j'ai rendez-vous chez le coiffeur jeudi à 18h » -> ['Rendez-vous chez le coiffeur']
+   ok   « j'ai cours de maths demain à 8h » -> ['Cours de maths']
+   ok   « s'il te plaît, rappelle-moi demain à 9h d'appeler Karim » -> ['Appeler Karim']
+   ok   « rappelle-moi demain à 9h de demander à quelle heure ouvre la banque » -> ['Demander à quelle heure ouvre la banque']
+   ok   « ajoute une tâche : comprendre pourquoi le PC rame » -> [('Devoirs', False), ('Payer le loyer', False), ('Comprendre pourquoi le PC rame', False)]
+=== n° 7) « prendre » et « acheter » ne sont pas toujours des courses
+   ok   rien d'écrit : « je dois prendre le train à 8h »
+   ok   rien d'écrit : « il faut prendre une décision »
+   ok   rien d'écrit : « je dois acheter une voiture un jour »
+   ok   rien d'écrit : « il faut prendre des vacances »
+   ok   rien d'écrit : « je dois prendre de l'avance »
+   ok   rien d'écrit : « il faut prendre la voiture »
+   ok   rien d'écrit : « je dois prendre rendez-vous »
+   ok   rien d'écrit : « il faut prendre une douche »
+   ok   rien d'écrit : « je dois prendre des notes »
+   ok   rien d'écrit : « il faut acheter une maison »
+   ok   rien d'écrit : « je dois acheter un billet de train »
+   ok   rien d'écrit : « je dois acheter du pain à 8h »
+   ok   rien d'écrit : « il faut que j'achète un nouveau PC »
+   ok   rien d'écrit : « je dois acheter un cadeau pour Karim plus tard »
+   ok   « il faut acheter des pommes » -> [('lait', None), ('pain', None), ('pommes', None)]
+   ok   « il faut prendre du beurre » -> [('lait', None), ('pain', None), ('beurre', None)]
+   ok   « je dois prendre des œufs et du jambon » -> [('lait', None), ('pain', None), ('œufs', None), ('jambon', None)]
+   ok   « il faut que j'achète du riz » -> [('lait', None), ('pain', None), ('riz', None)]
+   ok   « je dois acheter des piles » -> [('lait', None), ('pain', None), ('piles', None)]
+   ok   « il faut acheter du beurre demain » -> [('lait', None), ('pain', None), ('beurre', None)]
+   ok   « ajoute une voiture en plastique à la liste de courses » -> [('lait', None), ('pain', None), ('voiture en plastique', None)]
+=== n° 8) aucun mot n'est coupé
+   ok   « lait » -> « lait »
+   ok   « lentilles » -> « lentilles »
+   ok   « lessive » -> « lessive »
+   ok   « une décoration » -> « décoration »
+   ok   « des œufs » -> « œufs »
+   ok   « de l'eau » -> « eau »
+   ok   « de l’huile » -> « huile »
+   ok   « d'eau » -> « eau »
+   ok   « la crème » -> « crème »
+   ok   « dessert » -> « dessert »
+   ok   « durian » -> « durian »
+   ok   « laurier » -> « laurier »
+   ok   « unisson » -> « unisson »
+   ok   « encore du lait » -> « du lait »
+   ok   « deux baguettes » -> « baguettes »
+   ok   « l'ail » -> « ail »
+=== n° 9) une tâche n'est cochée que si on parle d'elle
+   ok   rien d'écrit : « j'ai fait une erreur dans mes devoirs »
+   ok   rien d'écrit : « j'ai fait tomber mes devoirs dans l'eau »
+   ok   rien d'écrit : « j'ai fait un cauchemar avec le loyer »
+   ok   rien d'écrit : « j'ai payé Paul pour les devoirs »
+   ok   rien d'écrit : « si je fais mes devoirs c'est bon »
+   ok   rien d'écrit : « j'ai trouvé du lait périmé dans le frigo »
+   ok   rien d'écrit : « j'ai pris une photo du pain »
+   ok   « j'ai fini mes devoirs » -> [('Devoirs', True), ('Payer le loyer', False)]
+   ok   « j'ai fait mes devoirs » -> [('Devoirs', True), ('Payer le loyer', False)]
+   ok   « j'ai fini tous mes devoirs » -> [('Devoirs', True), ('Payer le loyer', False)]
+   ok   « les devoirs, c'est fait » -> [('Devoirs', True), ('Payer le loyer', False)]
+   ok   « j'ai fini mes devoirs de maths » -> [('Devoirs', True), ('Payer le loyer', False)]
+   ok   « j'ai payé le loyer » -> [('Devoirs', False), ('Payer le loyer', True)]
+   ok   « j'ai acheté le lait » -> [('pain', None)]
+=== n° 6 bis) la question lit l'agenda
+   ok   « j'ai cours demain ? »
+   ok   « j'ai rendez-vous à quelle heure demain ? »
+   ok   « est-ce que j'ai rendez-vous demain ? »
+   ok   « rappelle-moi à quelle heure j'ai rendez-vous demain »
+   ok   « j'ai cours de quoi demain »
+   ok   « ai-je un rendez-vous demain ? »
+   ok   « j'ai rendez-vous quand ? » : le prochain
+   ok   rien ce jour-là
+=== n° 10) « les jours de semaine » : du lundi au vendredi
+   ok   « rappelle-moi tous les jours de semaine à 8h de me lever »
+   ok   « rappelle-moi chaque jour de semaine à 8h de me lever »
+   ok   « rappelle-moi les jours de semaine à 8h de me lever »
+   ok   « rappelle-moi tous les jours de la semaine à 8h de me lever »
+   ok   « rappelle-moi en semaine à 8h de me lever »
+   ok   « rappelle-moi du lundi au vendredi à 8h de me lever »
+   ok   « rappelle-moi tous les jours ouvrés à 8h de me lever »
+   ok   « rappelle-moi tous les jours de travail à 8h de me lever »
+   ok   le week-end est sauté
+   ok   « réveille-moi tous les jours de semaine à 7h » -> ['Réveil']
+   ok   la copie Google aussi
+   ok   « tous les jours » reste tous les jours
+   ok   l'IA peut le demander aussi
+=== n° 11) la ville demandée
+   ok   « il va pleuvoir demain à Lyon ? » -> Lyon, demain
+   ok   « est-ce qu'il va pleuvoir à Lyon demain ? » -> Lyon, demain
+   ok   « va-t-il neiger à Saint-Étienne samedi » -> Saint-Étienne, samedi
+   ok   « il va pleuvoir à La Rochelle aujourd'hui ? » -> La Rochelle, aujourd'hui
+   ok   « faut-il un parapluie à Aix en Provence demain ? » -> Aix en Provence, demain
+   ok   « il va pleuvoir au Havre ? » -> Le Havre, aujourd'hui
+   ok   « est-ce qu'il va pleuvoir demain ? » -> ville habituelle, demain
+   ok   « il va pleuvoir à midi ? » -> ville habituelle, aujourd'hui
+   ok   « il va pleuvoir demain à 18h ? » -> ville habituelle, demain
+   ok   « il va pleuvoir à la maison ? » -> ville habituelle, aujourd'hui
+   ok   « il va pleuvoir dans la journée ? » -> ville habituelle, aujourd'hui
+   ok   « il va pleuvoir ce soir à Paris ? » -> Paris, aujourd'hui
+=== n° 12) un minuteur trop long est refusé, pas raccourci
+   ok   « minuteur de 500 heures »
+   ok   « mets un minuteur de 25 heures »
+   ok   « minuteur de 24 heures » marche
+=== n° 13) « quand tu as fini » n'est pas une appli
+   ok   « préviens-moi quand tu as fini »
+   ok   « préviens-moi quand tu auras fini »
+   ok   « dis-moi quand tu as terminé »
+   ok   « préviens-moi quand j'ai fini »
+   ok   « préviens-moi quand c'est fini »
+   ok   « préviens-moi quand il a fini »
+   ok   rien en cours : il le dit
+   ok   un travail en cours : il préviendra
+   ok   « quand chrome se ferme » marche toujours
+   ok   une appli fermée est nommée
+=== n° 14) une date impossible est expliquée
+   ok   rien d'écrit : « rappelle-moi le 31 février de payer »
+   ok     « 31 février » n'existe pas
+   ok   rien d'écrit : « rappelle-moi le 31 février à 10h de payer »
+   ok     « 31 février » n'existe pas
+   ok   rien d'écrit : « rappelle-moi de payer le 31 avril »
+   ok     « 31 avril » n'existe pas
+   ok   rien d'écrit : « rappelle-moi le JJ/MM à 10h de payer »
+   ok     « JJ/MM » n'existe pas
+   ok   rien d'écrit : « rappelle-moi demain à 25h de payer »
+   ok     « 25h » n'existe pas
+   ok   rien d'écrit : « rappelle-moi demain à HH:MM de payer »
+   ok     « HH:MM » n'existe pas
+   ok   rien d'écrit : « rappelle-moi le 32 à 10h de payer »
+   ok     « 32 » n'existe pas
+   ok   rien d'écrit : « ajoute dentiste le 30 février à 10h à mon agenda »
+   ok     « 30 février » n'existe pas
+   ok   rien d'écrit : « j'ai rendez-vous chez le dentiste le 31 juin à 10h »
+   ok     « 31 juin » n'existe pas
+   ok   rien d'écrit : « rappelle-moi le 29 février 2027 à 10h de payer »
+   ok     « 29 février 2027 » n'existe pas
+   ok   rien d'écrit : « rappelle-moi le 31 février »
+   ok     il dit ce qui manque : « existe pas »
+   ok   rien d'écrit : « rappelle-moi tous les mois »
+   ok     il dit ce qui manque : « Quel jour du mois »
+   ok   rien d'écrit : « rappelle-moi tous les mois de payer le loyer »
+   ok     il dit ce qui manque : « Quel jour du mois »
+   ok   rien d'écrit : « rappelle-moi demain à 9h »
+   ok     il dit ce qui manque : « De quoi »
+   ok   l'outil de l'IA reçoit la même explication
+   ok   « le 29 février 2028 à 10h » existe
+   ok   « le 31 à 8h » existe
+   ok   « le 5 janvier à 10h » existe
+   ok   « demain à 24h » existe
+   ok   « demain à HH:MM » existe
+fini

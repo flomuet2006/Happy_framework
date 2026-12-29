@@ -16,8 +16,9 @@ VU = []
 _regler = P.regler
 P.regler = lambda cle, valeur=None: (VU.append(cle), _regler(cle, valeur))[1]
 SUJETS = [dict(cle="journee", titre="Ta journée", chiffre="2", unite="cours", sous="aujourd'hui", souci="", lignes=[["8h10", "Maths · B204"]], forme=dict(debut=420, fin=1200, maintenant=450, blocs=[[490, 545, "cours"], [810, 920, "agenda"]])),
+          dict(cle="rappels", titre="Tes rappels", chiffre="2", unite="rappels", sous="dans les sept jours", souci="", lignes=[["aujourd'hui à 15h40", "Boire de l'eau"], ["demain à 9h", "Appeler le dentiste"]], forme=dict(nombre=2)),
           dict(cle="devoirs", titre="Tes devoirs", chiffre="0", unite="devoir", sous="dans les sept jours", souci="", lignes=[], forme=dict(feuilles=[])),
-          dict(cle="meteo", titre="Météo", chiffre="7", unite="°C", sous="<b>Lyon</b>", souci="", lignes=[["Ciel", "Clair"]], forme=dict(lat=45.76, lon=4.84)),
+          dict(cle="meteo", titre="Météo", chiffre="7", unite="°C", sous="<b>Lyon</b>", souci="", lignes=[["Ciel", "Clair"]], forme=dict(lat=45.76, lon=5.84)),
           dict(cle="pc", titre="Ton PC", chiffre="18", unite="%", sous="processeur", souci="", lignes=[["Disque", "71 %"]], forme=dict(niveaux=[18, 54, 71])),
           dict(cle="github", titre="Ton GitHub", chiffre="9", unite="modifications", sous="en sept jours", souci="Tests en échec", lignes=[["carnet", "tests en échec"]], forme=dict(jours=[[0, 2, 0, 4, 3, 0, 0]]))]
 dit = lambda t: dict(duree=1, mots=P.minuter(t, "", 0.3), colle=" ")
@@ -41,7 +42,7 @@ with sync_playwright() as pw:
     print("les points bougent vraiment d'une forme à l'autre :", p.evaluate("""() => { const s = PT._scene(), g = s.points.geometry, a = g.attributes.aVers.array.slice(0, 300); s.devenir('pc', { niveaux: [10, 90, 50] });
       const b = g.attributes.aVers.array; let n = 0; for (let i = 0; i < 300; i++) n += Math.abs(a[i] - b[i]) > .01; return [n > 200, s.m < 1, b.every(Number.isFinite)]; }"""))
     print("=== 3) un souci : tout passe à l'orange")
-    P._evt("alerte", n=4, boutons=[dict(nom="Corrige", phrase="Oui, corrige les erreurs"), dict(nom="Montre l'erreur", phrase="Montre-moi l'erreur")], **dit("Mais des tests échouent sur carnet. Je corrige ?"))
+    P._evt("alerte", n=5, boutons=[dict(nom="Corrige", phrase="Oui, corrige les erreurs"), dict(nom="Montre l'erreur", phrase="Montre-moi l'erreur")], **dit("Mais des tests échouent sur carnet. Je corrige ?"))
     p.wait_for_selector(".pt-boutons button"); print(etat(), "|", p.inner_text(".pt-grand b"), "|", p.locator(".pt-boutons button").all_inner_texts())
     p.wait_for_function("PT._scene().souci > .9"); print("orange jusque dans le noyau : True"); P._evt("fin", fini=True, question=True)
     p.evaluate("window.DITS = []; const f0 = window.fetch; window.fetch = (u, o) => { if (/corrige les erreurs/.test(o?.body || '')) DITS.push(1); return f0(u, o); }")
@@ -51,7 +52,7 @@ with sync_playwright() as pw:
     VU.clear(); P._evt("ouvrir", id=8); p.wait_for_selector("#cq-point"); p.keyboard.press("Escape"); p.wait_for_selector("#cq-point", state="detached"); p.wait_for_timeout(200); print("Échap :", VU)
     VU.clear(); P._evt("ouvrir", id=9); p.wait_for_selector("#cq-point"); P._evt("fin", fini=False, question=False); p.wait_for_selector("#cq-point", state="detached"); print("coupé par la voix : fermé")
     for l, h in ((940, 560), (1920, 1080)):
-        p.set_viewport_size({"width": l, "height": h}); P._evt("ouvrir", id=10); p.wait_for_selector("#cq-point"); P._evt("sujets", sujets=SUJETS); P._evt("alerte", n=4, boutons=[dict(nom="Corrige", phrase="Oui")], **dit("Mais des tests échouent sur carnet. Je corrige ?"))
+        p.set_viewport_size({"width": l, "height": h}); P._evt("ouvrir", id=10); p.wait_for_selector("#cq-point"); P._evt("sujets", sujets=SUJETS); P._evt("alerte", n=5, boutons=[dict(nom="Corrige", phrase="Oui")], **dit("Mais des tests échouent sur carnet. Je corrige ?"))
         p.wait_for_selector(".pt-boutons button"); p.wait_for_timeout(700)
         print(l, "x", h, ": les boutons restent au-dessus de la saisie :", p.evaluate("document.querySelector('.pt-boutons').getBoundingClientRect().bottom <= document.querySelector('#cq-saisie').getBoundingClientRect().top"),
               "| rien ne dépasse :", p.evaluate("document.documentElement.scrollWidth <= innerWidth"))

@@ -142,6 +142,8 @@ def main():
     if existante and not sysm.ceder_la_place():
         sysm.montrer_instance(*existante)
         return
+    if existante:                                # l'autre HAPPY vient de se fermer : la session est maintenant la nôtre
+        core.marquer_session_demarree(remplace=True)
 
     serveur, url = happy_serveur.lancer_serveur()
     presence = None
@@ -477,7 +479,8 @@ def verifier_appli() -> int:
     import happy as core
     import happy_serveur
     absents = []
-    for nom in ["webview", "groq", "numpy", "PIL", "speech_recognition", "pyaudio", "cryptography", "keyring"] + [
+    for nom in ["webview", "groq", "numpy", "PIL", "speech_recognition", "pyaudio", "cryptography"] + (
+            [] if sys.platform == "win32" else ["keyring"]) + [            # sous Windows, les clés sont gardées par Windows (DPAPI)
             m for m in os.environ.get("HAPPY_MODULES_ATTENDUS", "").split(",") if m]:
         try:
             importlib.import_module(nom)
@@ -491,7 +494,11 @@ def verifier_appli() -> int:
     if os.environ.get("HAPPY_VERIFIER_FENETRE"):
         if not page_dans_une_fenetre(url):
             absents.append("la fenêtre")
-    print(f"HAPPY {core.VERSION_JARVIS} | page : {'ok' if page else 'ABSENTE'} | modules absents : {', '.join(absents) or 'aucun'}", flush=True)
+    bilan = f"HAPPY {core.VERSION_JARVIS} | page : {'ok' if page else 'ABSENTE'} | modules absents : {', '.join(absents) or 'aucun'}"
+    print(bilan, flush=True)
+    if os.environ.get("HAPPY_VERIFIER_RAPPORT"):    # sous Windows, l'appli n'a pas de console où écrire (publier_windows.py)
+        with open(os.environ["HAPPY_VERIFIER_RAPPORT"], "w", encoding="utf-8") as f:
+            f.write(bilan)
     return 0 if page and not absents else 1
 
 

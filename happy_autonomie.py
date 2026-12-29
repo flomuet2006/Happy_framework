@@ -90,7 +90,8 @@ def tour_auto(force: bool = False) -> dict:
         fait["apres"] = apres
         entrees = [e for e in res.get("entrees", []) if e.get("ok") and e["id"] != "restauration"]
         fait["faits"] = [f"{e['titre']} ({e['resultat']})" for e in entrees]
-        if apres < avant - 5:                         # pire qu'avant : on défait ce qui se défait
+        fait["definitifs"] = [e["titre"] for e in entrees if not e.get("annulable") and e["id"].startswith(("vider_temp", "vider_dumps", "vider_mini", "vider_cache"))]
+        if None not in (avant, apres) and apres < avant - 5:                         # pire qu'avant : on défait ce qui se défait
             for e in entrees:
                 if e.get("annulable"):
                     a = _DR.annuler(e.get("seq", ""))
@@ -116,6 +117,9 @@ def phrase_auto(f: dict) -> str:
             morceaux.append(f"Note de santé : {f['avant']} → {f['apres']}.")
         if f.get("annules"):
             morceaux.append("La note avait baissé, donc j'ai annulé : " + " ; ".join(f["annules"]) + ".")
+        elif f.get("definitifs"):
+            morceaux.append("Les fichiers temporaires effacés ne reviennent pas ; "
+                            + ("les autres changements s'annulent dans le Docteur PC (Historique)." if len(f["definitifs"]) < len(f["faits"]) else "aucun réglage n'a changé."))
         else:
             morceaux.append("Tout s'annule dans le Docteur PC (Historique).")
     if f.get("proposes"):

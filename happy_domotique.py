@@ -5,8 +5,8 @@ Lumières, prises, chauffage, volets, scènes, médias, capteurs : tout ce que t
 Home Assistant connaît devient pilotable à la voix, depuis le téléphone et dans
 les « modes » (ex : mode cinéma = baisser les lumières + lancer la télé).
 
-Réglage : Réglages › Général › Maison : adresse de Home Assistant (ex :
-http://homeassistant.local:8123) + « jeton d'accès longue durée » (Home
+Réglage : Réglages › Connexions › Maison connectée › « Connecter ma maison » (happy_maison),
+ou à la main : adresse de Home Assistant + « jeton d'accès longue durée » (Home
 Assistant › ton profil › Sécurité › Jetons d'accès longue durée). Le jeton reste
 au coffre de ce PC et n'est jamais renvoyé à la page.
 
@@ -19,6 +19,10 @@ import time
 import unicodedata
 
 import requests
+
+import happy_appareils
+import happy_maison
+import happy_pannes
 
 _core = None
 _cache = {"t": 0.0, "etats": []}
@@ -64,20 +68,33 @@ def _reglages():
 
 def configure() -> bool:
     url, jeton = _reglages()
-    return bool(url and jeton)
+    return bool(url and (jeton or happy_maison.connecte()))
 
 
 def _requete(methode: str, chemin: str, json_=None):
     url, jeton = _reglages()
-    if not (url and jeton):
-        raise RuntimeError("Home Assistant n'est pas configuré (Réglages › Général › Maison).")
-    r = requests.request(methode, url + chemin, json=json_, timeout=DELAI,
-                         headers={"Authorization": f"Bearer {jeton}", "Content-Type": "application/json"})
+    par_connexion = happy_maison.connecte()
+    if not (url and (jeton or par_connexion)):
+        raise RuntimeError("Home Assistant n'est pas configuré (Réglages › Connexions › Maison connectée).")
+
+    def envoyer(acces):
+        return requests.request(methode, url + chemin, json=json_, timeout=DELAI,
+                                headers={"Authorization": f"Bearer {acces}", "Content-Type": "application/json"})
+    r = envoyer(happy_maison.jeton(url) if par_connexion else jeton)
+    if r.status_code == 401 and par_connexion:             # accès périmé avant l'heure (Home Assistant redémarré, horloge changée)
+        r = envoyer(happy_maison.jeton(url, frais=True))
     if r.status_code == 401:
+        if par_connexion:
+            raise RuntimeError(happy_maison.RECONNECTER)
         raise RuntimeError("Home Assistant refuse le jeton : recrée un jeton d'accès longue durée.")
     if r.status_code >= 400:
         raise RuntimeError(f"Home Assistant a répondu {r.status_code} : {r.text[:120]}")
     return r.json() if r.content else None
+
+
+def vider_cache():
+    with _verrou:
+        _cache["t"] = 0.0
 
 
 def _etats(frais=False) -> list:
@@ -161,6 +178,8 @@ def _decrire(e) -> str:
 # ------------------------------------------------------------------ outils
 def maison_etat(recherche: str = "") -> str:
     """État des appareils de la maison (tous, ou ceux qui correspondent à `recherche`)."""
+    if not configure() and happy_appareils.presents():
+        return happy_appareils.piloter_tele("état")
     try:
         if recherche:
             liste = _trouver(recherche, tous=True)
@@ -168,7 +187,7 @@ def maison_etat(recherche: str = "") -> str:
             liste = [e for e in _etats(frais=True) if e["entity_id"].split(".")[0] in
                      {"light", "climate", "cover", "lock", "alarm_control_panel", "media_player", "switch"}]
     except Exception as e:
-        return f"Maison indisponible : {e}"
+        return f"Maison indisponible : {happy_pannes.raison(e, local=True)}"
     if not liste:
         return f"Aucun appareil ne correspond à « {recherche} »." if recherche else "Aucun appareil trouvé."
     lignes = [_decrire(e) for e in liste[:30]]
@@ -183,10 +202,12 @@ def _nombre(valeur):
 def maison_action(cible: str, action: str, valeur: str = "", tous: bool = False) -> str:
     """Pilote un ou plusieurs appareils de la maison."""
     act = _norm(action)
+    if not configure() and happy_appareils.presents() and re.search(r"\b(tele|television|tv)\b", _norm(cible)):
+        return happy_appareils.piloter_tele(action, valeur)
     try:
         entites = _trouver(cible, DOMAINES_PILOTABLES, tous)
     except Exception as e:
-        return f"Maison indisponible : {e}"
+        return f"Maison indisponible : {happy_pannes.raison(e, local=True)}"
     if not entites:
         return f"Je ne trouve aucun appareil nommé « {cible} » dans Home Assistant."
     if len(entites) > 1 and not tous and not _pluriel(cible):
@@ -286,6 +307,9 @@ def definir(url: str, jeton: str = None) -> dict:
     url = str(url or "").strip().rstrip("/")
     if url and not re.fullmatch(r"https?://[A-Za-z0-9.\-\[\]:]+(/[A-Za-z0-9._~\-/]*)?", url):
         return {"ok": False, "message": "Adresse invalide (ex : http://homeassistant.local:8123)."}
+    if jeton or url != _reglages()[0]:                     # l'accès de « Connecter ma maison » n'est valable que pour sa maison
+        _core.CONFIG.update(ha_connexion_jeton="", ha_client="")
+        happy_maison.oublier_acces()
     _core.CONFIG["ha_url"] = url
     if jeton is not None:
         jeton = str(jeton).strip()
@@ -297,12 +321,41 @@ def definir(url: str, jeton: str = None) -> dict:
         _cache["t"] = 0.0
     if not url:
         return {"ok": True, "message": "Maison déconnectée."}
-    return tester() if _core.CONFIG.get("ha_jeton") else {"ok": True, "message": "Adresse enregistrée : ajoute le jeton."}
+    return tester() if configure() else {"ok": True, "message": "Adresse enregistrée : ajoute le jeton."}
 
 
 def etat_reglages() -> dict:
     url, jeton = _reglages()
-    return {"url": url, "jeton": bool(jeton)}
+    return {"url": url, "jeton": bool(jeton), "connecte": configure(), "auto": happy_maison.etat()}
+
+
+# Ce que la page montre une fois connectée : les appareils qu'un bouton peut allumer ou éteindre sans risque (ni volet, ni serrure, ni alarme).
+BOUTONS = ("light", "switch", "fan", "input_boolean")
+APERCU_MAX = 12
+
+
+def apercu() -> dict:
+    """Le vrai contenu de la maison : combien d'appareils, lesquels, et des phrases qui marcheront chez elle."""
+    r = tester()
+    if not r["ok"]:
+        return r
+    etats = [e for e in _etats() if e.get("state") not in ("unavailable", "unknown") or e["entity_id"].startswith(("scene.", "script."))]
+    par = {}
+    for e in etats:
+        par.setdefault(e["entity_id"].split(".")[0], []).append(e)
+    noms = {d: _nom(l[0]) for d, l in par.items()}
+    phrases = [{"type": d, "nom": noms[d]} for d in ("light", "climate", "cover", "switch", "scene") if d in noms][:3]
+    boutons = [e for d in BOUTONS for e in sorted(par.get(d, []), key=lambda e: _norm(_nom(e)))]
+    return {**r, "phrases": phrases, "reste": max(0, len(boutons) - APERCU_MAX),
+            "appareils": [{"id": e["entity_id"], "nom": _nom(e), "allume": e.get("state") == "on"} for e in boutons[:APERCU_MAX]]}
+
+
+def basculer(entite: str) -> dict:
+    """Le bouton d'un appareil dans la page."""
+    if str(entite).split(".")[0] not in BOUTONS or not re.fullmatch(r"[a-z_]+\.[a-z0-9_]+", str(entite)):
+        return {"ok": False, "message": "Cet appareil ne se commande pas d'ici."}
+    texte = maison_action(entite, "basculer")
+    return {"ok": texte.startswith("Fait"), "message": texte}
 
 
 def contexte() -> str:
@@ -349,6 +402,9 @@ def enregistrer(core):
     _core = core
     core.CONFIG.setdefault("ha_url", "")
     core.CONFIG.setdefault("ha_jeton", "")
+    import sys
+    happy_maison.enregistrer(sys.modules[__name__])
+    happy_appareils.enregistrer(core, sys.modules[__name__])        # la télé et la PS5, sans Home Assistant
     deja = {t["function"]["name"] for t in core.TOOLS}
     for fonction, description, props, requis in _DEFINITIONS:
         core.OUTILS_DISPONIBLES[fonction.__name__] = _tolerant(fonction)

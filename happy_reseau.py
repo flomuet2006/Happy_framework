@@ -58,6 +58,7 @@ import unicodedata
 from concurrent.futures import ThreadPoolExecutor
 
 import happy_coffre
+import happy_disque
 
 _core = None
 _verrou = threading.Lock()
@@ -117,22 +118,36 @@ def visage_reconnu(r: dict):
             _dire_createur("Accréditation non ouverte : " + raison + " Double-clique cle_createur.bat dans le dossier de HAPPY.")
         return
     if not (r.get("ok") and r.get("profil") == profil):
-        _session.update(profil="", hello=None, chez_moi_t=0.0)      # quelqu'un d'autre devant le PC : on ferme
+        _fermer()                                                   # quelqu'un d'autre devant le PC : on ferme
         return
     # seul le créateur arrive ici (sa clé + son visage) : on peut lui dire où en est son accès
     _dire_createur("Windows Hello : confirme dans la fenêtre Windows (Alt+Tab si elle est cachée derrière HAPPY).")
-    hello, raison = _hello("HAPPY : confirme que c'est bien toi pour ouvrir l'analyse du réseau.")
+    hello, raison = _hello("HAPPY : confirme que c'est bien toi pour ouvrir l'analyse du réseau et tes signalements.")
     if hello is False:
-        _session.update(profil="", hello=None)
+        _fermer()
         _etat["message"] = raison
         _dire_createur("Accréditation non ouverte : " + raison)
         return
     _session.update(profil=profil, hello=bool(hello))
-    _etat["message"] = ("Créateur reconnu (visage + Windows Hello) : analyse du réseau ouverte pour cette session." if hello else
-                        f"Créateur reconnu : analyse du réseau ouverte pour cette session. Windows Hello n'est pas disponible ici ({raison}).")
+    _etat["message"] = ("Créateur reconnu (visage + Windows Hello) : analyse du réseau et signalements ouverts pour cette session." if hello else
+                        f"Créateur reconnu : analyse du réseau et signalements ouverts pour cette session. Windows Hello n'est pas disponible ici ({raison}).")
     _dire_createur(_etat["message"])
+    _prevenir_ecran()                                            # le widget et la palette apparaissent tout de suite
+    retours = getattr(_core, "_retours", None)
+    if retours is not None:
+        retours.accueillir()                                     # « tu as du nouveau dans tes signalements »
+
+
+def _fermer():
+    ouverte = bool(_session["profil"])
+    _session.update(profil="", hello=None, chez_moi_t=0.0)
+    if ouverte:
+        _prevenir_ecran()                                        # ce qui était affiché disparaît aussi
+
+
+def _prevenir_ecran():
     try:
-        _core.evenement_interface("reseau", maj=True)            # le widget et la palette apparaissent tout de suite
+        _core.evenement_interface("reseau", maj=True)
     except Exception:
         pass
 
@@ -204,7 +219,7 @@ def deverrouiller() -> dict:
 
 
 def verrouiller() -> dict:
-    _session.update(profil="", hello=None, chez_moi_t=0.0)
+    _fermer()
     _etat["message"] = "Analyse du réseau fermée : elle se rouvrira quand HAPPY reconnaîtra ton visage."
     return liste()
 
@@ -758,10 +773,10 @@ def _ecouter(arret: threading.Event):
 
 def demarrer_ecoute():
     if _annonces["fil"] is None and not os.environ.get("JARVIS_TEST"):
-        _annonces["fil"] = threading.Thread(target=_ecouter, args=(threading.Event(),), daemon=True, name="happy-reseau-annonces")
+        _annonces["fil"] = threading.Thread(target=_ecouter, args=(_FIN,), daemon=True, name="happy-reseau-annonces")
         _annonces["fil"].start()
     if _direct["fil"] is None and not os.environ.get("JARVIS_TEST"):
-        _direct["fil"] = threading.Thread(target=_suivre, args=(threading.Event(),), daemon=True, name="happy-reseau-direct")
+        _direct["fil"] = threading.Thread(target=_suivre, args=(_FIN,), daemon=True, name="happy-reseau-direct")
         _direct["fil"].start()
 
 
@@ -773,6 +788,26 @@ def demarrer_ecoute():
 # déclenchent une analyse en 3 s.
 PAS_DIRECT = 5.0
 _direct = {"fil": None}
+
+
+_FIN = threading.Event()                                  # HAPPY se ferme : plus aucune question aux appareils
+
+
+def arreter():
+    _FIN.set()
+
+
+def _demander_a_tous(f, liste_):
+    """[f(x)] avec 16 questions en même temps, ou None si HAPPY (ou Python) se ferme."""
+    if _FIN.is_set():
+        return None
+    try:
+        with ThreadPoolExecutor(max_workers=16) as pool:
+            return list(pool.map(f, liste_))
+    except RuntimeError as e:
+        if "shutdown" in str(e):
+            return None
+        raise
 
 
 def suivre_une_fois(maintenant: float = None, resoudre=None) -> list:
@@ -793,8 +828,9 @@ def suivre_une_fois(maintenant: float = None, resoudre=None) -> list:
             ok, mac = resoudre(a["ip"])                   # 2e chance (téléphone en veille)
         return ok, mac
 
-    with ThreadPoolExecutor(max_workers=16) as pool:
-        reponses = list(pool.map(verdict, a_voir))
+    reponses = _demander_a_tous(verdict, a_voir)
+    if reponses is None:
+        return []
     changements = []
     for a, (ok, mac) in zip(a_voir, reponses):
         if ok is None or (ok and mac and mac != a["mac"]):
@@ -889,10 +925,7 @@ def bbox_relier(mdp: str) -> dict:
 
 def bbox_oublier() -> dict:
     _bbox.update(mdp="", cache={}, t=0.0, ouvreur=None, message="Mot de passe de la box oublié.")
-    try:
-        os.remove(os.path.join(_core.DOSSIER_DONNEES, FICHIER_BBOX))
-    except OSError:
-        pass
+    happy_disque.effacer(os.path.join(_core.DOSSIER_DONNEES, FICHIER_BBOX))
     return etat_bbox()
 
 
@@ -1037,9 +1070,8 @@ def verifier_presence(presents: list, resoudre=None) -> list:
     resoudre = resoudre or _resoudre
     if not presents:
         return presents
-    with ThreadPoolExecutor(max_workers=16) as pool:
-        reponses = list(pool.map(lambda p: resoudre(p["ip"]), presents))
-    if all(r[0] is None for r in reponses):
+    reponses = _demander_a_tous(lambda p: resoudre(p["ip"]), presents)
+    if reponses is None or all(r[0] is None for r in reponses):
         return presents
     sortie = []
     for p, (ok, mac) in zip(presents, reponses):
@@ -1204,6 +1236,8 @@ def scanner(alerter: bool = True, demande: bool = False, confirme: bool = False)
             encore = {(a["ip"], a["mac"]) for a in analyser_arp(_table_arp(), str(reseau))}
             verifies = [p for p in presents if (p["ip"], p["mac"]) in encore]
         presents = verifies
+        if _FIN.is_set():
+            return liste()
         with ThreadPoolExecutor(max_workers=16) as pool:
             upnp = pool.submit(_ssdp, str(reseau))                  # en parallèle des questions à chaque appareil
             services = pool.submit(_bonjour, str(reseau))
@@ -1772,8 +1806,8 @@ def enregistrer(core):
     for cle, val in (("reseau_actif", True), ("reseau_minutes", 10)):
         core.CONFIG.setdefault(cle, val)
     if not (os.environ.get("JARVIS_TEST") or os.environ.get("JARVIS_SANS_RESEAU_LOCAL")):
-        threading.Thread(target=_boucle, args=(threading.Event(),), daemon=True, name="happy-reseau").start()
-        threading.Thread(target=_boucle_connexion, args=(threading.Event(),), daemon=True, name="happy-connexion").start()
+        threading.Thread(target=_boucle, args=(_FIN,), daemon=True, name="happy-reseau").start()
+        threading.Thread(target=_boucle_connexion, args=(_FIN,), daemon=True, name="happy-connexion").start()
     core.CONFIG.pop("reseau_accreditation", None)          # ancienne accréditation gardée sur le disque : plus utilisée
     nom = "appareils_reseau"
     if createur()[0] and nom not in {t["function"]["name"] for t in core.TOOLS}:   # outil déclaré chez le créateur seulement

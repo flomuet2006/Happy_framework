@@ -175,6 +175,8 @@ print("   après validation :", [x for x in s["resumes"] if x.startswith("Intern
 print("\n=== 11) LinkedIn : navigateur de HAPPY, sinon export PDF")
 lpdf = os.path.join(maison, "Profile.txt")
 open(lpdf, "w", encoding="utf-8").write("Flo Martin. Expérience : stagiaire développeur, Mairie de Lyon, juin 2025.")
+if j._navigateur is not None:
+    j._navigateur.bibliotheque = lambda: False           # sans navigateur, partout : jamais de vraie fenêtre LinkedIn pendant les tests
 s = P.rassembler({**prof, "src_memoire": "", "src_recherche": "", "src_linkedin": "oui", "linkedin_pdf": lpdf})
 print("   ", [x for x in s["resumes"] if x.startswith("LinkedIn")])
 print("   adresse du profil :", P._url_linkedin({"linkedin": "https://fr.linkedin.com/in/flo-martin?x=1"}), "|", P._url_linkedin({}))

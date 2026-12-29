@@ -10,7 +10,7 @@ jobs:
   tests:
     name: Tests (${{ matrix.nom }})
     runs-on: ${{ matrix.machine }}
-    timeout-minutes: 45
+    timeout-minutes: 60
     strategy:
       fail-fast: false                # un système en échec n'arrête pas les autres
       matrix:
@@ -30,7 +30,9 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
-          pip install SpeechRecognition pypdf pillow cryptography pyflakes pandas matplotlib
+          pip install SpeechRecognition pypdf pillow cryptography pyflakes pandas matplotlib playwright==1.66.1
+      - name: Navigateur des suites de pages (sans lui, elles seraient ignorées)
+        run: python -m playwright install --with-deps chromium
       - name: Fuseau horaire de Paris (comme le PC de l'utilisateur)
         if: runner.os == 'Windows'
         run: tzutil /s "Romance Standard Time"
