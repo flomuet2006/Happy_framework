@@ -7,9 +7,9 @@ H.A.P.P.Y. -- PUBLIER UNE VERSION, D'UNE SEULE DEMANDE (outil du créateur)
     2. CODE          l'envoi habituel sur Happy_framework : tests ici, barre dorée, ton « oui » ;
     3. FUSION        HAPPY attend les tests de GitHub. Tous verts : il fusionne CETTE demande, et elle seule. Un seul rouge :
                      il ne fusionne rien et te dit lequel ;
-    4. FABRICATION   une fenêtre « publier_tout.bat » s'ouvre et ferme HAPPY (build_exe.bat refait son dossier .venv, ouvert tant
-                     que HAPPY tourne). Elle fabrique l'installeur, te demande « o », puis ta phrase de passe, et publie sur
-                     happy_release. HAPPY se rouvre à la fin.
+    4. FABRICATION   une fenêtre « publier_tout.bat » s'ouvre. GitHub fabrique l'installeur (publier_windows.py) ; s'il n'y arrive
+                     pas, elle ferme HAPPY et le fabrique ici (build_exe.bat refait son dossier .venv, ouvert tant que HAPPY
+                     tourne), puis le rouvre à la fin. Elle te demande « o », puis ta phrase de passe, et publie sur happy_release.
 
 « Reprends la publication » repart de l'étape où ça s'est arrêté, « où en est la publication » le dit, « arrête la publication »
 abandonne (rien n'est effacé, ni ici ni sur GitHub).
@@ -41,6 +41,7 @@ WINDOWS = os.name == "nt"
 QUESTION_S = 600
 ATTENTE_GITHUB_S = 3 * 3600
 PAUSE_S = 30
+RELANCES = 3                             # un essai que GitHub n'a pas pu démarrer (aucune machine libre) est relancé jusqu'à trois fois
 FENETRE = "publier_tout.bat"
 TESTS = "Tests"                     # le nom de .github/workflows/tests.yml : sans lui, « tout est vert » ne veut rien dire
 REPRENDRE = "Quand c'est réglé, dis « reprends la publication »."
@@ -116,7 +117,7 @@ def empechement() -> str:
         prives = _outils()[0].MODULES_PRIVES
     except ImportError as ex:
         return f"Il manque {ex.name}.py dans {ici}. Rien n'a changé."
-    absents = [f for f in (FENETRE, "publier_tout.py", "build_exe.bat", "cle_createur.py", *prives) if not os.path.isfile(os.path.join(ici, f))]
+    absents = [f for f in (FENETRE, "publier_tout.py", "publier_windows.py", "build_exe.bat", "cle_createur.py", *prives) if not os.path.isfile(os.path.join(ici, f))]
     if absents:
         return f"Il manque {', '.join(absents)} dans {ici}. Rien n'a changé."
     if not _gh_pret():
@@ -248,8 +249,9 @@ def suite_du_oui(depot: str) -> str:
     if e.get("etape") not in ("code", "github") or depot.lower() != depots()[1].lower():
         return ""
     _noter(annonce=True)
-    return (f" ; puis, seulement si tous les tests de GitHub réussissent : FUSIONNER cette demande dans la branche principale, me fermer, "
-            f"fabriquer l'installeur {e['version']} et te demander ton accord avant de le publier")
+    return (f" ; puis, seulement si tous les tests de GitHub réussissent : FUSIONNER cette demande dans la branche principale, "
+            f"fabriquer l'installeur {e['version']} (par GitHub, dans un brouillon que toi seul vois ; sinon ici, et je me ferme pendant ce temps) "
+            f"et te demander ton accord avant de le publier")
 
 
 def apres_envoi(depot: str, entree: dict):
@@ -282,6 +284,35 @@ def _veiller():
         _veilleur.start()
 
 
+OK_GITHUB = ("success", "skipped", "neutral")
+
+
+def _sans_machine(depot: str, passage: dict) -> bool:
+    """Un essai rouge seulement parce que GitHub n'avait pas de machine libre (souvent les Mac) : annulé sans avoir commencé."""
+    rates = [x for x in G._api("GET", f"/repos/{depot}/actions/runs/{passage['id']}/jobs", params={"per_page": "100"}).get("jobs") or []
+             if x.get("conclusion") not in OK_GITHUB]
+    return bool(rates) and all(x.get("conclusion") == "cancelled" and not x.get("runner_name") and not x.get("steps") for x in rates)
+
+
+def _relancer(e: dict, rouges: list) -> bool:
+    """Relance les essais que GitHub n'a pas pu démarrer. True s'il faut continuer d'attendre."""
+    faites = dict(e.get("relances") or {})
+    for x in rouges:
+        cle, passe = str(x["id"]), int(x.get("run_attempt") or 1)
+        if faites.get(cle, 0) >= passe:
+            continue                                                # déjà relancé : GitHub ne l'affiche pas encore
+        if passe > RELANCES:
+            return False
+        G._api("POST", f"/repos/{e['depot']}/actions/runs/{cle}/rerun-failed-jobs")
+        faites[cle] = passe
+    _noter(relances=faites)
+    G._suivre_envoi(e["depot"], detail="GitHub n'avait pas de machine libre pour un essai : je l'ai relancé, et j'attends.")
+    return True
+
+
+DEMANDE_CHANGEE = "la demande a changé sur GitHub depuis ton « oui » : relis-la et fusionne-la toi-même"
+
+
 def _regarder(e: dict) -> tuple:
     """("attendre" | "fusionnee" | "verte" | "arret", ce qu'il faut dire)"""
     pr = G._api("GET", f"/repos/{e['depot']}/pulls/{e['pr']}")
@@ -290,9 +321,16 @@ def _regarder(e: dict) -> tuple:
     if pr.get("state") == "closed":
         return "arret", "la demande a été fermée sans être fusionnée"
     if (pr.get("head") or {}).get("sha") != e["sha"]:
-        return "arret", "la demande a changé sur GitHub depuis ton « oui » : relis-la et fusionne-la toi-même"
+        return "arret", DEMANDE_CHANGEE
     passages = G._api("GET", f"/repos/{e['depot']}/actions/runs", params={"head_sha": e["sha"], "per_page": "100"}).get("workflow_runs") or []
-    rates = sorted({x["name"] for x in passages if x.get("status") == "completed" and x.get("conclusion") not in ("success", "skipped", "neutral")})
+    rouges = [x for x in passages if x.get("status") == "completed" and x.get("conclusion") not in OK_GITHUB]
+    vrais = [x for x in rouges if not _sans_machine(e["depot"], x)]
+    rates = sorted({x["name"] for x in vrais or rouges})
+    if rouges and not vrais:
+        if _relancer(e, rouges):
+            return "attendre", ""
+        return "arret", (f"GitHub n'a toujours pas de machine libre pour {', '.join(rates)}. Ton code n'est pas en cause : réessaie plus tard, "
+                         f"ou fusionne toi-même : {e.get('pr_url', '')}")
     if rates:
         return "arret", (f"un essai a échoué sur GitHub ({', '.join(rates)}). Corrige et renvoie le code, relance l'essai, ou fusionne toi-même "
                          f"si tu le juges sans gravité : {e.get('pr_url', '')}")
@@ -302,15 +340,19 @@ def _regarder(e: dict) -> tuple:
 
 
 def _attendre_github():
-    debut, depot = time.time(), etat().get("depot", "")
+    debut, depot, coupe = time.time(), etat().get("depot", ""), False
+    attente = "GitHub refait les tests. Je fusionne s'ils réussissent tous."
     try:
-        G._suivre_envoi(depot, "github", detail="GitHub refait les tests. Je fusionne s'ils réussissent tous.")
+        G._suivre_envoi(depot, "github", detail=attente)
         while True:
             e = en_cours()
             if e.get("etape") != "github":                          # « arrête la publication »
                 return
             try:
                 quoi, detail = _regarder(e)
+                if coupe:
+                    coupe = False
+                    G._suivre_envoi(depot, detail=attente)
                 if quoi == "verte":
                     if en_cours().get("etape") != "github":
                         return
@@ -319,6 +361,11 @@ def _attendre_github():
                     quoi = "fusionnee"
             except G.ErreurGitHub as ex:
                 quoi, detail = ("attendre", "") if re.search(r"injoignable|en panne|quota", str(ex)) else ("arret", str(ex))
+                if "injoignable" in str(ex) and not coupe:
+                    coupe = True
+                    G._suivre_envoi(depot, detail="Je n'arrive plus à joindre GitHub : ta connexion est peut-être coupée. J'attends qu'elle revienne.")
+                if "branch was modified" in str(ex):                # changée juste entre la lecture et la fusion : GitHub a refusé
+                    detail = DEMANDE_CHANGEE
             if quoi == "attendre" and time.time() - debut > ATTENTE_GITHUB_S:
                 quoi, detail = "arret", "les tests de GitHub ne sont toujours pas finis"
             if quoi == "arret":
@@ -346,8 +393,8 @@ def fabriquer() -> str:
         subprocess.Popen(["cmd", "/c", FENETRE], cwd=G._dossier_happy(), env=env, creationflags=getattr(subprocess, "CREATE_NEW_CONSOLE", 0))
     except OSError as ex:
         return f"Je n'ai pas pu ouvrir la fenêtre de fabrication ({ex}). Double-clique {FENETRE} dans mon dossier."
-    return ("J'ouvre la fenêtre de fabrication, et elle me ferme dans quelques secondes. Elle prend plusieurs minutes, puis elle te demande "
-            "ton accord et ta phrase de passe. Tape ta phrase dans cette fenêtre, jamais ici.")
+    return ("J'ouvre la fenêtre de fabrication. GitHub fabrique l'installeur et je reste ouvert ; s'il n'y arrive pas, ton PC le fait et je me "
+            "ferme pendant ce temps. Au bout de plusieurs minutes, elle te demande ton accord et ta phrase de passe. Tape ta phrase dans cette fenêtre, jamais ici.")
 
 
 # ---------------------------------------------------------------- reprendre, arrêter, savoir
@@ -407,7 +454,12 @@ def _dire(texte: str):
     except Exception:
         _core.logger.exception("Publication : conversation.")
     import happy_taches_fond
-    happy_taches_fond._dire(texte)
+    lecteur = _core._local_lecteur
+    lecteur.deja_affiche = texte                     # la voix le dit, sans l'afficher une seconde fois
+    try:
+        happy_taches_fond._dire(texte)
+    finally:
+        lecteur.deja_affiche = None
 
 
 # ---------------------------------------------------------------- branchement sur happy.py

@@ -1,0 +1,54 @@
+=== les calculs
+   ok   « 12 + 5 * 3 » = 27
+   ok   « 12+5*3 » = 27
+   ok   « (12 + 5) x 3 = ? » = 51
+   ok   « Happy, 144 / 12 » = 12
+   ok   « 7 fois 8 » = 56
+   ok   « 12 plus 5 fois 3 ? » = 27
+   ok   « 2,5 × 4 » = 10
+   ok   « 100 divisé par 8 » = 12,5
+   ok   « combien font 12 + 5 » = 17
+   ok   « 100/4 » = 25
+   ok   « JJ/MM » n'est pas un calcul
+   ok   « JJ/MM » n'est pas un calcul
+   ok   « DATE » n'est pas un calcul
+   ok   « 06-12-34-56-78 » n'est pas un calcul
+   ok   « 12 » n'est pas un calcul
+   ok   « 3 - 1 pour Rennes » n'est pas un calcul
+   ok   « -5 » n'est pas un calcul
+   ok   « 14-18 » n'est pas un calcul
+=== le chronomètre
+   ok   « démarre le chronomètre »
+   ok     où en est-il ?
+   ok     arrêté
+   ok     arrêté deux fois : il le dit
+   ok   « lance le chrono »
+   ok     où en est-il ?
+   ok     arrêté
+   ok     arrêté deux fois : il le dit
+   ok   « Happy, mets un chronomètre »
+   ok     où en est-il ?
+   ok     arrêté
+   ok     arrêté deux fois : il le dit
+   ok   avec une durée, c'est un minuteur
+=== les tâches
+   ok   « rajoute acheter un cadeau à mes tâches »
+   ok   « ajoute appeler le garage dans mes tâches »
+   ok   « mets payer le loyer dans la liste de tâches »
+   ok   une question n'écrit rien
+=== au revoir
+   ok   « au revoir happy à demain » ferme HAPPY
+   ok   « au revoir » ferme HAPPY
+   ok   « Au revoir Happy, bonne soirée ! » ferme HAPPY
+   ok   « merci, au revoir » ferme HAPPY
+   ok   « au revoir et merci » ferme HAPPY
+   ok   « au revoir, à plus tard » ferme HAPPY
+   ok   « à demain » ne ferme rien
+   ok   « comment dit-on au revoir en japonais » ne ferme rien
+   ok   « au revoir n'est pas un ordre » ne ferme rien
+   ok   « dis au revoir à Karim » ne ferme rien
+   ok   « bonne nuit » ne ferme rien
+=== n° 29) aucun cours dans le code
+   ok   le dossier « Notes de cours » n'est pas avec le code
+   ok   et il ne peut pas y revenir
+fini

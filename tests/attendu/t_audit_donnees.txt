@@ -1,0 +1,65 @@
+=== 1) lecture refusée : rien n'est écrit, et HAPPY le dit
+   ok   souvenirs.json : intact, et la réponse le dit
+   ok   souvenirs.json : l'essai suivant marche
+   ok   taches.json : intact, et la réponse le dit
+   ok   taches.json : l'essai suivant marche
+   ok   notes.json : intact, et la réponse le dit
+   ok   notes.json : l'essai suivant marche
+   ok   agenda.json : intact, et la réponse le dit
+   ok   agenda.json : l'essai suivant marche
+   ok   courses.json : intact, et la réponse le dit
+   ok   courses.json : l'essai suivant marche
+   ok   contacts_whatsapp.json : intact, et la réponse le dit
+   ok   contacts_whatsapp.json : l'essai suivant marche
+   ok   profils.json : intact, et la réponse le dit
+   ok   profils.json : l'essai suivant marche
+   ok   routines.json : intact, et la réponse le dit
+   ok   routines.json : l'essai suivant marche
+   ok   dit par HAPPY, sur le PC et au téléphone, sans passer par l'IA
+=== 2) refus très court : HAPPY réessaie tout seul
+   ok   la tâche est ajoutée aux autres
+=== 3) fichier abîmé : mis de côté, jamais écrasé
+   ok   souvenirs.json : gardé à côté, et signalé
+   ok   taches.json : gardé à côté, et signalé
+   ok   notes.json : gardé à côté, et signalé
+   ok   agenda.json : gardé à côté, et signalé
+   ok   courses.json : gardé à côté, et signalé
+   ok   contacts_whatsapp.json : gardé à côté, et signalé
+   ok   profils.json : gardé à côté, et signalé
+   ok   routines.json : gardé à côté, et signalé
+   ok   un deuxième fichier abîmé ne remplace pas le premier
+=== 4) les autres fichiers lus puis réécrits
+   ok   revision.json : intact après un refus
+   ok   revision.json : abîmé, mis de côté
+   ok   projets.json : intact après un refus
+   ok   projets.json : abîmé, mis de côté
+   ok   automatisations.json : intact après un refus
+   ok   automatisations.json : abîmé, mis de côté
+   ok   concentration.json : intact après un refus
+   ok   concentration.json : abîmé, mis de côté
+   ok   competences.json : intact après un refus
+   ok   competences.json : abîmé, mis de côté
+   ok   applis/applis.json : intact après un refus
+   ok   applis/applis.json : abîmé, mis de côté
+   ok   permissions.json : intact après un refus
+   ok   permissions.json : abîmé, mis de côté
+=== 5) discussions et téléphones reliés, gardés en mémoire
+   ok   refusées au démarrage : le fichier n'est pas remplacé
+   ok   dès qu'il se relit : l'ancienne et la nouvelle discussion
+   ok   un téléphone relié le reste après un démarrage refusé
+   ok   discussions abîmées : mises de côté
+=== 6) un profil qu'on ne peut pas lire n'emprunte pas les souvenirs d'un autre
+   ok   les souvenirs du profil principal ne bougent pas
+   ok   le profil actif connu continue de servir
+=== 7) config.json
+   ok   la clé n'est écrite en clair nulle part
+   ok   refusé au démarrage : réglages repris, fichier intact
+   ok   abîmé : la dernière version valide est reprise, clé comprise
+   ok   abîmé : dit au démarrage
+   ok   abîmé : gardé à côté
+   ok   les fichiers abîmés et la copie ne partent pas dans les sauvegardes
+=== 8) la conversation
+   ok   refusée au démarrage : l'ancienne reste
+   ok   abîmée : mise de côté
+=== 9) une écriture coupée ne laisse rien à moitié
+   ok   le fichier est entier et aucun reste ne traîne

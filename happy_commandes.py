@@ -34,7 +34,7 @@ def ouvrir_application(nom: str) -> str:
                 _core.parler(f"J'ouvre {cle}.")
                 return f"{cle} ouvert avec succès."
             except Exception:
-                _core.logger.exception(f"Échec ouverture application '{cle}'")
+                _core.logger.exception("Échec ouverture application '%s'", cle)
                 _core.parler(f"Je n'ai pas réussi à ouvrir {cle}.")
                 return f"Échec de l'ouverture de {cle}."
     return f"Application inconnue : '{nom}'. Applications disponibles : {', '.join(_core.APPLICATIONS)}."
@@ -71,7 +71,7 @@ def fermer_application(nom: str) -> str:
                 _core.parler(f"Je ferme {cle}.")
                 return f"{cle} fermé."
             except Exception:
-                _core.logger.exception(f"Échec fermeture application '{cle}'")
+                _core.logger.exception("Échec fermeture application '%s'", cle)
                 _core.parler(f"Je n'ai pas réussi à fermer {cle}.")
                 return f"Échec de la fermeture de {cle}."
     return f"Application inconnue : '{nom}'."
@@ -89,7 +89,7 @@ def ouvrir_dossier(nom: str) -> str:
                 _core.parler(f"J'ouvre le dossier {cle}.")
                 return f"Dossier {cle} ouvert."
             except Exception:
-                _core.logger.exception(f"Échec ouverture dossier '{cle}'")
+                _core.logger.exception("Échec ouverture dossier '%s'", cle)
                 _core.parler(f"Je n'ai pas réussi à ouvrir le dossier {cle}.")
                 return f"Échec de l'ouverture du dossier {cle}."
     return f"Dossier inconnu : '{nom}'. Dossiers disponibles : {', '.join(_core.DOSSIERS)}."
@@ -179,9 +179,62 @@ def _cache_externe(cache: dict, verrou: threading.Lock, cle, duree_s: float, cha
         return resultat
 
 
+# Le ciel d'Open-Meteo est un code (norme OMM) : les mêmes mots que ceux de wttr.in
+_CIELS = {0: "Ciel dégagé", 1: "Plutôt dégagé", 2: "Partiellement nuageux", 3: "Couvert", 45: "Brouillard", 48: "Brouillard givrant",
+          51: "Bruine légère", 53: "Bruine", 55: "Forte bruine", 56: "Bruine verglaçante", 57: "Bruine verglaçante",
+          61: "Pluie légère", 63: "Pluie", 65: "Forte pluie", 66: "Pluie verglaçante", 67: "Pluie verglaçante",
+          71: "Neige légère", 73: "Neige", 75: "Fortes chutes de neige", 77: "Neige en grains", 80: "Averses légères", 81: "Averses", 82: "Fortes averses",
+          85: "Averses de neige", 86: "Fortes averses de neige", 95: "Orage", 96: "Orage avec grêle", 99: "Orage avec grêle"}
+
+
+def _meteo_secours(ville: str):
+    """Le second service (Open-Meteo, sans clé), rangé comme la réponse de wttr.in. None : ville inconnue."""
+    rep = requests.get("https://geocoding-api.open-meteo.com/v1/search", timeout=6,
+                       params={"name": ville.split(",")[0].strip(), "count": 1, "language": "fr"})
+    rep.raise_for_status()
+    lieux = rep.json().get("results") or []
+    if not lieux:
+        return None
+    lat, lon = lieux[0]["latitude"], lieux[0]["longitude"]
+    rep = requests.get("https://api.open-meteo.com/v1/forecast", timeout=8, params={
+        "latitude": lat, "longitude": lon, "timezone": "auto", "forecast_days": 3,
+        "current": "temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m",
+        "hourly": "precipitation_probability,weather_code,wind_speed_10m", "daily": "temperature_2m_min,temperature_2m_max"})
+    rep.raise_for_status()
+    d = rep.json()
+    ici, heures, jours = d["current"], d["hourly"], d["daily"]
+
+    def entier(x) -> str:
+        return str(round(float(x))) if x is not None else "?"
+
+    def ciel(code) -> list:
+        return [{"value": _CIELS.get(code, "")}]
+
+    return {"nearest_area": [{"latitude": str(lat), "longitude": str(lon)}],
+            "current_condition": [{"temp_C": entier(ici["temperature_2m"]), "humidity": entier(ici["relative_humidity_2m"]),
+                                   "windspeedKmph": entier(ici["wind_speed_10m"]), "lang_fr": ciel(ici["weather_code"])}],
+            "weather": [{"date": jour, "mintempC": entier(jours["temperature_2m_min"][i]), "maxtempC": entier(jours["temperature_2m_max"][i]),
+                         "hourly": [{"time": str(h * 100), "chanceofrain": str(heures["precipitation_probability"][i * 24 + h] or 0),
+                                     "windspeedKmph": str(round(heures["wind_speed_10m"][i * 24 + h] or 0)),
+                                     "lang_fr": ciel(heures["weather_code"][i * 24 + h])} for h in range(0, 24, 3)]}
+                        for i, jour in enumerate(jours["time"][:3])]}
+
+
+def _ou_secours(premier, ville: str, suite=lambda d: d):
+    """Ce que répond wttr.in ; s'il est en panne ou ne connaît pas la ville, ce que répond le second service."""
+    try:
+        r = premier()
+        if r:
+            return r
+    except Exception as e:
+        _core.logger.warning("Météo : wttr.in ne répond pas (%s), je passe au second service.", e)
+    donnees = _meteo_secours(ville)
+    return suite(donnees) if donnees else None
+
+
 def meteo_texte(ville: str = None, format_wttr: str = "3"):
-    """Météo brute via wttr.in, SANS la prononcer (sert au briefing).
-    Renvoie le texte, ou None si le service ne répond pas."""
+    """Météo brute, SANS la prononcer (sert au briefing) : wttr.in, puis Open-Meteo.
+    Renvoie le texte, ou None si la ville est inconnue."""
     ville = (ville or _core.CONFIG["ville_par_defaut"]).strip() or _core.CONFIG["ville_par_defaut"]
     url = f"https://wttr.in/{quote_plus(ville)}?format={format_wttr}&lang=fr"
     cle = (ville.casefold(), str(format_wttr))
@@ -191,16 +244,24 @@ def meteo_texte(ville: str = None, format_wttr: str = "3"):
             lambda: requests.get(url, timeout=6),
             tentatives=2, delai_initial=1.0, description="Service météo",
         )
-        if reponse.status_code == 200 and reponse.text.strip() \
-                and "unknown location" not in reponse.text.lower():
-            return reponse.text.strip()
+        texte = reponse.text.strip()
+        if reponse.status_code == 200 and "unknown location" not in texte.lower() and len(texte) < 200:   # plus long : une page d'erreur
+            return texte
         return None
 
-    return _core._cache_externe(_core._CACHE_METEO, _core._VERROU_CACHE_METEO, cle, 600, charger)
+    def ecrire(donnees) -> str:
+        ici = donnees["current_condition"][0]
+        ciel, temp = ici["lang_fr"][0]["value"], f"{ici['temp_C']}°C"
+        if "%" not in format_wttr:
+            return f"{ville} : {ciel.lower()}, {temp}" if ciel else f"{ville} : {temp}"
+        return (format_wttr.replace("+", " ").replace("%C", ciel).replace("%t", temp)
+                .replace("%h", ici["humidity"] + "%").replace("%w", ici["windspeedKmph"] + "km/h"))
+
+    return _core._cache_externe(_core._CACHE_METEO, _core._VERROU_CACHE_METEO, cle, 600, lambda: _ou_secours(charger, ville, ecrire))
 
 
 def obtenir_meteo(ville: str = None) -> str:
-    """Récupère la météo actuelle via wttr.in (aucune clé API requise)."""
+    """Dit la météo actuelle (aucune clé API requise)."""
     ville = (ville or _core.CONFIG["ville_par_defaut"]).strip() or _core.CONFIG["ville_par_defaut"]
     try:
         texte = _core.meteo_texte(ville)
@@ -210,7 +271,7 @@ def obtenir_meteo(ville: str = None) -> str:
         _core.parler(f"Je n'ai pas trouvé la météo pour {ville}{_core.interpellation()}.")
         return f"Météo introuvable pour {ville}."
     except Exception:
-        _core.logger.exception(f"Service météo indisponible pour '{ville}'")
+        _core.logger.exception("Service météo indisponible pour '%s'", ville)
         _core.parler("Le service météo ne répond pas pour le moment. Je réessaierai plus tard.")
         return "Service météo indisponible."
 
@@ -250,7 +311,7 @@ def previsions_brutes(ville: str):
         donnees = rep.json() if rep.status_code == 200 else None
         return donnees if isinstance(donnees, dict) and donnees.get("weather") else None
 
-    return _core._cache_externe(_core._CACHE_PREVISIONS, _core._VERROU_CACHE_PREVISIONS, ville.casefold(), 1800, charger)
+    return _core._cache_externe(_core._CACHE_PREVISIONS, _core._VERROU_CACHE_PREVISIONS, ville.casefold(), 1800, lambda: _ou_secours(charger, ville))
 
 
 def prevision_meteo(ville: str = None, jour: str = "") -> str:
@@ -420,7 +481,10 @@ def lancer_minuteur(minutes: float = 0, libelle: str = "", secondes: float = 0) 
         return "Durée invalide pour le minuteur."
     if duree <= 0:
         return "Précise une durée positive pour le minuteur."
-    duree = min(duree, _core.DUREE_MINUTEUR_MAX_S)
+    if duree > _core.DUREE_MINUTEUR_MAX_S:                  # le raccourcir sans le dire ferait sonner trop tôt
+        texte = "Un minuteur dure 24 heures au plus. Pour plus tard, demande-moi un rappel : « rappelle-moi dans 3 jours à 8h de… ». Je n'ai rien lancé."
+        _core.parler(texte)
+        return texte
     libelle = (libelle or "").strip()[:80]
     numero = next(_core._compteur_minuteurs)
     minuteur = threading.Timer(duree, _core._fin_minuteur, args=(numero,))

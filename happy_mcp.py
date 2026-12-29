@@ -60,7 +60,9 @@ import unicodedata
 import requests
 
 import happy_coffre
+import happy_disque
 from happy_secrets import RE_REPERE, secrets_mcp
+from happy_accord import est_un_oui, nommer, reponse      # est_un_oui : gardé, lu par les tests
 
 _core = None
 VERSION_PROTOCOLE = "2025-03-26"
@@ -229,8 +231,8 @@ class _Stdio:
         except Exception:
             try:
                 self.proc.kill()
-            except Exception:
-                pass
+            except Exception as e:
+                _core.logger.warning("Un serveur MCP n'a pas pu être arrêté : %s", e)
 
 
 class _Http:
@@ -467,11 +469,8 @@ def _chemin() -> str:
 def _lire_mcp() -> tuple:
     """(contenu de mcp.json avec ses clés, vrai s'il en reste écrites en clair dans le fichier)."""
     try:
-        with open(_chemin(), encoding="utf-8") as f:
-            texte = f.read()
-        d = json.loads(texte)
-        if not isinstance(d, dict):
-            return {}, False
+        d = happy_disque.lire_json(_chemin(), {}, dict)
+        texte = json.dumps(d, ensure_ascii=False)
         en_clair = any(not RE_REPERE.search(s[-1]) for _nom, s in secrets_mcp(d))
         if RE_REPERE.search(texte):
             cles = happy_coffre.lire_plusieurs("mcp.")       # illisible ici (autre PC) : le repère reste, rien n'est perdu
@@ -584,13 +583,13 @@ def _appel(serveur, nom: str, arguments: dict) -> str:
     with _verrou:
         _attente.clear()
         _attente.update(serveur=serveur.nom, nom=nom, outil=str(o.get("name", nom)), arguments=dict(arguments or {}),
-                        t=time.time(), tour=_tour[0])
+                        t=time.time(), tour=_tour[0], distant=bool(getattr(_core._local_lecteur, "distant", False)))
     _evenement()
     lecture = (" Le serveur dit que cet outil ne fait que lire (non vérifié par HAPPY) : précise-le et rappelle "
                "qu'il peut répondre « oui, toujours » pour ne plus être sollicité." if _annonce_lecture(o) else "")
     return (f"ACTION NON EXÉCUTÉE, MISE EN ATTENTE : « {o.get('name', nom)} » du serveur « {serveur.nom} » avec {args}. "
             "Dis à l'utilisateur exactement ce que cette action va faire et demande-lui de répondre « oui » pour la lancer "
-            "(ou « non »). Tu ne peux pas la confirmer toi-même : ne rappelle pas cet outil." + lecture)
+            "(ou « non » ; plus tard, « lance l'action »). Tu ne peux pas la confirmer toi-même : ne rappelle pas cet outil." + lecture)
 
 
 def en_attente() -> dict:
@@ -644,7 +643,7 @@ def _evenement():
             pass
 
 
-_RE_OUI = re.compile(r"^\W*(?:oui|ouais|ok|d'accord|vas[- ]y|go|lance(?:[- ]la)?|fais[- ]le|c'est bon|valide|confirme)\b", re.I)
+_NOMME = nommer("lance|lancer|confirme|valide|execute|autorise|fais", "action(?: mcp)?|outil(?: mcp)?|commande")
 _RE_TOUJOURS = re.compile(r"^\W*(?:oui|ouais|ok|d'accord|vas[- ]y)\W+(?:et\W+)?(?:toujours|à chaque fois|a chaque fois|"
                           r"plus besoin de demander|ne (?:me )?demande plus|fais[- ]lui confiance)\b", re.I)
 _RE_NON = re.compile(r"^\W*(?:non|annule|laisse tomber|stop|ne (?:le )?fais pas)\b", re.I)
@@ -656,18 +655,17 @@ def nouveau_tour():
 
 
 def traiter_reflexe(t: str, original: str = ""):
-    """Ton « oui » lance l'action en attente, ton « non » l'annule. Seulement pour une action préparée AVANT ce message."""
+    """Ton « oui » lance l'action en attente, ton « non » l'annule, au message juste après la question. Plus tard :
+    « lance l'action »."""
     p = en_attente()
-    if not p or p.get("tour", 0) >= _tour[0]:
+    if not p:
         return None
     texte = (original or t or "").strip()
-    if _RE_TOUJOURS.match(texte):
+    ecart = 99 if p.get("distant") else _tour[0] - p.get("tour", 0)      # demandée au téléphone : pas posée ici
+    if ecart == 1 and _RE_TOUJOURS.match(texte):
         return confirmer(toujours=True)
-    if _RE_OUI.match(texte):
-        return confirmer()
-    if _RE_NON.match(texte):
-        return annuler()
-    return None
+    dit = reponse(texte, ecart, _NOMME, _RE_NON)
+    return confirmer() if dit == "oui" else annuler() if dit == "non" else None
 
 
 def _retirer_outils():
@@ -745,6 +743,7 @@ def enregistrer_config(texte: str) -> dict:
 
 
 def _ecrire_config(d: dict):
+    happy_disque.verifier(_chemin())                        # avant de toucher aux clés du coffre
     copie, cles, gardes = json.loads(json.dumps(d)), {}, set()
     for n, (nom, (conteneur, place, debut, valeur)) in enumerate(secrets_mcp(copie)):
         deja = RE_REPERE.search(valeur)
@@ -755,11 +754,7 @@ def _ecrire_config(d: dict):
         cles[repere] = valeur
         conteneur[place] = f"{debut}coffre:{repere}"
     refuse = bool(cles and happy_coffre.ranger(cles))        # coffre indisponible : les clés restent dans mcp.json
-    os.makedirs(os.path.dirname(_chemin()), exist_ok=True)
-    tmp = _chemin() + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(d if refuse else copie, f, ensure_ascii=False, indent=2)
-    os.replace(tmp, _chemin())
+    happy_disque.ecrire_json(_chemin(), d if refuse else copie)
     perimees = {n: "" for n in happy_coffre.noms("mcp.") if n not in cles and n not in gardes}
     if perimees and not refuse:
         happy_coffre.ranger(perimees)                        # serveur retiré, clé remplacée

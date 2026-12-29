@@ -8,13 +8,13 @@ import { economie, planifier } from "./economie.js";
 
 const TAU = Math.PI * 2, RAYON_X = 4, RAYON_Z = 3, HAUT = 1.05, FAITS_MAX = 150;
 const AMBRE = "#ff9c2e", ROUGE = "#ff5a4d";
-const borne = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
-const lisse = v => { v = borne(v); return v * v * (3 - 2 * v); };
-const vers = (a, b, dt, vitesse) => a + (b - a) * (1 - Math.exp(-dt * vitesse));
-const teinte = (c, cible = new THREE.Color()) => cible.setStyle(c, THREE.LinearSRGBColorSpace);
+export const borne = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+export const lisse = v => { v = borne(v); return v * v * (3 - 2 * v); };
+export const vers = (a, b, dt, vitesse) => a + (b - a) * (1 - Math.exp(-dt * vitesse));
+export const teinte = (c, cible = new THREE.Color()) => cible.setStyle(c, THREE.LinearSRGBColorSpace);
 
-const HOLO_V = `varying vec3 vN, vV; varying float vY; void main() { vec4 p = modelViewMatrix * vec4(position, 1.); vN = normalize(normalMatrix * normal); vV = normalize(-p.xyz); vY = (modelMatrix * vec4(position, 1.)).y; gl_Position = projectionMatrix * p; }`;
-const HOLO_F = `uniform vec3 uC; uniform float uO, uT, uClair; varying vec3 vN, vV; varying float vY;
+export const HOLO_V = `varying vec3 vN, vV; varying float vY; void main() { vec4 p = modelViewMatrix * vec4(position, 1.); vN = normalize(normalMatrix * normal); vV = normalize(-p.xyz); vY = (modelMatrix * vec4(position, 1.)).y; gl_Position = projectionMatrix * p; }`;
+export const HOLO_F = `uniform vec3 uC; uniform float uO, uT, uClair; varying vec3 vN, vV; varying float vY;
   void main() { float bord = pow(1. - abs(dot(normalize(vN), normalize(vV))), 2.); float trame = .72 + .28 * sin(vY * 120. - uT * 3.);
     gl_FragColor = vec4(uC, (.1 + .75 * bord + .12 * uClair) * trame * uO); }`;
 const CONE_V = `varying vec2 vU; void main() { vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`;
@@ -34,7 +34,7 @@ const SOL_F = `uniform vec3 uC, uOr; uniform vec4 uP[6]; uniform vec3 uPc[6]; un
     float coeur = exp(-r * 1.15) * .55; c += uOr * coeur; alpha += coeur;
     for (int i = 0; i < 6; i++) { float d = length(vP - uP[i].xy); float g = exp(-d * d * 2.6) * uP[i].z; c += uPc[i] * g; alpha += g; float on = trait_(d - uP[i].w, .035) * step(.01, uP[i].w) * (1. - uP[i].w / 1.9); c += uPc[i] * on; alpha += on; }
     float loin = exp(-r * r * .018) * portee; alpha = min(alpha, 1.) * loin; gl_FragColor = vec4(uClair > .5 ? c / max(alpha / max(loin, .001), .001) : c / max(min(1., alpha / max(loin, .001)), .001), alpha); }`;
-const PLAN_V = `varying vec2 vP; void main() { vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`;
+export const PLAN_V = `varying vec2 vP; void main() { vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`;
 const GRAIN_V = `attribute float aH; uniform float uT, uA, uE; varying float vA; void main() { float k = fract(aH * 7. + uT * (.18 + .3 * aH)); vec3 p = position; p.xz *= .35 + k * .9; p.y = .12 + k * 1.5; vec4 v = modelViewMatrix * vec4(p, 1.); vA = sin(k * 3.14159) * uA; gl_Position = projectionMatrix * v; gl_PointSize = uE * (.6 + aH) / -v.z; }`;
 const GRAIN_F = `uniform vec3 uC; varying float vA; void main() { float d = length(gl_PointCoord - .5) * 2.; if (d > 1.) discard; gl_FragColor = vec4(uC, vA * (1. - d)); }`;
 
@@ -167,6 +167,14 @@ export class SceneEquipe {
     const geo = new THREE.BufferGeometry(), n = 46, pos = new Float32Array(n * 3), h = new Float32Array(n); for (let k = 0; k < n; k++) { const a = k * 2.4, r = .15 + .3 * ((k * 37 % 46) / 46); pos[k * 3] = Math.cos(a) * r; pos[k * 3 + 2] = Math.sin(a) * r; h[k] = (k * 29 % 46) / 46; }
     geo.setAttribute("position", new THREE.BufferAttribute(pos, 3)); geo.setAttribute("aH", new THREE.BufferAttribute(h, 1)); const grains = new THREE.Points(geo, this.matiere(GRAIN_V, GRAIN_F, { uC: p.uC, uA: p.uA, uE: this.uE ||= { value: 40 } })); grains.frustumCulled = false; g.add(grains);
     const { g: e, bouge } = this.embleme(id, p.uC); e.position.y = HAUT; e.rotation.y = -Math.atan2(p.place.x, 9) * .4; p.angle = e.rotation.y; g.add(e); p.embleme = e; p.bouge = bouge;
+    // son coéquipier : un poste plus petit à côté, relié au sien, montré seulement quand les binômes sont activés
+    const s = p.second = new THREE.Group(), cote = p.place.x < 0 ? -1 : 1; s.position.set(cote * 1.02, 0, .34); s.visible = false; g.add(s); p.uS = { value: .4 };
+    const socle = new THREE.Mesh(new THREE.CylinderGeometry(.3, .33, .08, 40), this.metal()); socle.position.y = .04; s.add(socle);
+    const tour = new THREE.Mesh(new THREE.TorusGeometry(.3, .01, 6, 56), this.lumiere(p.uC)); tour.rotation.x = Math.PI / 2; tour.position.y = .085; s.add(tour);
+    const cone2 = new THREE.Mesh(new THREE.CylinderGeometry(.26, .2, .6, 32, 1, true), this.matiere(CONE_V, CONE_F, { uC: p.uC, uO: p.uS })); cone2.position.y = .38; s.add(cone2);
+    const joyau = p.joyau = this.piece(s, new THREE.IcosahedronGeometry(.19, 0), p.uC, { y: .58, angle: 1 }); joyau.add(new THREE.Mesh(new THREE.SphereGeometry(.05, 14, 10), this.lumiere(p.uC)));
+    this.ligne(s, [[-cote * .3, .09, -.1], [-cote * .5, .09, -.17]], p.uC, .8);
+    const zone2 = new THREE.Mesh(new THREE.CylinderGeometry(.34, .34, .95, 8), new THREE.MeshBasicMaterial({ visible: false })); zone2.position.y = .45; zone2.userData.id = id; s.add(zone2); p.zone2 = zone2;
     const zone = new THREE.Mesh(new THREE.CylinderGeometry(.78, .78, 1.9, 10), new THREE.MeshBasicMaterial({ visible: false })); zone.position.y = .9; zone.userData.id = id; g.add(zone); p.zone = zone;
     const c = new THREE.QuadraticBezierCurve3(new THREE.Vector3(0, 1.42, 0), new THREE.Vector3(p.place.x * .5, 2.25, p.place.z * .5), new THREE.Vector3(p.place.x, HAUT + .1, p.place.z));
     p.lien = { uV: { value: .5 }, uFlux: { value: 0 }, uO: { value: 0 } }; const f = new THREE.Mesh(new THREE.TubeGeometry(c, 40, .02, 6), this.matiere(CONE_V, FLUX_F, { uC: { value: this.or }, uC2: p.uC, ...p.lien })); this.scene.add(f);
@@ -176,7 +184,8 @@ export class SceneEquipe {
   // ------------------------------------------------------------------ l'état réel
   /** @param {{ agents: {id, couleur, etat, avance, ton}[], phase: string, passages: {de, vers, vif}[], retour: string[], faits: string[] }} e */
   maj(e) {
-    e.agents.forEach((a, i) => { const p = this.postes.get(a.id) || (i < 6 ? this.poste(a.id, i, a.couleur) : null); if (!p) return; if (p.etat !== a.etat || (p.ia && a.ia && p.ia !== a.ia)) p.onde = .01; Object.assign(p, { ia: a.ia, etat: a.etat, avance: a.avance, ton: a.ton }); });
+    e.agents.forEach((a, i) => { const p = this.postes.get(a.id) || (i < 6 ? this.poste(a.id, i, a.couleur) : null); if (!p) return; if (p.etat !== a.etat || (p.ia && a.ia && p.ia !== a.ia)) p.onde = .01; Object.assign(p, { ia: a.ia, etat: a.etat, avance: a.avance, ton: a.ton, travailSecond: a.second }); p.second.visible = !!a.duo; });
+    const duos = e.agents.some(a => a.duo); if (duos !== !!this.duos) { this.duos = duos; if (!this.choisi) this.but.d = this.recul(); }
     this.phase = e.phase; this.retour = new Set(e.retour);
     const voulus = new Map(e.passages.map(x => [`${x.de}>${x.vers}`, x]));
     for (const [k, l] of this.liens) if (!voulus.has(k)) { this.scene.remove(l.m); l.m.geometry.dispose(); l.m.material.dispose(); this.matieres.splice(this.matieres.indexOf(l.m.material), 1); this.liens.delete(k); }
@@ -194,14 +203,16 @@ export class SceneEquipe {
   reserver(g, d, h, b) { this.marge = { g, d, h, b }; this.sale = 3; }
   choisir(id) {
     if (id === this.choisi) return; this.choisi = id; const p = this.postes.get(id);
-    Object.assign(this.but, p ? { x: p.place.x * .72, y: .95, z: p.place.z * .72, d: 7.2, az: p.place.x * .07, el: .3 } : { x: 0, y: .75, z: 0, d: 11.2, az: 0, el: .46 }); this.sale = 3;
+    Object.assign(this.but, p ? { x: p.place.x * .72, y: .95, z: p.place.z * .72, d: 7.2, az: p.place.x * .07, el: .3 } : { x: 0, y: .75, z: 0, d: this.recul(), az: 0, el: .46 }); this.sale = 3;
   }
+  /** Avec les coéquipiers, la salle est plus large : la vue d'ensemble recule un peu. */
+  recul() { return this.duos ? 13 : 11.2; }
   recentrer() { this.choisi = null; this.choisir(""); this.o.choisir(""); }
 
   // ------------------------------------------------------------------ souris, doigt, molette
   gestes() {
     const t = this.toile, rayon = new THREE.Raycaster(), v = new THREE.Vector2(); let pris = null;
-    const sous = e => { const r = t.getBoundingClientRect(); v.set((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2); rayon.setFromCamera(v, this.camera); return rayon.intersectObjects([this.zoneCoeur, ...[...this.postes.values()].map(p => p.zone)])[0]?.object.userData.id || ""; };
+    const sous = e => { const r = t.getBoundingClientRect(); v.set((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2); rayon.setFromCamera(v, this.camera); return rayon.intersectObjects([this.zoneCoeur, ...[...this.postes.values()].flatMap(p => p.second.visible ? [p.zone, p.zone2] : [p.zone])])[0]?.object.userData.id || ""; };
     t.addEventListener("pointerdown", e => { pris = { x: e.clientX, y: e.clientY, az: this.but.az, el: this.but.el, bouge: false }; t.setPointerCapture(e.pointerId); });
     t.addEventListener("pointermove", e => {
       if (!pris) { t.style.cursor = sous(e) ? "pointer" : "grab"; return; }
@@ -246,6 +257,7 @@ export class SceneEquipe {
     const actifs = [...this.postes.values()].some(p => p.etat !== "libre"), force = this.phase ? 1 : actifs ? .35 : 0; this.elan = vers(this.elan || 0, force, dt, 3);
     this.uSol.uBalai.value = this.phase && !this.eco ? this.elan : Math.max(0, this.uSol.uBalai.value - dt * 1.5); this.uSol.uOuvre.value = 1 + 14 * lisse(this.ouverture * 1.3); this.coeur.scale.setScalar(.2 + .8 * lisse(this.ouverture * 2)); for (const f of this.anime) f(t, this.elan); this.lampe.intensity = (this.uClair.value ? 3 : 8) * (1 + this.elan * .35);
     for (const p of this.postes.values()) {
+      if (p.second.visible) { p.uS.value = vers(p.uS.value, p.travailSecond ? 1 : .4, dt, 4); if (!this.eco) p.joyau.rotation.set(t * .3, t * (p.travailSecond ? 2.4 : .5), 0); }
       const vif = p.etat === "travaille", alerte = p.etat === "oui" || p.etat === "pause", la = lisse(this.ouverture * 2.6 - .7 - p.i * .16), choix = this.choisi === p.id;
       p.force = vers(p.force, vif ? 1 : alerte ? .4 : 0, dt, 4); p.avanceVue = vers(p.avanceVue, p.avance, dt, 3); p.uP.value = vif ? .25 : p.avanceVue; p.arc.rotation.z = vif && !this.eco ? -t * 1.6 : 0; const bat = alerte && !this.eco ? .55 + .45 * Math.sin(t * (p.etat === "oui" ? 5 : 2)) : 1;
       if (alerte) teinte(AMBRE, p.uAnneau.value); else if (p.ton === "echec") teinte(ROUGE, p.uAnneau.value); else p.uAnneau.value.copy(p.uC.value); if (alerte) p.uAnneau.value.multiplyScalar(this.uClair.value ? 1 : bat); if (p.etat === "oui") p.uP.value = 1;

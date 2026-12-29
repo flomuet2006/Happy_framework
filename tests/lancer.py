@@ -30,6 +30,7 @@ import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -42,6 +43,7 @@ SUITES = os.path.join(ICI, "suites")
 ATTENDU = os.path.join(ICI, "attendu")
 CATALOGUE = os.path.join(ICI, "suites.json")
 DUREE_MAX_S = 240
+REPRISES_MAX_S = 10 * 60        # au-delà, les seconds essais s'arrêtent : les suites restantes gardent leur échec
 
 # Ce qui varie d'une exécution à l'autre sans que le comportement change.
 MASQUES_COMMUNS = [
@@ -59,7 +61,8 @@ MASQUES_COMMUNS = [
 
 def catalogue() -> dict:
     """{suite: {"masques": [[regex, remplacement]], "reseau": bool, "lignes_ignorees": [regex],
-    "necessite": [module Python facultatif : la suite est ignorée s'il n'est pas installé]}}.
+    "necessite": [module Python facultatif : la suite est ignorée s'il n'est pas installé],
+    "fichiers": [fichier du projet, « web/… » : la suite est ignorée s'il n'est pas dans cette copie, trop gros pour GitHub]}}.
     Une suite qui se termine avec le code 77 est ignorée aussi : sa dernière ligne dit pourquoi."""
     try:
         with open(CATALOGUE, encoding="utf-8") as f:
@@ -90,6 +93,30 @@ def attendre_minuit(marge_s: int = 90):
         time.sleep(reste + 1)
 
 
+def executer(commande: list, dossier: str, env: dict, delai: float) -> tuple:
+    """(sortie, code). Au bout du délai, la suite ET tout ce qu'elle a lancé sont arrêtés. La sortie va dans des fichiers :
+    avec un tube, un programme oublié par la suite le garde ouvert, et Windows attendrait sa fin sans limite."""
+    with tempfile.TemporaryFile() as fo, tempfile.TemporaryFile() as fe:
+        p = subprocess.Popen(commande, cwd=dossier, env=env, stdout=fo, stderr=fe, start_new_session=os.name != "nt")
+        try:
+            code = p.wait(delai)
+        except BaseException as e:
+            if os.name == "nt":
+                subprocess.run(["taskkill", "/T", "/F", "/PID", str(p.pid)], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                               stderr=subprocess.DEVNULL, timeout=30)
+            else:
+                os.killpg(p.pid, signal.SIGKILL)
+            p.kill()
+            if not isinstance(e, subprocess.TimeoutExpired):
+                raise
+            code = "délai dépassé"
+        textes = []
+        for f in (fo, fe):
+            f.seek(0)
+            textes.append(f.read().decode("utf-8", "replace").replace("\r\n", "\n"))
+    return "".join(textes), code
+
+
 def lancer_suite(nom: str, regles: dict, racine: str = RACINE, python: str = sys.executable) -> dict:
     chemin = os.path.join(SUITES, nom + ".py")
     if regles.get("reseau") and os.environ.get("JARVIS_SANS_RESEAU"):
@@ -100,6 +127,9 @@ def lancer_suite(nom: str, regles: dict, racine: str = RACINE, python: str = sys
     if manquants:
         return {"suite": nom, "statut": "ignorée", "raison": f"bibliothèque facultative absente : {', '.join(manquants)}",
                 "duree_s": 0.0}
+    absents = [f for f in regles.get("fichiers", []) if not os.path.isfile(os.path.join(racine, *f.split("/")))]
+    if absents:
+        return {"suite": nom, "statut": "ignorée", "raison": f"fichier absent de cette copie : {', '.join(absents)}", "duree_s": 0.0}
     attendre_minuit()
     dossier = tempfile.mkdtemp(prefix="jarvis_test_")
     env = {**os.environ, "JARVIS_RACINE": racine, "PYTHONHASHSEED": "0", "PYTHONIOENCODING": "utf-8",
@@ -118,12 +148,7 @@ def lancer_suite(nom: str, regles: dict, racine: str = RACINE, python: str = sys
            "PYTHONPATH": os.path.join(ICI, "outils") + os.pathsep + os.environ.get("PYTHONPATH", "")}
     debut = time.time()
     try:
-        r = subprocess.run([python, "-X", "utf8", chemin], cwd=dossier, env=env, capture_output=True,
-                           text=True, encoding="utf-8", errors="replace", timeout=regles.get("duree_max_s", DUREE_MAX_S))
-        sortie, code = r.stdout + r.stderr, r.returncode
-    except subprocess.TimeoutExpired as e:
-        sortie = (e.stdout or "") if isinstance(e.stdout, str) else ""
-        code = "délai dépassé"
+        sortie, code = executer([python, "-X", "utf8", chemin], dossier, env, regles.get("duree_max_s", DUREE_MAX_S))
     finally:
         shutil.rmtree(dossier, ignore_errors=True)
     duree = round(time.time() - debut, 2)
@@ -171,8 +196,9 @@ def lancer(noms=None, racine: str = RACINE, paralleles: int = 1, reprise: bool =
             resultats.append(res)
             afficher(res)
     # Un ordinateur occupé peut ralentir une suite : elle a droit à un second essai, seule. Le rapport le dit.
+    fin_reprises = time.monotonic() + REPRISES_MAX_S
     for i, res in enumerate(resultats):
-        if reprise and res["statut"] == "échec":
+        if reprise and res["statut"] == "échec" and time.monotonic() < fin_reprises:
             print(f"    second essai de {res['suite']}…", flush=True)
             second = lancer_suite(res["suite"], regles.get(res["suite"], {}), racine)
             if second["statut"] == "ok":

@@ -7,6 +7,7 @@ happy.py réimporte chaque fonction : « happy.nom » et « core.nom » restent 
 """
 import sys
 import json
+import math
 import os
 import re
 import threading
@@ -38,6 +39,8 @@ def definir_cle_api(cle: str) -> bool:
     _core.CONFIG["cle_api_groq"] = cle
     _core.sauvegarder_config()
     _core.CLE_API = cle or os.environ.get("GROQ_API_KEY")
+    if vars(_core).get("_passerelle") is not None:
+        _core._passerelle.oublier_echecs("groq")          # nouvelle clé : on la réessaie tout de suite
     if _core.IA_DISPONIBLE and _core.CLE_API:
         try:
             _core.client_ia = _core._creer_client_ia(_core.CLE_API)
@@ -359,6 +362,15 @@ def classer_erreur_ia(e) -> str:
     return "autre"
 
 
+def _attente_lisible(secondes: float) -> str:
+    """« 9 s », « 4 min », « 1 h 12 min » : jamais moins que l'attente donnée, à la minute près."""
+    if secondes < 60:
+        return f"{max(1, math.ceil(secondes))} s"
+    minutes = math.ceil(secondes / 60) if secondes < 3600 else round(secondes / 60)
+    heures, minutes = divmod(minutes, 60)
+    return " ".join(x for x in (f"{heures} h" if heures else "", f"{minutes} min" if minutes else "") if x)
+
+
 def message_erreur_ia(e) -> str:
     """Message d'erreur lisible (commence par « Erreur » : la GUI en fait
     un toast rouge automatiquement)."""
@@ -366,6 +378,10 @@ def message_erreur_ia(e) -> str:
         return str(e.message_utilisateur)
     categorie = _core.classer_erreur_ia(e)
     detail = _core.MESSAGES_ERREUR_IA.get(categorie)
+    if categorie == "quota":
+        attente = getattr(e, "attente_ia", 0) or _core._attente_quota(e)
+        if attente:
+            detail = f"quota Groq atteint. Réessaie dans {_attente_lisible(attente)} ou choisis un autre modèle dans Réglages."
     if not detail:
         return f"Erreur lors de l'appel à l'IA : {e}"
     # on précise QUEL modèle a échoué : « modèle indisponible » sans nom
@@ -376,11 +392,28 @@ def message_erreur_ia(e) -> str:
     return f"Erreur IA : {detail}"
 
 
+_REFLEXION_JETONS = 600       # GPT-OSS réfléchit avant de répondre, et ses pensées comptent dans max_tokens
+
+
+def _reglages_du_modele(modele, optionnels, params) -> tuple:
+    """Les réglages que ce modèle accepte. GPT-OSS ne sait pas ne pas réfléchir (« none » est refusé : low, medium ou high) et
+    n'a pas de « reasoning_format » ; une réponse courte reçoit de la place en plus, sinon la réflexion la coupe."""
+    if "gpt-oss" not in str(modele).lower():
+        return dict(optionnels or {}), params
+    options = {k: v for k, v in (optionnels or {}).items() if k != "reasoning_format"}
+    if options.get("reasoning_effort") == "none":
+        options["reasoning_effort"] = "low"
+    if 0 < (params.get("max_tokens") or 0) < 1500:
+        params = {**params, "max_tokens": params["max_tokens"] + _REFLEXION_JETONS}
+    return options, params
+
+
 def _creer_avec_options(modele, messages, optionnels, description, **params):
     """Un appel sur UN modèle : retire définitivement les paramètres
     optionnels qu'il refuse, et ne réessaie que les pannes passagères."""
     refuses = _core._PARAMS_REFUSES.setdefault(modele, set())
-    options = {k: v for k, v in (optionnels or {}).items() if k not in refuses}
+    options, params = _reglages_du_modele(modele, optionnels, params)
+    options = {k: v for k, v in options.items() if k not in refuses}
 
     def _essai():
         debut = time.time()
@@ -449,6 +482,11 @@ def _candidats_modeles(modele: str, secours: bool) -> list:
 
 def _module_local():
     return vars(_core).get("_local")
+
+
+def _groq_de_cote() -> bool:
+    pg = vars(_core).get("_passerelle")
+    return bool(pg is not None and pg._restant("groq"))
 
 
 def groq_sature() -> bool:
@@ -548,6 +586,9 @@ def noter_sante(moteur: str, ok: bool, erreur=None):
     d = _core.SANTE_IA.setdefault(moteur, {})
     d.update(ok=ok, t=time.time(), erreur=str(erreur)[:200] if erreur else "",
              categorie=_core.classer_erreur_ia(erreur) if erreur is not None else "")
+    if ok and moteur == "groq" and vars(_core).get("_passerelle") is not None:
+        _core._passerelle.oublier_echecs("groq")
+        _core._passerelle.confirmer_echecs()
     if ok and moteur in ("groq", "secours"):
         loc, pg = _core._module_local(), vars(_core).get("_passerelle")
         if loc is not None and pg is not None and pg.pret():      # 7.1 : un service en ligne répond de nouveau -> on décharge Ollama
@@ -662,6 +703,12 @@ def creer_completion(modele, messages, *, optionnels=None, secours=True,
             _core.logger.warning("Modèle local en échec (%s) : bascule sur Groq.", str(e)[:200])
             _core._signaler_une_fois("local_ko", "Le modèle local ne répond pas : je passe par Groq.")
             modele = _core.MODELE_IA
+    if secours and _core.client_ia and _groq_de_cote() and _core.secours_pret():    # Groq échoue à chaque essai : une autre IA d'abord
+        try:
+            return _core.creer_completion(sec.nom(), messages, optionnels=optionnels, secours=False,
+                                          description=description, **params)
+        except Exception as e:
+            _core.logger.warning("Groq est de côté et le secours échoue (%s) : j'essaie Groq quand même.", str(e)[:200])
     if not _core.client_ia:
         tout_en_pause = None
         if secours and _core.secours_pret() and not sec.est_secours(modele):
@@ -728,7 +775,8 @@ def creer_completion(modele, messages, *, optionnels=None, secours=True,
                     attentes.append(_core._attente_quota(e))
                 if categorie not in ("quota", "modele", "serveur"):
                     tous_recuperables = False
-                    break
+                    if not _refusee_par_cette_ia(e):
+                        break
         # Tous les modèles sont en limite de débit, mais pour quelques secondes :
         # mieux vaut attendre que répondre par une erreur.
         if (passe == 0 and tous_recuperables and attentes and not (secours and _core.secours_pret())
@@ -740,12 +788,16 @@ def creer_completion(modele, messages, *, optionnels=None, secours=True,
         break
     if loc is not None:
         loc.tracer(modele, description, debut, ok=False, erreur=str(premiere))
+    connues = [a for a in attentes if a > 0]
+    if connues:
+        premiere.attente_ia = min(connues)                 # le premier modèle qui revient suffit
     _core.noter_sante("groq", False, premiere)
     # 6.0 : Groq saturé, en panne, injoignable, modèle retiré ou clé refusée -> le FOURNISSEUR DE SECOURS
     # répond (même qualité qu'un gros modèle en ligne), avant le cerveau local.
     categorie = _core.classer_erreur_ia(premiere)
     tout_en_pause = None
-    if secours and _core.secours_pret() and categorie in ("quota", "serveur", "reseau", "modele", "cle"):
+    refusee = _refusee_par_cette_ia(premiere)
+    if secours and _core.secours_pret() and (refusee or categorie in ("quota", "serveur", "reseau", "modele", "cle")):
         try:
             resultat = _core.creer_completion(sec.nom(), messages, optionnels=optionnels, secours=False,
                                         description=description, **params)
@@ -753,6 +805,8 @@ def creer_completion(modele, messages, *, optionnels=None, secours=True,
                 pass
                 _core._GROQ_SATURE_JUSQUA = time.time() + max(30.0, _core._attente_quota(premiere) or 60.0)
             _core.noter_bascule("Groq", sec.libelle(), categorie)
+            if categorie in ("serveur", "reseau") and vars(_core).get("_passerelle") is not None:
+                _core._passerelle.noter_echec("groq", categorie)
             _core._signaler_une_fois("groq_ko_secours", f"Groq ne répond pas ({categorie}) : je passe par {sec.libelle()}, "
                                                   "tu ne devrais rien remarquer.")
             return resultat
@@ -762,11 +816,12 @@ def creer_completion(modele, messages, *, optionnels=None, secours=True,
                 tout_en_pause = e2
     # Groq saturé, en panne ou injoignable : le modèle local prend le relais
     # (c'est tout l'intérêt d'avoir un cerveau sur le PC).
-    if (secours and loc is not None and _core.classer_erreur_ia(premiere) in ("quota", "serveur", "reseau", "modele")
+    if (secours and loc is not None and (refusee or categorie in ("quota", "serveur", "reseau", "modele"))
             and loc.disponible()):
         if _core.classer_erreur_ia(premiere) == "quota":
             _core._GROQ_SATURE_JUSQUA = time.time() + max(30.0, _core._attente_quota(premiere) or 60.0)
-        _core._signaler_une_fois("groq_ko", "Groq est saturé ou injoignable : je réponds avec le modèle local.")
+        if not refusee:
+            _core._signaler_une_fois("groq_ko", "Groq est saturé ou injoignable : je réponds avec le modèle local.")
         _core.noter_bascule("Groq", "cerveau local", _core.classer_erreur_ia(premiere))
         return _core.creer_completion(loc.nom(), messages, optionnels=optionnels, secours=False,
                                 description=description, **params)
@@ -932,6 +987,16 @@ def _echec_outils(e) -> bool:
     msg = str(e).lower()
     return ("tool_use_failed" in msg or "tool call validation" in msg
             or ("tool" in msg and "not supported" in msg))
+
+
+_RE_DEMANDE_MAL_FAITE = re.compile(r"\bmessages\b.*\b(?:invalid|must|required|missing)\b|\binvalid (?:json|format)\b", re.I | re.S)
+
+
+def _refusee_par_cette_ia(e) -> bool:
+    """Demande trop longue, ou refusée par cette IA : une autre peut l'accepter. Pas un appel d'outil mal formé (il est refait sans
+    outils par _completion_outils), ni une demande que HAPPY a mal construite : toutes les IA la refuseraient."""
+    categorie = _core.classer_erreur_ia(e)
+    return categorie == "contexte" or (categorie == "requete" and not _core._echec_outils(e) and not _RE_DEMANDE_MAL_FAITE.search(str(e)))
 
 
 def _messages_sans_outils(messages) -> list:

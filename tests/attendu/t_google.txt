@@ -45,7 +45,7 @@ Agenda, demain :
 - demain à 9h : Dentiste
 - demain à 9h : Créé par HAPPY
 - demain à 9h : Cours de réseau
-C'est noté : « Appeler maman », demain à 18h, répété (hebdomadaire).
+C'est noté : « Appeler maman », demain, DATE à 18h, répété chaque JOUR.
   copie Google : Appeler maman ['RRULE:FREQ=WEEKLY'] {'dateTime': 'DATE', 'timeZone': 'Europe/Paris'}
   google_id local : ['gNEW']
 Supprimé : « Appeler maman ».

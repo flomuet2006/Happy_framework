@@ -19,3 +19,6 @@ resultat-tests.json
 
 # cle privee du createur : jamais dans les sources
 *.pem
+
+# notes et fiches de cours : personnelles (leur place est Documents > HAPPY)
+/Notes de cours/

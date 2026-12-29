@@ -33,6 +33,8 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+import happy_disque
+
 _core = None
 NOM = "happy"
 PORT_DEFAUT = 8767
@@ -95,24 +97,11 @@ def _chemin() -> str:
 
 
 def _lire_fichier() -> dict:
-    try:
-        with open(_chemin(), encoding="utf-8") as f:
-            d = json.load(f)
-        return d if isinstance(d, dict) else {}
-    except Exception:
-        return {}
+    return happy_disque.lire_json(_chemin(), {}, dict)
 
 
 def _ecrire_fichier(d: dict):
-    chemin = _chemin()
-    tmp = chemin + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(d, f, ensure_ascii=False, indent=1)
-    try:
-        os.chmod(tmp, 0o600)
-    except OSError:
-        pass
-    os.replace(tmp, chemin)
+    happy_disque.ecrire_json(_chemin(), d, prive=True, indent=1)
 
 
 def jeton() -> str:

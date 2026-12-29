@@ -1,0 +1,73 @@
+=== 1) la question, et rien sans accord
+sans boîte, aucune question : False
+avec une boîte, la question est posée : True | accord par défaut : False
+sans réponse, envoi : '' | boîte : 0
+refus, envoi : '' | boîte : 0 | reposée : False
+seul un vrai oui compte : False
+=== 2) accepté : une fois par erreur, sans rien de personnel
+   AttributeError | n = 2 | 'NoneType' object has no attribute 'jouer' | ['happy_exemple.py:2 f'] | Lecture de %s impossible
+   ValueError | n = 1 |  | ['happy_exemple.py:2 f'] | Lecture de %s impossible
+   FileNotFoundError | n = 1 | ENOENT | ['happy_exemple.py:2 f'] | Lecture de %s impossible
+rien de personnel : True
+Internet coupé, rien de noté : True
+envoi : erreurs | une deuxième fois : ''
+illisible dans la boîte : True
+boîte en panne : ''
+reparti ensuite : erreurs
+=== 3) mise à jour
+de l'ancienne version : True | erreur pas encore partie gardée : [('ZeroDivisionError', True)]
+compte rendu : maj | une seule fois : ''
+un seul branchement sur le journal : 1
+=== 4) signaler soi-même, même après un refus
+vide : False | envoyé : True
+aperçu : coucou
+à la voix : Écris ce qui ne va pas dans la fenêtre qui s'ouvre. Tu verras tout ce qui part avant d'envoyer. [{'ouvrir': 'message'}]
+phrases qui n'en sont pas : [None, None, None]
+=== 5) plantage au lancement, erreur de la page
+[('OSError', ['happy_web.py:12 main', 'happy_audio.py:7 ouvrir'], 1)]
+page : [True, False, False, False, True]
+=== 6) chez le créateur
+réservé : Réservé au créateur de HAPPY. | Réservé au créateur de HAPPY.
+le créateur n'a pas la question : False
+clé seule, tout est fermé : {'Tes signalements sont verrouillés. Dis « qui suis-je ? » devant la webcam pour les ouvrir.'} | montré : []
+à la voix, fermé : Tes signalements sont verrouillés. Dis « qui suis-je ? » devant la webcam pour les ouvrir.
+« Me reconnaître », quelqu'un d'autre : {'ok': False, 'message': 'Visage non reconnu.'}
+« Me reconnaître », le créateur : {'ok': True, 'message': 'Tes signalements sont ouverts.'} | ouvert : True
+Nouveaux retours : 5. | boîte vidée : True | {'recus': 5, 'inedites': 6, 'messages': 1}
+téléphone : ['Retours de tes utilisateurs. Messages : 1. Nouvelles erreurs : 6.']
+   AttributeError | rapports : 1 | fois : 2 | ['happy_exemple.py:2 f'] | 'Lecture de %s impossible'
+   ValueError | rapports : 1 | fois : 1 | ['happy_exemple.py:2 f'] | 'Lecture de %s impossible'
+   FileNotFoundError | rapports : 1 | fois : 1 | ['happy_exemple.py:2 f'] | 'Lecture de %s impossible'
+   IndexError | rapports : 1 | fois : 1 | ['happy_exemple.py:2 f'] | 'Lecture de %s impossible'
+   ZeroDivisionError | rapports : 1 | fois : 1 | ['happy_exemple.py:2 f'] | 'Lecture de %s impossible'
+   KeyError | rapports : 1 | fois : 1 | ['happy_x.py:1 f'] | 'lignesuivante'
+système piégé remplacé : ?
+déjà lu, pas compté deux fois : Rien de nouveau dans la boîte. | alertes : 1
+message : Le bouton Vocal ne fait rien <img src=x onerror=alert(1)>
+visage reconnu : ['Tu as du nouveau dans tes signalements. Messages : 1. Erreurs : 6. Je te les affiche.'] [{'accueil': True}]
+regardés, plus annoncés : [] []
+refermé entre-temps, rien n'est dit : [] []
+à la voix : Erreurs à corriger chez tes utilisateurs : 6. La plus répandue est dans happy_exemple.py, nombre de rapports : 1. La liste est à l'écran.
+effacer à la demande : ['Message introuvable.', 'Message introuvable.', 'Message supprimé.'] | messages : 0
+=== 7) corriger
+Type : AttributeError ('NoneType' object has no attribute 'jouer')
+message libre jamais dans la copie : True
+ordres glissés dans un faux rapport : False
+marquée : corrigee
+revue dans une version plus récente : revenue
+=== 8) ouvrir la boîte sur Cloudflare
+Ce n'est pas un jeton Cloudflare : copie-le en entier.
+Ta boîte est ouverte. Publie une nouvelle version de HAPPY : c'est elle qui enverra les retours.
+GET /accounts
+GET /accounts/compte/storage/kv/namespaces
+POST /accounts/compte/storage/kv/namespaces
+PUT /accounts/compte/workers/scripts/happy-retours
+liaisons RETOURS, LECTURE
+jeton de lecture absent du programme : True
+GET /accounts/compte/workers/subdomain
+PUT /accounts/compte/workers/subdomain
+POST /accounts/compte/workers/scripts/happy-retours/subdomain
+BOITE = "https://happy-retours.happy-test.workers.dev" | clé publique écrite : True | clé privée absente : True | reste du fichier intact : True
+fichier remplacé par un nouveau zip, adresse remise : True
+=== 9) aucun journal ne colle une valeur dans sa phrase fixe
+[]

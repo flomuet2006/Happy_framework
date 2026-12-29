@@ -1,0 +1,98 @@
+=== 1) les dates
+   ok   « le 15 à 10h »
+   ok   « le quinze à dix heures »
+   ok   « le 31 à 8h »
+   ok   « demain à sept heures »
+   ok   « demain sept heures et demie »
+   ok   « demain à vingt et une heures quinze »
+   ok   « demain à 8h et quart »
+   ok   « après-demain à 7h moins le quart »
+   ok   « demain à huit heures moins dix »
+   ok   « demain à midi et demi »
+   ok   « demain à sept heures du soir »
+   ok   « lundi en huit »
+   ok   « lundi en huit à 14h »
+   ok   « dimanche prochain à 15h »
+   ok   « lundi prochain à 9h »
+   ok   « dans trois semaines à 14h »
+   ok   « dans deux jours à huit heures »
+   ok   « dans un mois à 10h »
+   ok   « dans une heure et demie »
+   ok   « dans HH:MM »
+   ok   « dans vingt-cinq minutes »
+   ok   « dans trois quarts d'heure »
+   ok   « dans une demi-heure »
+   ok   « mardi 5 à 10h »
+   ok   « le 5 janvier à 10h »
+   ok   « le 1er janvier à midi »
+   ok   « le JJ/MM à 14h »
+   ok   « ce soir à minuit »
+   ok   « le 5 du mois prochain à 9h »
+   ok   « mardi de la semaine prochaine à 9h »
+   ok   « ce soir »
+   ok   « vendredi 18h »
+   ok   « à 18h »
+   ok   « à 8h »
+   ok   « DATE »
+   ok   « le 32 à 10h » n'existe pas
+   ok   « demain à 25h » n'existe pas
+   ok   « le 31 février » n'existe pas
+   ok   « quand ça me chante » n'existe pas
+=== 2) les rappels répétés
+   ok   « rappelle-moi tous les jours à 9h de prendre mon médicament »
+   ok      la réponse dit la règle
+   ok   « rappelle-moi chaque lundi à 8h de sortir les poubelles »
+   ok      la réponse dit la règle
+   ok   « rappelle-moi le lundi à 8h de sortir les poubelles »
+   ok      la réponse dit la règle
+   ok   « rappelle-moi de sortir les poubelles tous les mardis à vingt heures »
+   ok      la réponse dit la règle
+   ok   « rappelle-moi tous les soirs à HH:MM de fermer les volets »
+   ok      la réponse dit la règle
+   ok   « rappelle-moi le 5 de chaque mois à 10h de payer le loyer »
+   ok      la réponse dit la règle
+   ok   « ajoute cours de piano tous les mercredis à 17h à mon agenda »
+   ok      la réponse dit la règle
+   ok   « rappelle-moi lundi à 8h de sortir les poubelles »
+   ok      la réponse dit la règle
+   ok   « rappelle-moi le lundi 4 janvier à 8h de rendre le livre »
+   ok      la réponse dit la règle
+   ok   le réveil aussi se répète
+   ok   le 31 de chaque mois revient au 31 après février : ['DATE', 'DATE', 'DATE']
+=== 3) un titre propre
+   ok   « rappelle-moi demain à sept heures d'appeler Karim »
+   ok   « rappelle-moi à sept heures moins le quart d'appeler Karim »
+   ok   « rappelle-moi le 15 à 10h de rappeler la banque »
+   ok   « rappelle-moi dans trois semaines à 14h de rendre le livre »
+   ok   « rappelle-moi à 18h de préparer la réunion de demain »
+   ok   « rappelle-moi dans 10 minutes de préparer la réunion de 14h »
+   ok   « rappelle-moi demain à 8h de prendre le 15 »
+   ok   « ajoute réunion demain de 14h à 16h à mon agenda »
+=== 4) la réponse relit le jour, la date et l'heure
+   ok   « rappelle-moi demain à HH:MM d'appeler le dentiste » -> demain, lundi 28 décembre à HH:MM
+   ok   « rappelle-moi ce soir à 21h d'appeler Léa » -> aujourd'hui, dimanche 27 décembre à 21h
+   ok   « rappelle-moi vendredi à 18h de sortir » -> vendredi 1er janvier 2027 à 18h
+=== 5) refusé ou douteux : une question, et rien de noté
+   ok   « rappelle-moi hier à 10h d'appeler Karim » -> Cette date est déjà passée (samedi 26 décembre à 10h).
+   ok   « rappelle-moi aujourd'hui à 8h d'appeler Karim » -> Cette date est déjà passée (aujourd'hui, dimanche 27 décembre à 8h).
+   ok   « rappelle-moi le 3 mars 2020 à 10h d'appeler Karim » -> Cette date est déjà passée (mardi 3 mars 2020 à 10h).
+   ok   « rappelle-moi lundi dernier à 10h d'appeler Karim » -> Cette date est déjà passée (lundi 21 décembre à 10h).
+   ok   « rappelle-moi vendredi prochain à 10h d'appeler Karim » -> « vendredi prochain », c'est le vendredi 1er janvier ou le vendredi 8 janvier ? Redis-moi le rappel avec la date. Je n'ai rien noté.
+   ok   « rappelle-moi mercredi en huit à 10h d'appeler Karim » -> « mercredi en huit », c'est le mercredi 6 janvier ou le mercredi 13 janvier ? Redis-moi le rappel avec la date. Je n'ai rien noté.
+   ok   « rappelle-moi lundi 5 janvier à 10h d'appeler Karim » -> Le 5 janvier tombe un mardi, pas un lundi. Redis-moi le rappel avec la bonne date. Je n'ai rien noté.
+   ok   « rappelle-moi demain à 7 d'appeler Karim » -> À quelle heure exactement ? Redis-moi le rappel en entier, par exemple « demain à 7h » ou « demain à 19h ». Je n'ai rien noté.
+   ok   « rappelle-moi demain à minuit d'appeler Karim » -> Minuit, c'est au début ou à la fin de ce jour-là ? Dis-moi par exemple « à HH:MM » ou « à HH:MM ». Je n'ai rien noté.
+   ok   « rappelle-moi demain ou mardi à 10h d'appeler Karim » -> J'ai compris deux moments différents : « demain » et « mardi ». Redis-moi le rappel en entier avec un seul. Je n'ai rien noté.
+   ok   « rappelle-moi demain à 9h ou 10h d'appeler Karim » -> J'ai compris deux moments différents : « à 9h » et « 10h ». Redis-moi le rappel en entier avec un seul. Je n'ai rien noté.
+   ok   « rappelle-moi avant 18h d'appeler Karim » -> À quelle heure exactement ? Redis-moi le rappel en entier, par exemple « demain à 7h » ou « demain à 19h ». Je n'ai rien noté.
+   ok   « rappelle-moi après 18h d'appeler Karim » -> À quelle heure exactement ? Redis-moi le rappel en entier, par exemple « demain à 7h » ou « demain à 19h ». Je n'ai rien noté.
+   ok   « rappelle-moi chaque lundi et le 5 à 8h d'appeler Karim » -> J'ai compris deux moments différents : « chaque lundi » et « le 5 ». Redis-moi le rappel en entier avec un seul. Je n'ai rien noté.
+   ok   « rappelle-moi tous les jours d'appeler Karim » -> À quelle heure exactement ? Redis-moi le rappel en entier, par exemple « demain à 7h » ou « demain à 19h ». Je n'ai rien noté.
+   ok   « rappelle-moi tous les 15 jours à 8h d'appeler Karim » -> Je sais répéter un rappel tous les jours, du lundi au vendredi, un jour par semaine ou une fois par mois. Dis-moi par exemple « chaque lundi à 8h ». Je n'ai rien noté.
+   ok   « rappelle-moi un lundi sur deux à 8h d'appeler Karim » -> Je sais répéter un rappel tous les jours, du lundi au vendredi, un jour par semaine ou une fois par mois. Dis-moi par exemple « chaque lundi à 8h ». Je n'ai rien noté.
+   ok   « rappelle-moi tous les lundis et jeudis à 8h d'appeler Karim » -> Je sais répéter un rappel tous les jours, du lundi au vendredi, un jour par semaine ou une fois par mois. Dis-moi par exemple « chaque lundi à 8h ». Je n'ai rien noté.
+   ok   « rappelle-moi tous les jours sauf le dimanche à 8h d'appeler Karim » -> Je sais répéter un rappel tous les jours, du lundi au vendredi, un jour par semaine ou une fois par mois. Dis-moi par exemple « chaque lundi à 8h ». Je n'ai rien noté.
+   ok   « rappelle-moi toutes les deux semaines d'appeler Karim » -> Je sais répéter un rappel tous les jours, du lundi au vendredi, un jour par semaine ou une fois par mois. Dis-moi par exemple « chaque lundi à 8h ». Je n'ai rien noté.
+   ok   « réveille-moi demain » -> À quelle heure ? Dis-moi par exemple « réveille-moi demain à 7h ». Je n'ai rien noté.
+   ok   l'IA qui met la répétition dans la date
+   ok   ... ou la règle en toutes lettres

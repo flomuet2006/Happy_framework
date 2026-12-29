@@ -128,8 +128,8 @@ def _nettoyer_preuves():
         fichiers = sorted((os.path.join(d, f) for f in os.listdir(d)), key=os.path.getmtime)
         for f in fichiers[:-30]:
             os.remove(f)
-    except OSError:
-        pass
+    except OSError as e:
+        _core.logger.warning("Les vieilles photos du protocole sécurité n'ont pas été effacées : %s", e)
 
 
 # ------------------------------------------------------------ détection

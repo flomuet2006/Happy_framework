@@ -1,0 +1,47 @@
+=== 1) l'adresse comme on l'écrit
+   '192.168.1.20' -> 'http://192.168.1.20:8123'
+   'homeassistant.local' -> 'http://homeassistant.local:8123'
+   'homeassistant.local:8123/lovelace/0' -> 'http://homeassistant.local:8123'
+   'http://192.168.1.20:8123/' -> 'http://192.168.1.20:8123'
+   'https://maison.duckdns.org' -> 'https://maison.duckdns.org'
+   'maison.duckdns.org' -> 'https://maison.duckdns.org'
+   'monha.fr:8123' -> 'http://monha.fr:8123'
+   'ha' -> 'http://ha:8123'
+   '' -> ''
+   'pas une adresse' -> ''
+   'http://x@y' -> ''
+=== 2) un clic : trouvé, connecté, sans jeton à copier
+   {'ok': True, 'message': 'Je cherche Home Assistant sur ton réseau…'}
+   {'actif': False, 'ok': True, 'message': 'Connecté à « Maison test » : 9 appareils et capteurs.'}
+   navigateur : [('HA/auth/authorize', ['client_id', 'code_challenge', 'code_challenge_method', 'redirect_uri', 'response_type', 'state']), ('retour avec un mauvais « state »', 404), (200, True)]
+   réglages : {'url': 'HA', 'jeton': False, 'connecte': True, 'auto': {'actif': False, 'ok': True, 'message': 'Connecté à « Maison test » : 9 appareils et capteurs.'}}
+   accès durable au coffre, jamais montré : True True []
+=== 3) les vrais appareils
+   Connecté à « Maison test » : 9 appareils et capteurs. [{'type': 'light', 'nom': 'Plafonnier salon'}, {'type': 'climate', 'nom': 'Chauffage séjour'}, {'type': 'cover', 'nom': 'Volet chambre'}]
+   [{'id': 'light.bureau', 'nom': 'Lampe <b>bureau</b>', 'allume': True}, {'id': 'light.salon', 'nom': 'Plafonnier salon', 'allume': False}, {'id': 'switch.cafe', 'nom': 'Cafetière', 'allume': False}] 0
+   {'ok': True, 'message': 'Fait (basculer) : Plafonnier salon.'} ('light/toggle', {'entity_id': 'light.salon'})
+   ["Cet appareil ne se commande pas d'ici.", "Cet appareil ne se commande pas d'ici.", "Cet appareil ne se commande pas d'ici.", "Cet appareil ne se commande pas d'ici.", "Cet appareil ne se commande pas d'ici."] 1
+   à la voix : Fait (allumer) : Cafetière.
+=== 4) l'accès de 30 minutes se renouvelle tout seul
+   encore valable : 0
+   périmé : ['refresh_token']
+   refusé avant l'heure : Connecté à « Maison test » : 9 appareils et capteurs. ['refresh_token']
+   oublié par Home Assistant : Home Assistant a oublié HAPPY : clique sur « Connecter ma maison » dans Réglages › Connexions › Maison connectée.
+   revenu : True
+=== 5) reconnecter rend l'ancien accès ; changer d'adresse ne l'envoie pas ailleurs
+   ['durable1'] 1
+   même adresse : True True
+   autre adresse : Adresse enregistrée : ajoute le jeton. True False
+   un jeton collé à la main marche toujours : Connecté à « Maison test » : 9 appareils et capteurs. True
+   puis un clic le remplace : True True
+=== 6) déconnecter
+   {'ok': True, 'message': 'Maison déconnectée.'} False 2 set()
+=== 7) ce qui peut mal se passer
+   en attente : {'actif': True, 'ok': False, 'message': "À toi : connecte-toi à Home Assistant dans la page qui s'est ouverte. Je fais la suite."}
+   deuxième clic : True
+   annulé : {'actif': False, 'ok': False, 'message': ''} False
+   personne ne répond : {'actif': False, 'ok': False, 'message': "Je n'ai pas eu de réponse. Clique à nouveau sur « Connecter ma maison »."}
+   pas Home Assistant : {'actif': False, 'ok': False, 'message': 'Home Assistant ne répond pas à cette adresse. Vérifie-la, ou efface-la : je cherche tout seul.'}
+   introuvable : {'actif': False, 'ok': False, 'message': "Je ne trouve pas Home Assistant sur ton réseau. Vérifie qu'il est allumé, ou écris son adresse ci-dessous."}
+   trouvé en regardant le réseau : HA
+   adresse invalide : {'ok': False, 'message': 'Adresse invalide (ex : http://homeassistant.local:8123).'}

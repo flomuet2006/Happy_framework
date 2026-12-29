@@ -55,6 +55,7 @@ import unicodedata
 import zipfile
 
 import happy_coffre
+import happy_disque
 import happy_domaines as D
 import happy_essais
 
@@ -262,8 +263,8 @@ def _pseudo() -> str:
         _core.CONFIG["github_pseudo"] = pseudo
         try:
             _core.sauvegarder_config()
-        except Exception:
-            pass
+        except Exception as e:
+            _core.logger.warning("Le pseudo GitHub n'a pas été enregistré : %s", e)
     return pseudo
 
 
@@ -362,12 +363,6 @@ def _chemin_propre(chemin: str) -> str:
     if not c or len(c) > 300 or any(p in ("", ".", "..") for p in c.split("/")) or c.startswith(".git/") or c == ".git":
         raise ErreurGitHub(f"chemin de fichier invalide : « {str(chemin)[:80]} »")
     return c
-
-
-def _sha_blob(texte: str) -> str:
-    """Empreinte Git d'un contenu (la même que GitHub) : pour savoir si un fichier a changé."""
-    octets = texte.encode("utf-8")
-    return hashlib.sha1(b"blob %d\0" % len(octets) + octets).hexdigest()
 
 
 # ====================================================================== analyse
@@ -855,12 +850,7 @@ def _base_envoyee(depot: str, principale: str) -> dict:
 
 
 def _lire_json(chemin: str, defaut):
-    try:
-        with open(chemin, encoding="utf-8") as f:
-            v = json.load(f)
-        return v if isinstance(v, type(defaut)) else defaut
-    except (OSError, ValueError):
-        return defaut
+    return happy_disque.lire_json(chemin, defaut, type(defaut))
 
 
 def _ecrire_json(chemin: str, donnees):
@@ -2093,6 +2083,22 @@ def _fenetre_happy():
         return None
 
 
+CAPTURE_MIN = (600, 400)                          # plus petit : la fenêtre est réduite, ou ce n'est pas elle
+
+
+def _cadre_utile(lire, restaurer, attendre=time.sleep, essais: int = 6) -> tuple:
+    """Le cadre (gauche, haut, droite, bas) de la fenêtre, une fois vraiment ouverte. Réduite, elle ne mesure que
+    quelques pixels : on la rouvre et on attend. Toujours trop petite : pas de photo, les anciennes images restent."""
+    for essai in range(essais):
+        g, h, d, b = lire()
+        if d - g >= CAPTURE_MIN[0] and b - h >= CAPTURE_MIN[1]:
+            return g, h, d, b
+        if essai < essais - 1:
+            restaurer()
+            attendre(0.5)
+    raise ErreurGitHub("la fenêtre de HAPPY est réduite")
+
+
 def _photographier(fenetre) -> bytes:
     """Photo de la fenêtre de HAPPY (Windows) : premier plan, puis copie de son rectangle à l'écran, en JPEG."""
     import ctypes
@@ -2110,12 +2116,19 @@ def _photographier(fenetre) -> bytes:
     user32.ShowWindow(hwnd, 9)                                       # SW_RESTORE
     user32.SetForegroundWindow(hwnd)
     time.sleep(0.6)
-    r = wintypes.RECT()
-    try:
-        ctypes.windll.dwmapi.DwmGetWindowAttribute(hwnd, 9, ctypes.byref(r), ctypes.sizeof(r))   # cadre réel, sans ombre
-    except Exception:
-        user32.GetWindowRect(hwnd, ctypes.byref(r))
-    image = ImageGrab.grab(bbox=(r.left, r.top, r.right, r.bottom), all_screens=True).convert("RGB")
+
+    def lire():
+        r = wintypes.RECT()
+        try:                                                         # cadre réel, sans ombre
+            lu = ctypes.windll.dwmapi.DwmGetWindowAttribute(hwnd, 9, ctypes.byref(r), ctypes.sizeof(r)) == 0
+        except Exception:
+            lu = False
+        if not lu:
+            user32.GetWindowRect(hwnd, ctypes.byref(r))
+        return r.left, r.top, r.right, r.bottom
+
+    cadre = _cadre_utile(lire, lambda: (user32.ShowWindow(hwnd, 9), user32.SetForegroundWindow(hwnd)))
+    image = ImageGrab.grab(bbox=cadre, all_screens=True).convert("RGB")
     if image.width > 1600:
         image = image.resize((1600, round(image.height * 1600 / image.width)))
     sortie = io.BytesIO()

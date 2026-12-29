@@ -1,0 +1,46 @@
+=== n° 1) HAPPY revoit les images
+   ok   le modèle par défaut est celui qui voit chez Groq aujourd'hui
+   ok   un ancien réglage enregistré est remplacé, et enregistré
+   ok   modèle retiré par Groq : HAPPY prend le suivant qui voit
+   ok      et s'en souvient
+   ok      la fois d'après, un seul appel
+   ok   photo dans le Chat
+   ok   photo envoyée du téléphone
+   ok   « regarde mon écran »
+   ok   quota Groq vide : Gemini regarde à sa place
+   ok   sans Groq, Gemini regarde l'écran
+   ok   sans Groq, Gemini voit la photo du Chat
+   ok   aucune IA qui voit : HAPPY dit quoi faire
+=== n° 2) quota vide : les ordres simples marchent
+   ok   « mets un minuteur de 5 minutes »
+   ok      la demande n'est pas refaite en entier après le refus du flux
+   ok   « ouvre YouTube »
+   ok   « quel temps fait-il à Lyon ? »
+   ok   une vraie question donne la vraie attente
+   ok      et la question n'est posée qu'une fois
+   ok   l'attente est celle du premier modèle qui revient
+   ok      « try again in N_UNITE » -> N_UNITE
+   ok      « try again in 3m10s » -> 4 min
+   ok      « try again in 2h » -> 2 h
+   ok      « quota » -> pas de durée inventée
+   ok   une action déjà faite n'est pas refaite sans IA
+=== n° 3) une demande refusée passe à l'IA suivante
+   ok   « Request too large for model … »
+   ok      les autres modèles de Groq sont essayés aussi
+   ok   « Tool choice is none, but mod… »
+   ok      les autres modèles de Groq sont essayés aussi
+   ok   un autre modèle de Groq peut suffire
+   ok   une demande que HAPPY a mal construite n'est pas envoyée partout
+=== n° 4) Gemini connectée, pas Groq
+   ok   le Chat répond
+   ok   un document du téléphone est lu
+   ok   le téléphone répond
+   ok   « corrige ma sélection » marche
+   ok   les pièces 3D sans image peuvent être nommées
+   ok   sans aucune IA, le téléphone dit quoi faire
+=== n° 5) les réglages envoyés à l'IA principale sont acceptés
+   ok   aucune demande perdue au démarrage
+   ok   la réponse n'est pas coupée
+   ok   le Chat avec un document non plus
+   ok   Qwen garde « none », qu'il accepte, et sa longueur
+fini

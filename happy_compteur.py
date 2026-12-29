@@ -29,6 +29,8 @@ import sys
 import threading
 import time
 
+import happy_disque
+
 FICHIER = "compteur_ia.jsonl"
 FICHIER_GROQ = "compteur_groq.json"
 MAX_OCTETS = 3_000_000
@@ -328,11 +330,9 @@ def _sauver_groq():
     try:
         with _verrou:
             contenu = json.dumps(_groq, ensure_ascii=False)
-        with open(os.path.join(dossier, FICHIER_GROQ + ".tmp"), "w", encoding="utf-8") as f:
-            f.write(contenu)
-        os.replace(os.path.join(dossier, FICHIER_GROQ + ".tmp"), os.path.join(dossier, FICHIER_GROQ))
-    except Exception:
-        pass
+        happy_disque.ecrire_json(os.path.join(dossier, FICHIER_GROQ), json.loads(contenu), indent=None)
+    except Exception as e:
+        _core.logger.warning("Le compteur Groq n'a pas été enregistré : %s", e)
 
 
 def _charger_groq():
@@ -341,14 +341,9 @@ def _charger_groq():
     if not dossier or _groq_charge:
         return
     _groq_charge = True
-    try:
-        with open(os.path.join(dossier, FICHIER_GROQ), "r", encoding="utf-8") as f:
-            d = json.load(f)
-        if isinstance(d, dict):
-            with _verrou:
-                _groq.update(d)
-    except (OSError, ValueError):
-        pass
+    d = happy_disque.lire_json(os.path.join(dossier, FICHIER_GROQ), {}, dict)
+    with _verrou:
+        _groq.update(d)
 
 
 # ------------------------------------------------------------------ tarifs

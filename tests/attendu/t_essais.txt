@@ -23,6 +23,10 @@ elle le dit quand le test est faux : False ['t_compte : Le test attend une ancie
 IA en panne : ['t_compte : correction impossible (quota)']
 === 5) un ordinateur lent : second essai, et le rapport le dit
 ({'ok': True, 'reussis': 2, 'reprises': ['t_seul'], 'avis': []}, [])
+=== 5 ter) un test qui bloque, avec un programme oublié qui garde sa sortie ouverte : tout s'arrête à l'heure
+({'ok': False, 'reussis': 3, 'reprises': [], 'avis': []}, ['t_bloque : code de sortie délai dépassé']) ['Je relance un par un les tests qui ont échoué, 15 minutes au plus.'] | vite : True
+on sait où il en était : True
+limite générale : les tests ont dépassé le temps prévu | vite : True
 === 5 bis) un test déjà en échec avec la version en ligne ne vient pas de cet envoi
 même échec : ({'ok': True, 'reussis': 1, 'reprises': [], 'avis': []}, []) déjà : ['t_seul']
 échec différent : ({'ok': False, 'reussis': 1, 'reprises': [], 'avis': []}, ['t_seul : attendu « ok », obtenu « ce PC 45.57 »']) déjà : []
@@ -33,6 +37,6 @@ les deux à la fois : ({'ok': True, 'reussis': 1, 'reprises': [], 'avis': []}, [
 === 6) avant même de lancer
 b.py, ligne 1 :
 refusé : chemin refusé : ../dehors.py
-comme GitHub : True ['SpeechRecognition', 'pypdf', 'pillow', 'cryptography', 'pyflakes', 'pandas', 'matplotlib']
+comme GitHub : True ['SpeechRecognition', 'pypdf', 'pillow', 'cryptography', 'pyflakes', 'pandas', 'matplotlib', 'playwright==1.66.1']
 aucune clé donnée aux tests : True
 rien de HAPPY installé dans l'environnement des tests : True

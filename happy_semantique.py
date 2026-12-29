@@ -35,7 +35,6 @@ _np = None
 MODELES_CONNUS = ("embeddinggemma", "qwen3-embedding:0.6b", "bge-m3", "paraphrase-multilingual",
                   "nomic-embed-text", "mxbai-embed-large", "all-minilm")
 MODELE_CONSEILLE = "embeddinggemma"
-RRF_K = 60                        # constante classique de la fusion par rangs
 TAILLE_PASSAGE = 900              # caractères par passage de document
 CHEVAUCHEMENT = 150
 PASSAGES_PAR_DOC = 24
@@ -235,15 +234,6 @@ def chercher(source: str, question: str, n: int = 20) -> list:
     sims = matrice @ v
     ordre = np.argsort(-np.round(sims, 5), kind="stable")[:n]      # à égalité, le même ordre sur tous les processeurs
     return [(cles[i][0], cles[i][1], cles[i][2], float(sims[i])) for i in ordre if sims[i] >= SIMILARITE_MIN]
-
-
-def fusion_rrf(*classements, k: int = RRF_K) -> dict:
-    """Reciprocal Rank Fusion : {cle: score} à partir de listes de clés classées."""
-    scores = {}
-    for classement in classements:
-        for rang, cle in enumerate(classement):
-            scores[cle] = scores.get(cle, 0.0) + 1.0 / (k + rang + 1)
-    return scores
 
 
 # ============================================================

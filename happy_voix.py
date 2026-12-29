@@ -16,6 +16,8 @@ import subprocess
 import threading
 import time
 
+import happy_pannes
+
 _core = sys.modules.get("happy") or sys.modules["__main__"]
 
 
@@ -207,7 +209,8 @@ def parler(texte: str):
     # propre phrase avant de rendre la main à l'IA.
     if getattr(_core._local_lecteur, "muet", False):
         return
-    _core._sortie(f"{_core.NOM_ASSISTANT} > {texte}")          # l'interface traduit elle-même ce qu'elle affiche
+    if not texte or getattr(_core._local_lecteur, "deja_affiche", None) != texte:
+        _core._sortie(f"{_core.NOM_ASSISTANT} > {texte}")      # l'interface traduit elle-même ce qu'elle affiche
     if not texte:
         return
     if getattr(_core._local_lecteur, "capture", None) is None:
@@ -448,7 +451,7 @@ def telecharger_voix_piper() -> dict:
             _core._telechargement_piper.update(pourcent=100, message="Voix Piper installée : HAPPY parle maintenant avec elle.")
             _core.logger.info("Voix Piper téléchargée dans %s", dossier)
         except Exception as e:
-            _core._telechargement_piper["message"] = (f"Téléchargement impossible ({str(e)[:120]}). Tu peux aussi placer "
+            _core._telechargement_piper["message"] = (f"Téléchargement impossible ({happy_pannes.raison(e)}). Tu peux aussi placer "
                                                 f"{os.path.basename(url)} et son .onnx.json dans {dossier}")
             _core.logger.warning("Téléchargement de la voix Piper impossible : %s", e)
             for f in os.listdir(dossier) if os.path.isdir(dossier) else []:
@@ -985,9 +988,6 @@ class LecteurPhrases:
     def actif(self) -> bool:
         return not self._ferme and self._gen == _core._GENERATION_PAROLE
 
-    def a_parle(self) -> bool:
-        return self._nb > 0
-
     def ajouter(self, texte: str):
         """Met une phrase en file (texte brut : le nettoyage vocal est fait ici)."""
         if not self.actif() or not texte or _core.VOIX_COUPEE.is_set():
@@ -1249,7 +1249,7 @@ def ecouter_micro(silencieux: bool = False, delai: float = 5, limite: float = 8,
     if _core.SAFE_MODE_ACTIF:
         if not silencieux:
             _core.parler("Mode sans échec actif : la reconnaissance vocale est désactivée. "
-                   "Va dans Réglages pour la réactiver une fois le souci résolu.")
+                   "Va dans Diagnostic et clique sur « Réactiver ».")
         return ""
     if _core.MICRO_COUPE.is_set():
         if not silencieux:

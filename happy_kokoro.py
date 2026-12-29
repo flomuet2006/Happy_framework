@@ -16,6 +16,8 @@ import threading
 import urllib.request
 import wave
 
+import happy_pannes
+
 _core = None
 _verrou = threading.RLock()
 _moteur = {"k": None, "erreur": ""}
@@ -122,7 +124,7 @@ def _telecharger():
                                                             " Il manque encore la bibliothèque kokoro-onnx : relance build_exe.bat.")
     except Exception as e:
         _core.logger.exception("Kokoro : téléchargement impossible.")
-        _telechargement["message"] = f"Téléchargement impossible : {str(e)[:120]}"
+        _telechargement["message"] = f"Téléchargement impossible : {happy_pannes.raison(e)}"
     finally:
         _telechargement["en_cours"] = False
 

@@ -25,6 +25,8 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import happy_coffre
+import happy_disque
+import happy_pannes
 
 _core = None
 PORT_CALLBACK = 8888
@@ -48,13 +50,7 @@ def _chemin() -> str:
 
 def _lire() -> dict:
     """Les réglages de Spotify, avec les jetons du coffre. Des jetons encore en clair (version d'avant) y sont rangés."""
-    try:
-        with open(_chemin(), "r", encoding="utf-8") as f:
-            d = json.load(f)
-        if not isinstance(d, dict):
-            d = {}
-    except (OSError, ValueError):
-        d = {}
+    d = happy_disque.lire_json(_chemin(), {}, dict)
     en_clair = [k for k in JETONS if d.get(k)]
     for k in JETONS:
         if not d.get(k):
@@ -67,11 +63,7 @@ def _lire() -> dict:
 def _ecrire(d: dict):
     rates = happy_coffre.ranger({"spotify." + k: str(d.get(k) or "") for k in JETONS})
     reste = d if rates else {k: v for k, v in d.items() if k not in JETONS}      # coffre refusé : rien n'est perdu
-    os.makedirs(os.path.dirname(_chemin()), exist_ok=True)
-    tmp = _chemin() + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(reste, f, ensure_ascii=False, indent=2)
-    os.replace(tmp, _chemin())
+    happy_disque.ecrire_json(_chemin(), reste)
 
 
 def _http(methode, url, corps=None, json_=None, headers=None, timeout=15):
@@ -133,10 +125,7 @@ def etat() -> dict:
 def deconnecter() -> dict:
     with _verrou:
         _arreter_serveur()
-        try:
-            os.remove(_chemin())
-        except OSError:
-            pass
+        happy_disque.effacer(_chemin())
         happy_coffre.ranger({"spotify." + k: "" for k in JETONS})
         _conn["message"] = ""
     return etat()
@@ -209,7 +198,7 @@ def connecter(client_id: str, ouvrir=True) -> dict:
                     _conn["message"] = "Spotify connecté."
                     self._page("Spotify est connecté à HAPPY.")
                 except Exception as e:
-                    _conn["message"] = f"Connexion impossible : {e}"
+                    _conn["message"] = f"Connexion impossible : {happy_pannes.raison(e)}"
                     self._page("Connexion impossible.", 500)
                 resultat["fini"] = True
 

@@ -3,8 +3,10 @@ import os
 import sys
 
 ARGS = ["--use-gl=swiftshader", "--enable-unsafe-swiftshader"]        # dessins 3D sans carte graphique
-if sys.platform.startswith("linux") and hasattr(os, "geteuid") and os.geteuid() == 0:
+if sys.platform.startswith("linux"):           # ni root, ni les Ubuntu récents (dont GitHub) ne laissent ce Chromium-là démarrer son bac à sable
     ARGS.append("--no-sandbox")
+if sys.platform == "darwin":                      # sinon il attend le trousseau du Mac, dans une fenêtre à laquelle personne ne répond
+    ARGS += ["--use-mock-keychain", "--password-store=basic"]
 # Compte les dessins de chaque toile : « rien n'est dessiné » se vérifie, une impression de fluidité non.
 COMPTEUR = """(() => {
   window.__dessins = {};

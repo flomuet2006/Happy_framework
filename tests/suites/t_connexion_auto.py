@@ -253,7 +253,7 @@ with sync_playwright() as pw:
     X.arreter("recherche"); attendre(page, lambda: not etat()["actif"])
 
     print("\n=== 7) sans fenêtre possible (pas dans l'application) : HAPPY le dit et n'ouvre rien")
-    A.dispo = lambda: False; FENETRES.clear()
+    A.dispo = lambda: False; X._presse_dispo = lambda: False; FENETRES.clear()          # sous Windows, le presse-papiers ouvrirait le vrai navigateur
     print(" ", X.demarrer(R), "| fenêtres :", len(FENETRES))
     nav.close()
 print("\n  aucune connexion restante :", not etat()["actif"] and not etat("github")["actif"])

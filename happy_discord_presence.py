@@ -105,25 +105,6 @@ class HappyDiscordPresence:
             self._connected = False
             return False
 
-    def set_activity(self, details: str, state: str) -> bool:
-        """Met à jour les deux lignes affichées dans l'activité Discord."""
-        if not self._connected or self._rpc is None:
-            return False
-        try:
-            self._rpc.update(
-                details=details,
-                state=state,
-                large_image=LARGE_IMAGE,
-                large_text=LARGE_TEXT,
-                start=self._started_at,
-            )
-            return True
-        except Exception as exc:
-            logger.warning("Impossible de mettre à jour Discord Rich Presence : %s", exc)
-            self._connected = False
-            self._rpc = None
-            return False
-
     def start_async(self) -> None:
         """Démarre la présence en arrière-plan : HAPPY n'attend jamais Discord."""
         import threading

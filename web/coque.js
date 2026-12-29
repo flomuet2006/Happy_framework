@@ -487,7 +487,7 @@ function demarrer() {
   // Emploi du temps de la journée (happy_emploi, web/briefing.js) : briefing autour du noyau sur grand écran,
   // carte avec frise dans la conversation sinon ; une ligne dans le fil permet de rouvrir le briefing.
   const frises = new Map();
-  // emploi du temps relié depuis le briefing (lien iCal ou EcoleDirecte), comme dans Réglages › Agenda
+  // emploi du temps relié depuis le briefing (lien iCal ou EcoleDirecte), comme dans Réglages › Connexions
   const relierEmploi = (cle, valeur) => H.api("emploi", { action: "regler", cle, valeur });
   function carteJournee(d) {
     fil.querySelectorAll(`[data-jour="${CSS.escape(d.jour)}"]`).forEach(x => { x.classList.add("fait"); frises.delete(x); });
@@ -739,7 +739,7 @@ function demarrer() {
   $("#cq-mode").onclick = e => { e.stopPropagation(); $("#cq-modes").hidden = !$("#cq-modes").hidden; };
   $("#cq-modes").addEventListener("click", e => {
     const b = e.target.closest("button[data-mode]"); if (b) choisirMode(b.dataset.mode, +(b.dataset.min || 0));
-    if (e.target.id === "cq-modes-regler") { $("#cq-modes").hidden = true; allerA("travail"); H.reglages("modes"); }
+    if (e.target.id === "cq-modes-regler") { $("#cq-modes").hidden = true; allerA("travail"); H.reglages("modes", "#rg-modes"); }
   });
   $("#cq-modes").addEventListener("change", async e => {
     if (e.target.id !== "cq-nuit-auto") return;
@@ -815,7 +815,7 @@ function demarrer() {
   const clic = sel => () => $(sel)?.click();
   function commandes() {
     const nom = b => [...b.childNodes].filter(n => n.nodeType === 3).map(n => n.data).join("").trim() || b.title || b.dataset.page;        // sans l'icône ni la pastille
-    const ecrans = $$(".nav button[data-page]").filter(b => b.dataset.page !== "chat").map(b => ({
+    const ecrans = $$(".nav button[data-page]").filter(b => b.dataset.page !== "chat" && !b.hidden).map(b => ({
       t: nom(b), g: "écran",
       f: () => { allerA("travail"); H.aller(b.dataset.page); },
     }));

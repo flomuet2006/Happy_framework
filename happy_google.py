@@ -40,6 +40,8 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 import requests
 
 import happy_coffre
+import happy_disque
+import happy_pannes
 
 _core = None
 _verrou = threading.RLock()
@@ -77,11 +79,7 @@ def _chemin() -> str:
 
 
 def _lire_jetons() -> dict:
-    try:
-        with open(_chemin(), encoding="utf-8") as f:
-            brut = json.load(f)
-    except (OSError, ValueError):
-        return {}
+    brut = happy_disque.lire_json(_chemin(), {}, dict)
     if "dpapi" in brut:
         try:
             return json.loads(happy_coffre.desceller(base64.b64decode(brut["dpapi"])).decode("utf-8"))
@@ -99,26 +97,17 @@ def _ecrire_jetons(jetons: dict):
             contenu = {"dpapi": base64.b64encode(happy_coffre.sceller(texte)).decode("ascii")}
         except Exception:
             _core.logger.warning("Chiffrement DPAPI indisponible : jetons Google stockés en clair.")
-    os.makedirs(os.path.dirname(_chemin()), exist_ok=True)
-    temp = _chemin() + ".tmp"
-    with open(temp, "w", encoding="utf-8") as f:
-        json.dump(contenu, f)
-    try:
-        os.chmod(temp, 0o600)
-    except OSError:
-        pass
-    os.replace(temp, _chemin())
+    happy_disque.ecrire_json(_chemin(), contenu, prive=True, indent=None)
 
 
 def _proteger_jetons():
     """Jetons gardés en clair un jour où Windows n'avait pas chiffré : chiffrés au lancement suivant."""
     try:
-        with open(_chemin(), encoding="utf-8") as f:
-            clairs = json.load(f).get("clair")
+        clairs = happy_disque.lire_json(_chemin(), {}, dict).get("clair")
         if clairs and happy_coffre.chiffre():
             _ecrire_jetons(clairs)
-    except (OSError, ValueError, AttributeError):
-        pass
+    except (OSError, ValueError, AttributeError) as e:
+        _core.logger.warning("Les jetons Google sont restés non chiffrés : %s", e)
 
 
 def _client_fourni():
@@ -237,7 +226,7 @@ def connecter() -> dict:
             _core.logger.info("Google connecté (%s).", compte or "compte inconnu")
         except Exception as e:
             _core.logger.exception("Connexion Google impossible")
-            _etat["message"] = f"Connexion impossible : {str(e)[:160]}"
+            _etat["message"] = f"Connexion impossible : {happy_pannes.raison(e)}"
         finally:
             _etat.update(en_cours=False, url="")
             serveur.server_close()
@@ -257,10 +246,7 @@ def deconnecter() -> dict:
             requests.post(URL_REVOQUER, data={"token": jetons["refresh_token"]}, timeout=10)
         except Exception:
             pass
-    try:
-        os.remove(_chemin())
-    except OSError:
-        pass
+    happy_disque.effacer(_chemin())
     _etat["message"] = "Déconnecté de Google."
     return {"ok": True, "message": _etat["message"]}
 
@@ -356,7 +342,7 @@ def _message_erreur(e) -> str:
     _core.logger.warning("Google : %s", str(e)[:300])
     if isinstance(e, requests.RequestException):
         return "Google ne répond pas (connexion Internet ?)."
-    return f"Google : {str(e)[:160]}"
+    return f"Google : {happy_pannes.raison(e)}"
 
 
 # ============================================================
@@ -610,7 +596,7 @@ def source_agenda(debut, fin) -> list:
     return [(q, t, j, i) for q, t, j, i, _ in _evenements(debut, fin)]
 
 
-_RRULE = {"quotidien": "RRULE:FREQ=DAILY", "hebdomadaire": "RRULE:FREQ=WEEKLY", "mensuel": "RRULE:FREQ=MONTHLY"}
+_RRULE = {"quotidien": "RRULE:FREQ=DAILY", "ouvres": "RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR", "hebdomadaire": "RRULE:FREQ=WEEKLY", "mensuel": "RRULE:FREQ=MONTHLY"}
 
 
 def synchroniser_evenement(action: str, ev: dict):
@@ -776,7 +762,7 @@ def _schema(nom, description, props=None, requis=()):
 
 
 _DEFINITIONS = [
-    (chercher_mails, "Cherche dans les mails Gmail (syntaxe Gmail : from:paul, subject:facture, is:unread, "
+    (chercher_mails, "Cherche dans les mails (syntaxe Gmail : from:paul, subject:facture, is:unread, "
                      "newer_than:7d, has:attachment, ou de simples mots).",
      {"recherche": {"type": "string", "description": "Requête Gmail, ex : 'from:banque newer_than:30d'."},
       "nombre": {"type": "integer", "description": "1 à 10."}}, []),
@@ -801,7 +787,12 @@ def enregistrer(core):
     for fonction, description, props, requis in _DEFINITIONS:
         def appel(_f=fonction, **kw):
             if not connecte():
-                return "Gmail n'est pas connecté : Réglages › Connexions › Google."
+                if _f in (chercher_mails, lire_mail) and _core.CONFIG.get("mail_adresse"):      # la boîte reliée dans « Mes mails »
+                    import happy_mail
+                    return (happy_mail.chercher if _f is chercher_mails else happy_mail.lire)(
+                        **{k: v for k, v in kw.items() if k in ("numero", "recherche", "nombre")})
+                return ("YouTube n'est pas connecté : Réglages › Connexions › Google." if _f is lire_youtube
+                        else "Tes mails ne sont pas connectés : Réglages › Connexions › Mes mails.")
             acceptes = _f.__code__.co_varnames[:_f.__code__.co_argcount]
             return _f(**{k: v for k, v in kw.items() if k in acceptes})
         core.OUTILS_DISPONIBLES[fonction.__name__] = appel

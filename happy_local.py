@@ -30,6 +30,9 @@ from types import SimpleNamespace as NS
 
 import requests
 
+import happy_disque
+import happy_pannes
+
 _core = None
 PREFIXE = "local:"                 # « local:qwen3:4b » = modèle servi par Ollama
 _etat = {"t": 0.0, "ok": False, "modeles": [], "erreur": "", "version": ""}
@@ -589,7 +592,7 @@ def telecharger_modele(modele: str = "") -> dict:
             sonder(modele)
             _telechargement["message"] = "Modèle prêt."
         except Exception as e:
-            _telechargement["message"] = f"Échec : {str(e)[:150]}"
+            _telechargement["message"] = f"Échec : {happy_pannes.raison(e, local=True)}"
         finally:
             _telechargement["en_cours"] = False
 
@@ -684,17 +687,18 @@ def _charger_appris() -> dict:
     global _appris
     if _appris is None:
         try:
-            with open(_chemin_appris(), "r", encoding="utf-8") as f:
-                d = json.load(f)
             _appris = {k: {"ok": float(v.get("ok", 0)), "ko": float(v.get("ko", 0))}
-                       for k, v in d.items() if isinstance(v, dict)} if isinstance(d, dict) else {}
-        except (OSError, ValueError):
+                       for k, v in happy_disque.lire_json(_chemin_appris(), {}, dict, en_memoire=True).items() if isinstance(v, dict)}
+        except (TypeError, ValueError):
             _appris = {}
     return _appris
 
 
 def _noter(fam: str, resultat: str, poids: float = 1.0):
+    global _appris
     with _verrou_appris:
+        if _appris is not None and happy_disque.a_relire(_chemin_appris()):
+            _appris = None                               # illisible la première fois : on relit avant d'écrire
         d = _charger_appris().setdefault(fam, {"ok": 0.0, "ko": 0.0})
         d[resultat] = d.get(resultat, 0.0) + poids
         total = d["ok"] + d["ko"]
@@ -702,8 +706,8 @@ def _noter(fam: str, resultat: str, poids: float = 1.0):
             d["ok"], d["ko"] = d["ok"] * PLAFOND_APPRIS / total, d["ko"] * PLAFOND_APPRIS / total
         try:
             _core._ecrire_json_atomique(_chemin_appris(), _appris)
-        except Exception:
-            pass
+        except Exception as e:
+            _core.logger.warning("L'apprentissage du modèle local n'a pas été enregistré : %s", e)
     if _core:
         _core.logger.info("Routeur : %s pour « %s » (local %s/%s).", resultat, fam,
                           round(d["ok"], 1), round(d["ko"], 1))
@@ -768,10 +772,7 @@ def oublier_apprentissage():
     global _appris
     with _verrou_appris:
         _appris = {}
-        try:
-            os.remove(_chemin_appris())
-        except OSError:
-            pass
+        happy_disque.effacer(_chemin_appris())
 
 
 def score_complexite(texte: str) -> tuple:

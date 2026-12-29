@@ -10,6 +10,8 @@
    envoi : en_cours | Préparation (fait) > Outils de test (fait) > Tests (fait) > Correction (fait) > Ton « oui » (fait) > Envoi (ici indet) | J'envoie sur GitHub et je vérifie chaque fichier.
    fini : fini | Préparation (fait) > Outils de test (fait) > Tests (fait) > Correction (fait) > Ton « oui » (fait) > Envoi (fait) | Envoyé : il reste à fusionner sur GitHub.
    lien : https://github.com/flo-dev/carnet/pull/8
+   cliquable en 1280 : True
+   cliquable en 1920 : True
    masquée : cachée
 === 2) un envoi qui s'arrête
    echec : echec | Préparation (fait) > Outils de test (fait passe) > Tests (rate) > Ton « oui » > Envoi | 2 test(s) en échec : rien n'est parti.

@@ -5,13 +5,16 @@ import { rendreMarkdown } from "./md.js";
 import { economie, planifier } from "./economie.js";
 import { suivre as nommerReglages } from "./acces.js";
 import { lancerBienvenue } from "./bienvenue.js";
+import { charger as chargerRetours, initRetours } from "./retours.js";
 import { configurerVisage } from "./visage.js";
 import { ouvrirScanner } from "./scanner.js";
 import { indicateur, chargerMesIA } from "./passerelle.js";
 import { chargerEquipe } from "./equipe.js";
+import { chargerMaison3D } from "./maison.js";
 import { initAccueil, majAccueil, initGestes, majGestes } from "./capteurs.js";
 import { initLangue, majLangue } from "./choix-langue.js";
 import { monterVideo, majVideo } from "./video.js";
+import { initPagesReglages, trouver, montrer, connecte, ouverte, viderRecherche } from "./reglages.js";
 import { initHologrammes, pageHologramme } from "./hologrammes.js";
 import { NoyauDemarrage, NoyauVivant } from "./demarrage.js";
 
@@ -480,6 +483,7 @@ function afficherSuggestions(liste) {
 }
 
 function recevoirMessage(m) {
+  document.dispatchEvent(new CustomEvent("happy-message", { detail: m }));          // « Ma maison » montre la réponse sous sa barre
   S.file.push({ ...m, pos: 0, corps: null, instant: m.role !== "jarvis" });
   S.typage = S.file.some(x => x.role === "jarvis" && !x.instant) || S.typage;
   majEtatVisuel();
@@ -503,7 +507,7 @@ setInterval(() => {
 
 async function envoyer(texte) {
   texte = (texte ?? $("#entree").value).trim();
-  if (!texte || S.traitement) return;
+  if (!texte || S.traitement && !/^\W*(happy\W+)?(stop|stoppe|arr[êe]te[- ]toi|tais[- ]toi|silence|chut)\W*$/i.test(texte)) return;   // « stop » passe toujours
   if (texte === $("#entree").value.trim()) $("#entree").value = "";
   await api("envoyer", { texte });
 }
@@ -1119,7 +1123,9 @@ function aller(page) {
   if (page === "mesia") { chargerMesIA({ api }); chargerModeles(); }
   if (page === "maison") api("modele").then(majModele);
   if (page === "equipe") chargerEquipe({ api, visible: () => S.page === "equipe" && !document.hidden });
+  if (page === "domotique") chargerMaison3D({ api, visible: () => S.page === "domotique" && !document.hidden, reglages: (o, c) => { aller("reglages"); ongletReglages(o, c); }, envoyer: async t => { if (S.traitement) return false; await envoyer(t); return true; } });
   if (page === "docteur") chargerDocteur();
+  if (page === "signalements") chargerRetours();
   if (page === "mcp") { api("mcp").then(r => majMcp(r)); api("serveur_mcp").then(r => majServeurMcp(r)); api("github").then(r => majGithub(r)); }
   if (page === "revision") chargerRevision();
   if (page === "applis") chargerApplis();
@@ -1467,7 +1473,7 @@ const signatureAgenda = d => JSON.stringify([d.agenda, d.taches, d.notes]);
 function majAgenda(d) {
   if (!d) return;
   agendaAffiche = signatureAgenda(d);
-  const REP = { quotidien: "chaque jour", hebdomadaire: "chaque semaine", mensuel: "chaque mois" };
+  const REP = { quotidien: "chaque jour", ouvres: "du lundi au vendredi", hebdomadaire: "chaque semaine", mensuel: "chaque mois" };
   const zA = $("#ag-liste"), zT = $("#ta-liste"), zN = $("#no-liste"); zA.textContent = zT.textContent = zN.textContent = "";
   const vide = (z, t) => { const v = document.createElement("div"); v.className = "vide"; v.textContent = t; z.appendChild(v); };
   if (!d.dispo) { vide(zA, "Le module agenda n'est pas chargé."); return; }
@@ -1559,7 +1565,13 @@ function majDiagnostic(d) {
     const t = document.createElement("span"); t.textContent = c.libelle; tx.appendChild(t);
     if (c.detail) { const s = document.createElement("small"); s.textContent = c.detail; tx.appendChild(s); }
     if (c.aide && c.statut !== "ok") { const s = document.createElement("small"); s.className = "aide"; s.textContent = "→ " + c.aide; tx.appendChild(s); }
-    l.append(pt, tx); z.appendChild(l);
+    l.append(pt, tx);
+    if (c.action) {
+      const b = document.createElement("button"); b.type = "button"; b.className = "btn"; b.textContent = c.bouton;
+      b.onclick = async () => { b.disabled = true; const r = await api("diagnostic", { action: c.action }); await chargerDiagnostic(); dgMsg(r && r.message); };
+      l.appendChild(b);
+    }
+    z.appendChild(l);
   }
   $("#mj-version").textContent = d.version || "—"; majMaj(d.maj);
 }
@@ -1654,6 +1666,7 @@ function initReglages() {
   $("#v-bienvenue").onclick = async () => { await api("bienvenue", { action: "revoir" }); const r = await api("etat"); if (r) bienvenue(r.bienvenue); };
   $("#b-reglages").onclick = () => aller("reglages");
   $$(".rg-onglets button").forEach(b => b.onclick = () => ongletReglages(b.dataset.rg));
+  initPagesReglages(section => { if (section === "couts") { chargerCoutsQualite(); chargerLenteurs(); } });
   $("#v-contraste").onclick = () => { S.contraste = !S.fort; majContraste(); appliquerTheme(themeActif); api("theme", { contraste: S.contraste }); };
   $("#v-reduit").onclick = () => economie.basculer();
   $("#v-mode").onclick = () => {
@@ -1822,9 +1835,8 @@ function initCerveau() {
     majLenteurs(await api("lenteurs", enCours ? { action: "arreter" } : { secondes: 60 }));
     setTimeout(chargerLenteurs, 1500);
   };
-  // Rafraîchi toutes les 30 s, seulement quand l'onglet est affiché.
-  setInterval(() => { const v = $('.rg-vol[data-rg="couts"]'), p = $("#p-reglages");
-    if (v && v.classList.contains("actif") && p && p.classList.contains("actif") && !document.hidden) chargerCoutsQualite(); }, 30000);
+  // Rafraîchi toutes les 30 s, seulement quand la section est ouverte à l'écran.
+  setInterval(() => { if (ouverte("couts") && !document.hidden) chargerCoutsQualite(); }, 30000);
   api("cerveau").then(majCoutsIA);
 }
 function majCoutsIA(r) {
@@ -1936,14 +1948,51 @@ function majLenteurs(r) {
 function majMaison(r) {
   if (!r) return;
   if (r.dispo === false) { $("#ha-etat").textContent = "Module domotique absent de cette version."; return; }
-  if (document.activeElement !== $("#ha-url") && r.url !== undefined) $("#ha-url").value = r.url || "";
+  const auto = r.auto || {}, occupe = !!auto.actif;
+  if (r.connecte !== undefined) {
+    connecte("maison", r.connecte);
+    $("#ha-non").hidden = !!r.connecte && !occupe && r.ok !== false; $("#ha-oui").hidden = !r.connecte;
+    $("#ha-auto").disabled = $("#ha-ok").disabled = occupe; $("#ha-annuler").hidden = !occupe;
+  }
+  if (document.activeElement !== $("#ha-url") && r.url) $("#ha-url").value = r.url;
   $("#ha-jeton").placeholder = r.jeton ? "Jeton enregistré (laisser vide pour le garder)" : "Jeton d'accès longue durée";
-  $("#ha-etat").textContent = r.message || (r.url && r.jeton ? "Configurée : clique sur Tester pour vérifier." : "Non configurée.");
+  $("#ha-etat").textContent = occupe ? auto.message : r.message || (!auto.ok && auto.message) || "";
+  if (!occupe && !r.connecte && auto.message && !auto.ok) $("#ha-avance").open = true;       // introuvable : l'adresse se tape juste en dessous
+  if (r.appareils) { majAppareils(r); $("#ha-avance").open = false; }
+  clearTimeout(majMaison.t);
+  if (occupe) majMaison.t = setTimeout(async () => { const e = await api("maison"); if (e && e.connecte && !(e.auto || {}).actif) chargerMaison(); else majMaison(e); }, 1200);
 }
-async function chargerMaison() { majMaison(await api("maison")); }
+const PHRASES_MAISON = { light: n => `« allume ${n} »`, switch: n => `« éteins ${n} »`, climate: n => `« mets ${n} à 20 »`, cover: n => `« ferme ${n} »`, scene: n => `« lance la scène ${n} »` };
+function majAppareils(r) {
+  $("#ha-phrases").hidden = !r.phrases.length; 
+  $("#ha-phrases").innerHTML = "<span>Essaie de dire</span> : " + r.phrases.map(p => `<span>${echapper(PHRASES_MAISON[p.type](p.nom))}</span>`).join(", ");
+  $("#ha-reste").hidden = !r.reste; $("#ha-reste").textContent = `Et ${r.reste} autres, à la voix.`;
+  $("#ha-appareils").replaceChildren(...r.appareils.map(a => {
+    const ligne = document.createElement("div"), nom = document.createElement("span"), b = document.createElement("button");
+    ligne.className = "bascule"; nom.textContent = a.nom; nom.setAttribute("translate", "no"); b.className = "btn"; b.type = "button";
+    const montrer = () => { b.textContent = a.allume ? "Éteindre" : "Allumer"; b.setAttribute("aria-label", a.allume ? `Éteindre ${a.nom}` : `Allumer ${a.nom}`); };
+    montrer();
+    b.onclick = async () => {
+      b.disabled = true; const e = await api("maison", { action: "basculer", entite: a.id }); b.disabled = false;
+      if (e && e.ok) { a.allume = !a.allume; montrer(); } else $("#ha-etat").textContent = (e && e.message) || "Pas de réponse.";
+    };
+    ligne.append(nom, b); return ligne;
+  }));
+}
+async function chargerMaison() {
+  const e = await api("maison"); majMaison(e);
+  if (e && e.connecte && !(e.auto || {}).actif) majMaison(await api("maison", { action: "apercu" }));
+}
 function initMaison() {
-  $("#ha-ok").onclick = async () => { $("#ha-etat").textContent = "Connexion…"; const r = await api("maison", { url: $("#ha-url").value.trim(), jeton: $("#ha-jeton").value.trim() }); $("#ha-jeton").value = ""; majMaison(r); };
-  $("#ha-test").onclick = async () => { $("#ha-etat").textContent = "Test…"; majMaison(await api("maison", { action: "tester" })); };
+  $("#ha-auto").onclick = async () => { $("#ha-auto").disabled = true; const r = await api("maison", { action: "auto", url: $("#ha-url").value.trim() }); if (r && r.ok) delete r.message; majMaison(r);   // la suite est dans « auto »
+    if (!r) $("#ha-auto").disabled = false; };
+  $("#ha-annuler").onclick = async () => majMaison(await api("maison", { action: "annuler" }));
+  $("#ha-off").onclick = async () => { if (confirm("Déconnecter la maison ?")) majMaison(await api("maison", { action: "deconnecter" })); };
+  $("#ha-ok").onclick = async () => {
+    $("#ha-etat").textContent = "Connexion…"; const r = await api("maison", { url: $("#ha-url").value.trim(), jeton: $("#ha-jeton").value.trim() });
+    $("#ha-jeton").value = ""; majMaison(r); if (r && r.ok && r.connecte) chargerMaison();
+  };
+  $("#ha-test").onclick = async () => { $("#ha-etat").textContent = "Je regarde…"; majMaison(await api("maison", { action: "apercu" })); };
 }
 function majFichiers(r) {
   if (!r) return;
@@ -1966,7 +2015,7 @@ function majGoogle(r) {
   if (r.dispo === false) { $("#go-etat").textContent = "Module Google absent de cette version."; return; }
   $("#go-etat").textContent = r.message || (r.connecte ? (r.compte ? `Connecté à ${r.compte}.` : "Connecté.")
     : r.configure ? "Identifiants enregistrés : clique sur « Se connecter à Google »." : "Non configuré : suis l'aide ci-dessous.");
-  $("#go-config").hidden = !!r.connecte;
+  $("#go-config").hidden = !!r.connecte; connecte("google", r.connecte);
   if (document.activeElement !== $("#go-id")) $("#go-id").value = r.client_id || "";
   $("#go-secret").placeholder = r.configure ? "Code secret enregistré (laisser vide pour le garder)" : "Code secret du client (GOCSPX-…)";
   $("#go-connecter").textContent = r.connecte ? "Reconnecter" : r.en_cours ? "Connexion en cours…" : "Se connecter à Google";
@@ -1978,6 +2027,7 @@ function majGoogle(r) {
 function majTelegram(r) {
   if (!r) return;
   if (r.dispo === false) { $("#tg-etat").textContent = "Module Telegram absent de cette version."; return; }
+  connecte("telegram", r.jeton);
   $("#tg-etat").textContent = !r.jeton ? "Telegram n'est pas encore connecté." : (r.bot ? "@" + r.bot + " — " : "") + (r.erreur && !r.conflit ? r.erreur : r.message || "");
   $("#tg-jeton").placeholder = r.jeton ? "Clé enregistrée (colle-en une nouvelle pour changer d'assistant)" : "Colle ici la clé donnée par BotFather";
   const lien = $("#tg-lien"); lien.hidden = !r.bot; if (r.bot) lien.href = "https://t.me/" + encodeURIComponent(r.bot);
@@ -2563,7 +2613,7 @@ function initRevision() {
 }
 // ---------- 6.0 : Docteur PC ----------
 const DR = { etat: null, choix: new Set() };
-const NOMS_CAT = { sante: "Santé et stabilité", happy: "Fluidité de HAPPY", disque: "Disque", memoire: "Mémoire et démarrage", reseau: "Réseau", systeme: "Système", pilotes: "Pilotes" };
+const NOMS_CAT = { mesure: "Analyse incomplète", charge: "Ce qui occupe le PC en ce moment", sante: "Santé et stabilité", happy: "Fluidité de HAPPY", disque: "Disque", memoire: "Mémoire et démarrage", reseau: "Réseau", systeme: "Système", pilotes: "Pilotes" };
 // Barre de progression des réparations : étapes réelles du script ; le pourcentage n'apparaît que si Windows le donne (DISM, SFC)
 function dureeTexte(s) { s = Math.max(0, Math.round(s)); return s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, "0")} s`; }
 function progressionDocteur(r) {
@@ -2637,7 +2687,7 @@ function afficherDocteur(r) {
   else if (r.en_cours) _dre.innerHTML = `<span class="dr-analyse">${r.en_cours === "analyse" ? "ANALYSE EN COURS" : r.en_cours === "pilotes" ? "RECHERCHE DE PILOTES (WINDOWS UPDATE, CATALOGUES MICROSOFT ET FABRICANT)" : r.en_cours === "telechargement" ? "TÉLÉCHARGEMENT ET VÉRIFICATION DES PILOTES" : "RÉPARATION EN COURS"}</span>`;
   else if (a) $("#dr-etat").textContent = `Dernière analyse : ${new Date(a.t * 1000).toLocaleTimeString(HappyLangue.locale(), { hour: "2-digit", minute: "2-digit" })} · ${a.nb_recos} réparation${a.nb_recos > 1 ? "s" : ""} possible${a.nb_recos > 1 ? "s" : ""}` + (a.gain_espace ? ` · jusqu'à ${a.gain_espace_texte} à récupérer` : "") + (r.windows ? "" : " · (hors Windows : mesures partielles)");
   progressionDocteur(r);
-  $("#dr-note").textContent = a ? a.score : "—"; jaugeDocteur(a ? a.score : null);
+  $("#dr-note").textContent = a && a.score != null ? a.score : "—"; jaugeDocteur(a ? a.score : null);
   const g = $("#dr-grille");
   // ne reconstruit la grille que si l'analyse (ou son état) a changé : sinon chaque message du serveur relançait les animations = clignotement
   const cleGrille = JSON.stringify([a ? a.t : null, a ? a.score : null, r.en_cours ? 1 : 0]);
@@ -2676,7 +2726,7 @@ function afficherDocteur(r) {
       }
       g.appendChild(carte);
     }
-  } else g.innerHTML = `<div class="carte dr-cat" style="grid-column:1/-1"><div class="halo"></div><p class="dr-vide">Lance une analyse : 10 à 30 secondes, rien n'est modifié.</p></div>`;
+  } else g.innerHTML = `<div class="carte dr-cat" style="grid-column:1/-1"><div class="halo"></div><p class="dr-vide">Lance une analyse : 20 à 60 secondes, rien n'est modifié.</p></div>`;
   }
   const d = r.dernier, res = $("#dr-resultat");
   res.hidden = !d;
@@ -2838,7 +2888,7 @@ function majSocial(r) {
   if (!r) return;
   if (r.dispo === false) { $("#so-msg").textContent = "Module absent de cette version."; return; }
   $("#so-msg").textContent = r.message || "";
-  const d = r.discord || {}, ig = r.instagram || {};
+  const d = r.discord || {}, ig = r.instagram || {}; connecte("social", d.relie || ig.relie);
   $("#so-discord-etat").innerHTML = "";
   if (d.relie) {
     $("#so-discord-etat").append("Discord est connecté (bot « " + (d.bot || "?") + " »). ");
@@ -3007,19 +3057,20 @@ async function chargerModeles() {
     $("#v-modele-msg").textContent = "Tu as choisi cette version à la main : HAPPY ne la change pas tout seul (sauf si Groq la retire).";
 }
 let reglagesModes = null;                                              // Réglages › Modes de vie, dessinés par modes.js
-function ongletReglages(nom) {
-  if (!$(`.rg-onglets [data-rg="${nom}"]`)) nom = "general";              // onglet mémorisé qui a déménagé (« Happy IA » est dans Mes IA)
+function ongletReglages(nom, cible) {
+  [nom, cible] = trouver(nom, cible); viderRecherche();                  // un onglet mémorisé a pu déménager
   $$(".rg-onglets button").forEach(b => b.classList.toggle("actif", b.dataset.rg === nom));
   $$(".rg-vol").forEach(v => v.classList.toggle("actif", v.dataset.rg === nom));
   try { localStorage.setItem("jarvis_rg", nom); } catch (e) {}
-  const c = $(".rg-corps"); if (c) c.scrollTop = 0;
-  if (nom === "couts") { chargerCoutsQualite(); chargerLenteurs(); }
+  const c = $("#p-reglages .rg-corps"); if (c) c.scrollTop = 0;
   if (nom === "modes" && reglagesModes) reglagesModes.montrer();
+  montrer(cible);
 }
 function ouvrirVolet() { try { ongletReglages(localStorage.getItem("jarvis_rg") || "general"); } catch (e) {} chargerCompetences(); chargerSysteme(); chargerRecherche(); chargerRoutines(); chargerSpotify(); chargerAuto(); chargerProfils(); chargerMail(); chargerSauvegarde(); chargerAudio(); chargerTelephone(); chargerMaison(); chargerFichiers(); chargerCerveau(); chargerConnexions(); chargerEvolution(); chargerEmploi(); }
 
 function majRecherche(e) {
   if (!e) return;
+  connecte("recherche", e.cle);
   $("#v-rech-etat").textContent = !e.dispo ? "Module de recherche absent." : e.cle ? "Recherche web active : HAPPY lit les résultats." : "Pas de clé : la recherche ouvre seulement Google.";
 }
 async function chargerRecherche() { majRecherche(await api("recherche")); }
@@ -3145,17 +3196,35 @@ function initSauvegarde() {
   $("#sv-auto").onclick = async () => { const e = await api("sauvegarde"); majSauvegarde(await api("sauvegarde", { action: "auto", valeur: !(e && e.auto) })); };
 }
 // ---- Mail (boîte aux lettres : lecture + brouillons) ----
+let mlServeurs = null;                                                 // trouvés par HAPPY pour une adresse à son propre nom de domaine
 function majMail(e) {
   if (!e) return;
-  $("#ml-etat").textContent = e.dispo === false ? "Module mail absent." : e.message ? e.message : e.configure ? "Connecté : " + e.adresse + "." : "Non connecté.";
-  $("#ml-form").hidden = !!e.configure; $("#ml-off").hidden = !e.configure;
+  const auto = e.auto || {}, occupe = !!auto.actif;
+  connecte("mail", e.configure);
+  $("#ml-form").hidden = !!e.configure; $("#ml-relie").hidden = !e.configure;
+  $("#ml-compte").textContent = e.configure ? "Connecté : " + e.adresse : "";
+  $("#ml-etat").textContent = e.dispo === false ? "Module mail absent." : e.message || (!auto.ok && auto.message) || "";
+  $("#ml-auto").disabled = $("#ml-adr").disabled = occupe; $("#ml-annuler").hidden = !occupe;
+  if (e.saisir) { $("#ml-main").hidden = false; mlServeurs = e.serveurs || null; }
   if (e.demander_serveurs) $("#ml-serveurs").hidden = false;
+  clearTimeout(majMail.t); if (occupe) majMail.t = setTimeout(async () => majMail(await api("mail")), 1500);
 }
 async function chargerMail() { majMail(await api("mail")); }
 function initMail() {
+  $("#ml-auto").onclick = async () => {
+    $("#ml-main").hidden = $("#ml-serveurs").hidden = true; $("#ml-etat").textContent = "Je regarde…"; $("#ml-auto").disabled = true;
+    const r = await api("mail", { action: "auto", adresse: $("#ml-adr").value.trim() });
+    majMail(r && r.ok ? { ...r, auto: { actif: true, message: r.message } } : r); if (!r) $("#ml-auto").disabled = false;
+    if (r && r.saisir) $("#ml-mdp").focus();
+  };
+  $("#ml-adr").onkeydown = e => { if (e.key === "Enter") $("#ml-main").hidden ? $("#ml-auto").click() : $("#ml-mdp").focus(); };
+  $("#ml-mdp").onkeydown = e => { if (e.key === "Enter") $("#ml-ok").click(); };
+  $("#ml-annuler").onclick = async () => majMail(await api("mail", { action: "annuler" }));
+  $("#ml-montrer").onclick = e => { e.preventDefault(); $("#ml-main").hidden = false; ($("#ml-adr").value ? $("#ml-mdp") : $("#ml-adr")).focus(); };
   $("#ml-ok").onclick = async () => {
     $("#ml-etat").textContent = "Vérification…";
-    const r = await api("mail", { action: "connecter", adresse: $("#ml-adr").value.trim(), mdp: $("#ml-mdp").value, imap: $("#ml-imap").value.trim(), smtp: $("#ml-smtp").value.trim() });
+    const [imap, smtp, port] = $("#ml-serveurs").hidden && mlServeurs ? mlServeurs : [$("#ml-imap").value.trim(), $("#ml-smtp").value.trim(), 0];
+    const r = await api("mail", { action: "connecter", adresse: $("#ml-adr").value.trim(), mdp: $("#ml-mdp").value, imap, smtp, port });
     if (r && r.ok) $("#ml-mdp").value = "";
     majMail(r);
   };
@@ -3308,7 +3377,7 @@ function initAuto() {
 let spTimer = null;
 function majSpotify(e) {
   if (!e) return;
-  const el = $("#sp-etat");
+  const el = $("#sp-etat"); connecte("spotify", e.connecte);
   el.textContent = e.dispo === false ? "Module Spotify absent." : e.connecte
     ? "Connecté" + (e.nom ? " : " + e.nom : "") + (e.premium === false ? " — attention : compte gratuit, la lecture automatique exige Premium." : ".")
     : (e.message || "Non connecté.");
@@ -3433,6 +3502,7 @@ function majGroupe(g, msg) {
 async function chargerEmploi() { majEmploi(await api("emploi")); }
 function majEmploi(r, msg) {
   if (!r || r.dispo === false || !$("#em-etat")) return;
+  connecte("agenda", r.lien || r.perso?.lien || r.ecoledirecte?.relie);
   $("#em-etat").textContent = r.lien ? `Relié à ${r.hote} · ${r.nb} cours ou événements` + (r.maj ? ` · lu ${quand(r.maj)}` : "") : "Aucun emploi du temps relié.";
   $("#em-retirer").hidden = !r.lien; $("#em-maj").hidden = !r.relie;
   const pe = r.perso;
@@ -3811,6 +3881,7 @@ async function demarrer() {
     S.suggestions = etat.suggestions || [];                      // les habituelles ; un mode de vie peut avoir les siennes
     if (ideesDuMode().length) afficherSuggestions(ideesDuMode());
     bienvenue(etat.bienvenue);
+    initRetours({ api, toast });
   }
   nommerReglages("#p-reglages, #p-memoire, #p-mcp, #p-diagnostic, #p-docteur, #p-mesia, #p-maison, #p-agent");
   initCode({ api, toast, aller, recevoirMessage, S, ia: etat.ia_en_cours });      // ouvre aussi la page en cours une fois prête
@@ -3826,7 +3897,7 @@ async function demarrer() {
 
 // Pont vers la nouvelle interface (coque.js) : elle réutilise ces fonctions au lieu de les dupliquer.
 window.HAPPY = { api, S, aller, toast, envoyer: t => envoyer(t), arreter: () => arreterHappy(), quitterVocal: () => quitterVocal(),
-                 jourCourt, vues: VUES_PAGE, reglages: onglet => { aller("reglages"); ongletReglages(onglet); }, etatEffectif, modaleActive, messagesInitiaux: [], pret: false };
+                 jourCourt, vues: VUES_PAGE, reglages: (onglet, cible) => { aller("reglages"); ongletReglages(onglet, cible); }, etatEffectif, modaleActive, messagesInitiaux: [], pret: false };
 
 demarrer().catch(erreur => {
   console.error("Démarrage de HAPPY incomplet", erreur);

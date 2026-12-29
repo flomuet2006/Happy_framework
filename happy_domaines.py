@@ -243,8 +243,8 @@ def declarer(core, domaine: Domaine) -> Domaine:
     if permissions is not None and getattr(permissions, "_KNOWN_TOOLS", None):
         try:
             permissions.enregistrer_outils_connus(set(permissions._KNOWN_TOOLS) | noms)
-        except Exception:
-            pass
+        except Exception as e:
+            core.logger.warning("Les droits de nouveaux outils n'ont pas été enregistrés : %s", e)
     modules = getattr(core, "MODULES", None)
     if isinstance(modules, list) and sys.modules[__name__] not in modules:
         modules.append(sys.modules[__name__])
@@ -420,14 +420,6 @@ def outils_distants() -> set:
     """Outils des domaines permis depuis le téléphone (lectures et préparations ; jamais un outil à « oui »)."""
     return {o.nom for d in DOMAINES.values() for o in d.outils if o.distant and o.confirmation != OUI} | \
         {f"{d.nom}_mission" for d in DOMAINES.values() if d.mission}
-
-
-def domaine_de(objectif: str) -> str:
-    """Le domaine dont parle une demande (ou "")."""
-    for d in DOMAINES.values():
-        if re.search(d.motif, str(objectif or ""), re.I):
-            return d.nom
-    return ""
 
 
 def etat() -> dict:

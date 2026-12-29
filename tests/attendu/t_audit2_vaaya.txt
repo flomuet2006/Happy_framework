@@ -1,0 +1,15 @@
+=== 1) plus aucune trace dans HAPPY
+   ok   liste des IA et ordre de secours
+   ok   page Mes IA
+   ok   traductions
+   ok   la recherche d'IA sur Internet ne la repropose pas
+   ok   les autres IA restent
+=== 2) une clé Vaaya était enregistrée
+   ok   oubliée, les autres clés et réglages intacts
+   ok   un deuxième démarrage ne change rien
+   ok   une clé restée au coffre sans être connectée part aussi
+   ok   coffre occupé : HAPPY démarre, Vaaya n'est plus utilisée
+   ok      et la clé part au démarrage suivant
+   ok   très ancien réglage « cerveau de secours » : vidé sans planter
+=== 3) une vieille sauvegarde contient encore la clé
+   ok   la restaurer ne la fait pas revenir

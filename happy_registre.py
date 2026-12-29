@@ -17,8 +17,8 @@ Un outil absent du registre garde l'ancienne classification par préfixe de nom
 (cas des outils MCP, qui ont leur propre confirmation dans happy_mcp).
 
 Le « oui » est reconnu par une expression régulière sur TON message, jamais
-par le modèle. Il doit être ton message SUIVANT, venir du même canal (PC ou
-téléphone) que la demande, dans les 5 minutes (30 pour un envoi sur GitHub, dont
+par le modèle. Il doit être ton message SUIVANT, venir du même appareil et de la
+même discussion que la demande (le PC, CE téléphone, Telegram, Discord), dans les 5 minutes (30 pour un envoi sur GitHub, dont
 les tests finissent souvent en ton absence), et pas d'une voix inconnue.
 Tout autre message abandonne l'action en attente. Un « oui » arrivé trop tard
 n'exécute jamais rien : au mieux, le module concerné repose sa question.
@@ -29,6 +29,7 @@ import threading
 import time
 import unicodedata
 from types import SimpleNamespace as NS
+from happy_accord import est_un_oui
 
 LECTURE, ECRITURE, ACTION, CRITIQUE = "lecture", "ecriture", "action", "critique"
 AUCUNE, MODULE, OUI, INTERNE = "aucune", "module", "oui", "interne"
@@ -80,7 +81,7 @@ OUTILS = {
     # ---------------------------------------------------------------- actions visibles sur le PC
     **{nom: (ACTION, AUCUNE, "") for nom in (
         "controle_media", "lancer_application", "lancer_minuteur", "lancer_mission", "lancer_routine",
-        "maison_action", "ouvrir_document", "ouvrir_dossier", "ouvrir_fichier", "ouvrir_site",
+        "maison_action", "piloter_tele", "ouvrir_document", "ouvrir_dossier", "ouvrir_fichier", "ouvrir_site",
         "ouvrir_vscode_projet", "regler_volume", "regler_luminosite", "gerer_fenetre", "fermer_programme",
         "naviguer", "programmer_demande", "rappeler_selon_presence",
         "reprendre_poste",
@@ -120,7 +121,7 @@ _verrou = threading.RLock()
 _attente = {}          # l'action en attente de ton « oui »
 _expiree = {}          # la dernière action de ATTENTES_S restée sans réponse : jamais exécutée, gardée pour te le dire
 _tour = [0]            # n° du message de l'utilisateur sur le PC (les messages du téléphone comptent à part)
-_tour_distant = [0]
+_tours_distants = {}   # discussion d'un appareil (voir _canal) -> n° de son dernier message
 
 
 def declaration(nom: str):
@@ -150,6 +151,15 @@ def _lecteur():
 
 def _distant() -> bool:
     return bool(getattr(_lecteur(), "distant", False))
+
+
+def _canal() -> str:
+    """D'où vient le message : "pc", ou l'appareil et la discussion donnés à repondre_a_distance."""
+    return (str(getattr(_lecteur(), "appareil", "") or "") or "distant") if _distant() else "pc"
+
+
+def _tour_de(canal: str) -> int:
+    return _tour[0] if canal == "pc" else _tours_distants.get(canal, 0)
 
 
 def _voix_inconnue() -> bool:
@@ -202,22 +212,47 @@ def controler_appel(nom: str, arguments: dict, role=None):
     lecteur = _lecteur()
     if getattr(lecteur, "confirmation_registre", None) == nom:
         return None                                   # c'est ton « oui » qui relance l'appel
-    if inhabituel and (role == "agent" or not confiance.en_conversation()):
+    if inhabituel and (role == "agent" or not confiance.en_conversation() or _canal() == "programme"):
         return (f"Refusé sans l'accord de l'utilisateur : {inhabituel}. "
-                + ("Continue sans l'ouvrir." if nom.startswith("ouvrir_f") or nom == "ouvrir_document" else
+                + ("Dis dans ta réponse ce que tu aurais enregistré, sans l'enregistrer." if nom in confiance.ENREGISTREURS else "Continue sans l'ouvrir." if nom.startswith("ouvrir_f") or nom == "ouvrir_document" else
                    "Prends une adresse trouvée par rechercher_web, telle quelle, ou continue sans."))
     if role == "agent":
         return f"Refusé : « {nom} » exige le « oui » de l'utilisateur et ne peut pas faire partie d'une tâche agent."
-    distant = _distant()
     description = inhabituel or _decrire(nom, arguments or {})
-    with _verrou:
-        _attente.clear()
-        _expiree.clear()
-        _attente.update(nom=nom, arguments=dict(arguments or {}), description=description, distant=distant,
-                        tour=(_tour_distant if distant else _tour)[0], t=time.time())
+    _mettre_en_attente(nom, arguments, description)
+    if inhabituel and nom in confiance.ENREGISTREURS:
+        with _verrou:
+            _attente["montrer"] = confiance.contenu(nom, arguments)
     return (f"ACTION NON EXÉCUTÉE, EN ATTENTE DE CONFIRMATION : {description}. "
             "Dis exactement à l'utilisateur ce qui va être fait et demande-lui de répondre « oui » pour le faire "
             "(ou « non »). Tu ne peux pas confirmer toi-même : ne rappelle pas cet outil.")
+
+
+def _mettre_en_attente(nom: str, arguments: dict, description: str):
+    canal = _canal()
+    with _verrou:
+        _attente.clear()
+        _expiree.clear()
+        _attente.update(nom=nom, arguments=dict(arguments or {}), description=description, distant=_distant(),
+                        canal=canal, tour=_tour_de(canal), t=time.time())
+
+
+def demander(nom: str, arguments: dict = None) -> str:
+    """Un réflexe (sans IA) veut lancer un outil qui exige ton « oui » : met en attente et renvoie la question à te poser."""
+    description = _decrire(nom, arguments or {})
+    _mettre_en_attente(nom, arguments, description)
+    return f"Je vais {description}. Dis oui pour confirmer."
+
+
+def a_montrer(reponse: str) -> str:
+    """La question à ajouter à la réponse de l'IA quand elle ne montre pas elle-même, en entier, ce qui va être enregistré."""
+    p = en_attente()
+    if not p.get("montrer") or p["tour"] != _tour_de(_canal()) or _canal_de(p) != _canal():
+        return ""
+    dit = " ".join(str(reponse or "").split())
+    if all(" ".join(x.split()) in dit for x in p["montrer"]) and re.search(r"\boui\b", dit, re.I):
+        return ""
+    return f"\n\nJe vais {p['description']}. Dis oui pour confirmer."
 
 
 def en_attente() -> dict:
@@ -233,11 +268,11 @@ def en_attente() -> dict:
 def expiree() -> dict:
     """L'action de ATTENTES_S que tu n'as pas confirmée à temps, sur ce canal. `juste_apres` : ce message est le premier depuis la demande."""
     en_attente()
-    distant = _distant()
+    canal = _canal()
     with _verrou:
-        if not _expiree or _expiree["distant"] != distant or time.time() - _expiree["t"] > EXPIREE_GARDEE_S:
+        if not _expiree or _canal_de(_expiree) != canal or time.time() - _expiree["t"] > EXPIREE_GARDEE_S:
             return {}
-        return dict(_expiree, juste_apres=(_tour_distant if distant else _tour)[0] <= _expiree["tour"] + 1)
+        return dict(_expiree, juste_apres=_tour_de(canal) <= _expiree["tour"] + 1)
 
 
 def oublier_expiree():
@@ -267,25 +302,30 @@ def _executer(p: dict) -> str:
         lecteur.confirmation_registre = avant
 
 
+def _canal_de(p: dict) -> str:
+    return p.get("canal") or ("distant" if p.get("distant") else "pc")
+
+
 def _repondre(texte: str, distant: bool):
-    """Ton « oui » ou ton « non » à l'action en attente, venu du même canal et d'un message postérieur."""
+    """Ton « oui » ou ton « non » à l'action en attente, venu du même appareil et d'un message postérieur."""
+    canal = _canal() if distant else "pc"
     p = en_attente()
-    if not p or p["distant"] != distant:
+    if not p or _canal_de(p) != canal:
         return None
-    if p["tour"] >= (_tour_distant if distant else _tour)[0]:
+    if p["tour"] >= _tour_de(canal):
         return None
     n = _norm(texte)
     if _RE_NON.match(n):
         return annuler()
     if p["nom"] in ATTENTES_S and _RE_DEJA_DIT.match(n):
         with _verrou:
-            _attente["tour"] = (_tour_distant if distant else _tour)[0]      # la question vient d'être reposée
+            _attente["tour"] = _tour_de(canal)      # la question vient d'être reposée
         return "Je n'ai pas encore ton accord pour cette demande-ci. Réponds juste « oui », et je le fais."
-    if not _RE_OUI.match(n):
+    if not (_RE_OUI.match(n) and est_un_oui(texte)):
         with _verrou:                 # tu es passé à autre chose : le « oui » doit venir au message suivant
             _attente.clear()
         return None
-    if not distant and _voix_inconnue():
+    if canal == "pc" and _voix_inconnue():
         return "Je ne reconnais pas cette voix : seul le propriétaire peut confirmer cette action."
     with _verrou:
         _attente.clear()
@@ -304,7 +344,10 @@ def traiter_reflexe(t: str, original: str = ""):
 
 def traiter_distant(texte: str):
     """Message venu du téléphone ou de Telegram (appelé par repondre_a_distance avant l'IA)."""
-    _tour_distant[0] += 1
+    canal = _canal()
+    _tours_distants[canal] = _tours_distants.pop(canal, 0) + 1
+    while len(_tours_distants) > 500:                 # une entrée par discussion du téléphone : on oublie les plus anciennes
+        del _tours_distants[next(iter(_tours_distants))]
     return _repondre(texte, distant=True)
 
 

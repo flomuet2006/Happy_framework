@@ -6,7 +6,7 @@ limite, on passe au suivant avec LA MÊME demande, sans interrompre la tâche. R
 sans serveur à lancer : Happy parle directement au format « compatible OpenAI » (happy_fournisseurs.completion_vers).
 
     Groq (modèle choisi, puis autres modèles Groq)      <- inchangé, géré par happy.creer_completion
-      -> PASSERELLE : Gemini -> Mistral -> OpenRouter -> Ollama Cloud -> NVIDIA -> Cloudflare -> Cohere -> Z.ai -> Vaaya -> Runcrate -> CLōD -> DeepSeek -> APIsFreeLLM -> Vireonix -> Kilo -> 9router (si déjà lancé sur ce PC)
+      -> PASSERELLE : Gemini -> Mistral -> OpenRouter -> Ollama Cloud -> NVIDIA -> Cloudflare -> Cohere -> Z.ai -> Runcrate -> CLōD -> DeepSeek -> APIsFreeLLM -> Vireonix -> Kilo -> 9router (si déjà lancé sur ce PC)
       -> Ollama (cerveau local, en tout dernier)         <- inchangé (happy_local), CPU limité, déchargé dès que le cloud revient
 
 Règles :
@@ -47,6 +47,7 @@ from concurrent.futures import ThreadPoolExecutor
 import requests
 
 import happy_coffre
+import happy_disque
 import happy_fournisseurs as _four
 import happy_ia_decouverte
 
@@ -56,9 +57,10 @@ _verrou = threading.RLock()
 # Ordre par défaut : les offres gratuites les plus généreuses d'abord (jugement de l'auteur au moment de l'écriture ;
 # les quotas des fournisseurs changent, l'ordre se modifie dans config.json : "passerelle_ordre").
 ORDRE_DEFAUT = ["gemini", "mistral", "openrouter", "ollamacloud", "nvidia", "cloudflare", "cohere", "zai",
-                "vaaya", "runcrate", "clod", "deepseek", "apisfree", "vireonix", "kilo", "9router"]
+                "runcrate", "clod", "deepseek", "apisfree", "vireonix", "kilo", "9router"]
 RECOMMANDES = ["gemini", "mistral"]               # proposés dans l'assistant de démarrage (avec Groq)
 SANS_COMPTE = {"kilo", "apisfree", "vireonix"}      # IA livrées avec HAPPY qui répondent sans compte et peuvent garder les demandes
+RETIRES = ("cerebras", "qwen", "vaaya")             # services que HAPPY n'utilise plus : leur clé est oubliée au démarrage
 PAUSE_QUOTA_DEFAUT_S = 3600
 PAUSE_PANNE_S = 120
 PAUSE_SERVEUR_S = 300
@@ -66,6 +68,10 @@ PAUSE_MAX_S = 24 * 3600
 JOURNAL_MAX = 300
 
 _pause = {}            # service -> {"jusqua": instant, "raison": "quota"|"reseau"|"serveur"|"modele"}
+ECHECS_AVANT_COTE = 3                             # échecs de suite, alors qu'une autre IA répond, avant la mise de côté
+MISES_DE_COTE_S = (3600, 6 * 3600, 24 * 3600)     # une heure, puis de plus en plus longtemps si elle échoue encore
+_echecs = {}          # service (ou "groq") -> échecs de suite ; remis à zéro à la première réponse
+_a_confirmer = threading.local()    # .liste : échecs de cette demande, comptés seulement si une autre IA y répond
 _etat_vu = {"actif": "", "ok_t": 0.0}
 _cache_9r = {"t": 0.0, "ok": False}
 _signales = {}
@@ -113,22 +119,11 @@ def _fichier_coffre() -> str:
 
 
 def _lire_fichier() -> dict:
-    try:
-        with open(_fichier_coffre(), encoding="utf-8") as fh:
-            d = json.load(fh)
-        return d if isinstance(d, dict) else {}
-    except (OSError, ValueError):
-        return {}
+    return happy_disque.lire_json(_fichier_coffre(), {}, dict)
 
 
 def _ecrire_fichier(d: dict):
-    chemin = _fichier_coffre()
-    os.makedirs(os.path.dirname(chemin), exist_ok=True)
-    tmp = chemin + ".tmp"
-    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(fd, "w", encoding="utf-8") as fh:
-        json.dump(d, fh)
-    os.replace(tmp, chemin)
+    happy_disque.ecrire_json(_fichier_coffre(), d, prive=True, indent=None)
 
 
 def _keyring_backend_securise():
@@ -239,6 +234,8 @@ def coffre_reprendre(contenu: bytes) -> int:
         return 0
     n = 0
     for f, e in (anciennes.items() if isinstance(anciennes, dict) else ()):
+        if f in RETIRES:
+            continue
         try:
             brut = base64.b64decode(e["v"], validate=True)
             cle = (happy_coffre.desceller(brut) if e["t"] == "dpapi" else brut if e["t"] == "clair" else b"").decode("utf-8")
@@ -344,6 +341,54 @@ def nom_actif() -> str:
 def _mettre_en_pause(f: str, secondes: float, raison: str):
     with _verrou:
         _pause[f] = {"jusqua": time.time() + min(max(secondes, 5.0), PAUSE_MAX_S), "raison": raison}
+
+
+# ------------------------------------------------------------------ une IA qui échoue à chaque essai
+def noter_echec(f: str, cat: str):
+    """Un échec de `f`, alors qu'une autre IA a répondu à la même demande. Une limite, une clé refusée ou une demande trop
+    longue ont déjà leur propre règle. Au 3e de suite : mise de côté, gardée après un redémarrage, puis réessayée."""
+    if cat in ("quota", "cle", "contexte", "prive"):
+        return
+    with _verrou:
+        n = _echecs[f] = _echecs.get(f, 0) + 1
+        if n < ECHECS_AVANT_COTE:
+            return
+        duree = MISES_DE_COTE_S[min(n - ECHECS_AVANT_COTE, len(MISES_DE_COTE_S) - 1)]
+        _pause[f] = {"jusqua": time.time() + duree, "raison": "echecs"}
+        _core.CONFIG["passerelle_echecs"] = {**(_cfg("passerelle_echecs", {}) or {}), f: {"n": n, "jusqua": _pause[f]["jusqua"]}}
+    if f != "groq":
+        _oublier_modele(f)                                     # à la reprise, un autre modèle du même service est essayé
+    _sauver()
+    nom, heures = _nom_assist(f), duree // 3600
+    _core.logger.warning("Mise de côté de %s : %s échecs de suite (%s).", f, n, cat)
+    _au_journal("IA mise de côté", nom)
+    _notifier_une_fois(f"cote:{f}", f"{nom} échoue à chaque essai : je la mets de côté et je la réessaierai dans {heures} heure{'s' if heures > 1 else ''}.")
+
+
+def oublier_echecs(f: str):
+    """`f` a répondu, ou tu demandes de la réessayer : elle repart de zéro."""
+    _echecs.pop(f, None)
+    if _pause.get(f, {}).get("raison") == "echecs":
+        _pause.pop(f, None)
+    d = dict(_cfg("passerelle_echecs", {}) or {})
+    if d.pop(f, None) is not None:
+        _core.CONFIG["passerelle_echecs"] = d
+        _sauver()
+
+
+def confirmer_echecs():
+    """Une autre IA (Groq, celle du PC) vient de répondre à la demande où la passerelle avait échoué : ses échecs comptent."""
+    liste, _a_confirmer.liste = getattr(_a_confirmer, "liste", []), []
+    for f, cat in liste:
+        noter_echec(f, cat)
+
+
+def _reprendre_mises_de_cote():
+    """Au démarrage : les mises de côté d'avant la fermeture."""
+    for f, d in (_cfg("passerelle_echecs", {}) or {}).items():
+        if isinstance(d, dict):
+            _echecs[f] = int(d.get("n") or 0)
+            _pause[f] = {"jusqua": float(d.get("jusqua") or 0), "raison": "echecs"}
 
 
 def _marquer_reconnecter(f: str, oui: bool):
@@ -541,6 +586,7 @@ def completion(messages, premier: str = "", **params):
     """Réponse du premier service disponible. Relève ToutEnPause si aucun ne peut répondre maintenant.
     `premier` : service choisi comme IA principale (Réglages) -> essayé avant les autres, s'il est utilisable."""
     echecs, reseau_de_suite, derniere = [], 0, None
+    _a_confirmer.liste = []
     services = utilisables()
     if premier in services:
         services = [premier] + [f for f in services if f != premier]
@@ -575,6 +621,7 @@ def completion(messages, premier: str = "", **params):
             continue
         _succes(f, echecs)
         return rep
+    _a_confirmer.liste = echecs
     raise _tout_en_pause(echecs, derniere)
 
 
@@ -602,6 +649,8 @@ def completion_service(f: str, messages, **params):
                 _mettre_en_pause(f, PAUSE_SERVEUR_S, "modele")
         if _core:
             _core.logger.warning("Mission multi-IA : %s en échec (%s).", f, cat)
+        if cat != "reseau":                                            # sans connexion, toutes échouent : rien à lui reprocher
+            noter_echec(f, cat)
         raise
     _succes(f, [])
     return rep
@@ -610,6 +659,9 @@ def completion_service(f: str, messages, **params):
 def _succes(f: str, echecs: list):
     precedent = _etat_vu["actif"]
     _etat_vu.update(actif=f, ok_t=time.time())
+    oublier_echecs(f)
+    for autre, categorie in echecs:
+        noter_echec(autre, categorie)
     if echecs:
         de, cat = echecs[0]
         journaliser(_nom(de), _nom(f), cat)
@@ -709,6 +761,7 @@ def connecter(f: str, cle: str = "") -> dict:
     _core.CONFIG.update(passerelle_connectes=connectes, passerelle_modeles=modeles)
     _marquer_reconnecter(f, False)
     _pause.pop(f, None)
+    oublier_echecs(f)
     happy_ia_decouverte.garder(f, True)
     _sauver()
     _au_journal("IA connectée", _nom(f))
@@ -740,6 +793,7 @@ def deconnecter(f: str) -> dict:
             d.pop(f, None)
             _core.CONFIG[cle] = d
         _pause.pop(f, None)
+        oublier_echecs(f)
         happy_ia_decouverte.garder(f, False)
     else:
         return {"ok": False, "message": "Service inconnu."}
@@ -782,8 +836,8 @@ _GENERIQUE = r"[A-Za-z0-9._\-]{24,200}"
 # Forme des clés quand le service en a une reconnaissable. Best effort : le test de connexion reste le juge final.
 FORMES_CLE = {"groq": r"gsk_[A-Za-z0-9]{20,}", "gemini": r"(?:AIza[0-9A-Za-z_\-]{30,}|AQ\.[0-9A-Za-z_\-]{20,})", "openrouter": r"sk-or-[A-Za-z0-9_\-]{20,}",
               "nvidia": r"nvapi-[A-Za-z0-9_\-]{20,}", "deepseek": r"sk-[0-9a-f]{32}",
-              "vaaya": r"vaaya_sk_[A-Za-z0-9_\-]{12,}", "runcrate": r"rc_live_[A-Za-z0-9_\-]{12,}"}
-DEBUTS = {"vaaya": "vaaya_sk_", "runcrate": "rc_live_"}      # d'après leur documentation (décembre 2026) ; dit quand un autre texte est refusé
+              "runcrate": r"rc_live_[A-Za-z0-9_\-]{12,}"}
+DEBUTS = {"runcrate": "rc_live_"}      # d'après leur documentation (décembre 2026) ; dit quand un autre texte est refusé
 # Clés sans début reconnaissable : HAPPY ne les prend que dans la page du service, après avoir demandé une clé, et c'est ce
 # service (lui seul) qui dit si le texte trouvé est bien une clé.
 _SANS_DEBUT = r"(?=[^0-9]*[0-9])(?=[^A-Za-z]*[A-Za-z])[A-Za-z0-9._\-]{24,200}"
@@ -1214,7 +1268,7 @@ def _ligne(f: str) -> dict:
         etat = "pause"
     else:
         etat = "ok"
-    return {"id": f, "nom": info["nom"], "etat": etat, "restant_s": int(r), "recommande": f in RECOMMANDES,
+    return {"id": f, "nom": info["nom"], "etat": etat, "restant_s": int(r), "raison": _pause.get(f, {}).get("raison", ""), "recommande": f in RECOMMANDES,
             "avance": f == "9router", "cle_url": info["cle_url"], "aide": info["aide"], "domaine": info.get("domaine", ""),
             "cle_facultative": _cle_facultative(f), "sans_cle": _sans_cle(f), "modele": (_cfg("passerelle_modeles", {}) or {}).get(f, "")}
 
@@ -1224,8 +1278,9 @@ def etat() -> dict:
     groq_cle = bool(getattr(_core, "client_ia", None))
     groq_pause = bool(groq_cle and getattr(_core, "groq_sature", lambda: False)())
     groq_restant = max(0, int(float(getattr(_core, "_GROQ_SATURE_JUSQUA", 0) or 0) - time.time())) if groq_pause else 0
-    groq = {"id": "groq", "nom": "Groq", "etat": ("pause" if groq_pause else "ok") if groq_cle else "absent",
-            "restant_s": groq_restant, "recommande": True, "avance": False,
+    groq_cote = int(_restant("groq")) if groq_cle else 0
+    groq = {"id": "groq", "nom": "Groq", "etat": ("pause" if groq_pause or groq_cote else "ok") if groq_cle else "absent",
+            "restant_s": max(groq_restant, groq_cote), "raison": "echecs" if groq_cote else "quota" if groq_pause else "", "recommande": True, "avance": False,
             "cle_url": "https://console.groq.com/keys", "aide": "Le plus rapide. Compte gratuit.",
             "modele": str(getattr(_core, "MODELE_IA", "") or "") if groq_cle else ""}
     loc = getattr(_core, "_local", None)
@@ -1286,6 +1341,7 @@ def regler(cle: str, valeur=None) -> dict:
         return deconnecter(str(valeur or ""))
     if cle == "reprendre":
         _pause.pop(str(valeur or ""), None)
+        oublier_echecs(str(valeur or ""))
         return {"ok": True}
     if cle == "tester":
         return tester()
@@ -1345,16 +1401,17 @@ def enregistrer(core):
     global _core
     _core = core
     for cle, val in (("passerelle_ordre", list(ORDRE_DEFAUT)), ("passerelle_connectes", {}), ("passerelle_modeles", {}),
-                     ("passerelle_reconnecter", {}), ("passerelle_pause_quota_s", PAUSE_QUOTA_DEFAUT_S),
+                     ("passerelle_reconnecter", {}), ("passerelle_echecs", {}), ("passerelle_pause_quota_s", PAUSE_QUOTA_DEFAUT_S),
                      ("passerelle_local_en_dernier", True)):
         core.CONFIG.setdefault(cle, val)
     _four.PASSERELLE = sys.modules[__name__]
     happy_ia_decouverte.enregistrer(core)
     try:
-        for disparu in ("cerebras", "qwen"):
+        for disparu in RETIRES:
             _retirer_service_disparu(disparu)
         coffre_migrer_anciennes_entrees()
         _migrer_ancien_secours()
+        _reprendre_mises_de_cote()
     except Exception:
         logging.getLogger(__name__).exception("Reprise de l'ancien cerveau de secours impossible (sans gravité).")
 
@@ -1363,13 +1420,13 @@ def _retirer_service_disparu(f: str):
     """Service retiré de HAPPY (Cerebras demande maintenant une carte bancaire) : on efface sa clé et sa trace, sans rien casser."""
     if f in _four.FOURNISSEURS:
         return
-    if f in (_cfg("passerelle_connectes", {}) or {}):
-        try:
+    try:
+        if f in _lire_fichier():
             coffre_effacer(f)
-        except Exception:
-            pass
-        for cle in ("passerelle_connectes", "passerelle_modeles", "passerelle_reconnecter"):
-            d = dict(_cfg(cle, {}) or {}); d.pop(f, None); _core.CONFIG[cle] = d
+    except Exception as e:                                     # coffre occupé : réessayé au prochain démarrage
+        _core.logger.warning("La clé d'un service retiré n'a pas été effacée : %s", type(e).__name__)
+    for cle in ("passerelle_connectes", "passerelle_modeles", "passerelle_reconnecter"):
+        d = dict(_cfg(cle, {}) or {}); d.pop(f, None); _core.CONFIG[cle] = d
     if str(_cfg("ia_principale", "") or "") == f:
         _core.CONFIG["ia_principale"] = ""
     _core.CONFIG["passerelle_ordre"] = [x for x in (_cfg("passerelle_ordre", []) or []) if x != f]

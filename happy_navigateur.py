@@ -24,6 +24,7 @@ import threading
 import time
 import unicodedata
 from urllib.parse import urlsplit
+from happy_accord import est_un_oui, nommer, reponse
 
 _core = None
 ETAPES_MAX = 40
@@ -525,22 +526,23 @@ def nouveau_tour():
 
 
 _RE_STOP = re.compile(r"\b(?:arrete|stoppe|stop|coupe|annule)(?: le| la)? (?:navigateur|mission(?: du navigateur)?)\b")
-_RE_OUI = re.compile(r"^\W*(?:oui|ouais|ok|d'accord|vas[- ]y|go|confirme|c'est bon|valide)\b")
+_NOMME = nommer("clique|cliquer|confirme|valide|autorise", "clic|dessus|navigateur|navigation|bouton", seul=False)
 _RE_NON = re.compile(r"^\W*(?:non|annule|refuse|surtout pas|stop)\b")
 
 
 def traiter_reflexe(t: str, original: str = ""):
     n = _norm(original or t)
     a = _etat.get("attente")
-    if a and a["tour"] < _etat["tour"]:
-        if _RE_OUI.match(n):
-            a["accord"] = True
+    if a:
+        ecart = _etat["tour"] - a["tour"]
+        dit = reponse(original or t, ecart, _NOMME, _RE_NON)
+        if dit:
+            a["accord"] = dit == "oui"
             a["evt"].set()
-            return "D'accord, je continue."
-        if _RE_NON.match(n):
-            a["accord"] = False
-            a["evt"].set()
-            return "Très bien, je ne clique pas."
+            return "D'accord, je continue." if a["accord"] else "Très bien, je ne clique pas."
+        if ecart > 1 and est_un_oui(original or t, strict=True):       # la mission attend cette réponse : on repose la question
+            a["tour"] = _etat["tour"]
+            return f"Le navigateur veut {a['description']}. Tu confirmes ? Dis oui ou non."
     if _RE_STOP.search(n):
         return arreter()
     return None

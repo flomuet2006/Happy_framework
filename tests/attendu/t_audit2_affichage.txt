@@ -1,0 +1,38 @@
+=== n° 24) sans Internet : une phrase simple, et le détail dans le journal
+   ok   actualités : ConnectionError
+   ok   actualités : le détail est dans le journal
+   ok   lieux : ConnectionError
+   ok   lieux : le détail est dans le journal
+   ok   image : ConnectionError
+   ok   image : le détail est dans le journal
+   ok   actualités : ReadTimeout
+   ok   actualités : le détail est dans le journal
+   ok   lieux : ReadTimeout
+   ok   lieux : le détail est dans le journal
+   ok   image : ReadTimeout
+   ok   image : le détail est dans le journal
+   ok   un site en panne (502)
+   ok   une réponse illisible
+   ok   une phrase de HAPPY reste telle quelle
+   ok   un bug interne ne montre pas son nom technique
+=== n° 25) « que sais-tu sur moi ? »
+   ok   les souvenirs, sans code
+   ok   l'IA garde les numéros, il lui en faut pour corriger
+=== n° 26) le Diagnostic ne donne plus de commande à taper
+   ok   aucun « pip install » ni nom de bibliothèque
+   ok   aucun « pip install » ni nom de bibliothèque
+=== n° 27) un second service météo
+   ok   wttr coupé : la météo vient de l'autre service
+   ok   wttr coupé : le format de l'écran vocal
+   ok   wttr coupé : demain
+   ok   wttr 503 panne : la météo vient de l'autre service
+   ok   wttr 503 panne : le format de l'écran vocal
+   ok   wttr 503 panne : demain
+   ok   wttr 200 Sorry : la météo vient de l'autre service
+   ok   wttr 200 Sorry : le format de l'écran vocal
+   ok   wttr 200 Sorry : demain
+   ok   le point du matin
+   ok   le briefing
+   ok   une ville inconnue
+   ok   le premier service répond : le second n'est pas appelé
+fini

@@ -21,6 +21,8 @@ import threading
 import time
 
 import happy_coffre
+import happy_disque
+import happy_pannes
 
 API = "https://api.ecoledirecte.com/v3"
 VERSION = "4.96.3"
@@ -168,7 +170,7 @@ def connecter(ident: str, mdp: str) -> dict:
                 if (j.get("data") or {}).get("totp"):
                     return {"etat": "erreur", "message": "Ton compte demande le code d'une application. EcoleDirecte ne "
                             "dit pas comment l'envoyer depuis un autre logiciel : HAPPY ne peut pas s'y connecter pour l'instant. Rien n'a été enregistré. "
-                            "Si ton lycée donne un lien de calendrier (iCal), colle-le dans Réglages › Agenda."}
+                            "Si ton lycée donne un lien de calendrier (iCal), colle-le dans Réglages › Connexions."}
                 q = _poster(s, "connexion/doubleauth.awp", {}, {"verbe": "get"})
                 d = q.get("data") or {}
                 if q.get("code") != 200 or not d.get("propositions"):
@@ -181,7 +183,7 @@ def connecter(ident: str, mdp: str) -> dict:
         except ErreurED as e:
             return {"etat": "erreur", "message": f"Connexion à EcoleDirecte impossible : {e}."}
         except Exception as e:
-            return {"etat": "erreur", "message": f"EcoleDirecte injoignable ({type(e).__name__})."}
+            return {"etat": "erreur", "message": f"EcoleDirecte injoignable ({happy_pannes.raison(e)})."}
 
 
 def repondre_question(index) -> dict:
@@ -209,7 +211,7 @@ def repondre_question(index) -> dict:
         except ErreurED as e:
             return {"etat": "erreur", "message": f"Connexion à EcoleDirecte impossible : {e}."}
         except Exception as e:
-            return {"etat": "erreur", "message": f"EcoleDirecte injoignable ({type(e).__name__})."}
+            return {"etat": "erreur", "message": f"EcoleDirecte injoignable ({happy_pannes.raison(e)})."}
 
 
 def _reussi(s, j, ident, mdp, fa) -> dict:
@@ -235,7 +237,7 @@ def _assurer_session():
     j = _login(s, identifiant(), _secret["mdp"], _secret["fa"])
     if j.get("code") == 250:
         _etat["session"] = None
-        raise ErreurED("EcoleDirecte redemande la question de sécurité : reconnecte-toi depuis le briefing ou Réglages › Agenda")
+        raise ErreurED("EcoleDirecte redemande la question de sécurité : reconnecte-toi depuis le briefing ou Réglages › Connexions")
     if j.get("code") != 200:
         _etat["session"] = None
         raise ErreurED(_code_message(j))
@@ -405,10 +407,7 @@ def oublier() -> dict:
     for cle in ("ed_identifiant", "ed_compte"):
         _core.CONFIG.pop(cle, None)
     _core.sauvegarder_config()
-    try:
-        os.remove(_chemin())
-    except OSError:
-        pass
+    happy_disque.effacer(_chemin())
     return {"etat": "ok", "message": "EcoleDirecte oublié : identifiant et mot de passe effacés de ce PC."}
 
 

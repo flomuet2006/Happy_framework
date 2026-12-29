@@ -72,9 +72,11 @@ def _journee(now):
     elif d.get("lien"):
         phrases.append("Pas de cours aujourd'hui.")
     rdv = [e for e in reste if e["genre"] == "agenda"]
-    if rdv:
-        phrases.append(f"À l'agenda : {rdv[0]['titre']} à {_h(rdv[0]['a'])}.")
-    elif not phrases:
+    connus = {(e["titre"][:160], q) for q, e in _rappels_a_venir(now)}
+    autres = [e for e in rdv if (e["titre"], e["a"]) not in connus]      # un rappel est dit dans « Tes rappels », pas deux fois
+    if autres:
+        phrases.append(f"À l'agenda : {autres[0]['titre']} à {_h(autres[0]['a'])}.")
+    elif not phrases and not rdv:
         phrases.append("Rien d'autre à l'agenda aujourd'hui.")
     annules = [e["titre"] for e in d["elements"] if e["annule"]]
     if annules:
@@ -94,6 +96,36 @@ def _journee(now):
     return {"cle": "journee", "titre": "Ta journée", "chiffre": chiffre, "unite": unite, "sous": sous, "lignes": lignes, "dit": " ".join(phrases),
             "forme": {"debut": d["debut_h"] * 60, "fin": d["fin_h"] * 60, "maintenant": minutes(now),
                       "blocs": [[minutes(e["a"]), minutes(e["b"]), e["genre"]] for e in horaires]}}
+
+
+def _rappels_a_venir(now) -> list:
+    """[(quand, rappel)] des sept prochains jours, le plus proche d'abord. Lecture seule."""
+    O = sys.modules.get("happy_outils")
+    trouves = []
+    for e in (O._lire("agenda.json", []) if O else []):
+        try:
+            quand = datetime.datetime.fromisoformat(e["quand"])
+        except (KeyError, ValueError, TypeError):
+            continue
+        if now <= quand <= now + datetime.timedelta(days=7) and e.get("titre"):
+            trouves.append((quand, e))
+    return sorted(trouves, key=lambda x: x[0])
+
+
+def phrase_rappels(now, liste=None) -> str:
+    liste = _rappels_a_venir(now) if liste is None else liste
+    if not liste:
+        return "Aucun rappel dans les sept jours."
+    quand, e = liste[0]
+    return f"{len(liste)} rappel{_s(len(liste))} dans les sept jours. Le prochain : {e['titre']}, {sys.modules['happy_outils']._quand_fr(quand, now)}."
+
+
+def _rappels(now):
+    if "happy_outils" not in sys.modules:
+        return None
+    O, liste = sys.modules["happy_outils"], _rappels_a_venir(now)
+    return {"cle": "rappels", "titre": "Tes rappels", "chiffre": str(len(liste)), "unite": f"rappel{_s(len(liste))}", "sous": "dans les sept jours",
+            "lignes": [[O._quand_fr(q, now), e["titre"]] for q, e in liste[:5]], "dit": phrase_rappels(now, liste), "forme": {"nombre": len(liste)}}
 
 
 def _devoirs(now):
@@ -228,7 +260,7 @@ def _voir(lien: str) -> str:
     return "Voilà l'erreur, dans ton navigateur."
 
 
-SOURCES = [("journee", _journee), ("devoirs", _devoirs), ("meteo", _meteo), ("pc", _pc), ("github", _github)]
+SOURCES = [("journee", _journee), ("rappels", _rappels), ("devoirs", _devoirs), ("meteo", _meteo), ("pc", _pc), ("github", _github)]
 
 
 def _lancer(now, arrivee=None) -> tuple:

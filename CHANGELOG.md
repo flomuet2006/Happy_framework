@@ -1,4 +1,174 @@
-# HAPPY 10.3 : liste des changements
+# HAPPY 10.4 : liste des changements
+
+## 10.4 · MA MAISON
+
+Depuis la 10.3 : 152 fichiers touchés (39 nouveaux, 0 retirés), environ +2657 / −1613 lignes de code.
+
+- **Nouveau : MA MAISON** : Deux sources, une seule page (« Ma maison ») : * la télé LG et la PS5, trouvées sur le réseau, sans rien d'autre à installer (happy_tele, happy_ps5) ; * tout ce que Home Assistant connaît, s'il est connecté … (`happy_appareils.py`)
+- **Nouveau : RETOURS** : Chez un UTILISATEUR : * au premier lancement (ou après la mise à jour qui apporte cette fonction), une question : accepter ou refuser. (`happy_retours.py`)
+- **Nouveau : Page « Ma maison »** : Page « Ma maison » : la télé, la PS5 et, s'il y en a, les appareils de Home Assistant (`web/maison.js`)
+- **Nouveau : happy_quand.py** : happy_quand.py (`happy_quand.py`)
+- **Nouveau : Connecter sa boîte mail sans rien chercher** : L'utilisateur donne son adresse et clique sur « Connecter ma boîte ». (`happy_mail.py`)
+- **Nouveau : La maison en 3D** : La maison en 3D, vue de dessus : des pièces, et dedans les vrais appareils avec leur vrai état (`web/maison-scene.js`)
+- **Nouveau : La ps5** : Sans télé connectée et sans Home Assistant. (`happy_ps5.py`)
+- **Nouveau : La télé lg** : La télé LG : le même canal que la télécommande de l'appli LG (WebSocket « SSAP », port 3001 puis 3000). (`happy_tele.py`)
+- **Nouveau : Les retours** : Les retours : la question « accepter ou refuser », « Signaler un problème », et chez le créateur la liste des erreurs reçues (`web/retours.js`)
+- **Nouveau : Connecter sa maison en un clic** : « Connecter ma maison » : HAPPY cherche Home Assistant sur le réseau de la maison, ouvre SA page de connexion dans le navigateur, et garde l'accès une fois que l'utilisateur s'est connecté. (`happy_maison.py`)
+- **Nouveaux fichiers** : `web/diagramme.html`
+- **Améliorations** :
+  - **Outils supplémentaires de HAPPY** (`happy_outils.py`, +77 −220)
+    - nouvelles fonctions : `mail_connecter`
+  - **DOCTEUR PC** (`happy_docteur.py`, +224 −56)
+    - nouvelles fonctions : `mesurer_charge`, `resumer_charge`, `moyenne`, `traiter_local`
+  - **index.html** (`web/index.html`, +196 −60)
+    - textes et boutons ajoutés : « ⌂Ma maison », « ⚑Signalements », « MémoireBinômesVue simple », « ArrangerVue simple », « Allume ta télé LG et ta PS5, puis clique. Pour des lampes ou des volets, connecte Home Ass », « Chercher mes appareils »
+  - **happy.py** (`happy.py`, +159 −71)
+    - nouvelles fonctions : `est_un_stop`, `est_un_ordre_direct`
+  - **L'équipe** (`happy_equipe.py`, +166 −32)
+  - **Le quotidien** (`happy_quotidien.py`, +132 −55)
+    - nouvelles fonctions : `courses`
+  - **Vision de l'écran** (`happy_vision.py`, +98 −36)
+    - nouvelles fonctions : `AucuneVision`, `par_service`, `appel`, `peut_voir`, `completer_image`
+  - **Module assistant de codage** (`happy_code.py`, +26 −93)
+  - **Interface web** (`web/app.js`, +92 −25)
+    - nouvelles fonctions : `majAppareils`, `chargerMaison`, `ongletReglages`
+  - **Mémoire à long terme** (`happy_memoire.py`, +66 −43)
+    - nouvelles fonctions : `dire_souvenirs`, `demander_oubli_conversation`, `demander_oubli_sur`
+  - **La passerelle IA** (`happy_passerelle.py`, +76 −27)
+    - nouvelles fonctions : `noter_echec`, `oublier_echecs`, `confirmer_echecs`
+  - **Serveur local de HAPPY** (`happy_serveur.py`, +91 −7)
+    - nouvelles fonctions : `csp_page`
+  - … et 88 autres fichiers.
+- **Tests** : 23 nouveaux (`audit2`, `fausse_tele`, `t_audit2_affichage`, `t_audit2_confort`, `t_audit2_cote`, `t_audit2_demarrage`, `t_audit2_ia`, `t_audit2_page`), 8 mis à jour.
+- **Dépendances** (`requirements.txt`) : `pywebview==6.2.1`, `groq==1.7.0`, `requests==2.34.2`, `psutil==7.2.2`, `numpy==2.2.6 ; python_version < "3.11"`, `numpy==2.4.6 ; python_version == "3.11"`, `numpy==2.5.5 ; python_version >= "3.12"`.
+- Numéro de version : `10.4.0` pour les mises à jour et l'installeur ; `10.4` dans l'application.
+
+## À venir
+
+- **HAPPY te prévient quand Internet est coupé** (`happy_reseau.py`)
+  - Il le dit une fois, en une vingtaine de secondes en général, explique si c'est la box ou la ligne, puis te dit quand c'est revenu. Rien en pleine réunion ni en plein jeu, comme ses autres alertes.
+  - Corrigé : en grand écran, les liens et les boutons de la conversation ne réagissaient pas, à cause d'un panneau invisible posé dessus.
+- **« Fais-moi le point » dit aussi tes rappels** (`happy_point.py`, `happy_matin.py`, `web/point.js`, `web/point-formes.js`)
+  - Un panneau « Tes rappels » montre ceux des sept prochains jours, et HAPPY dit combien il y en a et quel est le prochain.
+- **Vaaya n'est plus dans HAPPY** (`happy_passerelle.py`, `happy_fournisseurs.py`)
+  - Sa clé était refusée à chaque essai. Si tu en avais une, HAPPY l'oublie au prochain démarrage, sans toucher à tes autres clés ni à l'ordre de tes IA. Une vieille sauvegarde ne la fait pas revenir.
+- **Quand une IA tombe en panne** (`happy_ia.py`, `happy_conversation.py`, `happy_vision.py`, `happy_code.py`, `happy_mobile.py`, `happy.py`)
+  - Corrigé : HAPPY ne voyait plus les images, car le modèle de Groq a fermé. Il utilise le nouveau, passe tout seul à un autre s'il ferme à son tour, et sait aussi regarder avec Gemini ou Mistral.
+  - Corrigé : quota vide, « ouvre YouTube » répondait « quota atteint ». Les ordres simples sont faits sur le PC, et HAPPY dit le vrai temps d'attente.
+  - Corrigé : quand une IA refuse une demande ou la trouve trop longue, HAPPY essaie la suivante au lieu de s'arrêter.
+  - Corrigé : avec Gemini ou une autre IA mais sans Groq, l'espace Code, les documents, le téléphone et le texte sélectionné disaient qu'il manquait une clé.
+  - Corrigé : l'IA principale de Groq refusait un réglage de HAPPY, et ses réponses pouvaient être coupées.
+- **Une question n'écrit plus rien, et HAPPY ne prend plus une phrase pour une autre** (`happy_quand.py`, `happy_quotidien.py`, `happy_outils.py`, `happy_poste.py`, `happy_commandes.py`)
+  - Corrigé : « j'ai cours demain ? » ou « j'ai fini mes devoirs ? » écrivait dans l'agenda, les tâches ou les courses. Une question sur ton agenda le lit, et n'y écrit rien.
+  - Corrigé : « je dois prendre le train » ou « acheter une voiture un jour » allait dans les courses. Les mots ne sont plus coupés (« lait » devenait « it »).
+  - Corrigé : « j'ai fait une erreur dans mes devoirs » cochait la tâche « Devoirs ».
+  - « Tous les jours de semaine » et « du lundi au vendredi » : le rappel saute le week-end, dans Google Agenda aussi.
+  - « Il va pleuvoir demain à Lyon ? » répond pour Lyon.
+  - Un minuteur de plus de 24 heures est refusé avec la raison, au lieu d'être raccourci. Une date ou une heure impossible (« 31 février », « 25h ») est expliquée.
+  - Corrigé : « préviens-moi quand tu as fini » cherchait une appli nommée « tu as ». HAPPY comprend qu'on parle de lui.
+- **Démarrage et stabilité** (`happy_demarrage.py`, `happy_serveur.py`, `happy_mobile.py`, `happy_reseau.py`, `happy_diagnostic.py`, `happy_docteur.py`, `happy_cles_auto.py`)
+  - Corrigé : ouvrir HAPPY alors qu'il tournait déjà comptait comme un plantage, et finissait par couper l'IA et le micro.
+  - Mode sans échec : Diagnostic a enfin un bouton « Réactiver ».
+  - HAPPY prévient quand une version plus ancienne se sert des mêmes données, au démarrage et dans Diagnostic.
+  - Corrigé : quand une lecture échouait, la page n'avait aucune réponse. Une page fermée trop vite ne remplit plus le journal.
+  - Corrigé : la surveillance du réseau continuait pendant la fermeture et plantait.
+  - Corrigé : un refus de Google pendant la récupération d'une clé n'était jamais vu.
+  - Corrigé : le Docteur PC annonçait le test de la mémoire même quand il n'avait pas pu s'ouvrir.
+- **Une petite fenêtre reste utilisable** : sur l'écran Repos, les cadres passent sous le noyau au lieu de le cacher ; la page Applis montre de nouveau où décrire et créer une appli ; dans le Diagnostic, « Signaler un problème » et « Journal » sont entiers.
+- **Des pannes dites simplement** : sans Internet, les actualités, les lieux, les images et les connexions disent « pas d'accès à Internet » ou « le site met trop de temps à répondre ». Le texte technique va dans le journal.
+- **La météo a un second service** : si wttr.in ne répond pas, HAPPY demande à Open-Meteo (gratuit, sans clé ; il ne reçoit que le nom de la ville).
+- **« Que sais-tu sur moi ? » ne montre que les souvenirs**, sans codes. Et le Diagnostic ne conseille plus de commande à taper.
+- **Plus de phrases comprises sans IA** : « 12 + 5 * 3 », « démarre le chronomètre » (puis « où en est le chrono ? », « arrête le chronomètre »), « rajoute acheter un cadeau à mes tâches », « au revoir Happy, à demain ».
+- **Ménage** : une transcription de cours rangée par erreur avec le code en est sortie, et neuf fonctions que rien n'appelait sont retirées.
+- **Une IA qui échoue à chaque essai est mise de côté** : après trois échecs de suite, alors qu'une autre IA répond, HAPPY ne l'essaie plus pendant une heure, puis 6 heures, puis 24 heures si elle échoue encore. Il te le dit, « Mes IA » l'affiche, et « Réessayer » la remet en service tout de suite. Une coupure d'Internet ne compte pas.
+- **Tes données ne se perdent plus** (`happy_disque.py`, et tous les modules qui enregistrent)
+  - Corrigé : quand Windows refusait d'ouvrir un fichier (antivirus, synchronisation), HAPPY le croyait vide et l'écrasait au prochain ajout. Souvenirs, tâches, notes, agenda, courses, profils, routines, contacts, discussions du téléphone : il réessaie, puis refuse d'écrire et te le dit.
+  - Un fichier abîmé est mis de côté sous le nom « .abime-date ». Il n'est jamais effacé ni remplacé.
+  - `config.json` : HAPPY garde une copie de tes derniers réglages valides, sans aucune clé. Si le fichier est abîmé, il reprend cette copie et te prévient au démarrage.
+  - Si la liste des profils ne se lit pas, HAPPY n'utilise plus les souvenirs du profil principal à la place.
+- **Un « oui » ne vaut que pour la question qui précède** (`happy_accord.py`, `happy_registre.py`)
+  - Corrigé : un « oui » dit plus tard, à propos d'autre chose, pouvait publier, lancer un plan, un outil MCP ou un clic du navigateur encore en attente. Un « oui » simple ne marche plus qu'au message juste après la question. Ensuite, nomme l'action : « publie-le », « lance le plan », « lance l'action ».
+  - Quand un travail en cours attend ta réponse et que tu as parlé d'autre chose entre-temps, HAPPY repose sa question.
+  - Corrigé : ce qui est demandé sur un téléphone ne peut plus être confirmé par un autre téléphone, par Telegram ou par Discord.
+  - « Vide la liste de courses » demande maintenant un « oui ».
+- **Des rappels justes** (`happy_quand.py`)
+  - Corrigé : « rappelle-moi tous les jours à 9h » ne sonnait qu'une fois. « Tous les jours », « chaque lundi », « le lundi » et « le 5 de chaque mois » créent un vrai rappel répété, avec un titre propre.
+  - HAPPY comprend « le 15 à 10h », « à sept heures et demie », « 7h moins le quart », « lundi en huit », « dimanche prochain », « dans une heure et demie », « dans trois semaines à 14h ».
+  - La réponse relit toujours le jour, la date et l'heure. Une date passée est refusée.
+  - Quand la phrase peut se comprendre de deux façons (« vendredi prochain » dit un mercredi, deux heures différentes, « tous les 15 jours »), HAPPY pose la question et ne note rien.
+  - Corrigé : un rappel mensuel du 31 restait au 28 après février.
+- **Une question n'est plus prise pour un ordre** (`happy.py`, `happy_pc.py`, `happy_memoire.py`, `happy_confiance.py`)
+  - Corrigé : « comment on redémarre le PC en mode sans échec », « je code une fonction qui verrouille le pc » ou « Paul m'a dit : éteins le PC » préparaient un arrêt ou verrouillaient la session. Les ordres simples marchent toujours.
+  - Corrigé : « verrouille le PC quand je pars » ou « dans 10 minutes » verrouillait tout de suite.
+  - « Oublie tout ce que je t'ai dit sur Paul » ne touche que Paul : HAPPY montre les souvenirs concernés et attend ton « oui ». « N'oublie pas » n'efface jamais rien. Effacer toute la conversation demande un « oui ».
+  - Corrigé : un ordre caché dans un mail, une page ou un document pouvait faire retenir un souvenir, ajouter une note ou un contact, ou programmer une demande. Après une lecture dans la discussion, HAPPY montre le texte exact et attend ton « oui ». Un travail de fond ou une demande programmée qui a lu quelque chose n'enregistre rien tout seul.
+  - Corrigé : « qui est connecté à mon wifi » répondait avec le nom du profil HAPPY.
+- **Un premier lancement utile, même sans IA** (`happy_conversation.py`)
+  - « Aide-moi », « que sais-tu faire », « comment te configurer » et « comment avoir une IA gratuite » ont une vraie réponse, courte, avec la prochaine chose à faire.
+  - Corrigé : sans IA, « lance un minuteur de 5 minutes » cherchait une application de ce nom.
+  - « 15 % de 80 » et « racine de 16 » sont calculés sur le PC, sans IA.
+- **« Stop » ne ferme plus HAPPY** (`happy.py`, `happy_serveur.py`)
+  - Changement d'habitude : « stop », « tais-toi » et « arrête-toi » coupent la voix, même écrits pendant qu'il parle. « Bonne nuit » reçoit une réponse. Pour fermer HAPPY : « au revoir », « quitte », « ferme-toi » ou « éteins-toi ». « Goodbye », « adiós », « auf Wiedersehen » et « さようなら » marchent aussi, chacun dans sa langue.
+- **Voix inconnues, règles des pages et journal**
+  - Réglages › Me reconnaître explique ce qu'une voix inconnue peut faire ou non.
+  - Les quatre pages du PC ont une CSP : un code venu d'un mail ou d'une page web ne s'exécuterait pas, et rien ne peut partir vers un site. Les diagrammes ont leur propre page isolée (`web/diagramme.html`).
+  - Le journal note maintenant les erreurs ignorées qui touchent à tes données : mot de passe, jeton ou fichier qui n'a pas pu être effacé, réglage, profil, index ou droit pas enregistré, fichier absent d'une sauvegarde, serveur MCP pas arrêté.
+- **Tests** : `requirements.txt` fixe les versions (Python 3.10 à 3.13). GitHub installe Playwright et Chromium : les suites de pages tournent au lieu d'être ignorées.
+- **« Pourquoi mon PC rame ? » cherche enfin le vrai coupable** (`happy_docteur.py`, `happy_scanner.py`, `happy_accord.py`)
+  - HAPPY mesure 8 secondes le processeur, la mémoire, le disque et la carte graphique, nomme le programme en cause et dit quoi faire. Marche aussi sans aucune IA.
+  - Après une réparation, il compare : le PC sature-t-il encore ?
+  - Corrigé : « ok merci » ou « lance Spotify » valaient un « oui » après une proposition. Même règle pour publier, envoyer, exécuter un plan ou un outil MCP.
+  - Corrigé : au micro, une voix inconnue pouvait éteindre le PC ou effacer les souvenirs en répondant « affirmatif ». Tous les mots d'accord sont maintenant vérifiés.
+  - Corrigé : une mesure ratée donnait 100/100. HAPPY dit maintenant ce qu'il n'a pas pu lire, et ne donne pas de note.
+  - Corrigé : « rien d'important » ne suit plus une alerte, et une réparation refusée par Windows n'est plus annoncée comme faite.
+  - Un pilote ne s'installe que si un point de restauration de moins de 24 h existe vraiment.
+  - Les réparations « admin » marchent avec une espace ou une apostrophe dans le nom d'utilisateur. Le DNS n'est plus coché d'avance.
+  - Démarrage : les programmes déjà désactivés ne sont plus proposés, et les applis du Microsoft Store sont signalées.
+- **Les erreurs des utilisateurs arrivent chez le créateur** (`happy_retours.py`) : au premier lancement, HAPPY demande s'il peut envoyer ses erreurs. Accepter ou refuser, sans choix par défaut ; ça se change dans Réglages › Système.
+  - Si c'est accepté, chaque erreur nouvelle part une fois, et un compte rendu part après chaque mise à jour. « Signaler un problème » envoie un message, après avoir montré ce qui part.
+  - Les deux fenêtres disent aussi où vont les données, combien de temps elles restent, et comment les faire effacer ou se plaindre à la CNIL. Le créateur peut supprimer un message reçu.
+  - Un rapport contient la version, le système et l'endroit du code. Ni conversation, ni nom, ni fichier, ni clé, ni identifiant. Il est chiffré : seul le créateur peut le lire.
+  - Quand HAPPY reconnaît le visage du créateur au démarrage, il relève la boîte, dit combien de messages et d'erreurs sont arrivés, et les affiche dans une carte.
+  - Chez le créateur, la page « Signalements » s'ouvre avec son accréditation (clé, visage et Windows Hello), comme l'analyse du réseau. Ailleurs, elle n'apparaît nulle part. Les erreurs identiques y sont regroupées et comptées. Leur texte n'est jamais donné à l'IA de HAPPY.
+- **Connecter ses mails** (`happy_mail.py`) : écris ton adresse, clique sur « Connecter ma boîte », et connecte-toi à ton compte. HAPPY crée le mot de passe d'application, le teste et le range.
+  - Pour Gmail, iCloud et Yahoo. Pour Orange, Free, SFR et La Poste, HAPPY dit quel mot de passe taper. Pour Outlook, il explique pourquoi Microsoft refuse.
+  - « Des mails de Paul cette semaine ? » et « lis-moi le dernier mail » marchent sans préparer d'accès Google.
+- **Connecter sa PS5** (`happy_ps5.py`, `happy_appareils.py`) : dans « Ma maison », touche la PS5 puis « Connecter ma PS5 ». Pas besoin de télé connectée.
+  - Trois étapes, une seule fois : tu te connectes chez Sony dans ton navigateur, tu copies la clé affichée, puis tu écris le code à huit chiffres de la console.
+  - HAPPY montre en dessin la page de Sony et les touches à appuyer avant de l'ouvrir, le dit à voix haute, prévient si la copie est mauvaise et repasse devant quand c'est bon.
+  - HAPPY montre le jeu en cours, ton temps de jeu et tes derniers jeux, allume la console et la met en veille. À la voix et depuis le téléphone aussi : « allume ma PS5 », « mets ma PS5 en veille », « à quoi je joue ? ».
+  - Si la console refuse la mise en veille, l'association est gardée et HAPPY dit quoi activer sur la PS5.
+  - Ton mot de passe n'est jamais vu. L'accès donné par Sony et la clé de la console sont rangés au coffre ; ils ne partent qu'à Sony et à ta console.
+  - Sony ne propose rien d'officiel pour cela : une mise à jour de la console peut l'arrêter. Pour allumer la PS5, elle doit être en mode repos, avec l'activation depuis le réseau autorisée.
+- **L'équipe consomme beaucoup moins de quotas** (`happy_equipe.py`, `happy_taches_fond.py`)
+  - Corrigé : au bout de six actions, un coéquipier s'arrêtait en échec et l'agent refaisait tout. Il conclut maintenant avec ce qu'il a trouvé.
+  - Chaque agent n'envoie à son IA que les passages utiles d'une page (prix, notes, mots de ta demande), plus la page entière à chaque étape.
+  - Quand une IA atteint sa limite, le relais va à celle qui a le moins travaillé, pas toujours à la première. Après deux relais, les agents suivants travaillent seuls.
+  - Véra contrôle seule un travail que deux IA ont déjà comparé.
+  - Les rapports : une liste numérotée garde ses sous-points, et une donnée introuvable est écrite « non trouvé ».
+- **« Ma maison » répond** (`happy_appareils.py`)
+  - Une barre dans la page : écris « éteins la télé » ou « ma PS5 est allumée ? ». La télé et la PS5 répondent sans passer par une IA, le reste est confié à HAPPY et sa réponse s'affiche sous la barre.
+  - Toucher la PS5 : « Jouer » (allume la télé et la met sur la PS5), « Fini de jouer », « Vérifier son état », et le son de la télé.
+  - Corrigé : à « ma PS5 est allumée ? », l'IA répondait parfois qu'elle ne pouvait pas le savoir.
+  - L'équipe te tutoie toujours, et dit le résultat à voix haute au lieu de s'arrêter à « Voici un résumé : ».
+- **Les binômes de l'équipe** (`happy_equipe.py`) : chaque agent garde une seule IA et reçoit un coéquipier avec une autre IA (Iris et Léo, Otto et Nina, Milo et Lina, Plume et Hugo, Zoé et Tom, Véra et Max).
+  - Recherche, rédaction, contrôle : les deux travaillent en même temps, puis l'agent compare, vérifie et rend le meilleur.
+  - PC, agenda, messages : le coéquipier lit et prépare, l'agent seul agit. Rien n'est envoyé ni créé en double, et le « oui » n'est demandé qu'une fois.
+  - La salle 3D montre les douze, avec leur IA et celles en réserve. Le bouton « Binômes » les coupe pour ménager les quotas : à deux, l'équipe fait environ deux fois plus de demandes aux IA.
+- **Essais sur le vrai PC**
+  - « Ma maison » reconnaît aussi la télé et la PS5 par le nom que donne la box et par l'analyse du réseau, et cherche sur la bonne carte réseau quand un VPN (Tailscale) est installé.
+  - Gmail : la page des mots de passe s'ouvre dans ton navigateur habituel, car Google refusait la fenêtre de HAPPY. Tu copies le mot de passe, HAPPY le prend. Si Google refuse la fenêtre pour une IA, HAPPY passe aussi à ton navigateur.
+  - « Équipe » montre l'IA de chaque agent, avant, pendant et après son travail.
+- **Ma maison** (`happy_tele.py`, `happy_appareils.py`, `web/maison.js`, `web/maison-scene.js`) : un onglet avec ta maison en 3D, vue de dessus, et tes vrais appareils dedans.
+  - HAPPY trouve la télé LG et la PS5 sur le réseau, sans Home Assistant. Télé : allumer, éteindre, volume, applis, prises HDMI. PS5 : allumée ou en veille, et « Afficher sur la télé ».
+  - À la voix : « mets Netflix sur la télé », « baisse le son de la télé », « ma PS5 est allumée ? ».
+  - « Arranger » déplace, agrandit et renomme les pièces. « Vue simple » montre les mêmes boutons en liste.
+- **Connecter sa maison** (`happy_maison.py`) : « Connecter ma maison » trouve Home Assistant sur le réseau et ouvre sa page. Tu te connectes, et c'est fini : plus de jeton à créer.
+  - La page montre tes vrais appareils avec un bouton pour les allumer, et des phrases à essayer avec leurs noms.
+  - Un jeton déjà en place continue de marcher.
+- **Réglages** : la page est rangée en six onglets au lieu de huit, et chaque section est repliée. Aucun réglage n'est supprimé.
+  - Une recherche en haut de la page ouvre le bon réglage : « micro », « couleur », « Spotify »…
+  - Mails, maison et recherche sur Internet sont dans « Connexions », avec une pastille « Connecté ». « Coûts et qualité » et « Évolution » sont dans « Système › Réglages avancés ».
 
 ## 10.3 · L'équipe
 

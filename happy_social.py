@@ -29,6 +29,8 @@ import time
 import unicodedata
 
 import requests
+import happy_disque
+from happy_accord import est_un_oui, nommer, reponse      # est_un_oui : gardé, lu par les tests
 
 _core = None
 _verrou = threading.RLock()
@@ -266,6 +268,7 @@ def tour_mp():
             _discord("POST", f"/channels/{p['mp']}/typing")
         except Exception:
             pass
+        _core._local_lecteur.appareil = "discord"
         reponse = _core.repondre_a_distance(texte[:1000], _historique_mp[-10:])
         _historique_mp.extend([{"role": "user", "content": texte[:1000]}, {"role": "assistant", "content": reponse}])
         del _historique_mp[:-20]
@@ -340,10 +343,7 @@ def _image_instagram(chemin: str) -> str:
     dossier = os.path.join(_core.DOSSIER_DONNEES, "instagram_tmp")
     os.makedirs(dossier, exist_ok=True)
     for f in os.listdir(dossier):                     # rien ne traîne d'une publication précédente
-        try:
-            os.remove(os.path.join(dossier, f))
-        except OSError:
-            pass
+        happy_disque.effacer(os.path.join(dossier, f))
     im = Image.open(chemin).convert("RGB")
     rapport = im.width / im.height
     if rapport < 0.8 or rapport > 1.91:               # trop haut ou trop large : bandes autour, rien n'est coupé
@@ -392,10 +392,7 @@ def _publier_instagram(p: dict) -> str:
         media = _ig("POST", f"/{ig}/media_publish", creation_id=conteneur)
     finally:
         refermer()                                            # l'image n'est plus en ligne, quoi qu'il arrive
-        try:
-            os.remove(fichier)
-        except OSError:
-            pass
+        happy_disque.effacer(fichier)
     lien = _ig("GET", f"/{media['id']}", fields="permalink").get("permalink", "")
     return "Publié sur Instagram." + (f" {lien}" if lien else "")
 
@@ -463,11 +460,11 @@ def preparer_publication(reseau: str, texte: str, salon: str = "", image: str = 
     with _verrou:
         _attente.clear()
         _attente.update(reseau=reseau, texte=texte[:2200], salon=str(salon or ""), image=chemin,
-                        t=time.time(), tour=_etat["tour"])
+                        t=time.time(), tour=_etat["tour"], distant=bool(getattr(_core._local_lecteur, "distant", False)))
     _evenement()
     ou = f" dans #{salon}" if salon else ""
     return (f"Publication PRÉPARÉE, NON PUBLIÉE ({reseau}{ou}{', avec une image' if chemin else ''}). "
-            "Montre le texte exact à l'utilisateur et demande-lui de répondre « oui » pour publier. "
+            "Montre le texte exact à l'utilisateur et demande-lui de répondre « oui » pour publier (ou « publie-le » s'il répond plus tard). "
             "Tu ne peux pas publier toi-même : n'appelle aucun autre outil pour ça.")
 
 
@@ -510,7 +507,7 @@ def _evenement():
         _core.evenement_interface("social", attente=en_attente())
 
 
-_RE_OUI = re.compile(r"^\W*(?:oui|ouais|ok|d'accord|vas[- ]y|go|publie(?:[- ]le)?|envoie(?:[- ]le)?|poste(?:[- ]le)?|c'est bon|valide)\b")
+_NOMME = nommer("publie|publier|envoie|envoyer|poste|poster", "publication|post|message|annonce|photo|image", seul=True)
 _RE_NON = re.compile(r"^\W*(?:non|annule|laisse tomber|ne (?:le )?publie pas|stop)\b")
 
 
@@ -520,16 +517,14 @@ def nouveau_tour():
 
 
 def traiter_reflexe(t: str, original: str = ""):
-    """Ton « oui » publie ; ton « non » annule. Seulement pour une publication préparée AVANT ce message."""
+    """Ton « oui » publie, ton « non » annule, au message juste après la question. Plus tard : « publie-le »."""
     p = en_attente()
-    if not p or p.get("tour", 0) >= _etat["tour"]:
+    if not p:
         return None
-    n = _norm(original or t)
-    if _RE_OUI.match(n):
-        return confirmer()
-    if _RE_NON.match(n):
-        return annuler()
-    return None
+    # Demandée depuis le téléphone : la question n'a pas été posée ici, un « oui » du PC répond donc à autre chose.
+    ecart = 99 if p.get("distant") else _etat["tour"] - p.get("tour", 0)
+    dit = reponse(original or t, ecart, _NOMME, _RE_NON)
+    return confirmer() if dit == "oui" else annuler() if dit == "non" else None
 
 
 # ============================================================

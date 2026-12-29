@@ -19,6 +19,15 @@ Plusieurs morceaux d'OpenJarvis ont été repris, **adaptés et réécrits** (tr
 
 Les modifications appartiennent à l'auteur de HAPPY. Conformément à la licence Apache 2.0, ce fichier et le texte de la licence doivent accompagner toute redistribution de HAPPY.
 
+## pyremoteplay (GPLv3) et PSNAWP (licence MIT)
+
+`happy_ps5.py` parle à la PS5 et au compte PlayStation d'après deux projets libres. Le code a été réécrit pour HAPPY ; les constantes et l'ordre des échanges en viennent.
+
+- **pyremoteplay 0.7.6** (https://github.com/ktnrg45/pyremoteplay), licence GNU GPL version 3, compatible avec l'AGPLv3 de HAPPY : l'association de la console, son allumage et sa mise en veille.
+- **PSNAWP 3.1.0** (https://github.com/isFakeAccount/psnawp), licence MIT : l'ouverture du compte, la présence et la liste des jeux.
+
+HAPPY n'est ni affilié à Sony ni approuvé par Sony. « PlayStation », « PS5 » et « Remote Play » sont des marques de Sony Interactive Entertainment.
+
 ## Mermaid (licence MIT)
 
 `web/vendor/mermaid.min.js` est la bibliothèque **Mermaid 10.9.8** (mermaid-js, licence MIT), utilisée **telle quelle** pour dessiner dans le Chat IA les diagrammes écrits en texte (UML, MCD…). Le texte de sa licence est dans `web/vendor/mermaid.LICENSE.txt` et doit accompagner toute redistribution.

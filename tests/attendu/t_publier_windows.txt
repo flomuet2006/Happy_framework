@@ -1,0 +1,39 @@
+=== 1) GitHub fabrique, le PC reçoit
+     HAPPY reste ouvert. Pour suivre : https://github.com/moi/happy_maj/actions/runs/7
+     GitHub fabrique l'installeur… (0 min)
+   tout va bien : installeur reçu
+      à sa place : True | lancée : 1 fois | brouillons restants : 0
+   envoyé avant ton accord : ['.github/workflows/windows.yml'] | version.json annoncé trop tôt : False
+   déposé ailleurs que sur un brouillon : False
+     HAPPY reste ouvert. Pour suivre : https://github.com/moi/happy_maj/actions/runs/7
+     GitHub fabrique l'installeur… (0 min)
+   workflow tout juste arrivé, connexion qui saute : installeur reçu
+      à sa place : True | lancée : 3 fois | brouillons restants : 0
+=== 2) au moindre souci, rien n'est gardé et le PC prend le relais
+     HAPPY reste ouvert. Pour suivre : https://github.com/moi/happy_maj/actions/runs/7
+     GitHub fabrique l'installeur… (0 min)
+   fichier abîmé : le PC prend le relais (l'installeur de GitHub est arrivé abîmé)
+      à sa place : False | lancée : 1 fois | brouillons restants : 0
+     HAPPY reste ouvert. Pour suivre : https://github.com/moi/happy_maj/actions/runs/7
+     GitHub fabrique l'installeur… (0 min)
+   fabrication ratée : le PC prend le relais (la fabrication a échoué, le détail est ici : https://github.com/moi/happy_maj/actions/runs/7)
+      à sa place : False | lancée : 1 fois | brouillons restants : 0
+   même code : pas retenté pour rien : le PC prend le relais (GitHub n'a pas réussi à fabriquer ce même code la dernière fois : https://github.com/moi/happy_maj/actions/runs/7)
+      à sa place : False | lancée : 0 fois | brouillons restants : 0
+     HAPPY reste ouvert. Pour suivre : https://github.com/moi/happy_maj/actions/runs/7
+     GitHub fabrique l'installeur… (0 min)
+   code corrigé : retenté : installeur reçu
+      à sa place : True | lancée : 1 fois | brouillons restants : 0
+   happy_web.iss différent en ligne : le PC prend le relais (happy_web.iss n'est pas le même en ligne et dans ce dossier)
+      à sa place : False | lancée : 0 fois | brouillons restants : 0
+=== 3) fenêtre fermée pendant l'attente : la même fabrication est reprise
+     HAPPY reste ouvert. Pour suivre : https://github.com/moi/happy_maj/actions/runs/7
+     GitHub fabrique l'installeur… (0 min)
+   reprise : installeur reçu
+      à sa place : True | lancée : 0 fois | brouillons restants : 0
+   une vraie version peut être effacée : False
+=== 4) les vrais fichiers du projet
+   lancé seulement à la demande : True | archive True | secrets True
+   entrée recopiée dans une commande : False | artefact public : False
+   modules contrôlés dans l'installeur : True True True | CUDA exigé : False
+   outils et voix comparés, tous présents : []

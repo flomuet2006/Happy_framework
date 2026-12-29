@@ -70,6 +70,8 @@ with sync_playwright() as pw:
             time.sleep(.8)
             if v == "equipe":                                                # la scène s'assemble d'abord
                 page.wait_for_function("[...document.querySelectorAll('.eq-agent')].length === 6 && [...document.querySelectorAll('.eq-agent')].every(e => +e.style.opacity === 1)", polling=100, timeout=20_000)
+            if v == "domotique":                                             # la caméra arrive : on mesure une fois les noms immobiles
+                page.wait_for_function("(() => { const l = [...document.querySelectorAll('.ms-piece')], t = l.map(e => e.style.transform).join(), pareil = t === window._poses; window._poses = t; return l.length > 0 && pareil && l.every(e => +e.style.opacity === 1); })()", polling=300, timeout=20_000)
             page.evaluate("document.querySelectorAll('#toasts .toast, #cq-visage-propose').forEach(e => e.remove())")
             n, d = mesurer(page)
             total += n; defauts += [(v, *x) for x in d]

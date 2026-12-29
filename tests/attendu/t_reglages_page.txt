@@ -1,0 +1,32 @@
+=== 1) des listes courtes, tout est replié
+   general     ['general', 'ouvertes : 0', "tient à l'écran : true"]
+   audio       ['audio', 'ouvertes : 0', "tient à l'écran : true"]
+   modes       ['modes', 'ouvertes : 0', "tient à l'écran : true"]
+   connexions  ['connexions', 'ouvertes : 0', "tient à l'écran : true"]
+   telephone   ['telephone', 'ouvertes : 0', "tient à l'écran : true"]
+   systeme     ['systeme', 'ouvertes : 0', "tient à l'écran : true"]
+=== 2) chaque section s'ouvre seule, dans la largeur, avec ses commandes
+   sections : 43 | en défaut : []
+   anciens onglets : [['couts', 'systeme', 'rg-couts'], ['evolution', 'systeme', 'rg-evolution'], ['inconnu', 'general', 'rg-fichiers']]
+=== 3) la recherche
+   micro          micro True | en tout : True
+   Spotify        spotify True | en tout : True
+   couleur        couleurs True | en tout : True
+   mode sombre    affichage True | en tout : True
+   mot de réveil  appeler True | en tout : True
+   gmail          mail True | en tout : True
+   mails          mail True | en tout : True
+   éteindre       routines True | en tout : True
+   HUD            hud True | en tout : True
+   sauvegarde     sauvegarde True | en tout : True
+   prix           couts True | en tout : True
+   whisper        transcription True | en tout : True
+   webcam         gestes True | en tout : True
+   rien : Aucun réglage trouvé. Essaie un autre mot.
+   Échap : '' 0 True
+   rangé ailleurs : diagnostic
+=== 4) un réglage déplacé fonctionne toujours
+   apparence changée : True
+   coach gardé par HAPPY : True
+   au clavier : True
+=== 5) erreurs dans la page : []

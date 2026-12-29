@@ -1,0 +1,50 @@
+=== n° 15) ouvrir HAPPY une deuxième fois n'est pas un plantage
+   ok   premier lancement
+   ok   lancement en plus n° 1 : pas de plantage, pas de mode sans échec
+   ok   lancement en plus n° 4 : pas de plantage, pas de mode sans échec
+   ok   la session du premier est toujours ouverte
+   ok   fermé proprement
+  un vrai plantage est toujours compté
+   ok   plantage n° 1 : False False
+   ok   plantage n° 2 : True False
+   ok   plantage n° 3 : True False
+   ok   plantage n° 4 : True True
+=== n° 16) quitter le mode sans échec
+   ok   le Diagnostic propose un bouton
+   ok   le bouton réactive l'IA et la voix
+   ok   le compteur de plantages est remis à zéro
+   ok   la page le sait
+   ok   la page affiche le bouton
+=== n° 17) une lecture qui échoue reçoit une réponse
+   ok   erreur 500 et un message
+   ok   la suivante marche
+   ok   PC : page fermée trop vite (ConnectionAbortedError), rien dans le journal
+   ok   PC : page fermée trop vite (BrokenPipeError), rien dans le journal
+   ok   PC : page fermée trop vite (ConnectionResetError), rien dans le journal
+   ok   téléphone : page fermée trop vite (ConnectionAbortedError), rien dans le journal
+   ok   téléphone : page fermée trop vite (BrokenPipeError), rien dans le journal
+   ok   téléphone : page fermée trop vite (ConnectionResetError), rien dans le journal
+=== n° 18) rien de nouveau ne part à la fermeture
+   ok   avant : l'appareil est interrogé
+   ok   Python se ferme : pas d'erreur, la liste est gardée
+   ok   « Quitter » arrête la surveillance du réseau
+   ok   et plus rien ne part ensuite
+=== n° 19) une version plus ancienne utilise les mêmes données
+   ok   premier lancement : rien à dire
+   ok   même version : rien à dire
+   ok   mise à jour : rien à dire
+   ok   l'ancien prévient, avec les deux numéros
+   ok   il le redit tant que rien ne change
+   ok   une 10.2 ouverte entre-temps est signalée
+   ok   ... une seule fois
+   ok   le Diagnostic le montre
+=== n° 20) un refus de Google est vu
+   ok   https://accounts.google.com/v3/signin/rejected?x=1 -> True
+   ok   https://accounts.google.com/v3/signin/identifier -> False
+   ok   https://exemple.fr/signin/rejected -> False
+=== n° 21) le test de mémoire annonce son vrai résultat
+   ok   raté : HAPPY le dit
+   ok   refusé : HAPPY dit pourquoi
+   ok   réussi : la fenêtre de Windows est expliquée
+   ok   le disque réussi, la mémoire non : les deux sont dits
+fini

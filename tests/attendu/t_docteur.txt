@@ -27,7 +27,7 @@
      ok      DNS actuel (192.168.1.254) : N_UNITE par recherche de site
      ok      Latence Internet : N_UNITE (gigue N_UNITE)
      -> ☑ Couper l'économie d'énergie de « Wi-Fi » | connexion plus stable | risque aucun | admin | annulable
-     -> ☑ Passer au DNS Cloudflare | −N_UNITE par site | risque aucun | admin | annulable
+     -> ☐ Passer au DNS Cloudflare | −N_UNITE par site | risque aucun | admin | annulable
      -> ☐ Vider le cache DNS |  | risque aucun
   [systeme]
      alerte  Allumé depuis 12 jours sans vrai redémarrage
@@ -59,7 +59,7 @@
    Bilan de santé du PC : 31/100. | True
    « oui » dans le même message : None
    « oui » ensuite : Je m'en occupe. Si Windows demande une autorisation, accepte-la ; je te dis le résultat à la fin.
-   réparations lancées (seulement les cochées par défaut) : ['vider_temp', 'vider_temp_windows', 'nettoyer_maj_windows', 'vider_cache_edge', 'demarrage:Spotify', 'demarrage:Discord', 'demarrage:EpicGamesLauncher', 'economie_carte:Wi-Fi', 'dns:cloudflare']
+   réparations lancées (seulement les cochées par défaut) : ['vider_temp', 'vider_temp_windows', 'nettoyer_maj_windows', 'vider_cache_edge', 'demarrage:Spotify', 'demarrage:Discord', 'demarrage:EpicGamesLauncher', 'economie_carte:Wi-Fi']
    outil en lecture seule pour les plans : True | depuis le téléphone : True
 === progression des réparations (script admin simulé, rien n'est exécuté)
    étapes : ["Réparation de l'image de Windows (DISM, 5 à 20 min)", 'Vérification des fichiers de Windows (SFC, 5 à 15 min)', 'Vérification du disque (1 à 5 min)']

@@ -3,19 +3,22 @@
   une idée remplit la demande : True
   demande partie : [('confier', 'Trouve un cadeau')] Bien reçu.
 === 2) au travail : chacun montre ce qu'il fait, et le « oui » est demandé une seule fois
-  iris : Iris Recherche Au travail Cherche sur internet | zoé : Zoé Messages Attend ton accord
+  iris : Iris Recherche Mistral + Léo Google Gemini Au travail Cherche sur internet | zoé : Zoé Messages Mistral + Tom Google Gemini Attend ton accord
   étapes : M MiloFait et vérifié Date notée. I IrisEn cours Trouver un prix Avec Mistral P PlumeAttend son tour Écrire la fiche Après Iris Z ZoéEn cours Envoyer le mail
   titre affiché tel quel : Un cadeau <b>pour papa</b> | en-tête : 1 AU TRAVAIL
   accord : Z Zoé demande ton accord envoyer le mail à papa OUI NON
   reçu : [('repondre', {'id': 7, 'oui': True}), ('arreter', None)]
 === 3) fini : le rapport, la fiche d'un agent, la mémoire
   rapport lu : ('rapport', 1)
-  iris au clavier : I Iris Recherche FERMER Libre Fait et vérifié Trouver un prix Son IA Mistral Son bilan 1 sur 1 vérifiés CE QU'IL SAIT Un cadeau 1 fait
+  iris au clavier : I Iris Recherche FERMER Libre Fait et vérifié Trouver un prix Son IA Mistral Son coéquipier Léo · Google Gemini Ils travaillent en même temps, puis comparent et gardent le meilleur. En réserve Cohere Son bilan 1 sur 1 vérifiés CE QU'IL SAIT Un cadeau 1 fait
   choisi : true
   Échap ferme et rend la main : True iris
   mémoire : Un cadeau 2 faits
   oublier demande confirmation : OUI, OUBLIER True
   puis oublie : ('oublier', 'c1')
+  coéquipiers annoncés : ['+ Léo Google Gemini', '+ Nina Google Gemini', '+ Lina Google Gemini', '+ Hugo Google Gemini', '+ Tom Google Gemini', '+ Max Google Gemini']
+  bouton Binômes : true ('duo', False)
+  une liste numérotée garde ses sous-points : <ol><li><strong>A</strong><ul><li>Note</li><li>Prix</li></ul></li><li><strong>B</strong><ul><li>Note</li></ul></li></ol><p>Fin</p>
 === 4) la souris dans la scène : un clic sur un hologramme ouvre sa fiche, un clic dans le vide la ferme
   touché : Zoé
   fermé : True

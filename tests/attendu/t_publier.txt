@@ -41,7 +41,7 @@
    Release déjà là : fichier remplacé -> 0 | publié : ['release upload', 'workflow run']
 === 3) Mac et Linux : ce que GitHub reçoit pour les fabriquer
    étiquette posée sur le code en ligne : True | secrets : ['MODULES_PRIVES_1']
-   dans happy_release : ['.github/workflows/mac-linux.yml', 'README.fr.md', 'README.md', 'index.html', 'version.json'] | version.json : 9.1
+   dans happy_release : ['.github/workflows/mac-linux.yml', '.github/workflows/windows.yml', 'README.fr.md', 'README.md', 'index.html', 'version.json'] | version.json : 9.1
    gros fichiers : ['web/modeles/gros.glb']
    code privé visible quelque part : False
 3 modules privés en place.

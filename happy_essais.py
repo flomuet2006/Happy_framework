@@ -24,11 +24,14 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import zipfile
 
 LANCEUR = "tests/lancer.py"
 WORKFLOW = ".github/workflows/tests.yml"
 DUREE_MAX_S = 45 * 60
+COMPARAISON_MAX_S = 15 * 60        # relancer les échecs avec la version en ligne
+CORRECTION_MAX_S = 20 * 60         # chercher des corrections ; ce qui n'est pas corrigé reste un échec
 VERSION_FICHIER_MAX = 3_000_000
 INSTALLATION_MAX_S = 25 * 60
 _sans_fenetre = {"creationflags": 0x08000000 | 0x00004000} if os.name == "nt" else {}      # sans console, priorité basse
@@ -39,13 +42,21 @@ class Impossible(Exception):
     """Les tests n'ont pas pu être lancés : ce n'est pas un échec du code."""
 
 
+def _tuer(p):
+    """Arrête un programme ET ceux qu'il a lancés : sous Windows, p.kill() laisserait tourner les tests en cours."""
+    try:
+        if os.name == "nt":
+            subprocess.run(["taskkill", "/T", "/F", "/PID", str(p.pid)], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                           stderr=subprocess.DEVNULL, timeout=30, **_sans_fenetre)
+        p.kill()
+    except (OSError, subprocess.SubprocessError):
+        pass
+
+
 @atexit.register
 def _arreter():
     for p in list(_en_cours):
-        try:
-            p.kill()
-        except OSError:
-            pass
+        _tuer(p)
 
 
 def erreurs_de_syntaxe(textes: dict) -> list:
@@ -103,22 +114,24 @@ def _executer(commande: list, delai: float, dossier: str, ligne=None) -> tuple:
     p = subprocess.Popen(commande, cwd=dossier, env=_env(), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                          stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace", **_sans_fenetre)
     _en_cours.add(p)
-    trop_long = threading.Timer(delai, p.kill)
-    trop_long.daemon = True
-    trop_long.start()
     sortie = []
-    try:
+
+    def lire():                                          # à part : un programme oublié peut garder la sortie ouverte sans fin
         for l in p.stdout:
             sortie.append(l)
             if ligne:
                 ligne(l)
-        p.wait()
+    lecture = threading.Thread(target=lire, daemon=True, name="happy-essais")
+    lecture.start()
+    try:
+        p.wait(max(1, delai))
+    except subprocess.TimeoutExpired:
+        raise Impossible("les tests ont dépassé le temps prévu") from None
     finally:
-        fini = trop_long.is_alive()
-        trop_long.cancel()
+        if p.poll() is None:
+            _tuer(p)
+        lecture.join(10)
         _en_cours.discard(p)
-    if not fini:
-        raise Impossible("les tests ont dépassé le temps prévu")
     return p.returncode, "".join(sortie)
 
 
@@ -177,7 +190,7 @@ def preparer_python(racine: str, copie: str, garde: str, dire=lambda t: None) ->
     return python
 
 
-def _lancer_suites(python: str, copie: str, suites=(), ligne=None) -> dict:
+def _lancer_suites(python: str, copie: str, suites=(), ligne=None, delai: float = DUREE_MAX_S) -> dict:
     """Lance tests/lancer.py dans la copie et renvoie son rapport."""
     rapport = os.path.join(copie, "resultat-tests.json")
     lanceur = os.path.join(copie, *LANCEUR.split("/"))
@@ -187,7 +200,7 @@ def _lancer_suites(python: str, copie: str, suites=(), ligne=None) -> dict:
     if os.path.exists(rapport):
         os.remove(rapport)
     _code, sortie = _executer([python, lanceur, *suites, "--json", rapport, *(["--reprise", "--paralleles", str(n)] if rapide else [])],
-                              DUREE_MAX_S, copie, ligne)
+                              delai, copie, ligne)
     try:
         with open(rapport, encoding="utf-8") as f:
             return json.load(f)
@@ -221,7 +234,7 @@ def essayer(fichiers: dict, racine: str, garde: str, avance=lambda fait, total: 
                 connues = [s for s in a_voir if os.path.isfile(os.path.join(ancienne, "tests", "suites", s + ".py"))]
                 temoins.update(dict.fromkeys(a_voir, ""))
                 if connues:
-                    temoins.update({x["suite"]: _signature(x) for x in _rates(_lancer_suites(python, ancienne, connues))})
+                    temoins.update({x["suite"]: _signature(x) for x in _rates(_lancer_suites(python, ancienne, connues, delai=COMPARAISON_MAX_S))})
             except Exception as e:                       # pas de comparaison possible : l'échec compte
                 temoins.update(dict.fromkeys(a_voir, ""))
                 avis.append(f"comparaison avec la version en ligne impossible ({str(e)[:120]})")
@@ -232,9 +245,21 @@ def essayer(fichiers: dict, racine: str, garde: str, avance=lambda fait, total: 
         python = preparer_python(racine, copie, garde, dire)
         total = sum(bool(re.fullmatch(r"tests/suites/(?:t|reg)_\w+\.py", c)) for c in fichiers)
         fait = [0]
+        journal = os.path.join(garde, "journal-tests.txt")
+        if os.path.exists(journal):
+            os.remove(journal)
 
         def ligne(l):
-            if re.match(r"\s+[✓✗·] ", l):
+            try:                                         # si tout s'arrête en route, on sait à quel test
+                with open(journal, "a", encoding="utf-8") as f:
+                    f.write(time.strftime("%H:%M:%S ") + l)
+            except OSError:
+                pass
+            if "second essai de " in l:                  # la barre est pleine, mais ce n'est pas fini
+                if fait[0] >= 0:
+                    fait[0] = -1
+                    dire("Je relance un par un les tests qui ont échoué, 15 minutes au plus.")
+            elif fait[0] >= 0 and re.match(r"\s+[✓✗·] ", l):
                 fait[0] = min(fait[0] + 1, total)
                 avance(fait[0], total)
         avance(0, total)
@@ -243,7 +268,11 @@ def essayer(fichiers: dict, racine: str, garde: str, avance=lambda fait, total: 
         if ia is not None and 0 < len(echecs) <= CORRIGER_MAX:
             dire(f"{len(echecs)} test(s) en échec : je cherche la cause et j'essaie de corriger.")
             avant, avant_echecs, repare = r, echecs, {}
+            fin = time.monotonic() + CORRECTION_MAX_S
             for echec in echecs:
+                if time.monotonic() > fin:
+                    avis.append(f"{echec['suite']} : pas eu le temps de chercher une correction")
+                    continue
                 faites = _corriger(echec, copie, python, ia, corrections, avis)
                 corrections.update(faites)
                 for chemin in faites:

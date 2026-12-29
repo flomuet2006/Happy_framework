@@ -23,6 +23,8 @@ import re
 import threading
 import time
 
+import happy_disque
+
 _core = None
 _verrou = threading.RLock()
 MAX_VEILLES = 20
@@ -36,19 +38,17 @@ def _chemin() -> str:
 
 def _charger():
     global _veilles
-    try:
-        with open(_chemin(), "r", encoding="utf-8") as f:
-            d = json.load(f)
-        _veilles = d if isinstance(d, list) else []
-    except (OSError, ValueError):
-        _veilles = []
+    _veilles = happy_disque.lire_json(_chemin(), [], list, en_memoire=True)
 
 
 def _sauver():
-    tmp = _chemin() + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(_veilles, f, ensure_ascii=False, indent=1)
-    os.replace(tmp, _chemin())
+    global _veilles
+    if happy_disque.a_relire(_chemin()):                    # illisible au démarrage : on relit, et on garde aussi les nouvelles
+        nouvelles = _veilles
+        _charger()
+        connues = {v.get("id") for v in _veilles}
+        _veilles = _veilles + [v for v in nouvelles if v.get("id") not in connues]
+    happy_disque.ecrire_json(_chemin(), _veilles, indent=1)
 
 
 def _lire(v: dict) -> str:
@@ -165,7 +165,7 @@ def surveiller(sujet: str, url: str = "", condition: str = "", frequence_minutes
         return "Sans adresse de page, il me faut une condition (par exemple « quand l'épisode 5 sort »)."
     rech = getattr(_core, "_recherche", None)
     if not url and (rech is None or not rech.cle_definie()):
-        return ("Pour surveiller sans adresse, il me faut la recherche web (clé Tavily gratuite, Réglages › Général). "
+        return ("Pour surveiller sans adresse, il me faut la recherche web (clé Tavily gratuite, Réglages › Connexions). "
                 "Sinon, donne-moi l'adresse d'une page à surveiller.")
     try:
         freq = int(frequence_minutes or 60)

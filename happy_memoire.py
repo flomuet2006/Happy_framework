@@ -36,6 +36,8 @@ import sys
 import threading
 import unicodedata
 
+import happy_disque
+
 _core = None
 _verrou = threading.RLock()
 _CACHE_SOUVENIRS = {"chemin": None, "signature": None, "donnees": None}
@@ -110,8 +112,10 @@ def _chemin() -> str:
     if pr is not None:                                  # souvenirs du profil courant (PC ou téléphone)
         try:
             return pr.chemin_souvenirs()
+        except happy_disque.Illisible:                  # profil inconnu pour l'instant : jamais les souvenirs d'un autre
+            raise
         except Exception:
-            pass
+            _core.logger.exception("Profil courant inconnu : souvenirs du profil principal.")
     return os.path.join(_core.DOSSIER_DONNEES, FICHIER)
 
 
@@ -119,7 +123,8 @@ def _chemin_propositions() -> str:
     return os.path.join(os.path.dirname(_chemin()), "souvenirs_a_valider.json")
 
 
-def _charger() -> list:
+def _charger(pour_ecrire: bool = False) -> list:
+    """Les souvenirs du profil courant. `pour_ecrire` : lève happy_disque.Illisible si le fichier existe mais est refusé."""
     chemin = _chemin()
     try:
         stat = os.stat(chemin)
@@ -137,22 +142,12 @@ def _charger() -> list:
             donnees = []
             cacheable = True
         else:
-            cacheable = False
-            donnees = []
-            try:
-                with open(chemin, "r", encoding="utf-8") as f:
-                    lues = json.load(f)
-                if isinstance(lues, list):
-                    donnees = [d for d in lues if isinstance(d, dict)
-                               and isinstance(d.get("texte"), str) and d["texte"].strip()]
-                    cacheable = True
-            except FileNotFoundError:
-                signature = None
-                cacheable = True
-            except Exception:
-                if _log():
-                    _log().exception("souvenirs.json illisible : mémoire longue ignorée.")
+            lues = happy_disque.lire_json(chemin, [], list, pour_ecrire=pour_ecrire)
+            if happy_disque.a_relire(chemin):           # refusé : rien à garder en cache
                 return []
+            donnees = [d for d in lues if isinstance(d, dict)
+                       and isinstance(d.get("texte"), str) and d["texte"].strip()]
+            cacheable = True
         if cacheable:
             try:
                 stat_apres = os.stat(chemin)
@@ -179,17 +174,7 @@ def _sauver_propositions(propositions: list):
 
 
 def _charger_propositions() -> list:
-    try:
-        with open(_chemin_propositions(), "r", encoding="utf-8") as f:
-            donnees = json.load(f)
-    except FileNotFoundError:
-        return []
-    except Exception:
-        if _log():
-            _log().exception("Fichier de propositions mémoire illisible.")
-        return []
-    if not isinstance(donnees, list):
-        return []
+    donnees = happy_disque.lire_json(_chemin_propositions(), [], list)
     maintenant = datetime.datetime.now()
     valides = []
     for proposition in donnees:
@@ -397,7 +382,7 @@ def retenir(fait: str, categorie: str = "fait", source: str = "utilisateur") -> 
     cat = _categorie_valide(categorie)
     maintenant = datetime.datetime.now().isoformat(timespec="minutes")
     with _verrou:
-        souvenirs = _charger()
+        souvenirs = _charger(pour_ecrire=True)
         for s in souvenirs:
             if _similaire(s["texte"], resultat):
                 s["date"] = maintenant
@@ -451,6 +436,17 @@ def lister_souvenirs(categorie: str = "") -> str:
     return en_tete + " :\n" + "\n".join(lignes)
 
 
+def dire_souvenirs() -> str:
+    """La même liste pour la personne : seulement les souvenirs (la page Mémoire montre d'où ils viennent)."""
+    souvenirs = _charger()
+    if not souvenirs:
+        return "Je n'ai encore aucun souvenir enregistré à ce sujet."
+    lignes = ["Ce que je sais de toi :"] + [f"• {s['texte']}" for s in souvenirs[-40:]]
+    if len(souvenirs) > 40:
+        lignes.append(f"… et {len(souvenirs) - 40} plus anciens, dans la page Mémoire.")
+    return "\n".join(lignes)
+
+
 def oublier_souvenir(recherche: str) -> str:
     """Supprime UN souvenir d'après des mots de son contenu. L'effacement
     total n'est pas possible ici (voir confirmer_effacement_total)."""
@@ -461,7 +457,7 @@ def oublier_souvenir(recherche: str) -> str:
         return ("Pour tout effacer, l'utilisateur doit dire lui-même « efface tous tes "
                 "souvenirs » : je ne peux pas le faire de mon côté.")
     with _verrou:
-        souvenirs = _charger()
+        souvenirs = _charger(pour_ecrire=True)
         mots = _mots_utiles(cible) or set(cible.split())
         trouves = [s for s in souvenirs
                    if cible in _norm(s["texte"]) or
@@ -479,10 +475,35 @@ def oublier_souvenir(recherche: str) -> str:
     return f"Oublié : « {trouves[0]['texte']} »."
 
 
+def _canal() -> str:
+    registre = getattr(_core, "_registre", None)
+    return registre._canal() if registre is not None else "pc"
+
+
+def demander_oubli_conversation() -> str:
+    global _attente_effacement
+    import time
+    _attente_effacement = {"tour": _tour, "heure": time.time(), "quoi": "conversation", "canal": _canal()}
+    return "Je vais effacer notre conversation. Tes souvenirs, notes et rappels restent. Dis oui pour confirmer."
+
+
+def demander_oubli_sur(sujet: str) -> str:
+    """« oublie tout ce que je t'ai dit sur Paul » : seulement les souvenirs qui parlent de Paul, montrés avant."""
+    global _attente_effacement
+    import time
+    sujet = (sujet or "").strip(" .!?,")
+    cherches = set(re.findall(r"[a-z0-9]+", _norm(sujet))) - {"le", "la", "les", "l", "de", "du", "des", "d", "mon", "ma", "mes", "un", "une"}
+    trouves = [s["texte"] for s in _charger() if cherches and cherches <= set(re.findall(r"[a-z0-9]+", _norm(s["texte"])))]
+    if not trouves:
+        return f"Je n'ai aucun souvenir qui parle de « {sujet} »."
+    _attente_effacement = {"tour": _tour, "heure": time.time(), "quoi": "souvenirs", "textes": trouves, "canal": _canal()}
+    return f"Je vais oublier {len(trouves)} souvenir(s) sur « {sujet} » : " + " ; ".join(f"« {x} »" for x in trouves) + ". Dis oui pour confirmer."
+
+
 def demander_effacement_total() -> str:
     global _attente_effacement
     import time
-    _attente_effacement = {"tour": _tour, "heure": time.time()}
+    _attente_effacement = {"tour": _tour, "heure": time.time(), "canal": _canal()}
     total = len(_charger())
     return (f"Tu veux que j'efface les {total} souvenirs que j'ai sur toi ? "
             "Dis oui pour confirmer.")
@@ -496,6 +517,14 @@ def confirmer_effacement_total() -> str:
         _attente_effacement = None
         return "Aucun effacement en attente."
     _attente_effacement = None
+    if a.get("quoi") == "conversation":
+        return _core.effacer_memoire(dire=False)
+    if a.get("quoi") == "souvenirs":
+        with _verrou:
+            souvenirs = _charger(pour_ecrire=True)
+            reste = [s for s in souvenirs if s["texte"] not in a["textes"]]
+            _sauver(reste)
+        return f"Oublié : {len(souvenirs) - len(reste)} souvenir(s). Le reste n'a pas bougé."
     with _verrou:
         _sauver([])
         _sauver_propositions([])
@@ -530,10 +559,8 @@ def _chemin_vus() -> str:
 def derniers_usages() -> dict:
     if not _VUS:
         try:
-            with open(_chemin_vus(), "r", encoding="utf-8") as f:
-                lu = json.load(f)
-            if isinstance(lu, dict):
-                _VUS.update({str(k): float(v) for k, v in lu.items()})
+            lu = happy_disque.lire_json(_chemin_vus(), {}, dict)
+            _VUS.update({str(k): float(v) for k, v in lu.items()})
         except (OSError, ValueError, TypeError):
             pass
     return dict(_VUS)
@@ -549,8 +576,8 @@ def _noter_usage(utilises: list):
         _VUS_ECRIT[0] = maintenant
         try:
             _core._ecrire_json_atomique(_chemin_vus(), _VUS)
-        except Exception:
-            pass
+        except Exception as e:
+            _core.logger.warning("La date d'usage des souvenirs n'a pas été enregistrée : %s", e)
 
 
 def budget_contexte() -> int:
@@ -749,14 +776,15 @@ _RE_RETENIR = re.compile(
     r"(?:bien\s+)?(?:que|qu')\s*(.+)", re.S)
 _RE_OUBLIER_FAIT = re.compile(
     r"\boublie\s+(?:le fait\s+)?(?:que|qu')\s*(.+)|"
-    r"\boublie\s+ce que (?:je t'ai dit|tu sais)\s+(?:sur|de|au sujet de|[àa] propos de)\s+(.+)|"
     r"\befface\s+le souvenir\s+(?:de |sur |que )?(.+)", re.S)
+_RE_OUBLIER_SUR = re.compile(r"\b(?:oublie|efface)\s+(?:tout\s+)?(?:ce que (?:je t['’]ai (?:dit|racont[ée]|appris)|tu (?:sais|as retenu))|tes souvenirs|les souvenirs)\s+"
+                             r"(?:sur|de|au sujet de|[àa] propos de)\s+(.+)", re.S)
 _RE_LISTER = re.compile(
     r"\bqu'est[- ]ce que tu sais (?:de|sur) moi\b|\bque sais[- ]tu (?:de|sur) moi\b|"
     r"\b(?:liste|montre|dis)[- ]moi (?:tes|mes) souvenirs\b|\bde quoi te souviens[- ]tu\b|"
     r"\bquels sont tes souvenirs\b")
 _RE_TOUT_EFFACER = re.compile(
-    r"\befface (?:tous )?(?:tes )?souvenirs\b|\boublie tout (?:ce que tu sais )?(?:sur|de) moi\b|"
+    r"\befface (?:tous )?(?:tes )?souvenirs\b(?!\s+(?:sur|de|au sujet|[àa] propos)\b(?!\s+moi\b))|\boublie tout (?:ce que (?:tu sais|je t['’]ai dit) )?(?:sur|de) moi\b|"
     r"\bvide ta m[ée]moire (?:[àa] long terme|longue)\b")
 _RE_OUI = re.compile(r"^\W*(?:(?:jarvis|kairo|happy)\W+)?(?:oui|ouais|confirme|je confirme|vas[- ]y|"
                      r"d'accord|affirmatif)(?:\W+(?:jarvis|kairo|happy))?\W*$")
@@ -781,18 +809,22 @@ def traiter_reflexe(t: str, original: str = ""):
     """Renvoie le texte à dire, ou None si la phrase n'est pas pour nous."""
     global _attente_effacement
     if _attente_effacement:
-        if _RE_OUI.match(t):
+        if _RE_OUI.match(t) and _tour == _attente_effacement["tour"] + 1 and _attente_effacement.get("canal", "pc") == _canal():      # le message juste après la question
             return confirmer_effacement_total()
         _attente_effacement = None                     # toute autre phrase annule
-    if _RE_TOUT_EFFACER.search(t):
+    m = _RE_TOUT_EFFACER.search(t)
+    if m and _core.est_un_ordre_direct(t, m):
         return demander_effacement_total()
+    m = _RE_OUBLIER_SUR.search(t)
+    if m and _core.est_un_ordre_direct(t, m):
+        return demander_oubli_sur(_groupe(m, original, t))
     if _RE_LISTER.search(t):
-        return lister_souvenirs()
+        return dire_souvenirs()
     m = _RE_RETENIR.search(t)
     if m:
         return retenir(_groupe(m, original, t))
     m = _RE_OUBLIER_FAIT.search(t)
-    if m:
+    if m and _core.est_un_ordre_direct(t, m):          # « n'oublie que le pain » n'efface rien
         return oublier_souvenir(_groupe(m, original, t))
     return None
 

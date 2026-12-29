@@ -129,11 +129,13 @@ def controles(core, ctrl=None, systeme=None, reseau=True) -> list:
                           "Vérifie ta connexion, ton pare-feu ou ton VPN."))
     # --- micro / reconnaissance vocale ---
     if getattr(core, "SAFE_MODE_ACTIF", False):
-        res.append(_c("safe", "Mode sans échec", ATTENTION, "Actif : la reconnaissance vocale est coupée après plusieurs plantages.",
-                      "Réglages : réactive la voix une fois le souci résolu, et envoie le rapport."))
+        res.append({**_c("safe", "Mode sans échec", ATTENTION, "Actif : l'IA et la reconnaissance vocale sont coupées après plusieurs plantages.",
+                         "Clique sur « Réactiver » pour les remettre en marche. Si HAPPY plante encore, envoie le rapport."), "action": "reactiver", "bouton": "Réactiver"})
+    if getattr(core, "AUTRE_VERSION", ""):
+        res.append(_c("autre_version", "Deux HAPPY sur ce PC", ATTENTION, core.AUTRE_VERSION, "Ouvre toujours le même HAPPY : deux versions sur les mêmes données peuvent en perdre."))
     if not getattr(core, "VOIX_DISPONIBLE", False):
-        res.append(_c("micro", "Reconnaissance vocale", PROBLEME, "SpeechRecognition / PyAudio non installés.",
-                      "pip install SpeechRecognition pyaudio"))
+        res.append(_c("micro", "Reconnaissance vocale", PROBLEME, "Le module du micro manque.",
+                      "Réinstalle HAPPY avec son installateur : tes données et tes réglages restent."))
     else:
         try:
             micros = core.lister_micros()
@@ -149,9 +151,9 @@ def controles(core, ctrl=None, systeme=None, reseau=True) -> list:
         res.append(_c("voix", "Voix de synthèse", OK, "Voix naturelle (hors-ligne) prête." if st is not None and st.actif() else "Piper (hors-ligne) prête."))
     elif getattr(core, "moteur_voix", None):
         res.append(_c("voix", "Voix de synthèse", ATTENTION, "Piper indisponible : voix Windows de base utilisée.",
-                      "Installe piper-tts et playsound pour une meilleure voix."))
+                      "Réglages > Audio > Voix de HAPPY : télécharge la voix naturelle."))
     else:
-        res.append(_c("voix", "Voix de synthèse", PROBLEME, "Aucune voix disponible.", "pip install pyttsx3 (ou piper-tts)"))
+        res.append(_c("voix", "Voix de synthèse", PROBLEME, "Aucune voix disponible.", "Réinstalle HAPPY avec son installateur : tes données et tes réglages restent."))
     # --- modules ---
     modules = {"_extras": "Agenda, notes, mails", "_pc": "Contrôle du PC", "_memoire": "Mémoire longue",
                "_vision": "Vision de l'écran", "_proactif": "Proactivité", "_recherche": "Recherche web",
@@ -179,8 +181,8 @@ def controles(core, ctrl=None, systeme=None, reseau=True) -> list:
                     res.append(_c("raccourci", "Raccourci global", ATTENTION, e.get("raccourci_erreur") or "Non enregistré.",
                                   "Une autre application utilise peut-être cette combinaison : change-la dans Réglages."))
                 if not e.get("barre_disponible"):
-                    res.append(_c("barre", "Icône de la barre des tâches", ATTENTION, "pystray / Pillow absents.",
-                                  "pip install pystray pillow (sinon la croix quitte vraiment HAPPY)."))
+                    res.append(_c("barre", "Icône de la barre des tâches", ATTENTION, "Le module de l'icône manque : la croix quitte vraiment HAPPY.",
+                                  "Réinstalle HAPPY avec son installateur : tes données et tes réglages restent."))
         except Exception:
             pass
     # --- fichiers de données ---

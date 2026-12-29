@@ -42,11 +42,11 @@ function panneau(s, n) {
 }
 
 // Les infos arrivent une par une : chaque panneau garde sa place, et sa forme se prépare d'avance.
-const ORDRE = ["journee", "devoirs", "github", "meteo", "pc"], GAUCHE = new Set(["journee", "devoirs"]);
+const ORDRE = ["journee", "rappels", "devoirs", "github", "meteo", "pc"], GAUCHE = new Set(["journee", "rappels", "devoirs"]);
 function montrer(liste) {
   const g = $(".pt-col.g"), d = $(".pt-col.d");
   liste.slice(sujets.length).forEach((s, i) => {
-    const p = panneau(s, sujets.length + i), rang = ORDRE.indexOf(s.cle), cote = GAUCHE.has(s.cle) || (s.cle === "github" && g.childElementCount <= d.childElementCount + 1) ? g : d;
+    const p = panneau(s, sujets.length + i), rang = ORDRE.indexOf(s.cle), cote = GAUCHE.has(s.cle) || (s.cle === "github" && g.childElementCount <= d.childElementCount) ? g : d;
     p.dataset.rang = rang; cote.insertBefore(p, [...cote.children].find(x => +x.dataset.rang > rang) || null); scene.preparer(s.cle, s.forme);
   });
   sujets = liste; replacer();

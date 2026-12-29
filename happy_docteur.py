@@ -35,9 +35,11 @@ import tempfile
 import threading
 import time
 
+import happy_accord as ACCORD
 import happy_sante as SANTE
 import happy_scanner as SCANNER
 import happy_autonomie as AUTONOMIE
+import happy_disque
 
 _core = None
 _verrou = threading.Lock()
@@ -64,34 +66,22 @@ _INDISPENSABLES = r"security|defender|antivirus|avast|avg|kaspersky|bitdefender|
 # ====================================================================== 1. MESURE
 SCRIPT_MESURE = r"""
 $ErrorActionPreference = 'SilentlyContinue'
-function Taille($p) { $s = (Get-ChildItem -LiteralPath $p -Recurse -Force -File -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum; if ($s) { [int64]$s } else { 0 } }
-function TailleMotif($m) { $t = 0; foreach ($d in (Get-Item -Path $m -Force -ErrorAction SilentlyContinue)) { $t += (Taille $d.FullName) }; [int64]$t }
 $r = @{}
 $r.disques = @(Get-PSDrive -PSProvider FileSystem | Where-Object { $_.Used -ne $null -and ($_.Used + $_.Free) -gt 0 } | ForEach-Object { @{ lettre = $_.Name; libre = [int64]$_.Free; total = [int64]($_.Used + $_.Free) } })
 $r.ssd = @(Get-PhysicalDisk | ForEach-Object { @{ nom = $_.FriendlyName; type = "$($_.MediaType)" } })
-$loc = $env:LOCALAPPDATA
-$r.dossiers = @{
-  temp_utilisateur = (Taille $env:TEMP); temp_windows = (Taille "$env:SystemRoot\Temp")
-  maj_windows = (Taille "$env:SystemRoot\SoftwareDistribution\Download"); dumps = (Taille "$loc\CrashDumps")
-  cache_edge = (TailleMotif "$loc\Microsoft\Edge\User Data\*\Cache") + (TailleMotif "$loc\Microsoft\Edge\User Data\*\Code Cache")
-  cache_chrome = (TailleMotif "$loc\Google\Chrome\User Data\*\Cache") + (TailleMotif "$loc\Google\Chrome\User Data\*\Code Cache")
-  miniatures = (Get-ChildItem "$loc\Microsoft\Windows\Explorer\thumbcache_*.db" -Force | Measure-Object Length -Sum).Sum
-  corbeille = (Taille "$env:SystemDrive\`$Recycle.Bin")
-}
-$dl = Join-Path $env:USERPROFILE 'Downloads'
-$vieux = Get-ChildItem -LiteralPath $dl -File -Force | Where-Object { $_.LastWriteTime -lt (Get-Date).AddDays(-180) }
-$r.telechargements_vieux = @{ nombre = @($vieux).Count; taille = [int64](($vieux | Measure-Object Length -Sum).Sum) }
-$ici = @('Desktop', 'Documents', 'Downloads', 'Videos') | ForEach-Object { Join-Path $env:USERPROFILE $_ } | Where-Object { Test-Path -LiteralPath $_ }
-$r.gros_fichiers = @(Get-ChildItem -LiteralPath $ici -Recurse -File -Force -ErrorAction SilentlyContinue | Where-Object { $_.Length -gt 1GB } | Sort-Object Length -Descending | Select-Object -First 8 | ForEach-Object { @{ chemin = $_.FullName; taille = [int64]$_.Length } })
 $os = Get-CimInstance Win32_OperatingSystem
 $r.memoire = @{ totale = [int64]$os.TotalVisibleMemorySize * 1024; libre = [int64]$os.FreePhysicalMemory * 1024 }
 $r.processus = @(Get-Process | Group-Object ProcessName | ForEach-Object { @{ nom = $_.Name; ram = [int64](($_.Group | Measure-Object WorkingSet64 -Sum).Sum) } } | Sort-Object { $_.ram } -Descending | Select-Object -First 8)
 $r.demarrage = @()
+# Le Gestionnaire des tâches note ici ce que tu as désactivé : premier octet impair = désactivé.
+function Actif($racine, $zone, $nom) { $v = (Get-ItemProperty -Path "${racine}:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\$zone").$nom; -not ($v -and ($v[0] -band 1)) }
 foreach ($cle in @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Run', 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Run', 'HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Run')) {
   $p = Get-ItemProperty -Path $cle
-  if ($p) { $p.PSObject.Properties | Where-Object { $_.Name -notmatch '^PS' } | ForEach-Object { $r.demarrage += @{ nom = $_.Name; commande = "$($_.Value)"; ou = $cle } } }
+  if ($p) { $p.PSObject.Properties | Where-Object { $_.Name -notmatch '^PS' } | ForEach-Object { $r.demarrage += @{ nom = $_.Name; commande = "$($_.Value)"; ou = $cle; actif = (Actif $cle.Substring(0, 4) $(if ($cle -match 'WOW6432Node') { 'Run32' } else { 'Run' }) $_.Name) } } }
 }
-Get-ChildItem ([Environment]::GetFolderPath('Startup')) -File | ForEach-Object { $r.demarrage += @{ nom = $_.BaseName; commande = $_.FullName; ou = 'dossier' } }
+Get-ChildItem ([Environment]::GetFolderPath('Startup')) -File | ForEach-Object { $r.demarrage += @{ nom = $_.BaseName; commande = $_.FullName; ou = 'dossier'; actif = (Actif 'HKCU' 'StartupFolder' $_.Name) } }
+# Applis du Microsoft Store : State 2 (toi) ou 4 (administrateur) = lancée avec Windows.
+$r.demarrage_store = @(Get-ChildItem 'HKCU:\Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\SystemAppData\*\*' | ForEach-Object { $e = (Get-ItemProperty -LiteralPath $_.PSPath).State; if ($e -eq 2 -or $e -eq 4) { (($_.PSParentPath -split '\\')[-1] -split '_')[0] } } | Select-Object -Unique)
 $r.cartes = @(Get-NetAdapter -Physical | Where-Object Status -eq 'Up' | ForEach-Object {
   $pm = Get-NetAdapterPowerManagement -Name $_.Name
   $dns = (Get-DnsClientServerAddress -InterfaceIndex $_.ifIndex -AddressFamily IPv4).ServerAddresses
@@ -114,6 +104,29 @@ $r.materiel = @{
   charge_cpu = [int]$cpu.LoadPercentage
   gpu = $gpu
 }
+$r | ConvertTo-Json -Depth 5 -Compress
+"""
+
+# À part : parcourir des dossiers est long sur un disque lent. Si Windows n'a pas fini à temps, le reste de l'analyse est gardé.
+SCRIPT_TAILLES = r"""
+$ErrorActionPreference = 'SilentlyContinue'
+function Taille($p) { $s = (Get-ChildItem -LiteralPath $p -Recurse -Force -File -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum; if ($s) { [int64]$s } else { 0 } }
+function TailleMotif($m) { $t = 0; foreach ($d in (Get-Item -Path $m -Force -ErrorAction SilentlyContinue)) { $t += (Taille $d.FullName) }; [int64]$t }
+$r = @{}
+$loc = $env:LOCALAPPDATA
+$r.dossiers = @{
+  temp_utilisateur = (Taille $env:TEMP); temp_windows = (Taille "$env:SystemRoot\Temp")
+  maj_windows = (Taille "$env:SystemRoot\SoftwareDistribution\Download"); dumps = (Taille "$loc\CrashDumps")
+  cache_edge = (TailleMotif "$loc\Microsoft\Edge\User Data\*\Cache") + (TailleMotif "$loc\Microsoft\Edge\User Data\*\Code Cache")
+  cache_chrome = (TailleMotif "$loc\Google\Chrome\User Data\*\Cache") + (TailleMotif "$loc\Google\Chrome\User Data\*\Code Cache")
+  miniatures = (Get-ChildItem "$loc\Microsoft\Windows\Explorer\thumbcache_*.db" -Force | Measure-Object Length -Sum).Sum
+  corbeille = (Taille "$env:SystemDrive\`$Recycle.Bin")
+}
+$dl = Join-Path $env:USERPROFILE 'Downloads'
+$vieux = Get-ChildItem -LiteralPath $dl -File -Force | Where-Object { $_.LastWriteTime -lt (Get-Date).AddDays(-180) }
+$r.telechargements_vieux = @{ nombre = @($vieux).Count; taille = [int64](($vieux | Measure-Object Length -Sum).Sum) }
+$ici = @('Desktop', 'Documents', 'Downloads', 'Videos') | ForEach-Object { Join-Path $env:USERPROFILE $_ } | Where-Object { Test-Path -LiteralPath $_ }
+$r.gros_fichiers = @(Get-ChildItem -LiteralPath $ici -Recurse -File -Force -ErrorAction SilentlyContinue | Where-Object { $_.Length -gt 1GB } | Sort-Object Length -Descending | Select-Object -First 8 | ForEach-Object { @{ chemin = $_.FullName; taille = [int64]$_.Length } })
 $r | ConvertTo-Json -Depth 5 -Compress
 """
 
@@ -480,25 +493,33 @@ def mesurer_happy_cpu(duree: float = 1.5) -> dict:
 
 def mesurer() -> dict:
     """Mesure complète (lecture seule). Sous un autre système que Windows : ce que psutil sait dire."""
-    m = {"t": time.time(), "windows": WINDOWS}
+    m = {"t": time.time(), "windows": WINDOWS, "manques": []}
+    m["charge"] = mesurer_charge()                 # d'abord : la suite de l'analyse occupe elle-même le PC
     if WINDOWS:
-        try:
-            m.update(json.loads(_powershell(SCRIPT_MESURE, timeout=180) or "{}"))
-        except Exception as e:
-            _core and _core.logger.exception("Docteur PC : mesure Windows impossible.")
-            m["erreur"] = f"Mesure Windows incomplète ({str(e)[:100]})."
+        for script, delai, quoi in ((SCRIPT_MESURE, 120, "les réglages de Windows"), (SCRIPT_TAILLES, 180, "la taille des dossiers")):
+            try:
+                lu = json.loads(_powershell(script, timeout=delai) or "{}")
+                if not lu:
+                    raise ValueError("Windows n'a rien répondu")
+                m.update(lu)
+            except Exception as e:
+                _core and _core.logger.warning("Docteur PC : %s, mesure impossible (%s).", quoi, str(e)[:200])
+                m["manques"].append(quoi)
         try:                                       # santé profonde : journaux de Windows (plantages, disque, batterie…)
             m["sante"] = json.loads(_powershell(SANTE.SCRIPT_SANTE, timeout=150) or "{}")
         except Exception:
             _core and _core.logger.exception("Docteur PC : lecture des journaux de Windows impossible.")
-    else:
+            m["manques"].append("les journaux de pannes")
+    if not (m.get("memoire") or {}).get("totale"):     # autre système, ou Windows muet : ce que psutil sait dire
         try:
             import psutil
-            m["disques"] = [{"lettre": "/", "libre": psutil.disk_usage("/").free, "total": psutil.disk_usage("/").total}]
             vm = psutil.virtual_memory()
             m["memoire"] = {"totale": vm.total, "libre": vm.available}
+            u, lettre = psutil.disk_usage(os.environ.get("SystemDrive", "C:") + "\\" if WINDOWS else "/"), "C" if WINDOWS else "/"
+            m.setdefault("disques", [{"lettre": lettre, "libre": u.free, "total": u.total}])
         except Exception:
             pass
+    if not WINDOWS:
         m.setdefault("dossiers", {"temp_utilisateur": _taille(tempfile.gettempdir())})
     cartes = m.get("cartes") or []
     if isinstance(cartes, dict):
@@ -512,6 +533,63 @@ def mesurer() -> dict:
     m["wifi_infos"] = lire_wifi(m.get("wifi", ""))
     m["happy_cpu"] = mesurer_happy_cpu()
     return m
+
+
+def mesurer_charge(duree: float = 7.5) -> dict:
+    """Ce qui fait ramer le PC EN CE MOMENT : processeur, mémoire, disque et carte graphique suivis quelques secondes par le
+    scanner, avec le programme responsable quand l'un d'eux sature pour de bon. {} si la mesure est impossible."""
+    try:
+        vue, n = SCANNER.Direct(), max(4, int(duree / 1.5))
+        vue.instantane()
+        lectures = []
+        for _ in range(n):
+            time.sleep(duree / n)
+            lectures.append(vue.instantane())
+        return resumer_charge(lectures)
+    except Exception:
+        _core and _core.logger.exception("Docteur PC : charge du PC non mesurée.")
+        return {}
+
+
+def resumer_charge(lectures: list) -> dict:
+    """Moyennes et coupable, depuis les lectures du scanner (pur, testable)."""
+    lectures = [x for x in lectures if x.get("ok")]
+    if not lectures:
+        return {}
+
+    def moyenne(f):
+        v = [x for x in (f(y) for y in lectures) if x is not None]
+        return round(sum(v) / len(v), 1) if v else None
+    fin = lectures[-1]
+    r = {"cpu": moyenne(lambda x: x.get("cpu")), "ram": moyenne(lambda x: (x.get("ram") or {}).get("pct")),
+         "disque": moyenne(lambda x: (x.get("disque") or {}).get("activite")), "gpu": moyenne(lambda x: x.get("gpu")),
+         "bridage": min((x.get("bridage") or 0) for x in lectures),
+         "programmes": [{k: g.get(k) for k in ("nom", "cpu", "ram", "disque", "gpu", "protege", "happy")} for g in (fin.get("programmes") or [])[:8]]}
+    c = dict(fin.get("coupable") or {})
+    groupes = fin.get("programmes") or []
+    if not c and (r["cpu"] or 0) >= 85 and groupes:                 # saturé, mais par HAPPY lui-même ou par beaucoup de petits
+        g = max(groupes, key=lambda x: x.get("cpu") or 0)
+        c = ({"genre": "cpu", "nom": "HAPPY", "protege": True, "texte": f"Processeur saturé : c'est moi, HAPPY, qui en prends {g['cpu']:.0f} %."}
+             if g.get("happy") and (g.get("cpu") or 0) >= 15 else
+             {"genre": "cpu", "nom": "", "protege": True, "texte": f"Processeur saturé ({r['cpu']:.0f} %) par beaucoup de programmes à la fois : aucun ne domine."})
+    if not c and (r["gpu"] or 0) >= 90 and groupes:
+        g = max(groupes, key=lambda x: x.get("gpu") or 0)
+        if (g.get("gpu") or 0) >= 30:
+            c = {"genre": "gpu", "nom": g["nom"], "protege": bool(g.get("protege")), "texte": f"Carte graphique saturée : « {g['nom']} » en prend {g['gpu']:.0f} %."}
+    r["coupable"] = c
+    return r
+
+
+def _conseil_charge(c: dict) -> str:
+    """Quoi faire contre le programme en cause (jamais fermer un composant de Windows)."""
+    nom = re.sub(r"\.exe$", "", str(c.get("nom") or ""), flags=re.I)
+    if nom == "HAPPY":
+        return "Passe HAPPY en mode Économie (Réglages), ou ferme sa fenêtre 3D."
+    if not nom:
+        return "Ferme les programmes dont tu ne te sers pas."
+    if c.get("protege"):
+        return "C'est un composant de Windows : ne le ferme pas. Attends quelques minutes ; si ça dure plus d'une heure, redémarre le PC."
+    return f"Enregistre ton travail, puis dis « ferme {nom} » si tu n'en as pas besoin."
 
 
 def _taille(chemin: str) -> int:
@@ -548,6 +626,24 @@ def analyser(m: dict, maintenant: datetime.datetime = None) -> dict:
     cats = {"disque": {"constats": [], "recos": []}, "memoire": {"constats": [], "recos": []},
             "reseau": {"constats": [], "recos": []}, "systeme": {"constats": [], "recos": []}}
     D, Mm, R, S = cats["disque"], cats["memoire"], cats["reseau"], cats["systeme"]
+
+    # ---------------- ce qui n'a pas pu être lu, puis ce qui fait ramer le PC en ce moment
+    manques = list(m.get("manques") or []) + (["les réglages de Windows"] if m.get("erreur") and not m.get("manques") else [])
+    if manques:
+        cats = {"mesure": {"constats": [{"texte": "Analyse incomplète : je n'ai pas pu lire " + ", ".join(manques) + ". Le PC est peut-être trop "
+                                                  "chargé : relance l'analyse dans quelques minutes.", "niveau": "alerte"}], "recos": []}, **cats}
+    charge = m.get("charge") or {}
+    coupable = charge.get("coupable") or {}
+    if charge:
+        chiffres = ", ".join(f"{nom} {charge[k]:.0f} %" for k, nom in (("cpu", "processeur"), ("ram", "mémoire"), ("disque", "disque"),
+                                                                      ("gpu", "carte graphique")) if charge.get(k) is not None)
+        constats = [{"texte": f"{coupable['texte']} {_conseil_charge(coupable)}", "niveau": "ko"}] if coupable else []
+        constats.append({"texte": f"Pendant la mesure : {chiffres}." + ("" if coupable else " Rien ne saturait. S'il rame par moments, "
+                                                                       "redemande-moi pendant qu'il rame."), "niveau": "info"})
+        if (charge.get("bridage") or 0) > 0:
+            constats.append({"texte": f"Le processeur est ralenti de {charge['bridage']} % par sa protection contre la chaleur : dégage les "
+                                      "aérations et pose le PC sur une surface dure.", "niveau": "alerte"})
+        cats = {"charge": {"constats": constats, "recos": []}, **cats}
 
     # ---------------- disque
     disques = m.get("disques") or []
@@ -606,7 +702,7 @@ def analyser(m: dict, maintenant: datetime.datetime = None) -> dict:
     if mem.get("totale"):
         utilise = 100 * (1 - mem["libre"] / mem["totale"])
         Mm["constats"].append({"texte": f"Mémoire : {utilise:.0f} % utilisée sur {_octets(mem['totale'])}",
-                               "niveau": "alerte" if utilise > 85 else "ok"})
+                               "niveau": "alerte" if utilise > 85 and coupable.get("genre") != "ram" else "ok" if utilise <= 85 else "info"})
         procs = m.get("processus") or []
         procs = [procs] if isinstance(procs, dict) else procs
         if procs:
@@ -614,10 +710,17 @@ def analyser(m: dict, maintenant: datetime.datetime = None) -> dict:
                                    "niveau": "info"})
     dem = m.get("demarrage") or []
     dem = [dem] if isinstance(dem, dict) else dem
+    dem = [p for p in dem if p.get("actif", True) is not False]           # déjà désactivé dans le Gestionnaire des tâches : rien à faire
+    store = m.get("demarrage_store") or []
+    store = [store] if isinstance(store, str) else store
+    if store:
+        Mm["constats"].append({"texte": "Applis du Microsoft Store lancées avec Windows : " + ", ".join(str(x).split(".")[-1] for x in store[:6])
+                                        + ". Tu peux les couper dans Paramètres › Applications › Démarrage.", "niveau": "info"})
     if dem:
         Mm["constats"].append({"texte": f"{len(dem)} programme{'s' if len(dem) > 1 else ''} se lancent avec Windows.", "niveau": "info"})
     for p in dem:
-        texte = f"{p.get('nom', '')} {p.get('commande', '')}".lower()
+        # sans le nom de l'utilisateur : « C:\\Users\\Elan\\… » n'est pas un pavé tactile Elan
+        texte = re.sub(r"(\\users\\)[^\\]+", r"\1", f"{p.get('nom', '')} {p.get('commande', '')}".lower())
         if re.search(_INDISPENSABLES, texte) or not re.search(_SOUVENT_INUTILES, texte):
             continue
         hklm = str(p.get("ou", "")).startswith("HKLM")
@@ -694,7 +797,7 @@ def analyser(m: dict, maintenant: datetime.datetime = None) -> dict:
                                 coche=not c.get("refus"), source=c["source"], classe=c.get("classe", "")))
     for e in recherche.get("autres_erreurs") or []:
         P["constats"].append({"texte": e, "niveau": "alerte"})
-    else:
+    if not recherche:
         P["constats"].append({"texte": "Clique « Chercher des pilotes » : HAPPY regarde chez Windows Update, dans le catalogue "
                                        "Microsoft et, sur un PC HP, dans le catalogue HP du modèle, s'il existe des pilotes plus "
                                        "récents pour ce PC.", "niveau": "info"})
@@ -714,7 +817,7 @@ def analyser(m: dict, maintenant: datetime.datetime = None) -> dict:
             R["recos"].append(_reco("dns:" + meilleur[0], f"Passer au DNS {DNS_PUBLICS[meilleur[0]]['nom']}",
                                     f"Chaque site s'ouvre après une recherche DNS : {actuel:.0f} ms aujourd'hui, {meilleur[1]:.0f} ms "
                                     f"avec {DNS_PUBLICS[meilleur[0]]['nom']}.", f"−{actuel - meilleur[1]:.0f} ms par site",
-                                    "aucun", True, True, fournisseur=meilleur[0], cartes=[c["nom"] for c in cartes]))
+                                    "aucun", True, True, coche=False, fournisseur=meilleur[0], cartes=[c["nom"] for c in cartes]))
     lat = m.get("latence") or {}
     if lat.get("ms") is not None:
         R["constats"].append({"texte": f"Latence Internet : {lat['ms']:.0f} ms (gigue {lat.get('gigue') or 0:.0f} ms)",
@@ -795,11 +898,13 @@ def analyser(m: dict, maintenant: datetime.datetime = None) -> dict:
     recos = [r for c in cats.values() for r in c["recos"]]
     gain = sum(r["gain_octets"] for r in recos if r["coche"])
     score = 100
-    for c in cats.values():
+    for nom, c in cats.items():
+        if nom in ("charge", "mesure"):                    # une saturation passagère n'est pas une panne : elle ne change pas la note
+            continue
         for k in c["constats"]:
             score -= {"ko": 20, "alerte": 7}.get(k["niveau"], 0)
     return {"categories": cats, "gain_espace": gain, "gain_espace_texte": _octets(gain),
-            "score": max(0, min(100, score)), "nb_recos": len(recos), "t": m.get("t", time.time()),
+            "score": None if "les réglages de Windows" in manques else max(0, min(100, score)), "manques": manques, "nb_recos": len(recos), "t": m.get("t", time.time()),
             "diagnostics": diagnostics, "chronologie": chronologie}
 
 
@@ -822,15 +927,17 @@ def commandes_admin(r: dict, sauvegarde: dict) -> list:
                 "Get-ChildItem -LiteralPath \"$env:SystemRoot\\SoftwareDistribution\\Download\" -Force | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue",
                 "Start-Service wuauserv,bits -ErrorAction SilentlyContinue"]
     if ident == "nettoyer_composants":
-        return ["Dism.exe /Online /Cleanup-Image /StartComponentCleanup /Quiet"]
+        return ["Dism.exe /Online /Cleanup-Image /StartComponentCleanup /Quiet; "
+                "if ($LASTEXITCODE -notin 0, 3010) { throw \"nettoyage refusé par Windows (DISM, code $LASTEXITCODE)\" }"]
     if ident == "reinit_reseau":
-        return ["netsh winsock reset", "netsh int ip reset"]
+        return ["netsh winsock reset; if ($LASTEXITCODE -ne 0) { throw \"Winsock non réinitialisé (code $LASTEXITCODE)\" }",
+                "netsh int ip reset; if ($LASTEXITCODE -ne 0) { throw \"TCP/IP réinitialisé en partie seulement (code $LASTEXITCODE) : redémarre, puis réessaie\" }"]
     if ident == "verifier_disque":
         return ["$x = Repair-Volume -DriveLetter $env:SystemDrive.Substring(0, 1) -Scan; "
                 "if (\"$x\" -ne 'NoErrorsFound') { throw \"erreurs trouvées ($x) : une réparation au prochain redémarrage est nécessaire "
                 "(Explorateur › clic droit sur C: › Propriétés › Outils › Vérifier)\" }"]
     if ident == "verifier_fichiers_windows":
-        return ["Dism.exe /Online /Cleanup-Image /RestoreHealth | Out-Null",
+        return ["Dism.exe /Online /Cleanup-Image /RestoreHealth | Out-Null; if ($LASTEXITCODE -notin 0, 3010) { throw \"DISM n'a pas pu réparer (code $LASTEXITCODE)\" }",
                 "sfc.exe /scannow | Out-Null; if ($LASTEXITCODE -ne 0) { throw \"SFC a trouvé des fichiers qu'il n'a pas pu tous réparer (code $LASTEXITCODE)\" }"]
     if ident.startswith("economie_carte:"):
         nom = _nom_sur(r["carte"])
@@ -909,6 +1016,9 @@ function HappyEtape([int]$i, [string]$nom) { $script:happyEtape = $i; $script:ha
 filter HappyPct { $l = ("$_" -replace "`0", ""); $m = [regex]::Matches($l, '(\d{1,3}(?:[.,]\d+)?)\D{0,2}%'); if ($m.Count -gt 0) { $v = [double]($m[$m.Count - 1].Groups[1].Value -replace ',', '.'); if ($v -le 100 -and [int]$v -ne $script:happyPct) { $script:happyPct = [int]$v; HappyEcrire $script:happyPct } } }"""
 
 
+PILOTES_IDS = ("pilote_wu:", "pilote_cat:", "pilote_hp:")
+
+
 def libelle_etape(ident: str, cmd: str) -> str:
     """Nom lisible d'une commande admin, pour la barre de progression."""
     c = cmd.lower()
@@ -936,14 +1046,21 @@ def script_admin(commandes: list, journal: str, restauration: bool = True, progr
         if progression:
             n += 1
             lignes.append("HappyEtape 1 'Point de restauration'")
-        lignes += ["try { Enable-ComputerRestore -Drive \"$env:SystemDrive\\\" -ErrorAction SilentlyContinue; "
-                   "Checkpoint-Computer -Description 'HAPPY Docteur PC' -RestorePointType MODIFY_SETTINGS; $res += @{ id = 'restauration'; ok = $true } } "
+        # Windows n'accepte qu'un point par 24 h, et le refuse parfois sans erreur : on relit la liste au lieu de croire la commande.
+        lignes += ["$pointOk = $false; $pointErr = ''",
+                   "try { Enable-ComputerRestore -Drive \"$env:SystemDrive\\\" -ErrorAction SilentlyContinue; $debutPoint = (Get-Date).AddMinutes(-1); "
+                   "& { trap { $script:pointErr = \"$_\"; continue } Checkpoint-Computer -Description 'HAPPY Docteur PC' -RestorePointType MODIFY_SETTINGS -WarningAction SilentlyContinue }; "
+                   "$dernier = Get-ComputerRestorePoint | ForEach-Object { [Management.ManagementDateTimeConverter]::ToDateTime($_.CreationTime) } | Sort-Object | Select-Object -Last 1; "
+                   "if (-not $dernier -or $dernier -lt (Get-Date).AddHours(-24)) { throw $(if ($pointErr) { $pointErr } else { 'Windows ne montre aucun point récent' }) }; "
+                   "$pointOk = $true; $res += @{ id = 'restauration'; ok = $true; ancien = ($dernier -lt $debutPoint); quand = $dernier.ToString('HH:mm') } } "
                    "catch { $res += @{ id = 'restauration'; ok = $false; erreur = \"$_\" } }"]
     for ident, cmd in commandes:
         if progression:
             n += 1
             lignes.append(f"HappyEtape {n} '{libelle_etape(ident, cmd).replace(chr(39), chr(39) * 2)}'")
             cmd = cmd.replace("| Out-Null", "| HappyPct")
+        if str(ident).startswith(PILOTES_IDS):                            # promis avant chaque pilote : sans lui, on n'installe pas
+            cmd = "if (-not $pointOk) { throw 'pas de point de restauration : pilote non installé' }; " + cmd
         lignes.append(f"try {{ {cmd}; $res += @{{ id = '{ident}'; ok = $true }} }} catch {{ $res += @{{ id = '{ident}'; ok = $false; erreur = \"$_\" }} }}")
     jr = journal.replace("'", "''")
     lignes.append(f"$res | ConvertTo-Json -Depth 3 | Out-File -LiteralPath '{jr}' -Encoding utf8")
@@ -1041,16 +1158,22 @@ def reparer_sans_admin(r: dict, sauvegarde: dict) -> str:
                     pass
         return f"{_octets(total)} libérés (les fichiers utilisés par l'Explorateur partiront au prochain redémarrage)"
     if ident == "vider_corbeille":
-        _powershell("Clear-RecycleBin -Force -ErrorAction SilentlyContinue", timeout=300)
+        # Clear-RecycleBin signale une erreur quand la corbeille est déjà vide : on compte ce qui reste
+        reste = _powershell("Clear-RecycleBin -Force -ErrorAction SilentlyContinue; @((New-Object -ComObject Shell.Application).Namespace(10).Items()).Count", timeout=300).strip()
+        if reste.isdigit() and int(reste):
+            raise RuntimeError(f"il reste {reste} élément{'s' if int(reste) > 1 else ''} dans la corbeille")
         return "corbeille vidée"
     if ident == "vider_dns":
-        subprocess.run(["ipconfig", "/flushdns"], capture_output=True, timeout=30, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        if subprocess.run(["ipconfig", "/flushdns"], capture_output=True, timeout=30, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).returncode:
+            raise RuntimeError("Windows a refusé de vider le cache DNS")
         return "cache DNS vidé"
     if ident == "plan_performance":
         actif = re.search(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", _powershell("powercfg /getactivescheme", 30), re.I)
         sauvegarde["plan"] = actif.group() if actif else ""
-        subprocess.run(["powercfg", "/setactive", "SCHEME_MIN"], capture_output=True, timeout=30,
-                       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        fait = subprocess.run(["powercfg", "/setactive", "SCHEME_MIN"], capture_output=True, timeout=30,
+                              creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        if fait.returncode or "8c5e7fda" not in _powershell("powercfg /getactivescheme", 30).lower():        # relu : c'est la preuve
+            raise RuntimeError("Windows a refusé : ce mode n'existe pas sur beaucoup de portables récents")
         return "mode Performances élevées activé"
     if ident.startswith("demarrage:"):                # HKCU ou dossier Démarrage : sans droits admin, sauvegardé
         return _desactiver_demarrage_utilisateur(r, sauvegarde)
@@ -1100,8 +1223,9 @@ def _desactiver_demarrage_utilisateur(r: dict, sauvegarde: dict) -> str:
 def annuler_sans_admin(entree: dict) -> list:
     s, fait = entree.get("sauvegarde") or {}, []
     if s.get("plan"):
-        subprocess.run(["powercfg", "/setactive", s["plan"]], capture_output=True, timeout=30,
-                       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        if subprocess.run(["powercfg", "/setactive", s["plan"]], capture_output=True, timeout=30,
+                          creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).returncode:
+            raise RuntimeError("Windows a refusé de remettre l'ancien mode d'alimentation")
         fait.append("mode d'alimentation d'avant")
     if s.get("fichier_demarrage"):
         shutil.move(s["fichier_demarrage"]["vers"], s["fichier_demarrage"]["de"])
@@ -1126,12 +1250,7 @@ def _dossier() -> str:
 
 
 def journal() -> list:
-    try:
-        with open(os.path.join(_dossier(), "journal.json"), encoding="utf-8") as f:
-            j = json.load(f)
-        return j if isinstance(j, list) else []
-    except (OSError, ValueError):
-        return []
+    return happy_disque.lire_json(os.path.join(_dossier(), "journal.json"), [], list)
 
 
 def _ecrire_journal(j: list):
@@ -1231,7 +1350,8 @@ def appliquer(ids: list) -> dict:
             if rest is not None:
                 entrees.insert(0, {"id": "restauration", "titre": "Point de restauration", "t": time.time(), "admin": True,
                                    "annulable": False, "sauvegarde": {}, "ok": bool(rest.get("ok")),
-                                   "resultat": "créé" if rest.get("ok") else "impossible (" + str(rest.get("erreur", ""))[:100] + ")"})
+                                   "resultat": (f"déjà présent, créé à {rest.get('quand')} (Windows n'en accepte qu'un par 24 h)" if rest.get("ancien")
+                                                else "créé") if rest.get("ok") else "impossible (" + str(rest.get("erreur", ""))[:100] + ")"})
         _progresser(etape=total, total=total, nom="Nouvelle mesure de la santé du PC", debut=debut)
         apres = mesurer()
         _etat["mesure"], _etat["analyse"] = apres, analyser(apres)
@@ -1304,9 +1424,7 @@ def _executer_admin(commandes: list, decalage: int = 0, total: int = 0, debut: f
     threading.Thread(target=_suivre_progression, args=(prog, decalage, total or len(commandes) + 2, debut or time.time(), fin),
                      daemon=True, name="jarvis-docteur-progression").start()
     try:
-        subprocess.run(["powershell", "-NoProfile", "-Command",
-                        f"Start-Process powershell -Verb RunAs -Wait -WindowStyle Hidden -ArgumentList "
-                        f"'-NoProfile','-ExecutionPolicy','Bypass','-File','{chemin}'"],
+        subprocess.run(["powershell", "-NoProfile", "-Command", SCANNER.commande_elevee(chemin)],
                        timeout=1800, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         with open(jr, encoding="utf-8-sig") as f:
             r = json.load(f)
@@ -1355,6 +1473,19 @@ def comparer(avant: dict, apres: dict) -> dict:
     la, lb = (avant.get("latence") or {}).get("ms"), (apres.get("latence") or {}).get("ms")
     if la and lb:
         chiffres["latence"] = (la, lb)
+    ca, cb = avant.get("charge") or {}, apres.get("charge") or {}
+    if ca and cb:                                         # la question de départ : est-ce qu'il rame encore ?
+        fa, fb = ca.get("coupable") or {}, cb.get("coupable") or {}
+        chiffres["charge"] = ({k: ca.get(k) for k in ("cpu", "ram", "disque", "gpu")}, {k: cb.get(k) for k in ("cpu", "ram", "disque", "gpu")})
+        nom, unite = {"cpu": ("Processeur", "cpu"), "ram": ("Mémoire", "ram"), "disque": ("Disque", "disque"),
+                      "gpu": ("Carte graphique", "gpu")}.get((fa or fb).get("genre"), ("Processeur", "cpu"))
+        mesure = f"{nom} : {ca.get(unite) or 0:.0f} % → {cb.get(unite) or 0:.0f} %."
+        if fb:
+            phrases.append(f"{mesure} Ton PC sature encore : {fb['texte']} {_conseil_charge(fb)}")
+        elif fa:
+            phrases.append(f"{mesure} Il ne sature plus en ce moment.")
+        else:
+            phrases.append("Il ne saturait pas au moment des mesures : je ne peux pas te dire s'il est plus rapide.")
     return {"phrases": phrases, "chiffres": chiffres}
 
 
@@ -1399,7 +1530,8 @@ def contexte_mesures() -> str:
     if not a:
         return ""
     age = max(0, int((time.time() - a.get("t", time.time())) / 60))
-    L = [f"Analyse faite il y a {age} min. Note de santé : {a.get('score')}/100. Système : {'Windows' if m.get('windows') else 'autre que Windows (mesures partielles)'}."]
+    note = "aucune, l'analyse est incomplète" if a.get("score") is None else f"{a['score']}/100"
+    L = [f"Analyse faite il y a {age} min. Note de santé : {note}. Système : {'Windows' if m.get('windows') else 'autre que Windows (mesures partielles)'}."]
     for d in a.get("diagnostics") or []:
         L.append(f"DIAGNOSTIC ({d.get('gravite')}) « {_court(d.get('titre'), 80)} » : cause probable : {_court(d.get('cause'), 220)} "
                  f"| preuves : {_court(' ; '.join(d.get('preuves') or []), 400)} | conseil : {_court(d.get('conseil'), 220)}")
@@ -1416,6 +1548,10 @@ def contexte_mesures() -> str:
     mem = m.get("memoire") or {}
     if mem.get("totale"):
         L.append(f"Mémoire vive : {_octets(mem.get('totale'))} au total, {_octets(mem.get('libre', 0))} libres au moment de la mesure.")
+    prog = (m.get("charge") or {}).get("programmes") or []
+    if prog:
+        L.append("Programmes les plus actifs pendant la mesure (processeur, mémoire, disque) : " + ", ".join(
+            f"{_court(p.get('nom'), 40)} ({p.get('cpu') or 0:.0f} %, {_octets(p.get('ram') or 0)}, {(p.get('disque') or 0) / MO:.0f} Mo/s)" for p in prog[:6]))
     procs = m.get("processus") or []
     procs = [procs] if isinstance(procs, dict) else procs
     if procs:
@@ -1439,7 +1575,9 @@ def contexte_mesures() -> str:
     if m.get("wifi_infos"):
         L.append(f"Wi-Fi : {_court(m['wifi_infos'], 200)}")
     if m.get("ssd") is not None:
-        L.append(f"Disque SSD : {'oui' if m.get('ssd') else 'non / inconnu'}")
+        ds = [m["ssd"]] if isinstance(m["ssd"], dict) else m["ssd"]
+        L.append("Disques : " + (", ".join(f"{_court(x.get('nom'), 40)} ({ {'HDD': 'disque dur classique, lent', 'SSD': 'SSD'}.get(str(x.get('type')).upper(), 'type inconnu') })"
+                                           for x in ds[:4]) or "type inconnu"))
     for e in journal()[-6:]:
         quand = datetime.datetime.fromtimestamp(e.get("t", 0)).strftime("%d/%m %H:%M") if e.get("t") else "?"
         L.append(f"Historique : « {_court(e.get('titre', e.get('id', '')), 80)} » le {quand} -> {_court(e.get('resultat', ''), 80)}"
@@ -1488,7 +1626,6 @@ def questionner(question: str) -> dict:
     return {"ok": True, **q}
 
 
-_RE_OUI = re.compile(r"^\W*(?:oui|ok|vas[- ]y|d'accord|r[ée]pare|lance|go|c'est bon)\b", re.I)
 _RE_NON = re.compile(r"^\W*(?:non|annule|laisse tomber|pas maintenant)\b", re.I)
 _tour = [0]
 
@@ -1506,12 +1643,15 @@ def docteur_pc(question: str = "") -> str:
     if not r.get("ok"):
         return r.get("message", "Analyse impossible.")
     a = _etat["analyse"]
-    lignes = [f"Bilan de santé du PC : {a['score']}/100."]
+    coupable = ((_etat.get("mesure") or {}).get("charge") or {}).get("coupable") or {}
+    lignes = [_phrase_note(a)]
+    if coupable:
+        lignes.append(f"CAUSE MESURÉE DE LA LENTEUR (commence ta réponse par elle) : {coupable['texte']} {_conseil_charge(coupable)}")
     for d in (a.get("diagnostics") or [])[:4]:
         lignes.append(f"DIAGNOSTIC « {d['titre']} » : {d['cause']} Preuves : {' ; '.join(d['preuves'])}. Conseil : {d['conseil']}")
     for nom, c in a["categories"].items():
         for k in c["constats"]:
-            if k["niveau"] in ("alerte", "ko"):
+            if k["niveau"] in ("alerte", "ko") and not (nom == "charge" and k["niveau"] == "ko") or nom == "charge" and k["niveau"] == "info":
                 lignes.append("- " + k["texte"])
     sures = [x for c in a["categories"].values() for x in c["recos"] if x["coche"]]
     if sures:
@@ -1521,8 +1661,30 @@ def docteur_pc(question: str = "") -> str:
         lignes.append("Demande à l'utilisateur s'il veut les appliquer (il répond « oui »), ou qu'il choisisse dans la page Docteur PC. "
                       "Tu ne peux pas les lancer toi-même.")
     else:
-        lignes.append("Rien d'important à réparer.")
+        lignes.append(_conclusion(a))
+    if sures and coupable:
+        lignes.append("Ces réparations ne règlent pas la cause mesurée ci-dessus : dis-le.")
+    facultatifs = [x["titre"] for x in a["categories"]["reseau"]["recos"] if x["id"].startswith("dns:")]
+    if facultatifs and _RE_INTERNET.search(str(question or "")):
+        lignes.append("Réglage facultatif, à cocher par l'utilisateur dans la page Docteur PC (à éviter sur le Wi-Fi d'une école ou d'une entreprise) : "
+                      + " ; ".join(facultatifs) + ".")
     return "\n".join(lignes)
+
+
+_RE_INTERNET = re.compile(r"internet|connexion|wi-?fi|r[ée]seau|\bping\b|\bdns\b|\bbox\b", re.I)
+
+
+def _phrase_note(a: dict) -> str:
+    return ("Analyse incomplète : pas de note de santé cette fois." if a.get("score") is None else f"Bilan de santé du PC : {a['score']}/100.")
+
+
+def _conclusion(a: dict) -> str:
+    """Quand aucune réparation n'est conseillée : ne dit « rien d'important » que si rien n'est signalé."""
+    if a.get("manques"):
+        return "Je ne peux pas conclure : une partie des mesures manque."
+    if any(k["niveau"] in ("alerte", "ko") for c in a["categories"].values() for k in c["constats"]) or a.get("diagnostics"):
+        return "Aucune réparation automatique ne règle ça : c'est à toi d'agir sur les points ci-dessus."
+    return "Rien d'important à réparer."
 
 
 def analyser_et_proposer():
@@ -1532,15 +1694,21 @@ def analyser_et_proposer():
         texte = r.get("message", "Analyse impossible.")
     else:
         recos = [x for c in r["categories"].values() for x in c["recos"] if x["coche"]]
-        soucis = [k["texte"].rstrip(".") for c in r["categories"].values() for k in c["constats"] if k["niveau"] in ("alerte", "ko")]
-        texte = f"Bilan de santé du PC : {r['score']}/100."
+        soucis = [k["texte"].rstrip(".") for nom, c in r["categories"].items() for k in c["constats"]
+                  if k["niveau"] in ("alerte", "ko") or nom == "charge"]
+        rame = ((r["categories"].get("charge") or {}).get("constats") or [{}])[0]
+        if rame.get("niveau") == "ko":                     # il rame en ce moment : on commence par la cause, pas par la note
+            texte, soucis = rame["texte"], [x for x in soucis if x != rame["texte"].rstrip(".")]
+            texte += " " + _phrase_note(r)
+        else:
+            texte = _phrase_note(r)
         if soucis:
             texte += " " + ". ".join(soucis[:3]) + "."
         if recos:
             _etat["attente"] = {"ids": [x["id"] for x in recos], "t": time.time(), "tour": _tour[0]}
             texte += " Je peux faire ceci : " + " ; ".join(x["titre"] + (f" ({x['gain']})" if x["gain"] else "") for x in recos[:5]) + ". Je m'en occupe ?"
         else:
-            texte += " Rien d'important à réparer."
+            texte += " " + _conclusion(r)
     _core.historique_conversation.append({"role": "assistant", "content": texte})
     _core.parler(texte)
 
@@ -1640,10 +1808,13 @@ def traiter_reflexe(t: str, original: str = ""):
         return ("Je cherche chez Windows Update, dans le catalogue Microsoft et chez le fabricant du PC. Si je trouve plus récent, je le "
                 "télécharge et je vérifie sa signature avant de te demander. Ça peut prendre quelques minutes.")
     p = _etat.get("attente")
-    if not p or p["tour"] >= _tour[0] or time.time() - p["t"] > 900:
+    if not p or p["tour"] >= _tour[0]:
+        return None
+    if p["tour"] != _tour[0] - 1 or time.time() - p["t"] > 900:       # l'accord doit répondre à la question, pas à autre chose plus tard
+        _etat["attente"] = None
         return None
     texte = (original or t or "").strip()
-    if _RE_OUI.match(texte):
+    if ACCORD.est_un_oui(texte, strict=True):
         _etat["attente"] = None
         threading.Thread(target=lambda: _annoncer(appliquer(p["ids"])), daemon=True, name="jarvis-docteur").start()
         return "Je m'en occupe. Si Windows demande une autorisation, accepte-la ; je te dis le résultat à la fin."
@@ -1651,6 +1822,20 @@ def traiter_reflexe(t: str, original: str = ""):
         _etat["attente"] = None
         return "D'accord, je ne touche à rien."
     return None
+
+
+_RE_RAME = re.compile(r"\b(?:pc|ordi(?:nateur)?|windows)\b.{0,30}\b(?:rame|lente?|ralenti\w*|bloque|fige|freeze|met du temps)\b|"
+                      r"\b(?:docteur pc|analyse (?:mon|le) (?:pc|ordi(?:nateur)?))\b", re.I)
+
+
+def traiter_local(t: str):
+    """Sans aucune IA : la mesure et ses conclusions n'en ont pas besoin."""
+    if not _RE_RAME.search(t or ""):
+        return None
+    if _etat["en_cours"]:
+        return "Une analyse est déjà en cours : je te dis le résultat dès qu'elle est finie."
+    threading.Thread(target=analyser_et_proposer, daemon=True, name="jarvis-docteur-local").start()
+    return "Je mesure ce qui occupe ton PC. Je te réponds dans une minute environ."
 
 
 def _annoncer(r: dict):
@@ -1678,7 +1863,7 @@ def etat() -> dict:
 def regler(cle: str, valeur=None) -> dict:
     if cle == "analyser":
         threading.Thread(target=analyser_maintenant, daemon=True, name="jarvis-docteur-analyse").start()
-        return {"ok": True, "message": "Analyse lancée (10 à 30 secondes)."}
+        return {"ok": True, "message": "Analyse lancée (20 à 60 secondes, plus sur un PC chargé)."}
     if cle == "appliquer":
         return appliquer(valeur if isinstance(valeur, list) else [])
     if cle == "annuler":
@@ -1760,15 +1945,14 @@ def noter_place_libre(maintenant: float = None) -> dict:
         u = shutil.disk_usage(chemin)
     except OSError:
         return {}
-    try:
-        with open(_historique_disque(), encoding="utf-8") as f:
-            h = json.load(f)
-    except (OSError, ValueError):
-        h = []
+    h = happy_disque.lire_json(_historique_disque(), [], list)
     h = [x for x in h if isinstance(x, list) and len(x) == 2 and maintenant - x[0] <= 10 * 86400]
     if not h or maintenant - h[-1][0] >= 3500:
         h.append([maintenant, u.free])
-        _core._ecrire_json_atomique(_historique_disque(), h)
+        try:
+            _core._ecrire_json_atomique(_historique_disque(), h)
+        except OSError:                                # une mesure de moins ; le fichier garde les autres
+            _core.logger.warning("Place libre du disque non notée.")
     return SANTE.prevision_disque(h, maintenant, u.total)
 
 
@@ -1843,11 +2027,16 @@ def operer() -> dict:
 
     def suite():
         r = appliquer(soins) if soins else {"ok": True, "message": ""}
-        msg = r.get("message", "")
+        msg, ok = r.get("message", ""), bool(r.get("ok", False))
         if memoire:
             r2 = appliquer(["test_memoire"])
-            msg += " Test de la mémoire : choisis « Redémarrer maintenant » ou « au prochain démarrage » dans la fenêtre de Windows."
-        _annoncer({"ok": r.get("ok", False), "message": "Opération terminée. " + msg})
+            fait = next((e for e in r2.get("entrees") or [] if e.get("id") == "test_memoire"), {})
+            if r2.get("ok") and fait.get("ok"):
+                msg += " Test de la mémoire : choisis « Redémarrer maintenant » ou « au prochain démarrage » dans la fenêtre de Windows."
+            else:
+                ok = False
+                msg += f" Le test de la mémoire n'a pas pu s'ouvrir : {fait.get('resultat') or r2.get('message') or 'Windows a refusé'}"
+        _annoncer({"ok": ok, "message": "Opération terminée. " + msg.strip()})
     threading.Thread(target=suite, daemon=True, name="jarvis-docteur-operer").start()
     etapes = (["point de restauration"] if soins else []) + [recos[i]["titre"].lower() for i in soins] + (["test de la mémoire au redémarrage"] if memoire else [])
     return {"ok": True, "message": "Opération lancée : " + ", ".join(etapes) + ". Accepte la fenêtre d'autorisation de Windows. "

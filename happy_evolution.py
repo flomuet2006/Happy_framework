@@ -26,7 +26,7 @@ GARDE-FOUS (codés en dur, aucun réglage ne les lève) :
       de mot de passe, d'envoi de mail, de suppression ou d'extinction est
       refusée automatiquement ;
     * 12 leçons actives au plus, 160 caractères chacune ;
-    * tout est journalisé et ANNULABLE en un clic (Réglages › Évolution) ;
+    * tout est journalisé et ANNULABLE en un clic (Réglages › Système › HAPPY se perfectionne) ;
     * le journal reste sur ton PC (~/.happy/evolution), 30 jours, sans le
       contenu des mails, pages ou fichiers lus par les outils.
 
@@ -46,6 +46,8 @@ import statistics
 import threading
 import time
 import unicodedata
+
+import happy_disque
 
 _core = None
 _verrou = threading.RLock()
@@ -103,12 +105,7 @@ def _etat_vide() -> dict:
 
 
 def _lire() -> dict:
-    try:
-        with open(_chemin_etat(), encoding="utf-8") as f:
-            d = json.load(f)
-        return {**_etat_vide(), **d} if isinstance(d, dict) else _etat_vide()
-    except (OSError, ValueError):
-        return _etat_vide()
+    return {**_etat_vide(), **happy_disque.lire_json(_chemin_etat(), {}, dict)}
 
 
 def _ecrire(d: dict):
@@ -152,11 +149,11 @@ def noter_echange(question: str, reponse: str):
             f.write(json.dumps(entree, ensure_ascii=False) + "\n")
 
 
-def journal(jours: float = JOURS_JOURNAL) -> list:
+def journal(jours: float = JOURS_JOURNAL, pour_ecrire: bool = False) -> list:
     limite = time.time() - jours * 86400
     sortie = []
     try:
-        with open(_chemin_journal(), encoding="utf-8") as f:
+        with open(_chemin_journal(), encoding="utf-8", errors="replace") as f:
             for ligne in f:
                 try:
                     e = json.loads(ligne)
@@ -164,14 +161,20 @@ def journal(jours: float = JOURS_JOURNAL) -> list:
                     continue
                 if e.get("t", 0) >= limite:
                     sortie.append(e)
-    except OSError:
+    except FileNotFoundError:
         pass
+    except OSError:
+        if pour_ecrire:
+            raise
     sortie.sort(key=lambda e: e.get("t", 0))
     return sortie
 
 
 def _elaguer_journal():
-    garder = journal(JOURS_JOURNAL)
+    try:
+        garder = journal(JOURS_JOURNAL, pour_ecrire=True)
+    except OSError:                                          # refusé : on élaguera une autre fois
+        return
     with _verrou:
         temp = _chemin_journal() + ".tmp"
         with open(temp, "w", encoding="utf-8") as f:
@@ -533,7 +536,7 @@ def reflechir(force: bool = False) -> dict:
             morceaux.append(f"{len(appliquees)} leçon(s) appliquée(s) d'office (annulables)")
         if retirees:
             morceaux.append(f"{len(retirees)} leçon(s) retirée(s) car elle(s) n'aidai(en)t pas")
-        message = ("J'ai réfléchi à ma journée : " + ", ".join(morceaux) + ". Réglages › Évolution, ou /propositions "
+        message = ("J'ai réfléchi à ma journée : " + ", ".join(morceaux) + ". Réglages › Système › HAPPY se perfectionne, ou /propositions "
                    "sur Telegram.") if morceaux else "Réflexion terminée : rien de nouveau à proposer."
         if morceaux and not force:
             _core.pousser_alerte(message)
@@ -727,10 +730,7 @@ def regler(cle: str, valeur) -> dict:
         _core.CONFIG["evolution_heure"] = max(0, min(23, int(valeur or 3)))
     elif cle == "effacer_journal":
         with _verrou:
-            try:
-                os.remove(_chemin_journal())
-            except OSError:
-                pass
+            happy_disque.effacer(_chemin_journal())
     _core.sauvegarder_config()
     return etat()
 
