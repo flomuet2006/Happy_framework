@@ -51,6 +51,7 @@ EN_MEME_TEMPS = 8
 ECARTES = {"cerebras.ai", "sambanova.ai", "huggingface.co", "github.com", "github.ai", "githubusercontent.com", "siliconflow.cn",
            "siliconflow.com", "modelscope.cn", "axforge.ai", "aionlabs.ai", "openai.com", "anthropic.com",
            "inpherio.co.uk",                                     # demandes de 4 000 jetons au plus : trop court pour HAPPY
+           "vaaya.ai",                                           # retiré de HAPPY : sa clé est refusée à chaque essai
            "ovh.net", "ovhcloud.com"}                            # sans clé : 1 000 caractères au plus, ou une seule demande par an
 MEMES = {"bigmodel.cn": "z.ai", "x.ai": "x.ai"}          # deux adresses pour le même service
 

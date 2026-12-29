@@ -28,7 +28,7 @@ function etiquettes() {
     let b = boutons.get(a.id);
     if (!b?.isConnected) { b = document.createElement("button"); b.type = "button"; b.dataset.agent = a.id; b.style.setProperty("--c", a.couleur); $("#eq-agents").append(b); boutons.set(a.id, b); }
     b.className = `eq-agent ${a.etat}`; b.setAttribute("aria-pressed", agentChoisi === a.id);
-    b.innerHTML = `<b translate="no">${esc(a.nom)}</b><span>${esc(a.metier)}</span>${a.etat === "libre" ? "" : `<span class="eq-etat">${ETAT_AGENT[a.etat] || ""}</span>`}<span class="eq-fait">${a.etat === "travaille" ? esc(a.etape || "") : ""}</span>`;
+    b.innerHTML = `<b translate="no">${esc(a.nom)}</b><span>${esc(a.metier)}</span>${a.ia || a.prevue ? `<span class="eq-ia" translate="no">${esc(a.ia || a.prevue)}</span>` : ""}${a.duo ? `<span class="eq-second" translate="no">+ ${esc(a.duo.nom)} <i>${esc(a.duo.ia)}</i></span>` : ""}${a.etat === "libre" ? "" : `<span class="eq-etat">${ETAT_AGENT[a.etat] || ""}</span>`}<span class="eq-fait">${a.etat === "travaille" ? esc(a.etape || "") : ""}</span>`;
   }
 }
 
@@ -45,7 +45,7 @@ function projet(p) {
     return `<li class="eq-partie ${esc(x.etat)}" style="--c:${esc(a.couleur)}">${pastille(a)}
       <div><p><b>${esc(a.nom)}</b><span class="eq-tag">${x.etat === "en_cours" && x.attend_ia ? "Attend une IA" : ETAT_PARTIE[x.etat] || ""}</span></p>
         ${x.resume && !vivante(x) ? `<p class="eq-resume">${esc(x.resume)}</p>` : `<p class="eq-consigne">${esc(x.consigne)}</p>`}
-        <small>${(vivante(x) ? [x.ia ? `Avec ${esc(x.ia)}` : "", x.relais ? (x.relais > 1 ? `${x.relais} changements d'IA` : "1 changement d'IA") : "", avant.length && x.etat === "attente" ? `Après ${esc(avant.join(", "))}` : ""] : []).filter(Boolean).map(t => `<span>${t}</span>`).join("")}</small></div></li>`;
+        <small>${(vivante(x) ? [x.ia ? `Avec ${esc(x.ia)}` : "", x.relais ? (x.relais > 1 ? `${x.relais} changements d'IA` : "1 changement d'IA") : "", avant.length && x.etat === "attente" ? `Après ${esc(avant.join(", "))}` : ""] : [x.ia ? `Avec ${esc(x.ia)}` : ""]).concat(x.duo?.ok ? `En binôme avec ${esc(x.duo.nom)} (${esc(x.duo.ia)})` : []).filter(Boolean).map(t => `<span>${t}</span>`).join("")}</small></div></li>`;
   }).join("");
   const actif = ACTIFS.includes(p.etat);
   return `<div class="eq-projet"><div class="mia-tete"><div class="mia-nom"><b translate="no">${esc(p.titre)}</b><small>${actif && PHASE[p.phase] ? PHASE[p.phase] : ETAT_PROJET[p.etat] || ""}</small></div>
@@ -65,7 +65,9 @@ function cerveau() {
   if (a) return `<div class="eq-fiche" style="--c:${esc(a.couleur)}">${pastille(a)}<div><b translate="no">${esc(a.nom)}</b><small>${esc(a.metier)}</small></div>${fermer}</div>
     <p class="eq-ligne"><span>${ETAT_AGENT[a.etat] || ""}</span>${a.etat === "travaille" && a.etape ? esc(a.etape) : ""}</p>
     ${partie.map(x => `<p class="eq-ligne"><span>${ETAT_PARTIE[x.etat] || ""}</span>${esc(x.consigne)}</p>`).join("")}
-    ${a.ia ? `<p class="eq-ligne"><span>Son IA</span>${esc(a.ia)}</p>` : ""}<p class="eq-ligne"><span>Son bilan</span>${bilan(a)}</p>
+    ${a.ia || a.prevue ? `<p class="eq-ligne"><span>Son IA</span>${esc(a.ia || a.prevue)}</p>` : ""}
+    ${a.duo ? `<p class="eq-ligne"><span>Son coéquipier</span><b translate="no">${esc(a.duo.nom)} · ${esc(a.duo.ia)}</b></p><p class="mia-texte">${a.ensemble ? "Ils travaillent en même temps, puis comparent et gardent le meilleur." : "Le coéquipier lit et prépare, un seul agit : rien n'est fait en double."}</p>` : ""}
+    ${a.reserve.length ? `<p class="eq-ligne"><span>En réserve</span>${esc(a.reserve.join(", "))}</p>` : ""}<p class="eq-ligne"><span>Son bilan</span>${bilan(a)}</p>
     ${liste ? `<h3 class="si-titre">Ce qu'il sait</h3>${liste}` : ""}`;
   return `<div class="eq-fiche"><div style="grid-column: 1 / 3"><b>Ce que l'équipe sait</b></div>${fermer}</div>
     <p class="mia-texte">${etat.cerveau.length ? "Seuls les faits vérifiés entrent ici. Les agents les relisent avant de travailler. Touche un agent pour voir les siens." : "Vide pour l'instant. Les faits que tes agents vérifient viendront ici, et ils les reliront avant de travailler."}</p>${liste}`;
@@ -82,7 +84,7 @@ const courant = () => etat.projets.find(p => p.id === choisi) || etat.projets.fi
 function versScene(p) {
   const parties = p?.parties || [], fait = x => x.etat === "ok" || x.etat === "a_verifier";
   return {
-    agents: etat.agents.map(a => { const l = parties.filter(x => x.agent === a.id); return { id: a.id, couleur: a.couleur, ia: a.ia, etat: a.etat, avance: l.length ? l.filter(fait).length / l.length : 0, ton: l.some(x => x.etat === "echec") ? "echec" : "" }; }),
+    agents: etat.agents.map(a => { const l = parties.filter(x => x.agent === a.id); return { id: a.id, couleur: a.couleur, ia: a.ia, etat: a.etat, duo: !!a.duo, second: !!a.duo?.travaille, avance: l.length ? l.filter(fait).length / l.length : 0, ton: l.some(x => x.etat === "echec") ? "echec" : "" }; }),
     phase: p && ACTIFS.includes(p.etat) && p.phase !== "travail" ? p.phase : "", retour: parties.filter(fait).map(x => x.agent),
     passages: parties.flatMap(x => (x.apres || []).map(n => ({ de: parties[n - 1]?.agent, vers: x.agent, vif: x.etat === "en_cours" }))),
     faits: etat.cerveau.flatMap(c => c.faits.map(f => f.agent)).reverse(),
@@ -92,7 +94,7 @@ function versScene(p) {
 function placerPanneaux() {
   const salle = $("#p-equipe .eq-salle"), l = salle.clientWidth, large = l > 0 && !matchMedia("(max-width: 860px)").matches, pris = e => e.hidden || !large ? 0 : e.offsetWidth + 14;
   const g = pris($("#eq-projet")), d = pris($("#eq-cerveau"));
-  scene?.reserver(g, d, large ? 40 : 30, large ? $(".eq-commande").offsetHeight + 34 : 30);
+  scene?.reserver(g, d, large ? 40 : 30, large ? $(".eq-commande").offsetHeight + (etat?.duo ? 50 : 34) : 30);
 }
 
 /** `si` changé seulement : réécrire un panneau identique ferait perdre le défilement et le bouton sous la souris. */
@@ -109,7 +111,8 @@ function rendre(o) {
   $("#eq-memoire").setAttribute("aria-pressed", memoire);
   const actifs = etat.agents.filter(a => a.etat === "travaille" || a.etat === "pause").length;
   $("#eq-resume").textContent = actifs ? `${actifs} au travail` : "";
-  $("#eq-ias").textContent = etat.ias.length > 1 ? `${etat.ias.length} IA disponibles : les agents se les partagent.`
+  const duo = $("#eq-duo"); duo.hidden = etat.ias.length < 2; duo.setAttribute("aria-pressed", etat.duo); duo.textContent = etat.duo ? "Binômes activés" : "Binômes";
+  $("#eq-ias").textContent = etat.ias.length > 1 ? `${etat.ias.length} IA disponibles. Chaque agent a la sienne ; si elle tombe, une autre prend le relais.`
     : etat.ias.length ? "Une seule IA disponible : les agents passent chacun leur tour. Connectes-en d'autres dans « Mes IA » pour aller plus vite."
     : "Aucune IA disponible pour l'instant. Connecte-en une dans « Mes IA ».";
   scene?.maj(versScene(p)); scene?.choisir(agentChoisi); placerPanneaux();
@@ -161,6 +164,7 @@ export function chargerEquipe(o) {
   };
   $("#eq-go").onclick = confier;
   champ.onkeydown = e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); confier(); } };
+  $("#eq-duo").onclick = () => agir("duo", !etat?.duo);
   $("#eq-memoire").onclick = () => choisirAgent("coeur");
   $("#eq-vue").onclick = () => { simple = !simple; try { localStorage.setItem("happy_equipe_vue", simple ? "simple" : "3d"); } catch {} montrerVue(); };
   page.onkeydown = e => { if (e.key === "Escape" && (agentChoisi || memoire)) { e.stopPropagation(); fermer(); } };

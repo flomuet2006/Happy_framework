@@ -2,7 +2,7 @@
 H.A.P.P.Y. -- EMPLOI DU TEMPS ET AGENDA QUI SE REMPLIT TOUT SEUL
 ==================================================================
 1. L'emploi du temps du lycée, en ligne (lien iCal de Pronote, Hyperplanning, ENT, Google Agenda…)
-   * Réglages › Agenda › « Emploi du temps (lien iCal) », ou « mon emploi du temps c'est https://… ».
+   * Réglages › Connexions › « Emploi du temps (lien iCal) », ou « mon emploi du temps c'est https://… ».
    * Relu toutes les 20 minutes : un cours déplacé ou annulé dans les 48 h est signalé tout de suite.
    * Ses cours apparaissent dans l'agenda de HAPPY (« qu'est-ce que j'ai demain ? »), dans le brief du matin…
    * « qu'est-ce que j'ai maintenant ? », « c'est quoi mon prochain cours ? », « je finis à quelle heure ? »
@@ -22,13 +22,15 @@ H.A.P.P.Y. -- EMPLOI DU TEMPS ET AGENDA QUI SE REMPLIT TOUT SEUL
 """
 import datetime
 import hashlib
-import json
 import os
 import re
 import sys
 import threading
 import time
 import unicodedata
+
+import happy_disque
+import happy_pannes
 
 _core = None
 _verrou = threading.RLock()
@@ -245,12 +247,7 @@ def _chemin() -> str:
 
 
 def _cache() -> dict:
-    try:
-        with open(_chemin(), encoding="utf-8") as f:
-            d = json.load(f)
-        return d if isinstance(d, dict) else {}
-    except (OSError, ValueError):
-        return {}
+    return happy_disque.lire_json(_chemin(), {}, dict)
 
 
 def cours() -> list:
@@ -267,12 +264,7 @@ def _chemin_perso() -> str:
 
 
 def perso() -> list:
-    try:
-        with open(_chemin_perso(), encoding="utf-8") as f:
-            d = json.load(f)
-        return d.get("evenements", []) if isinstance(d, dict) else []
-    except (OSError, ValueError):
-        return []
+    return happy_disque.lire_json(_chemin_perso(), {}, dict).get("evenements", [])
 
 
 def actualiser_perso() -> dict:
@@ -292,7 +284,7 @@ def actualiser_perso() -> dict:
         liste = sorted((e for e in liste if datetime.datetime.fromisoformat(e["fin"]) >= debut
                         and datetime.datetime.fromisoformat(e["debut"]) <= fin and not e["annule"]), key=lambda e: e["debut"])
     except Exception as e:
-        _etat_perso["message"] = f"Agenda perso injoignable ({str(e)[:120]})."
+        _etat_perso["message"] = f"Agenda perso injoignable ({happy_pannes.raison(e)})."
         return {"ok": False, "message": _etat_perso["message"]}
     _core._ecrire_json_atomique(_chemin_perso(), {"maj": time.time(), "evenements": liste[:2000]})
     _etat_perso["message"] = ""
@@ -314,7 +306,7 @@ def actualiser(signaler: bool = True) -> dict:
     par_ed = _ed_relie()                             # EcoleDirecte connecté : il passe avant un lien iCal
     if not url and not par_ed:
         _etat.update(message="", nb=0)
-        return {"ok": False, "message": "Aucun emploi du temps relié : colle ton lien iCal ou connecte EcoleDirecte (Réglages › Agenda)."}
+        return {"ok": False, "message": "Aucun emploi du temps relié : colle ton lien iCal ou connecte EcoleDirecte (Réglages › Connexions)."}
     now = datetime.datetime.now()
     try:
         if par_ed:
@@ -327,7 +319,7 @@ def actualiser(signaler: bool = True) -> dict:
                 raise ValueError("ce lien ne renvoie pas un calendrier iCal")
             liste = deplier_repetitions(analyser_ics(r.text), now - datetime.timedelta(days=1), now + datetime.timedelta(days=FENETRE_JOURS[1]))
     except Exception as e:
-        _etat["message"] = f"{'EcoleDirecte' if par_ed else 'Emploi du temps'} injoignable ({str(e)[:140]})."
+        _etat["message"] = f"{'EcoleDirecte' if par_ed else 'Emploi du temps'} injoignable ({happy_pannes.raison(e)})."
         return {"ok": False, "message": _etat["message"]}
     debut, fin = now + datetime.timedelta(days=FENETRE_JOURS[0]), now + datetime.timedelta(days=FENETRE_JOURS[1])
     liste = sorted((c for c in liste if debut <= datetime.datetime.fromisoformat(c["debut"]) <= fin), key=lambda c: c["debut"])
@@ -756,7 +748,7 @@ def journee(jour=None, maintenant=None) -> dict:
                 lies.add(ev["google_id"])
             rep, n = ev.get("repete", "aucune"), 0
             while rep != "aucune" and dt.date() < jour and n < 800:
-                dt, n = O._suivante(dt, rep), n + 1
+                dt, n = O._suivante(dt, rep, ev.get("jour_mois") or 0), n + 1
             if dt.date() == jour:
                 elements.append({"genre": "agenda", "titre": str(ev.get("titre", ""))[:160], "lieu": "",
                                  "debut": dt.isoformat(timespec="minutes"), "fin": "", "annule": False, "journee": False})
@@ -850,10 +842,7 @@ def regler(cle: str, valeur=None) -> dict:
             _core.CONFIG["emploi_ical"] = url
             _core.sauvegarder_config()
             if not url:
-                try:
-                    os.remove(_chemin())
-                except OSError:
-                    pass
+                happy_disque.effacer(_chemin())
                 message = "Emploi du temps retiré."
             else:
                 lu = actualiser(signaler=False)
@@ -870,10 +859,7 @@ def regler(cle: str, valeur=None) -> dict:
         elif not url:
             _core.CONFIG["agenda_perso_ical"] = ""
             _core.sauvegarder_config()
-            try:
-                os.remove(_chemin_perso())
-            except OSError:
-                pass
+            happy_disque.effacer(_chemin_perso())
             _etat_perso["message"] = ""
             message = "Agenda perso retiré."
         else:
@@ -913,15 +899,9 @@ def regler(cle: str, valeur=None) -> dict:
         message = _ed().oublier()["message"]
         dv = _devoirs()
         if dv:
-            try:
-                os.remove(dv._chemin())
-            except OSError:
-                pass
+            happy_disque.effacer(dv._chemin())
         if not url_valide(_core.CONFIG.get("emploi_ical", "")):
-            try:
-                os.remove(_chemin())
-            except OSError:
-                pass
+            happy_disque.effacer(_chemin())
     elif cle == "apercu":                             # l'anneau du jour autour du noyau : la journée, sans ouvrir le briefing
         return {"lien": source_ok(), "jour": journee()}
     elif cle in ("journee", "journee_relier"):        # le briefing redemande sa journée (après avoir relié, ou pour relier)

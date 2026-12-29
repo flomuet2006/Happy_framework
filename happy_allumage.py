@@ -187,13 +187,12 @@ def preparer() -> dict:
     d = _etat.get("diagnostic") or diagnostiquer()
     if os.name != "nt" or not d or d.get("erreur") or not d.get("carte"):
         return {"ok": False, "message": "Aucune carte réseau trouvée : rien à préparer (le mode repos marche quand même)."}
+    import happy_scanner
     chemin = os.path.join(tempfile.gettempdir(), "jarvis_preparer_reveil.ps1")
     with open(chemin, "w", encoding="utf-8-sig") as f:
         f.write(script_preparation(d["carte"], d["carte_desc"], bool(d.get("par_wifi"))))
     try:
-        subprocess.run(["powershell", "-NoProfile", "-Command",
-                        f"Start-Process powershell -Verb RunAs -Wait -WindowStyle Hidden -ArgumentList "
-                        f"'-NoProfile','-ExecutionPolicy','Bypass','-File','{chemin}'"],
+        subprocess.run(["powershell", "-NoProfile", "-Command", happy_scanner.commande_elevee(chemin)],
                        timeout=180, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     except Exception as e:
         return {"ok": False, "message": f"Préparation interrompue ({str(e)[:100]})."}

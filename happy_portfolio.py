@@ -33,6 +33,9 @@ import time
 import unicodedata
 import zipfile
 
+import happy_disque
+from happy_accord import reponse
+
 _core = None
 _verrou = threading.Lock()
 _etat = {"en_cours": False, "etape": "", "progression": 0.0, "message": "", "dossier": "", "index": "",
@@ -111,13 +114,7 @@ def _chemin_profil() -> str:
 
 def lire_profil() -> dict:
     p = dict(PROFIL_DEFAUT)
-    try:
-        with open(_chemin_profil(), encoding="utf-8") as f:
-            lu = json.load(f)
-        if isinstance(lu, dict):
-            p.update({k: str(v) for k, v in lu.items() if k in CHAMPS_PROFIL and v is not None})
-    except (OSError, ValueError):
-        pass
+    p.update({k: str(v) for k, v in happy_disque.lire_json(_chemin_profil(), {}, dict).items() if k in CHAMPS_PROFIL and v is not None})
     if not p["prenom"]:
         p["prenom"] = str((_core.CONFIG or {}).get("prenom_utilisateur") or "")
     return p
@@ -156,9 +153,7 @@ def _telephone(t: str) -> str:
 
 
 def enregistrer_profil(p: dict):
-    os.makedirs(_core.DOSSIER_DONNEES, exist_ok=True)
-    with open(_chemin_profil(), "w", encoding="utf-8") as f:
-        json.dump(p, f, ensure_ascii=False, indent=1)
+    happy_disque.ecrire_json(_chemin_profil(), p, indent=1)
 
 
 def _lien(v: str, genre: str) -> str:
@@ -343,8 +338,8 @@ def completer_profil(p: dict, deduit: dict, sources_texte: str) -> tuple:
     if remplis:
         try:
             enregistrer_profil(nettoyer_profil(q))
-        except OSError:
-            pass
+        except OSError as e:
+            _core.logger.warning("Le profil du portfolio n'a pas été enregistré : %s", e)
     return nettoyer_profil(q), remplis
 
 
@@ -1939,8 +1934,8 @@ def generer(profil: dict, dire=lambda m, x=None: None, avec_ia: bool = True) -> 
         p = dict(p, **{k: v for k, v in proposes.items() if not p.get(k)})
         try:
             enregistrer_profil(nettoyer_profil(p))
-        except OSError:
-            pass
+        except OSError as e:
+            _core.logger.warning("Les coordonnées du portfolio n'ont pas été enregistrées : %s", e)
         rapport["sources"].append("Contact : " + ", ".join(v for v in proposes.values()) + " (de ton CV / LinkedIn)")
         proposes = {}
     with _verrou:
@@ -2023,7 +2018,7 @@ def lancer(profil=None, demande: str = "", avec_ia: bool = True) -> dict:
     if demande and not p["auto"] and not any(k.startswith("src_") for k in explicite):
         # Première demande « fais-moi un portfolio » : UNE question, puis HAPPY fait le nécessaire à chaque fois.
         with _verrou:
-            _etat["question_auto"] = {"demande": demande, "t": time.time()}
+            _etat["question_auto"] = {"demande": demande, "t": time.time(), "tour": _tour[0]}
         _evenement()
         return {"ok": True, "question": True, "message": QUESTION_AUTO}
     if p["auto"] == OUI:
@@ -2103,8 +2098,12 @@ QUESTION_AUTO = ("Je fais le nécessaire tout seul. Pour un portfolio vraiment p
                  "sur le PC, ton GitHub, ton LinkedIn, et chercher ton nom sur internet (tu cocheras ce qui est vraiment toi). "
                  "Tout en lecture seule. Je fais ça à chaque fois sans te redemander ? Réponds « oui », ou « non » pour "
                  "seulement ma mémoire.")
-_RE_OUI = re.compile(r"^\s*(oui|ouais|ok|okay|d'accord|vas[- ]y|go|bien s[ûu]r|carr[ée]ment|fais[- ]le)\b", re.I)
-_RE_NON = re.compile(r"^\s*(non|nan|pas question|seulement (ta|la) m[ée]moire)\b", re.I)
+_RE_NON = re.compile(r"^(?:non|nan|pas question|seulement (?:ta|la) memoire)\b")
+_tour = [0]                                              # n° de ton message (PC)
+
+
+def nouveau_tour():
+    _tour[0] += 1
 
 
 def repondre_question(oui: bool) -> dict:
@@ -2122,14 +2121,15 @@ def repondre_question(oui: bool) -> dict:
 
 
 def reponse_en_attente(texte: str):
-    """« oui » / « non » à la question du portfolio, où qu'il soit tapé ou dit (voix, Atelier, Chat IA). None sinon."""
+    """« oui » / « non » à la question du portfolio, où qu'il soit tapé ou dit (voix, Atelier, Chat IA). None sinon.
+    Seulement au message juste après : ensuite, redemande ton portfolio ou réponds avec les boutons."""
     q = _etat.get("question_auto")
-    if not q or time.time() - q["t"] >= 900 or est_demande(texte):
+    if not q or q.get("passee") or time.time() - q["t"] >= 900 or est_demande(texte):
         return None
-    if _RE_OUI.search(texte or ""):
-        return repondre_question(True)
-    if _RE_NON.search(texte or ""):
-        return repondre_question(False)
+    dit = reponse(texte, 1, non=_RE_NON) if _tour[0] - q.get("tour", _tour[0]) <= 1 else ""
+    if dit:
+        return repondre_question(dit == "oui")
+    q["passee"] = True                                   # tu parles d'autre chose : un « oui » plus tard n'est plus pour elle
     return None
 
 

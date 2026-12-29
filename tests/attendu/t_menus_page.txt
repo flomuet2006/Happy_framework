@@ -1,5 +1,5 @@
 === 1) le menu : quatre zones, douze entrées
-   ['— Centre de commande', 'equipe', 'agenda', 'memoire', 'revision', '— Laboratoire', 'hologramme', 'atelier', 'projets', 'applis', '— Réacteur', 'mesia', 'mcp', '— Armure', 'docteur', 'reglages']
+   ['— Centre de commande', 'equipe', 'domotique', 'agenda', 'memoire', 'revision', '— Laboratoire', 'hologramme', 'atelier', 'projets', 'applis', '— Réacteur', 'mesia', 'mcp', '— Armure', 'docteur', 'reglages']
    page simple, pas d'onglets : True
 === 2) chaque vue s'ouvre d'un clic, et l'entrée du menu reste allumée
    Équipe -> ['equipe', 'equipe', 'Équipe']

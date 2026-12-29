@@ -1,0 +1,30 @@
+=== une IA qui échoue à chaque essai
+   ok   400, demande refusée : l'autre IA répond toujours
+   ok   400, demande refusée : essayée 3 fois, puis laissée de côté
+   ok   400, demande refusée : HAPPY le dit une fois
+   ok   503, en panne : l'autre IA répond toujours
+   ok   503, en panne : essayée 3 fois, puis laissée de côté
+   ok   503, en panne : HAPPY le dit une fois
+   ok   réponse vide : l'autre IA répond toujours
+   ok   réponse vide : essayée 3 fois, puis laissée de côté
+   ok   réponse vide : HAPPY le dit une fois
+   ok   la page Mes IA le montre
+   ok   HAPPY s'en souvient après un redémarrage
+   ok   réessayée une heure plus tard
+   ok   elle échoue encore : elle attend plus longtemps
+   ok   elle remarche : HAPPY la reprend
+   ok   et repart de zéro
+=== ce qui ne compte pas
+   ok   des échecs séparés par une réussite
+   ok   une coupure d'Internet (tout échoue)
+   ok   un quota atteint garde sa propre pause
+   ok   la seule IA connectée est toujours essayée
+=== l'IA principale et Groq
+   ok   l'IA principale échoue, Groq répond : elle est mise de côté
+   ok   Groq échoue à chaque essai : mis de côté aussi
+   ok   la page Mes IA le montre pour Groq
+   ok   si l'autre IA tombe, Groq est quand même essayé
+   ok   Groq remarche : repris
+=== se servir de « Reconnecter »
+   ok   la reconnexion la remet en service tout de suite
+fini

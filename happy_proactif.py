@@ -40,6 +40,8 @@ import threading
 import time
 import unicodedata
 
+import happy_disque
+
 _core = None
 _pc = None                        # module happy_pc (détection de fenêtre)
 _verrou = threading.RLock()
@@ -126,16 +128,9 @@ def _chemin() -> str:
 
 def _charger():
     global _donnees
-    try:
-        with open(_chemin(), "r", encoding="utf-8") as f:
-            lu = json.load(f)
-        if isinstance(lu, dict) and isinstance(lu.get("jours"), dict):
-            _donnees = lu
-    except FileNotFoundError:
-        pass
-    except Exception:
-        if _log():
-            _log().exception("activite.json illisible : repart de zéro.")
+    lu = happy_disque.lire_json(_chemin(), {}, dict, en_memoire=True)
+    if isinstance(lu.get("jours"), dict):
+        _donnees = lu
 
 
 def _sauver(force=False):
@@ -143,6 +138,10 @@ def _sauver(force=False):
     if not force and maintenant - _etat["derniere_sauvegarde"] < 120:
         return
     with _verrou:
+        if happy_disque.a_relire(_chemin()):                # illisible au démarrage : les jours du fichier l'emportent
+            depuis = _donnees
+            _charger()
+            _donnees["jours"] = {**depuis["jours"], **_donnees["jours"]}
         limite = (datetime.date.today() - datetime.timedelta(days=JOURS_CONSERVES)).isoformat()
         for jour in [j for j in _donnees["jours"] if j < limite]:
             del _donnees["jours"][jour]

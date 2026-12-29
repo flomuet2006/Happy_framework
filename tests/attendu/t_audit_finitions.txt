@@ -1,0 +1,61 @@
+=== 1) « stop » coupe la parole, « au revoir » ferme (point 14)
+   ok   « stop » : la voix est coupée, HAPPY reste ouvert
+   ok   « Stop ! » : la voix est coupée, HAPPY reste ouvert
+   ok   « Happy, stop » : la voix est coupée, HAPPY reste ouvert
+   ok   « arrête-toi » : la voix est coupée, HAPPY reste ouvert
+   ok   « tais-toi » : la voix est coupée, HAPPY reste ouvert
+   ok   « silence » : la voix est coupée, HAPPY reste ouvert
+   ok   il dit par écrit comment le fermer
+   ok   « bonne nuit » : il répond et reste ouvert
+   ok   « au revoir » : HAPPY se ferme
+   ok   « Au revoir Happy » : HAPPY se ferme
+   ok   « quitte » : HAPPY se ferme
+   ok   « ferme-toi » : HAPPY se ferme
+   ok   « éteins-toi » : HAPPY se ferme
+   ok   « goodbye » (en) : compris comme « au revoir »
+   ok   « adiós » (es) : compris comme « au revoir »
+   ok   « auf Wiedersehen » (de) : compris comme « au revoir »
+   ok   « さようなら » (ja) : compris comme « au revoir »
+   ok   « stop » écrit pendant qu'il parle : pris tout de suite
+   ok   le reste attend toujours son tour
+   ok   la fenêtre n'a pas été fermée
+=== 2) une voix inconnue : ce que disent les réglages est vrai (point 15)
+   ok   l'explication est dans Réglages › Me reconnaître
+   ok   elle dit : tant qu'aucune voix n'est enregistrée
+   ok   elle dit : son « oui » est refusé
+   ok   elle dit : Le bouton Parler, lui, écoute toutes les voix
+   ok   elle dit : elle peut seulement lire
+   ok   elle dit : les ordres simples sans confirmation
+   ok   sans voix enregistrée : rien n'est filtré
+   ok   voix enregistrée : le « oui » d'une voix inconnue est refusé
+   ok   en veille et en conversation : ignorée
+   ok   option coupée : écoutée
+   ok   mode invité, par l'IA : lire les notes, oui
+   ok   mode invité, par l'IA : ajouter une note, non
+   ok   « monte le son » reste possible, comme écrit
+   ok   « verrouille le PC » reste possible, comme écrit
+   ok   « ouvre la calculatrice » reste possible, comme écrit
+=== 3) les règles des pages du PC (point 17)
+   ok   / : scripts de HAPPY seulement (0 écrit(s) dans la page, reconnu(s))
+   ok   / : rien ne part vers un site
+   ok   /index.html : scripts de HAPPY seulement (0 écrit(s) dans la page, reconnu(s))
+   ok   /index.html : rien ne part vers un site
+   ok   /hud.html : scripts de HAPPY seulement (1 écrit(s) dans la page, reconnu(s))
+   ok   /hud.html : rien ne part vers un site
+   ok   /bulle.html : scripts de HAPPY seulement (1 écrit(s) dans la page, reconnu(s))
+   ok   /bulle.html : rien ne part vers un site
+   ok   /hologramme.html : scripts de HAPPY seulement (0 écrit(s) dans la page, reconnu(s))
+   ok   /hologramme.html : rien ne part vers un site
+=== 4) une erreur qui touche tes données est écrite dans le journal (point 17)
+   ok   EcoleDirecte : mot de passe à effacer : ['Fichier pas effacé : ecoledirecte.json (PermissionError)']
+   ok   Spotify : jeton à effacer : ['Fichier pas effacé : spotify.json (PermissionError)']
+   ok   Google : jeton à effacer : ['Fichier pas effacé : google.json (PermissionError)']
+   ok   apprentissage local à effacer : ['Fichier pas effacé : routeur_appris.json (PermissionError)']
+   ok   date d'usage des souvenirs à enregistrer : ["La date d'usage des souvenirs n'a pas été enregistrée : [Errno 13] refusé"]
+   ok   un fichier refusé pendant la sauvegarde : ['Fichier absent de la sauvegarde : FICHIER (PermissionError)']
+   ok   un fichier déjà absent n'est pas une erreur
+=== 5) les versions et le navigateur des tests (point 11)
+   ok   les 7 lignes de requirements.txt fixent une version
+   ok   les cinq modules obligatoires y sont
+   ok   GitHub installe Playwright, puis son navigateur, avant de lancer les suites
+   ok   l'essai avant envoi installe la même version

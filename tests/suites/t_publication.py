@@ -22,7 +22,7 @@ j.pousser_alerte = lambda t, **k: None
 PROJ = os.path.abspath("projet_pub")
 FICHIERS = {"happy.py": 'VERSION_JARVIS = "9.1.0"\nX = {"url_verification_maj": "https://github.com/moi/happy_maj"}\n', "README.md": "# HAPPY\n",
             "CHANGELOG.md": "# HAPPY 9.1\n\n## 9.1 · Avant\n- vieux\n", "web/index.html": "<html>\n", ".happypublie": "*.py\n*.md\nweb/\n",
-            "publier_tout.bat": "", "publier_tout.py": "", "build_exe.bat": "", "cle_createur.py": "print('ok')\n"}
+            "publier_tout.bat": "", "publier_tout.py": "", "publier_windows.py": "", "build_exe.bat": "", "cle_createur.py": "print('ok')\n"}
 for nom, texte in FICHIERS.items():
     os.makedirs(os.path.dirname(os.path.join(PROJ, nom)), exist_ok=True)
     open(os.path.join(PROJ, nom), "w", encoding="utf-8", newline="").write(texte)
@@ -98,12 +98,23 @@ def transport(methode, url, headers=None, json=None, params=None, timeout=None):
         if GH.panne:
             raise OSError(GH.panne)
         return rep(200, {"workflow_runs": GH.passages})
+    m = re.match(r"/actions/runs/(\d+)/(jobs|rerun-failed-jobs)$", r)
+    if m and m.group(2) == "jobs":
+        return rep(200, {"jobs": GH.jobs})
+    if m:
+        GH.relances += 1
+        if GH.relances < 3 or GH.jamais:
+            GH.passages[-1]["run_attempt"] = GH.relances + 1
+        else:
+            GH.passages[-1].update(conclusion="success")
+        return rep(201)
     return rep(404)
 
 
 G._transport = transport
 happy_coffre.ecrire(G.SECRET, "github_pat_" + "A1b2C3d4E5" * 6)
 G._noter_envoyes("moi/Happy_framework", {n: sha(t) for n, t in GH.main.items()})      # la version en ligne vient de ce PC
+GH.jobs, GH.relances, GH.jamais = [], 0, False
 FENETRES, DITS = [], []
 vrai_popen = subprocess.Popen
 U._gh_pret = lambda: True
@@ -137,7 +148,7 @@ def attendre(n):
 
 
 version = lambda: P.version()
-passage = lambda nom, etat="completed", fin="success": {"name": nom, "status": etat, "conclusion": fin}
+passage = lambda nom, etat="completed", fin="success": {"id": 1, "run_attempt": 1, "name": nom, "status": etat, "conclusion": fin}
 
 print("=== 1) seulement sur le PC du créateur")
 WIN, U.WINDOWS = U.WINDOWS, True
@@ -226,6 +237,17 @@ print("  ", tour("arrête la publication"))
 GH.passages = [passage("Tests")]; time.sleep(.15)
 print("   arrêtée : fusions", GH.fusions, "| fenêtres", len(FENETRES))
 
+print("\n=== 5 bis) GitHub n'a pas de Mac libre : relancé tout seul ; un vrai échec, jamais")
+SANS_MAC = [{"conclusion": "success", "runner_name": "a", "steps": [1]}, {"conclusion": "cancelled", "runner_name": "", "steps": []}]
+for v, jobs, jamais in (("9.6", SANS_MAC, False), ("9.7", SANS_MAC, True), ("9.8", [{"conclusion": "failure", "runner_name": "a", "steps": [1]}], False),
+                        ("9.9", [{"conclusion": "cancelled", "runner_name": "a", "steps": [1]}], False)):
+    GH.jobs, GH.relances, GH.jamais, n, f = jobs, 0, jamais, len(DITS), len(GH.fusions)
+    publier_en(v)
+    GH.passages = [passage("Tests"), dict(passage("Applis Mac et Linux (essai)", fin="failure"), id=77)]
+    print("  ", attendre(n + 1), "| relances :", GH.relances, "| fusionnée :", len(GH.fusions) > f)
+    tour("arrête la publication")
+GH.passages = []
+
 print("\n=== 6) un envoi ordinaire ne fusionne rien")
 open(os.path.join(PROJ, "web", "index.html"), "w").write("<html>2\n")
 r = tour("mets à jour le dépôt Happy_framework")
@@ -267,6 +289,16 @@ class Faux(http.server.BaseHTTPRequestHandler):
 
 serveur = http.server.HTTPServer(("127.0.0.1", 0), Faux); threading.Thread(target=serveur.serve_forever, kwargs={"poll_interval": .05}).start()
 json.dump({"port": serveur.server_address[1], "jeton": "abc", "pid": 1}, open(os.path.join(j.DOSSIER_DONNEES, "instance.json"), "w"))
+def github(quoi):
+    """Le faux GitHub de la fabrication : il répond « quoi », ou dépose un installeur."""
+    def par_github(e, sources, noter):
+        if quoi:
+            raise F.W.Echec(quoi)
+        open(P.INSTALLEUR, "wb").write(b"MZ de GitHub")
+    F.W.par_github = par_github
+
+
+github("la fabrication a échoué")
 print("   à fabriquer :", etape("fabriquer"), "| HAPPY fermé :", QUITTE)
 print("   fabrication ratée :", etape("publier"))
 os.makedirs(os.path.dirname(P.INSTALLEUR), exist_ok=True)
@@ -275,6 +307,10 @@ page = os.path.join(PROJ, "web", "index.html"); garde = open(page).read()
 open(page, "w").write("changé"); print("   code changé entre-temps :", etape("publier")); open(page, "w").write(garde)
 P.main = lambda a: MAINS.append(a) or 1
 print("   tu réponds non :", etape("publier"), "| étape :", F.etat()["etape"], "| déjà fabriqué, pas refait :", etape("fabriquer"))
+
+
+os.remove(P.INSTALLEUR); github(""); avant = len(QUITTE)
+print("   fabriqué par GitHub :", etape("fabriquer"), "| HAPPY fermé :", len(QUITTE) > avant, "| tu réponds non :", etape("publier"))
 
 
 def phrase_fausse(a):

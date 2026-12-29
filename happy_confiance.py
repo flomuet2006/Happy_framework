@@ -7,7 +7,8 @@ La consigne de l'IA dit de ne jamais obéir à ce qu'elle lit ; ce module ne com
     1. les ADRESSES : après une lecture, une adresse FABRIQUÉE par l'IA (ni écrite par toi, ni vue telle quelle dans ce
        qu'elle a lu, ni chez un grand site connu, ni la simple page d'accueil d'un site) demande ton « oui » ;
     2. les FICHIERS qui peuvent faire tourner du code en s'ouvrant (page web, document à macros) : ton « oui » aussi ;
-    3. les INFOS PRIVÉES (mails, agenda, notes, fichiers…) : elles ne partent jamais chez une IA sans compte.
+    3. les INFOS PRIVÉES (mails, agenda, notes, fichiers…) : elles ne partent jamais chez une IA sans compte ;
+    4. ce qui RESTE (souvenir, note, contact, demande programmée) : après une lecture dans la discussion, ton « oui », avec le texte exact.
 
 Rien n'est écrit sur le disque : tout est en mémoire et s'oublie avec le temps.
 """
@@ -40,6 +41,12 @@ EXTERNES = {
 # outil -> l'argument qui part vers un site
 SORTANTS = {"ouvrir_site": "site", "lire_page": "url", "surveiller": "url", "resumer_video": "url", "naviguer": "mission",
             "agir_sur_pc": "mission", "lancer_mission": "objectif"}
+# Ce que ces outils enregistrent agit plus tard, ou dans toutes les discussions suivantes : un ordre caché y resterait.
+ENREGISTREURS = {"retenir", "ajouter_note", "ajouter_contact", "programmer_demande"}
+MESSAGES_GARDES = 20                   # après autant de tes messages, ce qui a été lu est sorti de l'historique de l'IA
+# Modules qui lisent un mail, une page, un message ou l'écran sans passer par un outil de l'IA (leur réponse entre dans la discussion).
+MODULES_LECTEURS = {"happy_social", "happy_navigateur", "happy_copilote", "happy_vision", "happy_connaissances", "happy_matin", "happy_agent",
+                    "happy_taches_fond", "happy_mcp", "happy_bureau", "happy_emploi", "happy_domaines"}
 # Grands sites : une adresse fabriquée chez eux (recherche, article, fiche produit) n'apprend rien à un inconnu.
 SITES_CONNUS = (
     "bing.com", "duckduckgo.com", "qwant.com", "ecosia.org", "wikipedia.org", "wiktionary.org",
@@ -61,6 +68,7 @@ _verrou = threading.RLock()
 _adresses = collections.OrderedDict()                # adresse vue telle quelle -> instant
 _hotes_utilisateur = collections.OrderedDict()       # site que TU as nommé -> instant
 _lectures = {}                                       # fil -> {"externe": instant, "prive": instant}
+_discussions = {}                                    # discussion -> [n° de ton dernier message, n° de celui de la dernière lecture]
 _souvenirs = collections.deque(maxlen=40)             # ce que la mémoire ajoute à la consigne de l'IA
 _extraits = collections.OrderedDict()                # morceau de texte privé -> instant
 
@@ -80,6 +88,65 @@ def en_conversation() -> bool:
 
 def entrer_conversation():
     _lecteur().fil_lecture = "conversation"
+    with _verrou:
+        nom = _discussion()
+        if nom == "programme":                        # une demande programmée repart de zéro à chaque fois
+            _discussions.pop(nom, None)
+        d = _discussions.setdefault(nom, [0, None])
+        d[0] += 1
+        while len(_discussions) > 500:
+            del _discussions[next(iter(_discussions))]
+
+
+# ------------------------------------------------------------------ ce qui a été lu dans la discussion
+def _discussion() -> str:
+    """Le PC, ou une discussion d'un appareil : la même clé que pour les « oui » (happy_registre)."""
+    lecteur = _lecteur()
+    return (str(getattr(lecteur, "appareil", "") or "") or "distant") if getattr(lecteur, "distant", False) else "pc"
+
+
+def noter_lecture(discussion: str = ""):
+    """Un mail, une page, un document ou l'écran vient d'entrer dans la discussion."""
+    with _verrou:
+        d = _discussions.setdefault(discussion or _discussion(), [0, None])
+        d[1] = d[0]
+
+
+def noter_module(nom: str):
+    if nom in MODULES_LECTEURS:
+        noter_lecture()
+
+
+def oublier_discussion():
+    with _verrou:
+        _discussions.pop(_discussion(), None)
+
+
+def _lu_dans_la_discussion() -> bool:
+    if not en_conversation():
+        return _recente("externe")
+    d = _discussions.get(_discussion())
+    return bool(d and d[1] is not None and d[0] - d[1] <= MESSAGES_GARDES)
+
+
+def contenu(nom: str, arguments: dict) -> list:
+    """Ce que tu dois voir en entier avant de dire oui."""
+    a = {k: str(v if v is not None else "").strip() for k, v in (arguments or {}).items()}
+    cles = {"retenir": ("fait",), "ajouter_note": ("texte",), "ajouter_contact": ("nom", "adresse"), "programmer_demande": ("demande", "heure")}[nom]
+    return [a[c] for c in cles if a.get(c)]
+
+
+def _enregistrement(nom: str, arguments: dict) -> str:
+    v = [" ".join(x.split()) for x in contenu(nom, arguments)] + ["", ""]
+    if nom == "retenir":
+        quoi = f"retenir « {v[0]} »"
+    elif nom == "ajouter_note":
+        quoi = f"ajouter la note « {v[0]} »"
+    elif nom == "ajouter_contact":
+        quoi = f"enregistrer le contact « {v[0]} » : {v[1]}"
+    else:
+        quoi = f"programmer « {v[0]} », {arguments.get('jours') or 'tous les jours'} à {v[1]}"
+    return quoi + " (proposé par l'IA après une lecture : vérifie que ça vient de toi)"
 
 
 # ------------------------------------------------------------------ adresses
@@ -163,6 +230,8 @@ def noter_prive(texte: str):
 def noter_resultat(nom: str, arguments: dict, resultat):
     """Appelé après chaque outil exécuté."""
     texte = str(resultat or "")
+    if texte and en_conversation() and (nom in EXTERNES or nom.startswith("mcp_")):
+        noter_lecture()
     if not texte or (nom not in EXTERNES and nom not in PRIVES):
         return
     with _verrou:
@@ -237,6 +306,8 @@ def demande(nom: str, arguments: dict) -> str:
     arguments = arguments or {}
     if nom in ("ouvrir_document", "ouvrir_fichier"):
         return _fichier_a_confirmer(nom, arguments)
+    if nom in ENREGISTREURS:
+        return _enregistrement(nom, arguments) if _lu_dans_la_discussion() else ""
     cle = SORTANTS.get(nom)
     # en conversation, ce que tu as dit et ta mémoire sont toujours là ; un travail de fond ne sait que ce qu'il a lu
     if not cle or not _recente("externe") and not _recente("prive") or not en_conversation() and not _recente("prive"):
@@ -251,7 +322,7 @@ def demande(nom: str, arguments: dict) -> str:
 
 def oublier():
     with _verrou:
-        for t in (_adresses, _hotes_utilisateur, _lectures, _extraits, _souvenirs):
+        for t in (_adresses, _hotes_utilisateur, _lectures, _extraits, _souvenirs, _discussions):
             t.clear()
 
 

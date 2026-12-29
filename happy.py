@@ -4,6 +4,7 @@ import re
 import json
 import time
 import atexit
+import copy
 import logging
 import logging.handlers
 import subprocess                         # gardé : idem (happy.subprocess)
@@ -14,11 +15,13 @@ import requests                           # gardé : les modules et les tests y 
 import itertools
 import importlib.util
 
+import happy_disque
+
 # Numéro de version affiché/comparé par le vérificateur de mise à jour.
 # IMPORTANT : garder cette valeur synchronisée avec la version de l'installeur dans
 # installer.iss à chaque nouvelle release, sinon le vérificateur de mise
 # à jour comparera une version obsolète.
-VERSION_JARVIS = "10.3.0"
+VERSION_JARVIS = "10.4.0"
 # Le numéro affiché suit la version majeure ; le troisième chiffre suit les correctifs distribués.
 VERSION_AFFICHEE = ".".join(VERSION_JARVIS.split(".")[:2])
 
@@ -134,6 +137,7 @@ WINDOWS = hasattr(ctypes, "windll")
 # renommé happy.log.1 et un nouveau fichier vide est démarré ; on garde
 # au maximum 3 archives (happy.log.1/.2/.3), soit ~8 Mo de logs max.
 # ============================================================
+import happy_accord
 import happy_chemins                      # 6.5 : ~/.happy -> ~/.happy et Documents/HAPPY -> Documents/HAPPY (au 1er lancement)
 import happy_coffre
 import happy_secrets                      # 10.1 : les clés sont au coffre, plus dans config.json
@@ -185,7 +189,7 @@ def _appel_avec_retries(fonction, tentatives: int = 3, delai_initial: float = 1.
                 time.sleep(delai)
                 delai *= 2
     logger.error(
-        f"{description or 'Appel réseau'} a échoué : {derniere_erreur}"
+        "%s a échoué : %s", description or "Appel réseau", derniere_erreur
     )
     raise derniere_erreur
 
@@ -361,44 +365,59 @@ CONFIG_PAR_DEFAUT = {
 
 
 def _ecrire_json_atomique(chemin: str, donnees):
-    """Écrit dans un fichier temporaire puis le renomme. Une coupure ou un
-    crash en pleine écriture ne laisse plus un config.json / memoire.json
-    tronqué (qui faisait repartir de zéro au démarrage suivant)."""
-    # Nom temporaire unique par thread : deux sauvegardes simultanées
-    # (ex. config depuis la GUI + mémoire depuis un thread IA) ne se
-    # marchent plus dessus dans le même fichier .tmp.
-    temporaire = f"{chemin}.{os.getpid()}.{threading.get_ident()}.tmp"
+    """Écriture en une fois, refusée si le fichier vient d'être illisible (voir happy_disque)."""
+    happy_disque.ecrire_json(chemin, donnees)
+
+
+COPIE_CONFIG = os.path.join(DOSSIER_DONNEES, "config.derniere.json")     # derniers réglages valides, sans aucune clé
+_config_au_depart = {}                                                    # réglages du démarrage si config.json n'a pas pu être lu
+
+
+def _garder_copie_config(donnees: dict):
+    """Garde ces réglages comme dernière version valide. Une clé restée en clair n'y est jamais recopiée."""
     try:
-        with open(temporaire, "w", encoding="utf-8") as f:
-            json.dump(donnees, f, ensure_ascii=False, indent=2)
-            f.flush()
-            os.fsync(f.fileno())
-        os.replace(temporaire, chemin)
-    finally:
-        if os.path.exists(temporaire):
-            try:
-                os.remove(temporaire)
-            except OSError:
-                pass
+        happy_disque.ecrire_json(COPIE_CONFIG, {**donnees, **{k: "" for k in happy_secrets.en_clair(donnees)}}, prive=True)
+    except Exception:
+        logger.exception("Copie des réglages non gardée.")
 
 
 def charger_config() -> dict:
-    config = dict(CONFIG_PAR_DEFAUT)
-    if os.path.exists(CHEMIN_CONFIG):
-        try:
-            with open(CHEMIN_CONFIG, "r", encoding="utf-8") as f:
-                donnees = json.load(f)
-            # on complète avec les valeurs par défaut si le fichier existant
-            # est incomplet (ex: mise à jour de HAPPY avec un nouveau réglage)
-            config = {**CONFIG_PAR_DEFAUT, **donnees}
-        except Exception:
-            logger.exception("Impossible de lire config.json, on repart des valeurs par défaut.")
-    return happy_secrets.reunir(config)
+    existait = os.path.exists(CHEMIN_CONFIG)
+    donnees = happy_disque.lire_json(CHEMIN_CONFIG, None, dict)
+    refuse = happy_disque.a_relire(CHEMIN_CONFIG)
+    if donnees is not None:
+        _garder_copie_config(donnees)
+    elif existait or refuse:                    # abîmé (déjà mis de côté) ou refusé : la dernière version valide
+        donnees = happy_disque.lire_json(COPIE_CONFIG, None, dict)
+        happy_disque.EN_ATTENTE.append(
+            "J'ai repris tes derniers réglages valides : vérifie-les dans Réglages." if donnees is not None else
+            "Je n'ai pas de copie de tes réglages : j'ai repris ceux du départ. Vérifie-les dans Réglages.")
+    # on complète avec les valeurs par défaut si le fichier existant
+    # est incomplet (ex: mise à jour de HAPPY avec un nouveau réglage)
+    config = happy_secrets.reunir({**CONFIG_PAR_DEFAUT, **(donnees or {})})
+    _config_au_depart.clear()
+    if refuse:
+        _config_au_depart.update(copy.deepcopy(config))
+    return config
+
+
+def _rattraper_config():
+    """config.json n'avait pas pu être lu au démarrage : on le relit, et on n'y change que ce que tu as réglé depuis."""
+    if not happy_disque.a_relire(CHEMIN_CONFIG):
+        return
+    donnees = happy_disque.lire_json(CHEMIN_CONFIG, {}, dict, pour_ecrire=True)
+    depuis = {k: v for k, v in CONFIG.items() if k not in _config_au_depart or v != _config_au_depart[k]}
+    CONFIG.update(happy_secrets.reunir({**CONFIG_PAR_DEFAUT, **donnees}))
+    CONFIG.update(depuis)
+    _config_au_depart.clear()
 
 
 def sauvegarder_config():
     try:
-        _ecrire_json_atomique(CHEMIN_CONFIG, happy_secrets.pour_le_disque(CONFIG))
+        _rattraper_config()
+        donnees = happy_secrets.pour_le_disque(CONFIG)
+        _ecrire_json_atomique(CHEMIN_CONFIG, donnees)
+        _garder_copie_config(donnees)
     except Exception:
         logger.exception("Impossible d'écrire config.json.")
 
@@ -407,8 +426,7 @@ def recharger_config():
     """Après une restauration : relit config.json et le coffre dans CONFIG (les modules gardent le même
     dictionnaire). Une clé connue aujourd'hui et absente de la sauvegarde n'est pas perdue."""
     connues = {k: CONFIG[k] for k in happy_secrets.en_clair(CONFIG)}
-    with open(CHEMIN_CONFIG, "r", encoding="utf-8") as f:
-        donnees = happy_secrets.reunir(json.load(f))
+    donnees = happy_secrets.reunir(happy_disque.lire_json(CHEMIN_CONFIG, {}, dict, pour_ecrire=True))
     CONFIG.update(donnees)
     CONFIG.update({k: v for k, v in connues.items() if not donnees.get(k)})
     sauvegarder_config()
@@ -585,7 +603,7 @@ MODELES_SECOURS_AUTO = ("openai/gpt-oss-120b", "qwen/qwen3.8-27b", "openai/gpt-o
 
 MESSAGES_ERREUR_IA = {
     "cle": "clé API Groq invalide ou révoquée. Vérifie-la dans Réglages.",
-    "quota": "quota Groq atteint (limite de débit). Réessaie dans un instant "
+    "quota": "quota Groq atteint (limite de débit). Réessaie plus tard "
              "ou choisis un autre modèle dans Réglages.",
     "modele": "modèle IA indisponible ou retiré par Groq. Choisis-en un autre "
               "dans Réglages.",
@@ -722,7 +740,11 @@ from happy_demarrage import (
     )
 
 
+AUTRE_VERSION = ""           # une phrase quand un HAPPY plus ancien se sert des mêmes données
 CRASH_PRECEDENT_DETECTE = marquer_session_demarree()
+if AUTRE_VERSION:
+    logger.warning("%s", AUTRE_VERSION)
+    happy_disque.EN_ATTENTE.append(AUTRE_VERSION)        # montré dès que l'interface est prête
 SAFE_MODE_ACTIF = _lire_etat_session().get("crashs_consecutifs", 0) >= 3
 atexit.register(marquer_session_terminee)
 
@@ -749,25 +771,28 @@ PREFIXE_INSTALLEUR = ""      # renseigné par happy_serveur (version web)
 
 
 def charger_memoire() -> list:
-    chemin = _chemin_historique()
-    if os.path.exists(chemin):
-        try:
-            with open(chemin, "r", encoding="utf-8") as f:
-                donnees = json.load(f)
-            # On écarte les messages vides ou mal formés : un seul message
-            # assistant vide dans l'historique fait refuser TOUTES les
-            # requêtes suivantes par l'API (erreur 400), donc "il ne répond plus".
-            return [m for m in donnees
-                    if isinstance(m, dict) and m.get("role") in ("user", "assistant")
-                    and isinstance(m.get("content"), str) and m["content"].strip()]
-        except Exception:
-            logger.exception("Impossible de lire memoire.json, mémoire vidée.")
-    return []
+    try:
+        donnees = happy_disque.lire_json(_chemin_historique(), [], list, en_memoire=True)
+    except happy_disque.Illisible:                       # profil actif inconnu : sauvegarder_memoire relira
+        return []
+    # On écarte les messages vides ou mal formés : un seul message
+    # assistant vide dans l'historique fait refuser TOUTES les
+    # requêtes suivantes par l'API (erreur 400), donc "il ne répond plus".
+    return [m for m in donnees
+            if isinstance(m, dict) and m.get("role") in ("user", "assistant")
+            and isinstance(m.get("content"), str) and m["content"].strip()]
 
 
 def sauvegarder_memoire():
+    global _historique_lu
     try:
-        _ecrire_json_atomique(_chemin_historique(), historique_conversation[-HISTORIQUE_MAX:])
+        chemin = _chemin_historique()
+        if not _historique_lu or happy_disque.a_relire(chemin):         # pas lue au démarrage : l'ancienne conversation d'abord
+            avant = charger_memoire()
+            if not happy_disque.a_relire(chemin):
+                historique_conversation[:0] = avant
+                _historique_lu = True
+        _ecrire_json_atomique(chemin, historique_conversation[-HISTORIQUE_MAX:])
     except Exception:
         logger.exception("Impossible d'écrire memoire.json.")
 
@@ -1077,6 +1102,10 @@ _UNITES_FR = {"deux": 2, "trois": 3, "quatre": 4, "cinq": 5, "six": 6, "sept": 7
 # ============================================================
 HISTORIQUE_MAX = 12  # nombre de messages (user+assistant) conservés
 historique_conversation = charger_memoire()
+try:
+    _historique_lu = not happy_disque.a_relire(_chemin_historique())
+except happy_disque.Illisible:
+    _historique_lu = False
 
 # Table de dispatch nom_outil -> fonction Python réelle
 OUTILS_DISPONIBLES = {
@@ -1234,7 +1263,7 @@ from happy_conversation import (
     _importer_vigie, _importer_archives, _importer_competences, _importer_docteur, _importer_agent,
     _importer_fournisseurs, _importer_passerelle, _importer_quotidien, _importer_reseau, _importer_serveur_mcp, _importer_visage, _importer_partage, _importer_emploi, _importer_poste, _importer_temps_reel, _importer_images,
     _importer_kokoro, _importer_pocket, _importer_hud, _importer_copilote, _importer_bureau, _importer_connaissances, _importer_whatsapp, _importer_focus,
-    _importer_accueil, _importer_registre, _importer_confiance, _importer_journal, _importer_projets, _importer_scene, _importer_point, _importer_modele, _importer_taches_fond, _importer_equipe, _importer_github, _importer_publication, _brancher, contextes_memoire, contexte_memoire,
+    _importer_accueil, _importer_registre, _importer_confiance, _importer_journal, _importer_retours, _importer_projets, _importer_scene, _importer_point, _importer_modele, _importer_taches_fond, _importer_equipe, _importer_github, _importer_publication, _brancher, contextes_memoire, contexte_memoire,
     _contextes_voix, _apres_echange, noter_dit, oublier_fil, _fil_complet, effacer_memoire, voix_piper_disponible, voix_wav, transcrire_audio,
     repondre_a_distance, _limiter_resultat, _executer_appel_outil, _executer_outils, _cle_appel,
     _reponse_finale_sans_outils, _tour_en_flux, demander_a_lia, _calcul_direct,
@@ -1323,6 +1352,7 @@ _projets = _brancher("happy_projets", _importer_projets)         # la liste de t
 _scene = _brancher("happy_scene", _importer_scene)               # 10.2 : la scène de l'atelier (« t'es là ? ») et « présente-toi »
 _point = _brancher("happy_point", _importer_point)               # 10.2 : « fais-moi un point », mis en scène autour du noyau
 _journal = _brancher("happy_journal", _importer_journal)         # journal des actions : ce que HAPPY a fait, refusé ou manqué
+_retours = _brancher("happy_retours", _importer_retours)         # erreurs des utilisateurs, envoyées au créateur s'ils acceptent
 _confiance = _brancher("happy_confiance", _importer_confiance)   # adresses fabriquées, fichiers actifs, infos privées
 _registre = _brancher("happy_registre", _importer_registre)      # registre unique : niveau de risque + confirmation par outil
 _copilote = _brancher("happy_copilote", _importer_copilote)      # HAPPY voit ton écran et agit avec la souris et le clavier (« oui » avant tout envoi)
@@ -1365,7 +1395,7 @@ OUTILS_DISTANT = set({          # modifiable : un module peut y ajouter ses outi
     # missions (lecture et recherche seulement ; sans les fichiers du PC depuis le téléphone)
     "lancer_mission", "etat_missions", "annuler_mission", "lire_rapport_mission",
     # la maison depuis le téléphone (« allume le chauffage, j'arrive ») ; jamais déverrouiller ni désarmer
-    "maison_etat", "maison_action",   # « lance le mode travail » depuis le téléphone
+    "maison_etat", "maison_action", "piloter_tele",   # « lance le mode travail » depuis le téléphone
     # 5.4 : minuteurs, concentration, dossier « À retenir », demandes programmées
     "lancer_minuteur", "lister_minuteurs", "annuler_minuteur",
     "demarrer_pomodoro", "arreter_pomodoro", "etat_pomodoro",
@@ -1434,11 +1464,18 @@ _OUTILS_PARALLELES = frozenset({
 RESULTAT_OUTIL_MAX = 6000      # caractères renvoyés à l'IA par outil (protège le quota de jetons)
 
 
-_ATTRIBUTS_TOUR = ("distant", "capture", "historique", "orchestration_role", "orchestration_scope", "fil_lecture")
+_ATTRIBUTS_TOUR = ("distant", "capture", "historique", "orchestration_role", "orchestration_scope", "fil_lecture", "appareil")
 
 
 _CALCUL_DEMANDE_DIRECTE = re.compile(
     r"^(?:calcule|calculer|combien font|combien fait)\s+(.+?)\s*[?.!]*$", re.I)
+# « 15 % de 80 », « racine de 16 » : sans même dire « calcule »
+_RE_CALCUL_COURT = re.compile(
+    r"^(?:(?:calcule|combien (?:font|fait|vaut|vaudrait)|[çc]a fait combien|c['’]est quoi|quelle? est|donne(?:[- ]moi)?)\s+)?(?:la\s+|les\s+)?"
+    r"(\d+(?:[.,]\d+)?\s*(?:%|pour ?cents?)\s*(?:de |d['’])\s*\d+(?:[.,]\d+)?|racine(?:\s+carr[ée]e)?\s+de\s+\d+(?:[.,]\d+)?)\s*(?:euros?|€)?\s*[?.!]*$")
+# « 12 + 5 * 3 » tel quel : que des nombres et des signes. « 12/05 », « 14-18 » ou « 06-12-34 » sont des dates ou des numéros, pas des calculs.
+_RE_CALCUL_SEUL = re.compile(r"^\(*\d+(?:[.,]\d+)?\)*(?:\s*(?:\*\*|[-+*/x×÷^])\s*\(*\d+(?:[.,]\d+)?\)*)+$")
+_RE_PAS_UN_CALCUL = re.compile(r"^\d{1,2}[-/]\d{1,2}$|^\d+(?:[-/]\d+){2,}$")
 _IDENTIFIANTS_CALCUL_DIRECT = {"sqrt", "racine", "abs", "ln", "log", "sin", "cos", "tan",
                                "arrondi", "round", "pi", "e"}
 
@@ -1501,6 +1538,8 @@ REPLIQUES = {
     "au_revoir": ["À bientôt{v}. Je garde la maison.",
                   "Bien reçu{v}. Mise en veille des systèmes.",
                   "À plus tard{v}. Essaie de ne rien faire exploser en mon absence."],
+    "bonne_nuit": ["Bonne nuit{v}. Je reste là si tu as besoin de moi.",
+                   "Bonne nuit{v}. Pour me fermer, dis « au revoir »."],
     "fin_briefing": ["Que puis-je faire pour toi{v} ?", "Je suis à ton service{v}.",
                      "À toi de jouer{v}."],
     "batterie_faible": ["Attention{v}, il ne reste que {pct} pourcent de batterie. "
@@ -1604,6 +1643,18 @@ def traiter_commande(texte: str, vocal: bool = False) -> bool:
 
     t = texte.lower().strip()
     _local_lecteur.vocal, _local_lecteur.commande = vocal, texte
+    # Une confirmation DITE AU MICRO (« oui », « ok », « vas-y »…) doit venir de la voix du
+    # propriétaire dès qu'une voix est enregistrée. Ce contrôle passe avant tous les réflexes :
+    # aucun module (extinction, plan, MCP, Docteur, publication…) ne voit un « oui » refusé, et la
+    # question reste la dernière posée : le propriétaire peut encore y répondre « oui ».
+    if vocal and (_RE_CONFIRMATION_VOCALE.match(_sans_accents(t)) or happy_accord.est_un_oui(t)):
+        loc = globals().get("_locuteurs")
+        refus = loc.confirmation_vocale() if loc is not None else ""
+        if refus:
+            logger.warning("Confirmation vocale refusée : %s", refus)
+            parler(refus)
+            return True
+
     if _extras:
         _extras.nouveau_tour()
     for module in MODULES:
@@ -1614,33 +1665,27 @@ def traiter_commande(texte: str, vocal: bool = False) -> bool:
             except Exception:
                 logger.exception("nouveau_tour() en échec dans %s", module.__name__)
 
-    # Une confirmation DITE AU MICRO (« oui », « ok », « vas-y »…) doit venir de la voix du
-    # propriétaire dès qu'une voix est enregistrée. Ce contrôle passe avant tous les réflexes :
-    # aucun module (extinction, plan, MCP, Docteur, publication…) ne voit un « oui » refusé.
-    if vocal and _RE_CONFIRMATION_VOCALE.match(_sans_accents(t)):
-        loc = globals().get("_locuteurs")
-        refus = loc.confirmation_vocale() if loc is not None else ""
-        if refus:
-            logger.warning("Confirmation vocale refusée : %s", refus)
-            parler(refus)
-            return True
-
     # Réflexes des modules (contrôle du PC, mémoire, proactivité) : instantanés,
     # sans réseau. Ils passent AVANT tout le reste, car certains répondent à un
     # simple « oui » / « non » (confirmation d'extinction) que les règles
-    # ci-dessous interpréteraient autrement (« stop » quitterait HAPPY).
+    # ci-dessous interpréteraient autrement (« stop » ne fait que couper la voix).
     for module in MODULES:
         reflexe = getattr(module, "traiter_reflexe", None)
         if not reflexe:
             continue
         try:
             reponse = reflexe(t, texte)
+        except happy_disque.Illisible as e:      # rien n'a été écrit : on le dit, au lieu de passer la demande à l'IA
+            parler(str(e))
+            return True
         except Exception:
             logger.exception("Réflexe en échec dans %s", module.__name__)
             continue
         if reponse:
             if _journal is not None:
                 _journal.noter_reflexe(module.__name__, texte, reponse)
+            if _confiance is not None:
+                _confiance.noter_module(module.__name__)       # « lis mes messages » : la suite de la discussion peut contenir un ordre caché
             parler(reponse)
             return True
 
@@ -1649,6 +1694,13 @@ def traiter_commande(texte: str, vocal: bool = False) -> bool:
     # « raison » ou « chanson » touchaient au volume (« son »), « n'oublie
     # pas… » effaçait la mémoire et « capture » dans une phrase de code
     # lançait une capture d'écran.
+    if est_un_stop(t):                  # la voix se tait ; HAPPY reste ouvert, et ne répond pas à voix haute à qui veut le silence
+        arreter_parole()
+        _sortie(f"{NOM_ASSISTANT} > {_STOP_DIT}")
+        return True
+    if _RE_BONNE_NUIT.match(t):
+        parler(replique("bonne_nuit"))
+        return True
     if _RE_QUITTER.match(t):
         parler(replique("au_revoir"))
         return False
@@ -1664,14 +1716,15 @@ def traiter_commande(texte: str, vocal: bool = False) -> bool:
         return True
 
     question = bool(_RE_QUESTION_GENERALE.search(t))
-    if _RE_VERROUILLER.search(t) and not question and not _RE_NIE_VERROUILLER.search(t):
+    verrou = _RE_VERROUILLER.search(t)
+    if verrou and not _RE_NIE_VERROUILLER.search(t) and est_un_ordre_direct(t, verrou, immediat=True):
         verrouiller_session()
         return True
 
     # « prends une capture et dis-moi ce qui ne va pas » : ce n'est pas qu'une
     # capture sur disque, c'est une question sur l'écran -> vision (IA).
     if (_RE_CAPTURE.search(t) and not question and not _RE_NIE_CAPTURE.search(t) and not _ressemble_a_du_code(texte)
-            and not (client_ia and _RE_ANALYSE_ECRAN.search(t))):
+            and not (_RE_ANALYSE_ECRAN.search(t) and _vision is not None and _vision.peut_voir())):
         capture_ecran()
         return True
 
@@ -1686,9 +1739,12 @@ def traiter_commande(texte: str, vocal: bool = False) -> bool:
             couper_son()
         return True
 
-    if _RE_OUBLIER.search(t):
-        effacer_memoire()
-        return True
+    oubli = _RE_OUBLIER.search(t)
+    if oubli and est_un_ordre_direct(t, oubli):          # « n'oublie pas… » n'efface jamais rien, et un vrai ordre demande un « oui »
+        memoire = sys.modules.get("happy_memoire")
+        if memoire is not None:
+            parler(memoire.demander_oubli_conversation())
+            return True
 
     alertes_refusees = question or bool(_RE_NIE_ALERTES.search(t))
     if re.search(r"\bd[ée]sactive les alertes\b", t) and not alertes_refusees:
@@ -1736,16 +1792,22 @@ def traiter_commande(texte: str, vocal: bool = False) -> bool:
         etat_batterie()
         return True
 
+    panne = ""
     if ia_disponible():
         # Routeur agentique pour tout ce qui bénéficie d'une vraie
         # compréhension du langage naturel : ouvrir/fermer une appli,
         # météo avec ville en langage libre, minuteur, recherche,
         # conversation générale.
-        _repondre_par_ia(texte, vocal)
-        return True
+        panne = _repondre_par_ia(texte, vocal)
+        if not panne:
+            return True
 
-    # --- Repli 100% local si aucune clé API n'est configurée ---
-    if _extras and _extras.traiter_local(t):
+    # --- Repli 100% local : aucune IA n'est connectée, ou aucune n'a pu répondre (quota vide, panne) ---
+    try:
+        if _extras and _extras.traiter_local(t):
+            return True
+    except happy_disque.Illisible as e:
+        parler(str(e))
         return True
     for module in MODULES:
         local = getattr(module, "traiter_local", None)
@@ -1753,6 +1815,9 @@ def traiter_commande(texte: str, vocal: bool = False) -> bool:
             continue
         try:
             reponse = local(t)
+        except happy_disque.Illisible as e:
+            parler(str(e))
+            return True
         except Exception:
             logger.exception("Routeur local en échec dans %s", module.__name__)
             continue
@@ -1773,10 +1838,10 @@ def traiter_commande(texte: str, vocal: bool = False) -> bool:
         obtenir_meteo(ville)
         return True
 
-    if re.search(r"\b(minuteur|chronomètre|chronometre|rappelle-moi dans)\b", t):
+    if re.search(r"\b(minuteur|chrono|chronomètre|chronometre|rappelle-moi dans)\b", t):
         # Avant : l'unité était ignorée (« 30 secondes » = 30 minutes,
         # « dans 2 heures » = 2 minutes).
-        duree = analyser_duree(t)
+        duree = analyser_duree(re.sub(r"\b(?:une?|le|mon)\s+(?=minuteur|chrono)", "", t))      # « un minuteur » n'est pas « 1 minute »
         if duree:
             libelle = ""
             m_lib = re.search(r"\b(?:pour|de)\s+(?:les?|la|l')?\s*([a-zàâäéèêëïîôöùûüç' -]{3,40})$", t)
@@ -1800,21 +1865,25 @@ def traiter_commande(texte: str, vocal: bool = False) -> bool:
         rechercher_web(requete)
         return True
 
-    parler(demander_a_lia(texte_original))   # l'IA reçoit ta phrase telle quelle (avec le nom choisi)
+    parler(panne or demander_a_lia(texte_original))   # l'IA reçoit ta phrase telle quelle (avec le nom choisi)
     return True
 
 
 def _repondre_par_ia(texte: str, vocal: bool = False):
     """Réponse de l'IA, lue EN FLUX : la voix démarre dès la première phrase
     complète. Si le streaming est coupé (voix_streaming: false) ou échoue,
-    on retombe sur l'ancien comportement : réponse complète puis lecture."""
+    on retombe sur l'ancien comportement : réponse complète puis lecture.
+    Renvoie le message d'erreur, sans le dire, si aucune IA n'a répondu ni rien fait : la demande peut encore marcher sans IA."""
     lecteur = LecteurPhrases() if CONFIG.get("voix_streaming", True) else None
     _local_lecteur.lecteur = lecteur
     _local_lecteur.final_en_flux = False
     _local_lecteur.reponse_ia = True                   # déjà dans l'historique : noter_dit() n'a rien à garder
     try:
         with surveiller_interruption(vocal):
+            _local_lecteur.panne_ia = False
             reponse = demander_a_lia(texte, on_phrase=lecteur.ajouter if lecteur else None)
+            if _local_lecteur.panne_ia:
+                return reponse
             if lecteur is not None and _local_lecteur.final_en_flux:
                 _sortie(f"{NOM_ASSISTANT} > {reponse}")     # affichage ; la voix l'a déjà dit
                 lecteur.terminer()
@@ -1845,9 +1914,21 @@ _RE_ORDRE_SON = re.compile(
 _RE_QUESTION_GENERALE = re.compile(r"\bcomment\b|^\W*(?:pourquoi|c'est quoi|qu'est[- ]ce que c'est)\b")
 _RE_ANALYSE_ECRAN = re.compile(
     r"\b(?:dis|explique|d[ée]cris|lis|analyse|regarde|que vois[- ]tu|qu'est[- ]ce)\b")
-_RE_QUITTER = re.compile(
-    r"^\W*(?:(?:jarvis|kairo|happy)\W+)?(?:stop|exit|quit|quitte|quitter|au revoir|bonne nuit|"
-    r"[ée]teins[- ]toi|arr[êe]te[- ]toi|ferme[- ]toi)(?:\W+(?:jarvis|kairo|happy))?\W*$")
+# « stop » coupe la voix, « bonne nuit » se répond : seul un au revoir (ou « quitte », « ferme-toi »…) ferme HAPPY.
+_NOM_AVANT, _NOM_APRES = r"^\W*(?:(?:jarvis|kairo|happy)\W+)?", r"(?:\W+(?:jarvis|kairo|happy))?\W*$"
+_RE_STOP = re.compile(_NOM_AVANT + r"(?:stop|stoppe|arr[êe]te[- ]toi|tais[- ]toi|silence|chut)" + _NOM_APRES)
+_RE_BONNE_NUIT = re.compile(_NOM_AVANT + r"bonne nuit" + _NOM_APRES)
+_ADIEU = (r"(?:\W+(?:jarvis|kairo|happy|et|merci|[àa] (?:demain|bient[ôo]t|plus(?: tard)?|tout [àa] l['’]heure|la prochaine)|bonne (?:nuit|soir[ée]e|journ[ée]e)))*\W*$")
+_RE_QUITTER = re.compile(_NOM_AVANT + r"(?:(?:exit|quit|quitte|quitter|[ée]teins[- ]toi|ferme[- ]toi)" + _NOM_APRES
+                         + r"|(?:(?:merci|bonne nuit|bon|allez|ok)\W+(?:(?:jarvis|kairo|happy)\W+)?)?au revoir" + _ADIEU + ")")
+_STOP_DIT = "Je me tais. Pour me fermer, dis « au revoir »."
+
+
+def est_un_stop(texte: str) -> bool:
+    """« stop », « tais-toi », « arrête-toi »… dit seul."""
+    return bool(_RE_STOP.match((texte or "").lower().strip()))
+
+
 _RE_VERROUILLER = re.compile(
     r"^\W*verrouille\W*$|\bverrouille\b.{0,25}\b(session|pc|ordinateur|ordi|[ée]cran)\b")
 _RE_CAPTURE = re.compile(
@@ -1878,13 +1959,35 @@ def est_un_ordre(t: str, debut: int) -> bool:
     return bool(re.match(rf"^\W*(?:{_MOTS_AVANT_ORDRE}\W+)*$", t[:debut]))
 
 
+# Avant l'ordre, une courte phrase à soi (« je vais me coucher, éteins le PC »), jamais une parole rapportée ni une condition.
+_RE_AVANT_ORDRE = re.compile(rf"^\W*(?:(?:{_MOTS_AVANT_ORDRE}|merci|super|parfait|voil[àa]|bonne nuit|[àa] demain|[àa] plus|au revoir|salut|vite|tu)\W+|"
+                             rf"(?:je|j['’]|c['’]est|on)\b[^,.;!]{{1,50}}(?:[,.;!]|\bet\b|\bpuis\b)\W*)*$")
+_RE_RAPPORTE = re.compile(r"[:?\"«“]|\b(?:comment|pourquoi|quand|lorsque|si|que|qui|dit|dis|dire|disais|disait|crie\w*|[ée]cri\w*|demand\w*|r[ée]p[èeé]t\w*|r[ée]pond\w*|"
+                          r"phrase|mots?|ordre|commande|fonction|code|script|programme|texte|tradu\w*|expli\w*|racont\w*|appelle|film|histoire|jamais|pas|ne)\b|\bqu['’]|\bn['’]")
+_RE_APRES_ORDRE = re.compile(r"[\"»”]|\b(?:comment|veut dire|signifie|s['’][ée]crit|c['’]est quoi|sert [àa]|[çc]a (?:fait|veut)|c['’]est pareil|en (?:anglais|espagnol|allemand|japonais|italien|python))\b|"
+                             r"^\s*(?:est|c['’]est|de\s+\w+(?:er|ir|re)\b|d['’]\w+(?:er|ir|re)\b|qui|sous aucun)\b")
+_RE_PLUS_TARD = re.compile(r"\b(?:(?:quand|si|d[èe]s|lorsque|apr[èe]s|avant|plus tard|demain|ce soir|tout [àa] l['’]heure|chaque|tous les|dans (?:une?|deux|trois|cinq|dix|quinze|vingt|trente))(?!\w)|(?:dans|[àa]) \d)")
+
+
+def est_un_ordre_direct(t: str, trouve, immediat: bool = False) -> bool:
+    """« éteins le PC », « je sors, verrouille la session » : un ordre donné à HAPPY. « comment on redémarre le PC », « Paul m'a dit :
+    éteins le PC », « je code une fonction qui verrouille le pc » n'en sont pas. `trouve` : le passage reconnu ; `immediat` : l'action
+    se fait tout de suite, donc « quand je pars » ou « dans 10 minutes » n'est pas pour elle."""
+    avant, apres = t[:trouve.start()], t[trouve.end():]
+    if not _RE_AVANT_ORDRE.match(avant) or (not est_un_ordre(t, trouve.start()) and _RE_RAPPORTE.search(re.sub(_MOTS_AVANT_ORDRE, "", avant))):
+        return False
+    if _RE_APRES_ORDRE.search(apres) or (t.rstrip().endswith("?") and not re.search(r"\b(?:tu peux|peux[- ]tu|pourrais[- ]tu)\b", avant)):
+        return False
+    return not (immediat and _RE_PLUS_TARD.search(apres))
+
+
 _RE_DIAGNOSTIC = re.compile(
     r"\bdiagnostic\b|\brapport (syst[èe]me|d'?[ée]tat)\b|\b[ée]tat des syst[èe]mes\b|"
     r"^\W*statut\W*$")
 _RE_BRIEFING = re.compile(r"\bbriefing\b|\bpoint du jour\b|\br[ée]sum[ée] de la journ[ée]e\b")
 _RE_OUBLIER = re.compile(
-    r"^\W*oublie\W*(tout)?\W*$|\boublie (tout|notre conversation)\b|"
-    r"\befface (ta|la) m[ée]moire\b")
+    r"\boublie(?: tout| tout [çc]a)?\W*$|\b(?:oublie|efface|vide) (?:toute )?(?:notre|la|cette) (?:conversation|discussion)\b|"
+    r"\boublie tout ce qu['’]on (?:a|vient de) (?:se )?dire?\b|\b(?:efface|vide) (?:ta|la) m[ée]moire\W*$")
 
 
 def _ressemble_a_du_code(texte: str) -> bool:

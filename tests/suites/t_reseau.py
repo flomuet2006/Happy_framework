@@ -251,11 +251,21 @@ R._routes = lambda: "          0.0.0.0          0.0.0.0    192.168.1.254    192.
 R._mesurer_debit = lambda t: R._cnx.update(debit=(1450000.0, 62000.0))
 R._ip_locale = lambda: "192.168.1.42"
 print(R.traiter_reflexe("", "comment va ma connexion ?"))
+DITES, vraie_alerte = [], R._core._alerter
+R._core._alerter = lambda t, **k: DITES.append(t)
+R._cnx.update(vu=False); R._ping_internet = lambda: None; R._ping_box = lambda ip: None
+R._mesurer_ping(time.time() + 1); R._mesurer_ping(time.time() + 9)
+print("réseau qui n'a jamais marché ici : alertes", DITES)
+R._ping_internet = lambda: 20.0; R._ping_box = lambda ip: 2.4
+R._cnx.update(coupure=None, echecs=0); R._mesurer_ping(time.time() + 10)
 R._ping_internet = lambda: None
-R._mesurer_ping(time.time() + 1); R._mesurer_ping(time.time() + 31)
+R._mesurer_ping(time.time() + 11); print("un seul échec : alertes", DITES)
+R._mesurer_ping(time.time() + 19); R._mesurer_ping(time.time() + 49)
+print("coupé, dit une seule fois :", DITES)
 print("ligne coupée :", R.traiter_reflexe("", "internet marche ?").split(".")[0])
 R._ping_internet = lambda: 20.0
-R._mesurer_ping(time.time() + 300)
+R._mesurer_ping(time.time() + 300); R._mesurer_ping(time.time() + 330)
+print("revenu :", DITES[1:]); R._core._alerter = vraie_alerte
 print("coupure enregistrée :", [(c["cause"], c["duree_s"] >= 260) for c in R._outils()._lire(R.FICHIER, {}).get("coupures", [])])
 R.applis = lambda: R.applis_connectees([(1, "142.250.1.1", "ESTABLISHED"), (5, "20.1.1.1", "ESTABLISHED")], {1: "chrome.exe", 5: "Spotify.exe"})
 print(R.traiter_reflexe("", "quelles applis utilisent internet ?"))

@@ -22,6 +22,7 @@ import time
 import urllib.request
 import wave
 
+import happy_pannes
 import happy_timbre
 
 _core = None
@@ -406,7 +407,7 @@ def _telecharger(langue: str):
         _menage()
     except Exception as e:
         _core.logger.exception("Voix naturelle : téléchargement impossible.")
-        _telechargement["message"] = f"Téléchargement impossible : {str(e)[:120]}"
+        _telechargement["message"] = f"Téléchargement impossible : {happy_pannes.raison(e)}"
     finally:
         _telechargement["en_cours"] = False
         shutil.rmtree(travail, ignore_errors=True)

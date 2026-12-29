@@ -15,8 +15,11 @@ import happy_serveur as S
 
 AGENTS = [("iris", "Iris", "Recherche", "#4cc9ff"), ("otto", "Otto", "PC et fichiers", "#8b9cff"), ("milo", "Milo", "Organisation", "#ffb84c"),
           ("plume", "Plume", "Rédaction", "#ff6fae"), ("zoe", "Zoé", "Messages", "#4ce0a8"), ("vera", "Véra", "Contrôle", "#c58bff")]
+COEQUIPIERS = {"iris": "Léo", "otto": "Nina", "milo": "Lina", "plume": "Hugo", "zoe": "Tom", "vera": "Max"}
 VIDE = {"dispo": True, "projets": [], "cerveau": [], "ias": ["gemini", "mistral"],
-        "agents": [{"id": i, "nom": n, "metier": m, "couleur": c, "ia": "", "etat": "libre", "etape": "", "bilan": {"ok": 0, "a_verifier": 0, "echec": 0}, "question": None} for i, n, m, c in AGENTS]}
+        "agents": [{"id": i, "nom": n, "metier": m, "couleur": c, "ia": "", "etat": "libre", "etape": "", "bilan": {"ok": 0, "a_verifier": 0, "echec": 0}, "question": None, "prevue": "Mistral",
+                    "duo": {"nom": COEQUIPIERS[i], "ia": "Google Gemini", "travaille": False}, "ensemble": i in ("iris", "plume", "vera"), "reserve": ["Cohere"]} for i, n, m, c in AGENTS],
+        "duo": True}
 ETAT, RECU = [VIDE], []
 attendre = lambda page, condition: page.wait_for_function(condition, polling=100, timeout=15_000)
 
@@ -86,6 +89,10 @@ with sync_playwright() as pw:
     page.keyboard.press("Escape"); print("  Échap ferme et rend la main :", page.locator("#eq-cerveau").is_hidden(), page.evaluate("() => document.activeElement.dataset.agent"))
     page.click("#eq-memoire"); print("  mémoire :", texte("#eq-cerveau summary")); image("memoire"); page.click("#eq-cerveau summary"); page.click("[data-oublier]"); print("  oublier demande confirmation :", texte("[data-oublier]"), RECU[-1][0] != "oublier")
     page.click("[data-oublier]"); page.wait_for_timeout(300); print("  puis oublie :", RECU[-1]); page.keyboard.press("Escape")
+
+    print("  coéquipiers annoncés :", page.locator(".eq-second").all_inner_texts()); page.click("#eq-duo"); page.wait_for_timeout(300); print("  bouton Binômes :", page.get_attribute("#eq-duo", "aria-pressed"), RECU[-1])
+
+    print("  une liste numérotée garde ses sous-points :", page.evaluate("async () => (await import('./md.js')).rendreMarkdown('1. **A**\\n   - Note\\n   - Prix\\n\\n2. **B**\\n- Note\\n\\nFin')"))
 
     print("=== 4) la souris dans la scène : un clic sur un hologramme ouvre sa fiche, un clic dans le vide la ferme")
     page.wait_for_timeout(1500)

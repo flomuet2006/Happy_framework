@@ -22,6 +22,8 @@ import time
 import requests
 
 import happy_applis_essai as _essai
+import happy_disque
+import happy_pannes
 
 _core = None
 _verrou = threading.Lock()
@@ -281,12 +283,8 @@ def _dossier() -> str:
 
 
 def liste() -> list:
-    try:
-        with open(os.path.join(_dossier(), "applis.json"), encoding="utf-8") as f:
-            l = json.load(f)
-        return [a for a in l if isinstance(a, dict) and re.fullmatch(r"[0-9a-f]{6,20}", str(a.get("id", "")))] if isinstance(l, list) else []
-    except (OSError, ValueError):
-        return []
+    l = happy_disque.lire_json(os.path.join(_dossier(), "applis.json"), [], list)
+    return [a for a in l if isinstance(a, dict) and re.fullmatch(r"[0-9a-f]{6,20}", str(a.get("id", "")))]
 
 
 def _sauver_liste(l):
@@ -590,12 +588,7 @@ def page(ident: str):
 
 
 def donnees(ident: str) -> dict:
-    try:
-        with open(_chemin(ident, ".donnees.json"), encoding="utf-8") as f:
-            d = json.load(f)
-        return d if isinstance(d, dict) else {}
-    except (OSError, ValueError):
-        return {}
+    return happy_disque.lire_json(_chemin(ident, ".donnees.json"), {}, dict)
 
 
 def stocker(ident: str, cle: str, valeur) -> dict:
@@ -621,10 +614,7 @@ def supprimer(ident: str) -> dict:
         if len(reste) == len(l):
             return {"ok": False, "message": "Appli introuvable."}
         for ext in (".html", ".ancien.html", ".donnees.json"):
-            try:
-                os.remove(_chemin(ident, ext))
-            except OSError:
-                pass
+            happy_disque.effacer(_chemin(ident, ext))
         _sauver_liste(reste)
     return {"ok": True, "message": "Appli supprimée."}
 
@@ -665,7 +655,7 @@ def configurer_moteur(m: str, cle: str) -> dict:
         texte, _f = _appel_moteur(m, [{"role": "user", "content": "Réponds juste : OK"}], 5)
     except Exception as e:
         _core.CONFIG[f"applis_{m}_cle"] = ancien
-        return {"ok": False, "message": f"Clé refusée ou service injoignable : {str(e)[:160]}", **etat()}
+        return {"ok": False, "message": f"Clé refusée ou service injoignable : {happy_pannes.raison(e)}", **etat()}
     _core.sauvegarder_config()
     return {"ok": True, "message": f"{MOTEURS[m]['nom']} prêt ({_modele(m)}) : les applis l'utiliseront en premier.", **etat()}
 

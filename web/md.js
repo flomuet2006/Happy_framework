@@ -99,6 +99,23 @@ function bloc(code, lang) {
   return `<div class="bloc"><div class="bloc-t"><span>${esc(lang || "code")}</span><button type="button" data-copier translate="yes">⧉ Copier</button></div><pre><code>${colorier(code, l)}</code></pre></div>`;
 }
 
+/** Une liste et ses sous-listes. Des puces sous un numéro lui appartiennent, même sans retrait, et une ligne vide ne remet pas le compte à un. */
+const PUCE = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/;
+function liste(lignes, i) {
+  const [, retrait, marque] = lignes[i].match(PUCE), base = retrait.length, ordonne = /\d/.test(marque), items = [];
+  while (i < lignes.length) {
+    let j = i; while (j < lignes.length && !lignes[j].trim()) j++;              // des éléments séparés par une ligne vide
+    const m = lignes[j]?.match(PUCE); if (!m || m[1].length < base) break;
+    const chiffre = /\d/.test(m[2]);
+    if (items.length && (m[1].length >= base + 2 || ordonne && !chiffre)) { const [html, suite] = liste(lignes, j); items[items.length - 1].dessous += html; i = suite; continue; }
+    if (chiffre !== ordonne) break;
+    const item = { texte: m[3], dessous: "" }; items.push(item); i = j + 1;
+    while (i < lignes.length && /^\s{2,}\S/.test(lignes[i]) && !PUCE.test(lignes[i])) item.texte += " " + lignes[i++].trim();
+  }
+  const debut = ordonne && parseInt(marque) > 1 ? ` start="${parseInt(marque)}"` : "", b = ordonne ? "ol" : "ul";
+  return [`<${b}${debut}>${items.map(x => `<li>${inline(x.texte)}${x.dessous}</li>`).join("")}</${b}>`, i];
+}
+
 export function rendreMarkdown(md) {
   const lignes = String(md ?? "").replace(/\r\n?/g, "\n").split("\n");
   const out = []; let i = 0, para = [];
@@ -127,13 +144,7 @@ export function rendreMarkdown(md) {
       out.push(`<div class="tabmd"><table><thead><tr>${tete.map(c => `<th>${inline(c)}</th>`).join("")}</tr></thead><tbody>${lg.map(r => `<tr>${r.map(c => `<td>${inline(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`); continue;
     }
     if ((m = l.match(/^(\s*)([-*+]|\d+[.)])\s+(.*)$/))) {
-      fermerPara(); const ordonne = /\d/.test(m[2]), items = [];
-      while (i < lignes.length && (m = lignes[i].match(/^(\s*)([-*+]|\d+[.)])\s+(.*)$/))) {
-        let txt = m[3]; i++;
-        while (i < lignes.length && /^\s{2,}\S/.test(lignes[i]) && !/^\s*([-*+]|\d+[.)])\s+/.test(lignes[i])) txt += " " + lignes[i++].trim();
-        items.push(txt);
-      }
-      out.push(`<${ordonne ? "ol" : "ul"}>${items.map(t => `<li>${inline(t)}</li>`).join("")}</${ordonne ? "ol" : "ul"}>`); continue;
+      fermerPara(); [m, i] = liste(lignes, i); out.push(m); continue;
     }
     para.push(l.replace(/\s+$/, "")); i++;
   }

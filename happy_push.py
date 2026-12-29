@@ -17,6 +17,8 @@ import threading
 import time
 import urllib.parse
 
+import happy_disque
+
 try:
     from cryptography.hazmat.primitives import hashes, serialization
     from cryptography.hazmat.primitives.asymmetric import ec
@@ -115,12 +117,7 @@ def _fichier() -> str:
 
 
 def _lire() -> dict:
-    try:
-        with open(_fichier(), "r", encoding="utf-8") as f:
-            d = json.load(f)
-        return d if isinstance(d, dict) else {}
-    except (OSError, ValueError):
-        return {}
+    return happy_disque.lire_json(_fichier(), {}, dict)
 
 
 def _ecrire(d: dict):

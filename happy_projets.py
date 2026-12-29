@@ -5,7 +5,6 @@ HAPPY ne déplace et n'efface jamais un dossier : « Retirer » l'enlève seulem
 Le projet ouvert reste celui de happy_code (CONFIG["dossier_projet"]).
 """
 import datetime
-import json
 import os
 import re
 import secrets
@@ -14,6 +13,7 @@ import time
 import unicodedata
 
 import happy_chemins
+import happy_disque
 
 FICHIER = "projets.json"
 STATUTS = ("idee", "cours", "pause", "fini")
@@ -37,19 +37,13 @@ def _chemin() -> str:
     return os.path.join(_core.DOSSIER_DONNEES, FICHIER)
 
 
-def _lire() -> list:
-    try:
-        with open(_chemin(), encoding="utf-8") as f:
-            return [p for p in json.load(f) if isinstance(p, dict) and p.get("id") and p.get("chemin")]
-    except (OSError, ValueError, TypeError):
-        return []
+def _lire(pour_ecrire: bool = False) -> list:
+    return [p for p in happy_disque.lire_json(_chemin(), [], list, pour_ecrire=pour_ecrire)
+            if isinstance(p, dict) and p.get("id") and p.get("chemin")]
 
 
 def _ecrire(projets: list):
-    tmp = _chemin() + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(projets, f, ensure_ascii=False, indent=1)
-    os.replace(tmp, _chemin())
+    happy_disque.ecrire_json(_chemin(), projets, indent=1)
 
 
 def _meme(a: str, b: str) -> bool:

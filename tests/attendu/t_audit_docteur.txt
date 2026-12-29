@@ -1,0 +1,68 @@
+=== 1) ce qui vaut un accord
+   ok   accords reconnus (Docteur PC)
+   ok   autres phrases refusées (Docteur PC)
+   ok   « oui, envoie-le à Paul » reste un accord ailleurs
+   ok   « oui mais attends » n'en est un nulle part
+   ok   « ok merci » et « lance Spotify » ne lancent rien
+   ok   « oui » juste après la question lance
+   ok   « oui » deux messages plus tard ne lance rien
+=== 1 bis) même règle pour ce qui publie, envoie ou exécute
+   ok   happy_registre
+   ok   happy_social
+   ok   happy_agent
+   ok   happy_mcp
+   ok   happy_navigateur
+   ok   happy_taches_fond
+   ok   « ok merci » ne publie pas
+   ok   « oui publie-le » publie
+=== 1 ter) un accord dit au micro par une voix inconnue
+   ok   aucun mot d'accord ne passe
+=== 2) mesure ratée : pas de note
+   ok   pas de 100/100
+   ok   dit ce qui manque et ne conclut pas
+   ok   PowerShell muet : manques notés, mémoire lue autrement
+   ok   dossiers trop longs : le reste est gardé, la note aussi
+=== 3) le programme coupable
+   ok   nommé en premier, avec quoi faire
+   ok   ne dit pas « rien d'important »
+   ok   HAPPY s'accuse quand c'est lui
+   ok   carte graphique saturée vue
+   ok   composant de Windows : jamais « ferme »
+   ok   rien ne sature : le dit
+   ok   une charge passagère ne change pas la note
+   ok   vraie mesure sur ce PC
+=== 4) alerte sans réparation automatique
+   ok   ne se contredit plus
+   ok   PC sain : « rien d'important »
+=== 5) pilote : point de restauration obligatoire
+   ok   pilote refusé sans point
+   ok   les autres réparations n'en dépendent pas
+   ok   la liste des points est relue
+=== 6) « fait » seulement si c'est vérifié
+   ok   mode refusé par Windows (code 1) : dit
+   ok   mode refusé par Windows (code 0) : dit
+   ok   DISM et réseau : code de retour lu
+=== 7) avant / après : rame-t-il encore ?
+   ['Processeur : 97 % → 20 %. Il ne sature plus en ce moment.']
+   ["Processeur : 97 % → 97 %. Ton PC sature encore : Processeur saturé depuis plusieurs secondes : « blender.exe » en prend 88 %. Enregistre ton travail, puis dis « ferme blender » si tu n'en as pas besoin."]
+   ["Il ne saturait pas au moment des mesures : je ne peux pas te dire s'il est plus rapide."]
+=== 8) disque dur et SSD
+   ok   disque dur annoncé comme tel à l'IA
+=== 9) chemins avec espace ou apostrophe
+   "C:\Users\Jean D''Arc\Temp\x.ps1"'
+=== 10) DNS jamais coché d'avance
+   ok   proposé mais non coché
+=== 11) programmes au démarrage
+   ok   proposé quel que soit le nom d'utilisateur
+   ok   déjà désactivé : ni compté ni proposé
+   ok   applis du Microsoft Store signalées
+   ok   antivirus et pilotes toujours protégés
+=== 12) pilote automatique : ce qui ne s'annule pas
+   Pendant ta pause, j'ai fait seul : Vider les temporaires ; Ne plus lancer Discord. Les fichiers temporaires effacés ne reviennent pas ; les autres changements s'annulent dans le Docteur PC (Historique).
+   Pendant ta pause, j'ai fait seul : Vider les temporaires. Les fichiers temporaires effacés ne reviennent pas ; aucun réglage n'a changé.
+=== 13) sans aucune IA
+   ok   mesure annoncée, puis coupable nommé
+   ok   une autre phrase n'est pas concernée
+=== 14) recherche de pilotes déjà faite
+   ok   plus de « Clique Chercher »
+fin

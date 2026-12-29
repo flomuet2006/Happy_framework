@@ -1,0 +1,46 @@
+=== n° 22) les boutons du Diagnostic sont entiers
+   ok   1280 x 800 : #dg-relancer
+   ok   1280 x 800 : #dg-rapport
+   ok   1280 x 800 : #dg-signaler
+   ok   1280 x 800 : #dg-journal
+   ok   1280 x 720 : #dg-relancer
+   ok   1280 x 720 : #dg-rapport
+   ok   1280 x 720 : #dg-signaler
+   ok   1280 x 720 : #dg-journal
+   ok   1110 x 700 : #dg-relancer
+   ok   1110 x 700 : #dg-rapport
+   ok   1110 x 700 : #dg-signaler
+   ok   1110 x 700 : #dg-journal
+   ok   1440 x 900 : #dg-relancer
+   ok   1440 x 900 : #dg-rapport
+   ok   1440 x 900 : #dg-signaler
+   ok   1440 x 900 : #dg-journal
+   ok   900 x 620 : #dg-relancer
+   ok   900 x 620 : #dg-rapport
+   ok   900 x 620 : #dg-signaler
+   ok   900 x 620 : #dg-journal
+=== n° 16) le bouton du mode sans échec
+   ok   un clic, et il disparaît
+=== n° 23) la petite fenêtre
+   ok   900 x 620, Repos : le noyau est visible et aucune carte ne le cache
+   ok   900 x 620, Repos : les cartes sont entières
+   ok   900 x 620, Repos : le salut ne touche pas le noyau
+   ok   900 x 620, Applis : #ap-description se voit
+   ok   900 x 620, Applis : #ap-creer se voit
+   ok   900 x 600, Repos : le noyau est visible et aucune carte ne le cache
+   ok   900 x 600, Repos : les cartes sont entières
+   ok   900 x 600, Repos : le salut ne touche pas le noyau
+   ok   900 x 600, Applis : #ap-description se voit
+   ok   900 x 600, Applis : #ap-creer se voit
+   ok   1000 x 640, Repos : le noyau est visible et aucune carte ne le cache
+   ok   1000 x 640, Repos : les cartes sont entières
+   ok   1000 x 640, Repos : le salut ne touche pas le noyau
+   ok   1000 x 640, Applis : #ap-description se voit
+   ok   1000 x 640, Applis : #ap-creer se voit
+   ok   1280 x 800, Repos : le noyau est visible et aucune carte ne le cache
+   ok   1280 x 800, Repos : les cartes sont entières
+   ok   1280 x 800, Repos : le salut ne touche pas le noyau
+   ok   1280 x 800, Applis : #ap-description se voit
+   ok   1280 x 800, Applis : #ap-creer se voit
+   ok   aucune erreur dans la page
+fini

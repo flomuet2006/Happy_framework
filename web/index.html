@@ -55,6 +55,7 @@
       <button data-page="chat" class="actif"><i>✦</i>Communication</button>
       <div class="nav-groupe">Centre de commande</div>
       <button data-page="equipe"><i>❋</i>Équipe</button>
+      <button data-page="domotique"><i>⌂</i>Ma maison</button>
       <button data-page="agenda"><i>◷</i>Agenda</button>
       <button data-page="memoire"><i>◉</i>Mémoire</button>
       <button data-page="revision"><i>❖</i>Révision<span class="badge-maj cache" id="nav-rev">0</span></button>
@@ -68,6 +69,7 @@
       <button data-page="mcp"><i>⬡</i>Outils MCP<span class="badge-maj cache" id="nav-mcp" title="Une action attend ton accord">1</span></button>
       <div class="nav-groupe" title="Ton PC et HAPPY lui-même : réparer, entretenir, régler">Armure</div>
       <button data-page="docteur"><i>⚕</i>Entretien<span class="badge-maj cache" id="nav-maj" title="Une mise à jour est disponible">1</span></button>
+      <button data-page="signalements" id="nav-signalements" hidden><i>⚑</i>Signalements</button>
       <button data-page="reglages"><i>⚙</i>Réglages</button>
     </nav>
     <div class="pied-rail"><div class="ia" id="rail-ia">Moteur IA</div><div id="rail-modele" style="margin-top:5px"></div><div id="rail-version" style="margin-top:5px"></div><a class="essai-maquette" id="essai-coque" href="#" hidden></a></div>
@@ -466,7 +468,7 @@
     <section class="page" id="p-equipe">
       <div class="carte eq-salle"><div class="halo"></div>
         <div class="eq-monde"><canvas id="eq-scene" aria-hidden="true"></canvas><div class="eq-voile" aria-hidden="true"></div><div id="eq-agents"></div></div>
-        <div class="tete">Équipe<span class="extra" id="eq-resume"></span><span class="eq-outils"><button class="btn pt" type="button" id="eq-memoire" aria-pressed="false">Mémoire</button><button class="btn pt" type="button" id="eq-vue" hidden>Vue simple</button></span></div>
+        <div class="tete">Équipe<span class="extra" id="eq-resume"></span><span class="eq-outils"><button class="btn pt" type="button" id="eq-memoire" aria-pressed="false">Mémoire</button><button class="btn pt" type="button" id="eq-duo" aria-pressed="false" hidden>Binômes</button><button class="btn pt" type="button" id="eq-vue" hidden>Vue simple</button></span></div>
         <aside class="eq-panneau eq-gauche" id="eq-projet" aria-label="La demande en cours" hidden></aside>
         <aside class="eq-panneau eq-droite" id="eq-cerveau" aria-label="La mémoire de l'équipe" hidden></aside>
         <div class="eq-commande">
@@ -475,6 +477,23 @@
           <div id="eq-idees"></div>
           <div class="eq-barre"><textarea class="champ" id="eq-champ" rows="1" maxlength="900" placeholder="Que doit faire l'équipe ?" aria-label="Que doit faire l'équipe ?"></textarea><button class="btn primaire" id="eq-go" type="button">Confier à l'équipe</button></div>
           <p class="mia-texte" id="eq-ias"></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="page" id="p-domotique">
+      <div class="carte eq-salle"><div class="halo"></div>
+        <div class="eq-monde"><canvas id="ms-scene" aria-hidden="true"></canvas><div class="eq-voile" aria-hidden="true"></div><div id="ms-noms"></div></div>
+        <div class="tete">Ma maison<span class="extra" id="ms-resume"></span><span class="eq-outils"><button class="btn pt" type="button" id="ms-arranger" aria-pressed="false" hidden>Arranger</button><button class="btn pt" type="button" id="ms-vue" hidden>Vue simple</button></span></div>
+        <aside class="eq-panneau eq-droite" id="ms-panneau" aria-label="Commandes" hidden></aside>
+        <div id="ms-liste"></div>
+        <div class="eq-commande" id="ms-commande">
+          <div id="ms-trouves"></div>
+          <span class="mia-texte" id="ms-msg" role="status"></span>
+          <p class="mia-texte" id="ms-aide" hidden>Allume ta télé LG et ta PS5, puis clique. Pour des lampes ou des volets, <a href="#" id="ms-ha">connecte Home Assistant</a>.</p>
+          <div class="ms-rang" id="ms-depart"><button class="btn" type="button" id="ms-chercher">Chercher mes appareils</button></div>
+          <div id="ms-idees"></div>
+          <div class="eq-barre" id="ms-barre" hidden><textarea class="champ" id="ms-champ" rows="1" maxlength="300" placeholder="Que veux-tu faire dans la maison ?" aria-label="Que veux-tu faire dans la maison ?"></textarea><button class="btn primaire" id="ms-go" type="button">Demander</button></div>
         </div>
       </div>
     </section>
@@ -515,6 +534,28 @@
     </section>
 
     <!-- ===== IA MAISON (vue de « Mes IA ») ===== -->
+    <section class="page" id="p-signalements">
+      <div class="carte col"><div class="halo"></div>
+        <div class="tete">Signalements</div>
+        <div class="rg-corps"><div class="rg-bloc">
+    <div id="ret-ouvrir">
+      <h3>Ouvrir ta boîte aux retours</h3>
+      <p class="sous">À faire une seule fois, avec un compte Cloudflare gratuit. HAPPY crée la boîte tout seul. Le jeton sert une fois et n'est pas gardé.</p>
+      <ol class="ret-liste"><li><a href="https://dash.cloudflare.com/profile/api-tokens?permissionGroupKeys=%5B%7B%22key%22%3A%22workers_scripts%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%22workers_kv_storage%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%22account_settings%22%2C%22type%22%3A%22read%22%7D%5D&amp;accountId=*&amp;zoneId=all&amp;name=HAPPY%20retours" target="_blank" rel="noopener">Ouvre cette page Cloudflare</a> : les droits sont déjà cochés.</li><li>Crée le jeton, copie-le et colle-le ici.</li></ol>
+      <div class="rangee" style="padding:6px 0"><input class="champ" id="ret-jeton" type="password" autocomplete="off" placeholder="Jeton Cloudflare" aria-label="Jeton Cloudflare"><button class="btn primaire" id="ret-creer">Créer ma boîte</button></div>
+    </div>
+    <div id="ret-recus" hidden>
+      <h3>Ce que rencontrent tes utilisateurs</h3>
+      <p class="sous" id="ret-bilan"></p>
+      <div class="rangee" style="padding:0 0 6px"><button class="btn primaire" id="ret-relever">Relever la boîte</button><button class="btn" id="ret-verrouiller">Verrouiller</button></div>
+      <div id="ret-erreurs"></div>
+      <div id="ret-mots" hidden><h3>Leurs messages</h3><div id="ret-messages"></div></div>
+    </div>
+    <p class="sous" id="ret-suivi" role="status"></p>
+        </div></div>
+      </div>
+    </section>
+
     <section class="page" id="p-maison">
       <div class="carte col"><div class="halo"></div>
         <div class="tete">IA maison</div>
@@ -551,6 +592,7 @@
         <div id="dg-liste" class="dg-liste" tabindex="0" role="region" aria-label="Résultats du diagnostic"></div>
         <div class="rangee"><button class="btn" id="dg-relancer">↻ <span class="lib">Relancer</span></button>
           <button class="btn primaire" id="dg-rapport">✉ <span class="lib">Créer le rapport</span></button>
+          <button class="btn" id="dg-signaler">⚑ <span class="lib">Signaler un problème</span></button>
           <button class="btn" id="dg-journal">▤ <span class="lib">Journal</span></button></div>
         <div class="msg" id="dg-msg"></div>
       </div>
@@ -632,14 +674,21 @@
 
     <section class="page" id="p-reglages">
       <div class="carte" style="flex:1"><div class="halo"></div>
-        <div class="tete">Réglages<span class="extra">Thème, modes, audio, téléphone, connexions, évolution</span></div>
-        <div class="rg-onglets"><button data-rg="general" class="actif">Général</button><button data-rg="modes">Modes</button><button data-rg="audio">Audio</button><button data-rg="telephone">Téléphone</button><button data-rg="connexions">Connexions</button><button data-rg="couts">Coûts et qualité</button><button data-rg="evolution">Évolution</button><button data-rg="systeme">Système</button></div>
+        <div class="tete">Réglages</div>
+        <div class="rg-tete"><input class="champ" id="rg-cherche" type="search" placeholder="Chercher un réglage : micro, couleur, Spotify…" aria-label="Chercher un réglage" autocomplete="off" spellcheck="false"></div>
+        <div class="rg-onglets"><button data-rg="general" class="actif">Général</button><button data-rg="audio">Audio</button><button data-rg="modes">Modes</button><button data-rg="connexions">Connexions</button><button data-rg="telephone">Téléphone</button><button data-rg="systeme">Système</button></div>
         <div class="rg-corps">
+<p class="sous" id="rg-rien" role="status" hidden>Aucun réglage trouvé. Essaie un autre mot.</p>
+<button class="rg-lien" data-page="mesia" data-mots="ia clé api modèle groq gemini mistral intelligence" type="button" hidden><b>Mes IA</b><small>Connecter une IA ou changer sa clé</small></button>
+<button class="rg-lien" data-page="diagnostic" data-mots="mise à jour mises à jour version diagnostic panne problème lent" type="button" hidden><b>Entretien</b><small>Mises à jour et problèmes</small></button>
 <div class="rg-vol actif" data-rg="general">
-  <h3 id="lg-titre">Langue</h3>
+  <p class="rg-ou">Général</p>
+  <details class="rg-pli" id="rg-langue" name="rg-general" data-mots="français anglais espagnol allemand japonais"><summary><h3 id="lg-titre">Langue</h3><small>La langue de HAPPY et de ses réponses</small></summary><div class="rg-dedans">
   <div class="lg-choix" id="lg-choix" role="radiogroup" aria-labelledby="lg-titre"></div>
   <p class="sous" id="lg-note"></p>
-  <h3>Thème de couleur</h3><div class="themes" id="themes"></div>
+  </div></details>
+  <details class="rg-pli" id="rg-couleurs" name="rg-general" data-mots="thème fond"><summary><h3>Couleurs</h3><small>16 thèmes prêts, ou crée le tien</small></summary><div class="rg-dedans">
+  <div class="themes" id="themes"></div>
   <div class="rangee" style="padding:10px 0 0"><button class="btn" id="at-ouvrir">Créer mon thème</button><button class="btn" id="at-hasard">🎲 Surprends-moi</button></div>
   <div id="atelier" class="atelier" hidden>
     <p class="sous">Choisis 3 couleurs : HAPPY calcule le reste (cartes, lignes, texte, version claire). L'aperçu s'applique tout suite à l'interface.</p>
@@ -659,107 +708,72 @@
     <p class="sous" id="at-lisible"></p>
     <div class="rangee" style="padding:6px 0 0"><input class="champ" id="at-nom" placeholder="Nom du thème (ex : Mon Mark 85)" maxlength="30"><button class="btn primaire" id="at-ok">Enregistrer</button><button class="btn" id="at-annuler">Annuler</button></div>
   </div>
-  <h3>Mail</h3>
-  <p class="sous" id="ml-etat"></p>
-  <div id="ml-form">
-    <div class="sous">Pour que HAPPY lise tes mails non lus et rédige des brouillons (il n'envoie jamais sans ton accord). Il faut un <b>mot de passe d'application</b>, pas ton mot de passe habituel : Gmail → compte Google › Sécurité › Validation en deux étapes › Mots de passe des applications ; Outlook / iCloud / Yahoo ont la même option dans leur sécurité.</div>
-    <div class="rangee" style="padding:8px 0 4px"><input class="champ" id="ml-adr" placeholder="Adresse mail" autocomplete="off" spellcheck="false"></div>
-    <div class="rangee" style="padding:0 0 4px"><input class="champ" id="ml-mdp" type="password" placeholder="Mot de passe d'application" autocomplete="off"></div>
-    <div id="ml-serveurs" hidden><div class="rangee" style="padding:0 0 4px"><input class="champ" id="ml-imap" placeholder="Serveur IMAP (ex : imap.exemple.fr)" autocomplete="off"><input class="champ" id="ml-smtp" placeholder="Serveur SMTP" autocomplete="off"></div></div>
-    <div class="rangee" style="padding:0 0 4px"><button class="btn primaire" id="ml-ok">Connecter</button></div>
-  </div>
-  <div class="rangee" style="padding:4px 0"><button class="btn danger" id="ml-off" hidden>Déconnecter</button></div>
-  <h3>Profils</h3>
+  </div></details>
+  <details class="rg-pli" id="rg-affichage" name="rg-general" data-mots="thème nuit volume bruit économie"><summary><h3>Affichage et sons</h3><small>Clair ou sombre, animations, bips</small></summary><div class="rg-dedans">
+  <div class="bascule"><span>Apparence</span><button class="btn" id="v-mode">—</button></div>
+  <div class="bascule"><span>Contraste renforcé (textes et traits plus marqués)</span><button class="btn" id="v-contraste" type="button">—</button></div>
+  <div class="bascule"><span>Sons discrets (écoute, fin de réponse, alertes)</span><button class="btn" id="v-sons">—</button></div>
+  <div class="bascule" style="flex-wrap:wrap"><span>Volume des sons <b id="v-sons-val"></b></span><input type="range" id="v-sons-vol" min="0" max="100" step="5" style="width:100%;margin-top:6px"></div>
+  <div class="bascule"><span>Mode Économie (fond fixe, moins d'animations, caméra et gestes ralentis) <b id="v-reduit-raison"></b></span><button class="btn" id="v-reduit" type="button">—</button></div>
+  </div></details>
+  <details class="rg-pli" id="rg-hud" name="rg-general" data-mots="HUD réacteur ark widget"><summary><h3>Petit panneau à l'écran</h3><small>HAPPY reste visible par-dessus tes fenêtres</small></summary><div class="rg-dedans">
+  <div class="bascule"><span>HUD holographique (petit panneau toujours au premier plan) <b id="hu-info"></b></span><button class="btn" id="hu-actif">—</button></div>
+  <div class="bascule"><label for="hu-forme">Forme du HUD</label><select class="champ" id="hu-forme" style="width:auto"><option value="panneau">Grand panneau</option><option value="reacteur">Réacteur Ark seulement</option></select></div>
+  <div class="bascule" id="hu-reacteur-l"><label for="hu-reacteur">Taille du réacteur</label><select class="champ" id="hu-reacteur" style="width:auto"><option value="petit">Petit</option><option value="moyen">Moyen</option><option value="grand">Grand</option></select></div>
+  <p class="sous" id="hu-reacteur-aide">Clic : écrire à HAPPY (ou Ctrl+Alt+H, partout). Clic droit : le menu. Il se déplace à la souris.</p>
+  <div class="bascule" id="hu-compact-l"><span>HUD compact (heure, état et dernier échange)</span><button class="btn" id="hu-compact" type="button">—</button></div>
+  <div class="bascule" id="hu-transp-l"><span>HUD translucide au repos, opaque quand HAPPY te parle</span><button class="btn" id="hu-transp">—</button></div>
+  <div class="bascule" id="hu-opacite-l"><label for="hu-opacite">Opacité du HUD au repos <b id="hu-opacite-val"></b></label><input type="range" id="hu-opacite" min="50" max="95" step="5" style="width:160px"></div>
+  </div></details>
+  <details class="rg-pli" id="rg-caractere" name="rg-general" data-mots="personnalité sarcasme coach blague"><summary><h3>Caractère de HAPPY</h3><small>Son humour, et s'il te relance sur tes tâches</small></summary><div class="rg-dedans">
+  <div class="bascule"><span>Humour de HAPPY</span><select class="champ court" id="pe-humour"><option value="sobre">Sobre (sérieux)</option><option value="pince-sans-rire">Pince-sans-rire (flegme britannique)</option><option value="sarcastique">Sarcastique</option><option value="tres-sarcastique">Très sarcastique (génie un peu arrogant)</option></select></div>
+  <div class="bascule"><span>Mode coach : il te relance sur tes tâches en attente</span><button class="btn" id="pe-coach">—</button></div>
+  <div class="bascule"><span>Une relance au plus toutes les</span><select class="champ court" id="pe-intervalle"><option value="30">30 min</option><option value="60">1 h</option><option value="90">1 h 30</option><option value="120">2 h</option><option value="240">4 h</option></select></div>
+  <p class="sous">Le coach parle de 9 h à 22 h, jamais en réunion ni en mode silencieux, et deux fois plus tôt si tu es sur un jeu, une vidéo ou en train de surfer depuis 30 minutes. À la voix : « sois plus sarcastique », « arrête le sarcasme », « active le mode coach ».</p>
+  </div></details>
+  <details class="rg-pli" id="rg-profils" name="rg-general" data-mots="profils compte famille"><summary><h3>Qui utilise HAPPY</h3><small>Un profil par personne, chacun sa mémoire</small></summary><div class="rg-dedans">
   <p class="sous">Chaque personne a sa propre mémoire et sa propre conversation. Le profil actif est celui qui parle au PC ; chaque téléphone peut être lié à un profil (onglet Téléphone). L'agenda, les modes et les réglages restent communs. À la voix : « passe sur le profil Léa ».</p>
   <div id="pf-liste" style="margin-bottom:8px"></div>
   <div class="rangee" style="padding:0 0 6px"><input class="champ" id="pf-nom" placeholder="Nom du nouveau profil (ex : Léa)" maxlength="30" autocomplete="off"><button class="btn primaire" id="pf-add">Créer</button></div>
   <p class="sous" id="pf-msg"></p>
+  </div></details>
+  <details class="rg-pli" id="rg-reconnaitre" name="rg-general" data-mots="profils visage voix webcam invité"><summary><h3>Me reconnaître</h3><small>À ta voix ou à ton visage</small></summary><div class="rg-dedans">
   <div class="bascule"><span>Reconnaître qui parle (profil choisi à la voix) <b id="lo-val"></b></span><button class="btn" id="lo-actif">—</button></div>
   <div class="bascule"><span>· Mode invité : une voix inconnue n'a droit qu'aux actions sans risque</span><button class="btn" id="lo-invite">—</button></div>
   <div class="bascule"><span>· En veille et en conversation, ignorer les voix inconnues (un cours, la télé…)</span><button class="btn" id="lo-connues">—</button></div>
+  <p class="sous" id="lo-explication">Une voix inconnue, en clair. Rien n'est protégé tant qu'aucune voix n'est enregistrée : HAPPY obéit alors à tout le monde.</p>
+  <p class="sous">Dès qu'une voix est enregistrée, une voix inconnue ne peut plus confirmer : son « oui » est refusé pour éteindre le PC, envoyer, publier ou lancer un plan.</p>
+  <p class="sous">« Ignorer les voix inconnues » : en veille et en conversation, HAPPY ne lui répond pas. Le bouton Parler, lui, écoute toutes les voix.</p>
+  <p class="sous">« Mode invité » : par l'IA, elle peut seulement lire (météo, agenda, notes). Ni modification, ni plan, ni travail de fond.</p>
+  <p class="sous">Ce qui reste possible dans tous les cas si HAPPY l'écoute : les ordres simples sans confirmation, comme le volume, ouvrir une application, verrouiller le PC, un minuteur ou une note.</p>
   <div id="lo-liste"></div>
   <div class="bascule"><span>Reconnaître qui est devant le PC à l'ouverture de HAPPY (visage) <b id="vi-val"></b></span><button class="btn" id="vi-ouverture">—</button></div>
   <div class="bascule"><span>Proposer un profil à un visage inconnu (rien n'est enregistré sans son oui)</span><button class="btn" id="vi-nouveaux">—</button></div>
   <div id="vi-liste"></div>
   <p class="sous">Comme sur un téléphone : « Configurer », puis regarde la webcam et tourne lentement la tête. Empreinte de 128 nombres, pas de photo, gardée sur ce PC dans un fichier protégé par ton compte ; elle s'efface avec le profil. Une webcam ordinaire n'a pas de capteur infrarouge : une bonne vidéo de toi pourrait la tromper.</p>
   <p class="sous" id="lo-msg">« Apprends ma voix » (ou le bouton ci-dessus), puis dis 3 phrases au micro du PC. L'empreinte reste sur ce PC, protégée de la même façon ; ce n'est pas une serrure (une voix imitée ou enregistrée peut tromper).</p>
-  <h3>Personnalité</h3>
-  <div class="bascule"><span>Humour de HAPPY</span><select class="champ court" id="pe-humour"><option value="sobre">Sobre (sérieux)</option><option value="pince-sans-rire">Pince-sans-rire (flegme britannique)</option><option value="sarcastique">Sarcastique</option><option value="tres-sarcastique">Très sarcastique (génie un peu arrogant)</option></select></div>
-  <div class="bascule"><span>Mode coach : il te relance sur tes tâches en attente</span><button class="btn" id="pe-coach">—</button></div>
-  <div class="bascule"><span>Une relance au plus toutes les</span><select class="champ court" id="pe-intervalle"><option value="30">30 min</option><option value="60">1 h</option><option value="90">1 h 30</option><option value="120">2 h</option><option value="240">4 h</option></select></div>
-  <p class="sous">Le coach parle de 9 h à 22 h, jamais en réunion ni en mode silencieux, et deux fois plus tôt si tu es sur un jeu, une vidéo ou en train de surfer depuis 30 minutes. À la voix : « sois plus sarcastique », « arrête le sarcasme », « active le mode coach ».</p>
-  <h3>Cours et notes</h3>
+  </div></details>
+  <details class="rg-pli" id="rg-cours" name="rg-general" data-mots="à retenir prof"><summary><h3>Cours et notes</h3><small>Fiches de révision et notes prises en cours</small></summary><div class="rg-dedans">
   <div class="bascule"><span>Dossier « À retenir » <b id="kn-val"></b></span><span><button class="btn" id="kn-ouvrir">Ouvrir le dossier</button> <button class="btn" id="kn-maj">Actualiser</button></span></div>
   <p class="sous" id="kn-etat"></p>
   <div class="bascule"><span>Notes de cours <b id="no-val"></b></span><span style="display:flex;gap:8px"><button class="btn" id="no-go">Démarrer</button><button class="btn" id="no-ouvrir">Ouvrir le dossier</button></span></div>
   <p class="sous">« Prends des notes du cours de réseaux » puis « arrête les notes » : transcription, puis fiche de révision (copiée dans « À retenir »). Enregistre seulement avec l'accord du professeur.</p>
-  <h3>Protection du PC</h3>
-  <div class="bascule"><span>Protocole sécurité <b id="se-p-val"></b></span><button class="btn" id="se-p-arme">—</button></div>
-  <div class="bascule"><span>· Verrouiller le PC en cas d'intrusion</span><button class="btn" id="se-p-verrou">—</button></div>
-  <div class="bascule"><span>· Photo avec la webcam (envoyée sur Telegram)</span><button class="btn" id="se-p-photo">—</button></div>
-  <div class="bascule"><span>· Détecter aussi le mouvement devant la webcam</span><button class="btn" id="se-p-webcam">—</button></div>
-  <p class="sous" id="se-p-etat">Ne se désactive jamais à la voix : depuis le téléphone, Telegram, ce bouton, ou en déverrouillant Windows.</p>
-  <h3>Surveillances</h3>
-  <div class="bascule"><span>Veilles <b id="ve-val"></b></span><span class="sous">« préviens-moi quand… »</span></div>
-  <div id="ve-liste"></div>
-  <h3>Recherche web</h3>
-  <p class="sous" id="v-rech-etat"></p>
-  <p class="sous">Veux-tu que je connecte la recherche web ? J'ouvre Tavily, je crée la clé et je la range. Je t'appelle seulement pour te connecter.</p>
-  <div class="rangee" style="padding:0 0 8px"><button class="btn primaire" id="v-rech-auto" type="button">Oui, connecte pour moi</button></div>
-  <details><summary class="sous">Avancé : coller une clé à la main</summary>
-  <div class="rangee" style="padding:0 0 8px"><input class="champ" id="v-rech" type="password" placeholder="Clé Tavily (tvly-…)" autocomplete="off"><button class="btn primaire" id="v-rech-ok">OK</button></div>
-  <p class="sous">Clé gratuite sur tavily.com (1 000 recherches par mois, sans carte bancaire). Sans clé, « cherche… » ouvre simplement Google.</p>
-  </details>
-  <h3>Maison (Home Assistant)</h3>
-  <p class="sous" id="ha-etat"></p>
-  <div class="rangee" style="padding:0 0 4px"><input class="champ" id="ha-url" placeholder="Adresse (ex : http://homeassistant.local:8123)" autocomplete="off" spellcheck="false"></div>
-  <div class="rangee" style="padding:0 0 4px"><input class="champ" id="ha-jeton" type="password" placeholder="Jeton d'accès longue durée" autocomplete="off"><button class="btn primaire" id="ha-ok">Connecter</button><button class="btn" id="ha-test">Tester</button></div>
-  <p class="sous">Jeton : Home Assistant › ton profil › Sécurité › Jetons d'accès longue durée. Ensuite : « allume la lumière du salon », « mets le chauffage à 20 », « ferme les volets », aussi depuis le téléphone et dans les routines. HAPPY ne déverrouille jamais une porte et ne désarme jamais l'alarme.</p>
-  <h3>Mes fichiers</h3>
+  </div></details>
+  <details class="rg-pli" id="rg-fichiers" name="rg-general" data-mots="documents pdf word index"><summary><h3>Mes fichiers</h3><small>Retrouver un document par ce qu'il contient</small></summary><div class="rg-dedans">
   <p class="sous" id="fi-etat"></p>
   <div class="bascule"><span>Indexer mes documents (recherche dans le contenu, 100 % local)</span><button class="btn" id="fi-actif">—</button></div>
   <div class="rangee" style="padding:0 0 4px"><button class="btn" id="fi-maj">Mettre à jour l'index</button></div>
   <p class="sous">Bureau, Documents et Téléchargements : PDF, Word, Excel, PowerPoint, textes. Ensuite : « retrouve le devis de la cuisine », « résume le PDF du contrat ». Les fichiers sensibles (.env, clés, mots de passe) ne sont jamais lus.</p>
-</div>
-<div class="rg-vol" data-rg="modes">
-  <h3>Modes de vie</h3>
-  <p class="sous">Chaque mode a ses couleurs, ses caractères, ses sons et son écran d'accueil. Choisis-en un pour voir ce qu'il règle, et change ce que tu veux. On passe de l'un à l'autre en haut de la fenêtre, ou à la voix : « mode concentration pendant 50 minutes ».</p>
-  <div id="mv-zone"></div>
-  <h3>Compétences apprises <span class="badge-neuf">6.0</span></h3>
-  <p class="sous">Un plan qui a bien marché devient une recette : « Enregistrer comme compétence » à la fin du plan, ou « enregistre ce plan comme compétence ». Ensuite, HAPPY la reprend tout seul (« fais-moi une fiche sur le TCP »), et tu valides toujours le plan. Il ne les modifie jamais sans toi.</p>
-  <div id="cp-liste" class="cp-liste"></div>
-  <p class="sous" id="cp-msg"></p>
-  <h3>Routines</h3>
-  <div id="v-routines"></div>
-  <div class="rangee" style="padding:0 0 4px"><button class="btn danger" id="rt-annuler">Annuler une extinction programmée</button></div>
-  <p class="sous">Une routine enchaîne plusieurs actions d'un coup : « lance la routine travail » ouvre VS Code et Spotify, règle le volume… Elle se lance à la voix, ici, ou depuis le téléphone (onglet État). Une routine qui éteint le PC laisse un compte à rebours : dis « annule l'extinction » pour l'arrêter.</p>
-  <div class="sous" style="margin:10px 0 4px"><b>Créer ou modifier une routine</b> — pars d'un modèle :</div>
-  <div id="rt-modeles" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px"></div>
-  <div class="rangee" style="padding:0 0 8px"><input class="champ" id="rt-nom" placeholder="Nom de la routine (ex : travail)" maxlength="40" autocomplete="off"></div>
-  <div id="rt-etapes" style="margin-bottom:8px"></div>
-  <div class="rangee" style="padding:0 0 8px"><select class="champ court" id="rt-type" aria-label="Type d'action" style="max-width:48%"></select><input class="champ" id="rt-val" placeholder="" autocomplete="off"><button class="btn" id="rt-add">+</button></div>
-  <div class="rangee" style="padding:0 0 4px"><button class="btn primaire" id="rt-save">Enregistrer la routine</button><button class="btn" id="rt-clear">Vider</button></div>
-  <p class="sous" id="rt-msg"></p>
-  <h3>Spotify</h3>
-  <p class="sous" id="sp-etat"></p>
-  <div id="sp-aide" class="sous">Pour que « Lancer une playlist » démarre la lecture toute seule (Spotify Premium) : 1) va sur <b>developer.spotify.com/dashboard</b> et crée une app ; 2) « Redirect URI » : <b>http://127.0.0.1:8888/callback</b> et coche « Web API » ; 3) copie son <b>Client ID</b> ici, puis Connecter.</div>
-  <div class="rangee" style="padding:8px 0"><input class="champ" id="sp-id" placeholder="Client ID Spotify" autocomplete="off" spellcheck="false"><button class="btn primaire" id="sp-ok">Connecter</button><button class="btn danger" id="sp-off" hidden>Déconnecter</button></div>
-  <h3>Automatisations</h3>
-  <p class="sous">Lance une routine toute seule : à une heure précise, ou quand ton téléphone arrive à la maison / la quitte (détecté via Tailscale, sur ton Wi-Fi). Ou programme une <b>demande à l'IA</b> (« résume l'actualité tech ») : la réponse arrive en notification, sur le téléphone et sur Telegram. À la voix : « chaque matin à 7 h, résume-moi l'actualité tech ».</p>
-  <div id="au-liste" style="margin-bottom:8px"></div>
-  <div class="rangee" style="padding:0 0 6px"><select class="champ court" id="au-mode" aria-label="Routine à lancer" style="max-width:46%"></select><select class="champ court" id="au-type" aria-label="Quand le lancer"><option value="heure">À une heure</option><option value="arrivee">J'arrive à la maison</option><option value="depart">Je pars de la maison</option><option value="demande">Demande à l'IA (à une heure)</option></select></div>
-  <div class="rangee" id="au-demande-zone" style="padding:0 0 6px" hidden><input class="champ" id="au-demande" placeholder="Ex : résume-moi l'actualité tech en 5 points" autocomplete="off"></div>
-  <div class="rangee" id="au-heure-zone" style="padding:0 0 6px"><input class="champ court" id="au-heure" aria-label="Heure de lancement" type="time" value="08:30" style="max-width:110px"><select class="champ court" id="au-jours" aria-label="Jours"><option value="0,1,2,3,4,5,6">Tous les jours</option><option value="0,1,2,3,4" selected>En semaine</option><option value="5,6">Le week-end</option></select></div>
-  <div class="rangee" style="padding:0 0 6px"><button class="btn primaire" id="au-add">Ajouter</button></div>
-  <div class="bascule" style="flex-wrap:wrap"><span>Téléphone suivi</span><select class="champ court" id="au-tel" style="max-width:62%"></select></div>
-  <p class="sous" id="au-msg"></p>
+  </div></details>
 </div>
 <div class="rg-vol" data-rg="audio">
-  <h3>Audio</h3>
+  <p class="rg-ou">Audio</p>
+  <p class="sous" id="a-msg" style="margin-top:6px"></p>
+  <details class="rg-pli" id="rg-micro" name="rg-audio" data-mots="audio entendre écoute"><summary><h3>Micro</h3><small>Choisir le micro et sa sensibilité</small></summary><div class="rg-dedans">
   <div class="bascule"><span>Micro</span><select class="champ court" id="a-micro" style="max-width:62%"></select></div>
   <div class="bascule" style="flex-wrap:wrap"><span>Sensibilité du micro <b id="a-sens-val"></b></span><input type="range" id="a-sens" min="0" max="100" step="5" style="width:100%;margin-top:6px"></div>
-  <div class="bascule"><span>Nom de l'assistant<small class="sous" style="display:block">Comment tu l'appelles (vide = HAPPY)</small></span><span><input class="champ" id="a-nom" style="width:120px" maxlength="20" autocomplete="off" placeholder="HAPPY"> <label class="sous" title="Utiliser aussi ce nom pour le réveiller"><input type="checkbox" id="a-nom-reveil" checked> réveil</label> <button class="btn" id="a-nom-ok">OK</button></span></div>
-  <div class="bascule"><span>Mot de réveil</span><span><input class="champ" id="a-mot" style="width:120px" maxlength="20" autocomplete="off"> <button class="btn" id="a-mot-ok">OK</button></span></div>
+  </div></details>
+  <details class="rg-pli" id="rg-voix" name="rg-audio" data-mots="audio parler kokoro piper"><summary><h3>Voix de HAPPY</h3><small>Choisir sa voix et sa vitesse</small></summary><div class="rg-dedans">
   <div class="bascule"><span>Moteur de voix</span><select class="champ court" id="a-moteur"><option value="homme">Voix naturelle</option><option value="auto">Automatique (Piper)</option><option value="kokoro">Kokoro (plus naturelle)</option><option value="windows">Voix Windows</option></select></div>
   <div class="bascule" id="a-effet-zone"><span>Présence de la voix<small class="sous" style="display:block">La voix naturelle plus claire et plus proche, sans écho</small></span><select class="champ court" id="a-effet"><option value="aucun">Aucun</option><option value="leger">Léger</option><option value="marque">Marqué</option></select></div>
   <div class="rangee" id="a-homme-zone" style="padding:0 0 4px" hidden><span class="sous" id="a-homme-etat" style="flex:1"></span><button class="btn" id="a-homme-dl">Télécharger la voix (≈ 220 Mo)</button></div>
@@ -768,19 +782,11 @@
   <div class="rangee" style="padding:0 0 4px" id="a-piper-zone" hidden><button class="btn primaire" id="a-piper-dl">Télécharger la voix Piper (≈ 60 Mo)</button></div>
   <div class="bascule" style="flex-wrap:wrap"><span>Vitesse de la voix <b id="a-vit-val"></b></span><input type="range" id="a-vit" min="0.7" max="1.5" step="0.05" style="width:100%;margin-top:6px"></div>
   <div class="rangee" style="padding:8px 0 0"><button class="btn" id="a-test">▶ Écouter un exemple</button></div>
-  <div class="bascule"><span>Musique de la présentation<small class="sous" style="display:block">Pendant « Happy, présente-toi »</small></span><select class="champ court" id="a-musique"><option value="auto">Back in Black</option><option value="originale">Rock original de HAPPY</option><option value="aucune">Aucune</option></select></div>
-  <p class="sous" id="a-musique-etat"></p>
-  <div class="rangee" style="padding:0 0 4px" id="a-musique-zone"><button class="btn" id="a-musique-choisir">Choisir mon fichier</button><input type="file" id="a-musique-fichier" class="cache" accept="audio/*,.mp3,.m4a,.flac,.ogg,.wav"></div>
-  <div class="bascule"><span>Vidéo de la présentation<small class="sous" style="display:block">Un MP4 dans Téléchargements, avec la musique choisie au-dessus. Pour Back in Black, il faut ton fichier : Spotify ne s'enregistre pas</small></span><span><button class="btn" id="a-film-voir" hidden>Regarder</button> <button class="btn" id="a-film-courte" title="Moins d'une minute, sur le rock original">Version courte</button> <button class="btn" id="a-film">Créer la vidéo</button></span></div>
-  <p class="sous" id="a-film-etat" role="status"></p>
-  <h3>Transcription sur le PC (Whisper)</h3>
-  <p class="sous" id="a-ec-etat" style="white-space:pre-line"></p>
-  <div class="bascule"><span>Transcrire ma voix sur le PC</span><button class="btn" id="a-ec">—</button></div>
-  <div class="bascule"><span>Moteur de transcription</span><select class="champ court" id="a-ec-moteur"><option value="auto">Automatique (Parakeet s'il est installé, sinon Whisper)</option><option value="parakeet">Parakeet v3 (le plus précis en français sur processeur)</option><option value="whisper">Whisper</option></select></div>
-  <div class="bascule"><span>Modèle Whisper</span><select class="champ court" id="a-ec-modele"><option value="auto">Automatique (small sur la carte graphique, base sinon)</option><option value="base">base (léger, rapide)</option><option value="small">small (bon en français)</option><option value="medium">medium (précis, lourd)</option><option value="large-v3-turbo">large-v3-turbo (le meilleur, carte graphique 6 Go +)</option></select></div>
-  <div class="rangee" style="padding:4px 0"><button class="btn" id="a-ec-charger">Charger maintenant</button></div>
-  <p class="sous">Quand cette option est activée, ce que tu dis est transcrit sur le PC au lieu de partir chez Google ou Groq. Si Whisper échoue, la transcription s'arrête et l'audio n'est pas envoyé en ligne. Désactive l'option pour autoriser la transcription en ligne. Installation : <code>pip install faster-whisper</code> ; pour la carte graphique : <code>pip install nvidia-cublas-cu12 "nvidia-cudnn-cu12==9.*"</code>.</p>
-  <h3>Comment appeler HAPPY (mode VEILLE)</h3>
+  </div></details>
+  <details class="rg-pli" id="rg-appeler" name="rg-audio" data-mots="mot de réveil veille jarvis porcupine"><summary><h3>Appeler HAPPY</h3><small>Son nom et le mot qui le réveille</small></summary><div class="rg-dedans">
+  <div class="bascule"><span>Nom de l'assistant<small class="sous" style="display:block">Comment tu l'appelles (vide = HAPPY)</small></span><span><input class="champ" id="a-nom" style="width:120px" maxlength="20" autocomplete="off" placeholder="HAPPY"> <label class="sous" title="Utiliser aussi ce nom pour le réveiller"><input type="checkbox" id="a-nom-reveil" checked> réveil</label> <button class="btn" id="a-nom-ok">OK</button></span></div>
+  <div class="bascule"><span>Mot de réveil</span><span><input class="champ" id="a-mot" style="width:120px" maxlength="20" autocomplete="off"> <button class="btn" id="a-mot-ok">OK</button></span></div>
+  <details class="rg-plus"><summary>Réglages avancés</summary>
   <div class="bascule"><span>Mot de réveil</span><span style="display:flex;gap:8px"><button class="btn" id="a-reveil-fr">« Happy » (français)</button><button class="btn" id="a-reveil-pv">« Happy » (Porcupine, précis)</button><button class="btn" id="a-reveil">« Hey Jarvis » (anglais)</button></span></div>
   <div id="a-reveil-pv-zone" hidden>
   <div class="rangee" style="padding:4px 0"><input class="champ" id="a-pv-cle" type="password" placeholder="AccessKey Picovoice" autocomplete="off" spellcheck="false"></div>
@@ -795,8 +801,16 @@
   <div class="rangee" style="padding:4px 0"><button class="btn" id="a-reveil-test">🎙 Tester ma prononciation (6 s)</button><button class="btn" id="a-reveil-calib">🎯 Calibrer le réveil (35 s)</button><button class="btn primaire" id="a-reveil-appliquer" hidden>Appliquer le seuil conseillé</button></div>
   <p class="sous" id="a-reveil-calib-msg"></p>
   </div>
-  <p class="sous" id="a-msg" style="margin-top:6px"></p>
-  <h3>Accueil « Welcome home »</h3>
+  </details>
+  </div></details>
+  <details class="rg-pli" id="rg-conversation" name="rg-audio" data-mots="stop interruption silence"><summary><h3>Conversation</h3><small>Lui couper la parole, temps avant de répondre</small></summary><div class="rg-dedans">
+  <div class="bascule"><span>Interruption vocale (« stop », « tais-toi »)</span><button class="btn" data-cle="interruption_vocale">—</button></div>
+  <div class="bascule"><span>Couper la parole naturellement (n'importe quelle phrase l'arrête et devient ta demande)</span><button class="btn" id="tr-naturelle">—</button></div>
+  <div class="bascule" style="flex-wrap:wrap"><span>Fin de phrase : HAPPY répond après <b id="tr-fin-val"></b> de silence</span><input type="range" id="tr-fin" min="0.3" max="1.5" step="0.1" style="width:180px"></div>
+  <p class="sous" id="tr-latence">Avec des enceintes fortes, le micro peut entendre HAPPY : un filtre ignore sa propre voix, mais un casque reste l'idéal.</p>
+  <div class="bascule"><span>Réponses vocales en flux (parle dès les premiers mots)</span><button class="btn" data-cle="voix_streaming">—</button></div>
+  </div></details>
+  <details class="rg-pli" id="rg-accueil" name="rg-audio" data-mots="welcome home claquements mains"><summary><h3>Accueil à la maison</h3><small>Ce qui se passe quand tu dis « je suis rentré »</small></summary><div class="rg-dedans">
   <p class="sous">Quand tu dis « Happy, je suis rentré » (ou deux claquements de mains, ou l'arrivée de ton téléphone à la maison) : l'animation d'Iron Man, ta routine d'accueil (applis, musique d'entrée, volume…), puis l'heure, la météo, l'agenda et les mails. Elle s'appelle « accueil » par défaut : crée-la dans Réglages › Modes (modèle « Je suis rentré »).</p>
   <div class="bascule"><span>Deux claquements de mains déclenchent l'accueil <b id="ac-val"></b></span><button class="btn" id="ac-claps">—</button></div>
   <div class="clap-jauge" id="ac-jauge" hidden>
@@ -809,9 +823,207 @@
   <div class="rangee" style="padding:0 0 4px"><input class="champ" id="ac-mode" placeholder="Nom de la routine d'accueil (ex : accueil)" autocomplete="off"><button class="btn" id="ac-mode-ok">OK</button><button class="btn primaire" id="ac-test">▶ Tester l'accueil</button></div>
   <p class="sous" id="ac-msg"></p>
   <p class="sous" id="ac-sons"></p>
+  </div></details>
+  <details class="rg-pli" id="rg-presentation" name="rg-audio" data-mots="back in black film"><summary><h3>Présentation de HAPPY</h3><small>La musique et la vidéo de « présente-toi »</small></summary><div class="rg-dedans">
+  <div class="bascule"><span>Musique de la présentation<small class="sous" style="display:block">Pendant « Happy, présente-toi »</small></span><select class="champ court" id="a-musique"><option value="auto">Back in Black</option><option value="originale">Rock original de HAPPY</option><option value="aucune">Aucune</option></select></div>
+  <p class="sous" id="a-musique-etat"></p>
+  <div class="rangee" style="padding:0 0 4px" id="a-musique-zone"><button class="btn" id="a-musique-choisir">Choisir mon fichier</button><input type="file" id="a-musique-fichier" class="cache" accept="audio/*,.mp3,.m4a,.flac,.ogg,.wav"></div>
+  <div class="bascule"><span>Vidéo de la présentation<small class="sous" style="display:block">Un MP4 dans Téléchargements, avec la musique choisie au-dessus. Pour Back in Black, il faut ton fichier : Spotify ne s'enregistre pas</small></span><span><button class="btn" id="a-film-voir" hidden>Regarder</button> <button class="btn" id="a-film-courte" title="Moins d'une minute, sur le rock original">Version courte</button> <button class="btn" id="a-film">Créer la vidéo</button></span></div>
+  <p class="sous" id="a-film-etat" role="status"></p>
+  </div></details>
+  <details class="rg-avance"><summary>Réglages avancés</summary>
+  <details class="rg-pli" id="rg-transcription" name="rg-audio" data-mots="whisper parakeet transcription hors ligne"><summary><h3>Comprendre ta voix sans Internet</h3><small>Ce que tu dis est écrit par ton PC</small></summary><div class="rg-dedans">
+  <p class="sous" id="a-ec-etat" style="white-space:pre-line"></p>
+  <div class="bascule"><span>Transcrire ma voix sur le PC</span><button class="btn" id="a-ec">—</button></div>
+  <div class="bascule"><span>Moteur de transcription</span><select class="champ court" id="a-ec-moteur"><option value="auto">Automatique (Parakeet s'il est installé, sinon Whisper)</option><option value="parakeet">Parakeet v3 (le plus précis en français sur processeur)</option><option value="whisper">Whisper</option></select></div>
+  <div class="bascule"><span>Modèle Whisper</span><select class="champ court" id="a-ec-modele"><option value="auto">Automatique (small sur la carte graphique, base sinon)</option><option value="base">base (léger, rapide)</option><option value="small">small (bon en français)</option><option value="medium">medium (précis, lourd)</option><option value="large-v3-turbo">large-v3-turbo (le meilleur, carte graphique 6 Go +)</option></select></div>
+  <div class="rangee" style="padding:4px 0"><button class="btn" id="a-ec-charger">Charger maintenant</button></div>
+  <p class="sous">Quand cette option est activée, ce que tu dis est transcrit sur le PC au lieu de partir chez Google ou Groq. Si Whisper échoue, la transcription s'arrête et l'audio n'est pas envoyé en ligne. Désactive l'option pour autoriser la transcription en ligne. Installation : <code>pip install faster-whisper</code> ; pour la carte graphique : <code>pip install nvidia-cublas-cu12 "nvidia-cudnn-cu12==9.*"</code>.</p>
+  </div></details>
+  </details>
+</div>
+<div class="rg-vol" data-rg="modes">
+  <p class="rg-ou">Modes</p>
+  <details class="rg-pli" id="rg-modes" name="rg-modes" data-mots="concentration couleurs"><summary><h3>Modes</h3><small>Une ambiance pour chaque moment : cours, travail, nuit…</small></summary><div class="rg-dedans">
+  <p class="sous">Chaque mode a ses couleurs, ses caractères, ses sons et son écran d'accueil. Choisis-en un pour voir ce qu'il règle, et change ce que tu veux. On passe de l'un à l'autre en haut de la fenêtre, ou à la voix : « mode concentration pendant 50 minutes ».</p>
+  <div id="mv-zone"></div>
+  </div></details>
+  <details class="rg-pli" id="rg-routines" name="rg-modes" data-mots="extinction éteindre"><summary><h3>Routines</h3><small>Plusieurs actions en une seule phrase</small></summary><div class="rg-dedans">
+  <div id="v-routines"></div>
+  <div class="rangee" style="padding:0 0 4px"><button class="btn danger" id="rt-annuler">Annuler une extinction programmée</button></div>
+  <p class="sous">Une routine enchaîne plusieurs actions d'un coup : « lance la routine travail » ouvre VS Code et Spotify, règle le volume… Elle se lance à la voix, ici, ou depuis le téléphone (onglet État). Une routine qui éteint le PC laisse un compte à rebours : dis « annule l'extinction » pour l'arrêter.</p>
+  <div class="sous" style="margin:10px 0 4px"><b>Créer ou modifier une routine</b> — pars d'un modèle :</div>
+  <div id="rt-modeles" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px"></div>
+  <div class="rangee" style="padding:0 0 8px"><input class="champ" id="rt-nom" placeholder="Nom de la routine (ex : travail)" maxlength="40" autocomplete="off"></div>
+  <div id="rt-etapes" style="margin-bottom:8px"></div>
+  <div class="rangee" style="padding:0 0 8px"><select class="champ court" id="rt-type" aria-label="Type d'action" style="max-width:48%"></select><input class="champ" id="rt-val" placeholder="" autocomplete="off"><button class="btn" id="rt-add">+</button></div>
+  <div class="rangee" style="padding:0 0 4px"><button class="btn primaire" id="rt-save">Enregistrer la routine</button><button class="btn" id="rt-clear">Vider</button></div>
+  <p class="sous" id="rt-msg"></p>
+  </div></details>
+  <details class="rg-pli" id="rg-automatisations" name="rg-modes" data-mots="programmer planifier heure"><summary><h3>Automatisations</h3><small>Tout seul, à une heure ou quand tu rentres</small></summary><div class="rg-dedans">
+  <p class="sous">Lance une routine toute seule : à une heure précise, ou quand ton téléphone arrive à la maison / la quitte (détecté via Tailscale, sur ton Wi-Fi). Ou programme une <b>demande à l'IA</b> (« résume l'actualité tech ») : la réponse arrive en notification, sur le téléphone et sur Telegram. À la voix : « chaque matin à 7 h, résume-moi l'actualité tech ».</p>
+  <div id="au-liste" style="margin-bottom:8px"></div>
+  <div class="rangee" style="padding:0 0 6px"><select class="champ court" id="au-mode" aria-label="Routine à lancer" style="max-width:46%"></select><select class="champ court" id="au-type" aria-label="Quand le lancer"><option value="heure">À une heure</option><option value="arrivee">J'arrive à la maison</option><option value="depart">Je pars de la maison</option><option value="demande">Demande à l'IA (à une heure)</option></select></div>
+  <div class="rangee" id="au-demande-zone" style="padding:0 0 6px" hidden><input class="champ" id="au-demande" placeholder="Ex : résume-moi l'actualité tech en 5 points" autocomplete="off"></div>
+  <div class="rangee" id="au-heure-zone" style="padding:0 0 6px"><input class="champ court" id="au-heure" aria-label="Heure de lancement" type="time" value="08:30" style="max-width:110px"><select class="champ court" id="au-jours" aria-label="Jours"><option value="0,1,2,3,4,5,6">Tous les jours</option><option value="0,1,2,3,4" selected>En semaine</option><option value="5,6">Le week-end</option></select></div>
+  <div class="rangee" style="padding:0 0 6px"><button class="btn primaire" id="au-add">Ajouter</button></div>
+  <div class="bascule" style="flex-wrap:wrap"><span>Téléphone suivi</span><select class="champ court" id="au-tel" style="max-width:62%"></select></div>
+  <p class="sous" id="au-msg"></p>
+  </div></details>
+  <details class="rg-pli" id="rg-surveillances" name="rg-modes" data-mots="veille alerte prix"><summary><h3>Surveillances</h3><small>« Préviens-moi quand… »</small></summary><div class="rg-dedans">
+  <div class="bascule"><span>Veilles <b id="ve-val"></b></span><span class="sous">« préviens-moi quand… »</span></div>
+  <div id="ve-liste"></div>
+  </div></details>
+  <details class="rg-pli" id="rg-competences" name="rg-modes" data-mots="plan recette"><summary><h3>Compétences apprises</h3><small>Les recettes que HAPPY a retenues</small></summary><div class="rg-dedans">
+  <p class="sous">Un plan qui a bien marché devient une recette : « Enregistrer comme compétence » à la fin du plan, ou « enregistre ce plan comme compétence ». Ensuite, HAPPY la reprend tout seul (« fais-moi une fiche sur le TCP »), et tu valides toujours le plan. Il ne les modifie jamais sans toi.</p>
+  <div id="cp-liste" class="cp-liste"></div>
+  <p class="sous" id="cp-msg"></p>
+  </div></details>
+</div>
+<div class="rg-vol" data-rg="connexions">
+  <p class="rg-ou">Connexions</p>
+  <details class="rg-pli" id="rg-mail" name="rg-connexions" data-mots="mails messagerie gmail outlook icloud yahoo orange courriel"><summary><h3>Mes mails</h3><small>Gmail, iCloud, Yahoo, Orange…</small><em class="rg-etat" hidden>Connecté</em></summary><div class="rg-dedans">
+  <div id="ml-form">
+    <div class="rangee" style="padding:4px 0 8px"><input class="champ" id="ml-adr" type="email" placeholder="Ton adresse mail" aria-label="Ton adresse mail" autocomplete="off" spellcheck="false"><button class="btn primaire" id="ml-auto" type="button">Connecter ma boîte</button><button class="btn" id="ml-annuler" type="button" hidden>Annuler</button></div>
+    <p class="sous ml-dit" id="ml-etat" role="status"></p>
+    <div id="ml-main" hidden>
+      <div class="rangee" style="padding:0 0 4px"><input class="champ" id="ml-mdp" type="password" placeholder="Mot de passe" aria-label="Mot de passe de la boîte mail" autocomplete="off"><button class="btn primaire" id="ml-ok" type="button">Valider</button></div>
+      <div id="ml-serveurs" hidden><div class="rangee" style="padding:0 0 4px"><input class="champ" id="ml-imap" placeholder="Serveur IMAP (ex : imap.exemple.fr)" autocomplete="off"><input class="champ" id="ml-smtp" placeholder="Serveur SMTP" autocomplete="off"></div></div>
+    </div>
+    <p class="sous">HAPPY lit tes mails sur ce PC et n'en envoie jamais sans ton accord. <a href="#" id="ml-montrer">J'ai déjà un mot de passe d'application</a></p>
+  </div>
+  <div id="ml-relie" hidden>
+    <div class="bascule"><span id="ml-compte"></span><button class="btn danger" id="ml-off" type="button">Déconnecter</button></div>
+    <div class="bascule"><span>Lecture des mails depuis le téléphone et Telegram</span><button class="btn" id="go-distant">—</button></div>
+    <p class="sous">Demande par exemple : « j'ai des mails ? », « des mails de Paul cette semaine ? », « lis-moi le dernier mail de la banque ».</p>
+  </div>
+  </div></details>
+  <details class="rg-pli" id="rg-agenda" name="rg-connexions" data-mots="emploi du temps lycée ical calendrier"><summary><h3>Cours et agenda</h3><small>Pronote, EcoleDirecte, agenda Apple</small><em class="rg-etat" hidden>Connecté</em></summary><div class="rg-dedans">
+  <p class="sous">Colle le lien iCal de ton emploi du temps (Pronote : icône « Exporter » › iCal ; Hyperplanning, ENT ou Google Agenda : « adresse secrète au format iCal »). HAPPY le relit toutes les 20 minutes, te prévient avant chaque cours et quand un cours est annulé ou déplacé. Le lien reste sur ce PC.</p>
+  <p class="sous" id="em-etat"></p>
+  <div class="rangee" style="padding:0 0 4px"><span class="sous" id="em-ed" style="flex:1">EcoleDirecte : non connecté.</span><button class="btn" id="em-ed-ok">Connecter EcoleDirecte</button><button class="btn danger" id="em-ed-oublier" hidden>Déconnecter</button></div>
+  <p class="sous" id="em-perso-etat">Agenda perso (Apple, Google, Outlook) : non relié. iPhone : Calendrier › Calendriers › ⓘ › Calendrier public › Envoyer le lien.</p>
+  <div class="rangee" style="padding:0 0 4px"><input class="champ" id="em-perso-lien" placeholder="Lien de ton agenda perso : webcal://…icloud.com/…" autocomplete="off" spellcheck="false"><button class="btn primaire" id="em-perso-ok">Relier</button><button class="btn danger" id="em-perso-retirer" hidden>Retirer</button></div>
+  <div class="rangee" style="padding:0 0 4px"><input class="champ" id="em-lien" placeholder="https://… ou webcal://…" autocomplete="off" spellcheck="false"><button class="btn primaire" id="em-ok">Enregistrer</button><button class="btn" id="em-maj">Actualiser</button><button class="btn danger" id="em-retirer" hidden>Retirer</button></div>
+  <div class="bascule"><span>Me prévenir avant chaque cours</span><select class="champ" id="em-preavis" style="max-width:140px"><option value="0">Jamais</option><option value="5">5 min avant</option><option value="10">10 min avant</option><option value="15">15 min avant</option><option value="30">30 min avant</option></select></div>
+  <div class="bascule"><span>Me proposer d'ajouter les rendez-vous dont je parle (« j'ai un oral jeudi à 10h »)</span><button class="btn" id="em-detect">—</button></div>
+  <p class="sous" id="em-msg"></p>
+  </div></details>
+  <details class="rg-pli" id="rg-spotify" name="rg-connexions" data-mots="musique"><summary><h3>Spotify</h3><small>Lancer tes playlists à la voix</small><em class="rg-etat" hidden>Connecté</em></summary><div class="rg-dedans">
+  <p class="sous" id="sp-etat"></p>
+  <div id="sp-aide" class="sous">Pour que « Lancer une playlist » démarre la lecture toute seule (Spotify Premium) : 1) va sur <b>developer.spotify.com/dashboard</b> et crée une app ; 2) « Redirect URI » : <b>http://127.0.0.1:8888/callback</b> et coche « Web API » ; 3) copie son <b>Client ID</b> ici, puis Connecter.</div>
+  <div class="rangee" style="padding:8px 0"><input class="champ" id="sp-id" placeholder="Client ID Spotify" autocomplete="off" spellcheck="false"><button class="btn primaire" id="sp-ok">Connecter</button><button class="btn danger" id="sp-off" hidden>Déconnecter</button></div>
+  </div></details>
+  <details class="rg-pli" id="rg-telegram" name="rg-connexions" data-mots="message bot"><summary><h3>Telegram</h3><small>Parler à HAPPY depuis ton téléphone</small><em class="rg-etat" hidden>Connecté</em></summary><div class="rg-dedans">
+  <p class="sous">Telegram te permet de parler à HAPPY depuis ton téléphone, par message ou par vocal, même loin de chez toi.</p>
+  <p class="sous" id="tg-etat"></p>
+  <div class="rangee" style="padding:0 0 4px" id="tg-auto-zone"><button class="btn primaire" id="tg-auto">Connecter Telegram</button><a class="btn" id="tg-lien" target="_blank" rel="noopener" hidden>Ouvrir la discussion avec HAPPY</a></div>
+  <p class="sous" id="tg-auto-msg"></p>
+  <details id="tg-manuel"><summary>Connexion manuelle (si le bouton ne marche pas)</summary>
+    <ol class="sous">
+      <li>Dans Telegram, cherche le contact <b>@BotFather</b> et écris-lui <b>/newbot</b>.</li>
+      <li>Choisis un nom pour ton assistant. BotFather te répond avec une longue clé : copie-la et colle-la dans la case ci-dessous, puis clique sur <b>Connecter</b>.</li>
+      <li>Clique sur <b>Lier mon compte Telegram</b>. Un code s'affiche : envoie-le à ton assistant dans Telegram.</li>
+    </ol>
+    <div class="rangee" style="padding:0 0 4px"><input class="champ" id="tg-jeton" type="password" placeholder="Colle ici la clé donnée par BotFather" autocomplete="off"><button class="btn" id="tg-ok">Connecter</button></div>
+    <div class="rangee" style="padding:0 0 4px"><button class="btn" id="tg-code">Lier mon compte Telegram</button></div>
+  </details>
+  <p class="sous" id="tg-code-msg"></p>
+  <div id="tg-comptes"></div>
+  <div class="bascule"><span>Telegram activé</span><button class="btn" id="tg-actif">—</button></div>
+  <div class="bascule"><span>Recevoir aussi mes alertes (minuteurs, rappels…) sur Telegram</span><button class="btn" id="tg-alertes">—</button></div>
+  <p class="sous">À savoir : depuis Telegram, HAPPY ne peut pas ouvrir d'applications, envoyer de fichiers, éteindre l'ordinateur ni envoyer de mails.</p>
+  </div></details>
+  <details class="rg-pli" id="rg-social" name="rg-connexions" data-mots="réseaux sociaux bot"><summary><h3>Discord et Instagram</h3><small>HAPPY écrit, tu valides avant de publier</small><em class="rg-etat" hidden>Connecté</em></summary><div class="rg-dedans">
+  <p class="sous">HAPPY écrit tes messages, mais <b>ne publie jamais sans ton accord</b> : il te montre le texte et attend ton « oui » (à la voix ou avec le bouton « Publier »). Rien ne se publie depuis le téléphone.</p>
+  <p class="sous" id="so-msg"></p>
+  <h4>Discord</h4>
+  <details><summary>Comment connecter Discord ? (environ 5 minutes)</summary>
+    <ol class="sous">
+      <li>Ouvre la page <b>discord.com/developers/applications</b> et clique sur <b>New Application</b>. Donne-lui le nom « HAPPY ».</li>
+      <li>Dans le menu de gauche, clique sur <b>Bot</b>, puis sur <b>Reset Token</b>. Copie la clé qui s'affiche et colle-la dans la case ci-dessous.</li>
+      <li>Sur cette même page, active l'option <b>Message Content Intent</b> (elle permet à HAPPY de lire les messages).</li>
+      <li>Reviens ici, clique sur <b>Connecter</b>, puis sur le lien « Inviter le bot sur mon serveur » qui apparaît.</li>
+    </ol>
+  </details>
+  <div class="rangee" style="padding:0 0 4px"><input class="champ" id="so-discord" type="password" placeholder="Colle ici la clé secrète de ton bot Discord" autocomplete="off"><button class="btn primaire" id="so-discord-ok">Connecter</button></div>
+  <p class="sous" id="so-discord-etat"></p>
+  <div class="bascule" id="so-salon-zone" hidden><span>Salon où HAPPY écrit</span><select class="champ court" id="so-salon" style="max-width:220px"></select></div>
+  <div class="bascule" id="so-mentions-zone" hidden><span>Me prévenir quand quelqu'un parle à HAPPY</span><button class="btn" id="so-mentions">—</button></div>
+  <div class="bascule" id="so-mp-zone" hidden><span>Discuter avec HAPPY en message privé <b id="so-mp-qui"></b></span><span style="display:flex;gap:8px"><button class="btn" id="so-code">Lier mon compte</button><button class="btn" id="so-mp">—</button></span></div>
+  <p class="sous" id="so-code-msg"></p>
+  <div class="bascule" id="so-alertes-zone" hidden><span>Recevoir aussi mes alertes (minuteurs, rappels…) en message privé</span><button class="btn" id="so-alertes">—</button></div>
+  <h4>Instagram</h4>
+  <details><summary>Comment connecter Instagram ? (environ 15 minutes)</summary>
+    <ol class="sous">
+      <li>Dans l'application Instagram : Paramètres › Type de compte › <b>Passer à un compte professionnel</b>, puis choisis <b>Créateur</b> (gratuit, tu peux revenir en arrière).</li>
+      <li>Va sur <b>developers.facebook.com</b> et clique sur <b>Créer une app</b>. Choisis « Gérer les messages et le contenu sur Instagram ».</li>
+      <li>Dans « Configuration de l'API avec connexion Instagram », ajoute ton compte (accepte l'invitation dans l'application Instagram), puis clique sur <b>Générer un jeton</b>. Copie-le et colle-le dans la case ci-dessous.</li>
+      <li>Pour publier une image, HAPPY la met en ligne quelques secondes. La première fois, un lien s'affiche : clique dessus pour l'autoriser.</li>
+    </ol>
+  </details>
+  <div class="rangee" style="padding:0 0 4px"><input class="champ" id="so-insta" type="password" placeholder="Colle ici la clé d'accès Instagram" autocomplete="off"><button class="btn primaire" id="so-insta-ok">Connecter</button></div>
+  <p class="sous" id="so-insta-etat"></p>
+  <div id="so-historique"></div>
+  </div></details>
+  <details class="rg-pli" id="rg-maison" name="rg-connexions" data-mots="home assistant domotique"><summary><h3>Maison connectée</h3><small>Lumières, chauffage et volets</small><em class="rg-etat" hidden>Connecté</em></summary><div class="rg-dedans">
+  <div id="ha-non">
+    <p class="sous">HAPPY trouve Home Assistant sur ton réseau et ouvre sa page. Tu te connectes, il fait le reste.</p>
+    <div class="rangee" style="padding:4px 0 8px"><button class="btn primaire" id="ha-auto" type="button">Connecter ma maison</button><button class="btn" id="ha-annuler" type="button" hidden>Annuler</button></div>
+  </div>
+  <p class="sous ml-dit" id="ha-etat" role="status"></p>
+  <div id="ha-oui" hidden>
+    <p class="sous" id="ha-phrases" hidden></p>
+    <div id="ha-appareils"></div>
+    <p class="sous" id="ha-reste" hidden></p>
+    <p class="sous">HAPPY ne déverrouille jamais une porte et ne désarme jamais l'alarme.</p>
+    <div class="rangee" style="padding:4px 0 8px"><button class="btn" id="ha-test" type="button">Actualiser</button><button class="btn danger" id="ha-off" type="button">Déconnecter</button></div>
+  </div>
+  <details id="ha-avance"><summary class="sous">Avancé : adresse et jeton</summary>
+  <div class="rangee" style="padding:0 0 4px"><input class="champ" id="ha-url" placeholder="Adresse (ex : http://homeassistant.local:8123)" aria-label="Adresse de Home Assistant" autocomplete="off" spellcheck="false"></div>
+  <div class="rangee" style="padding:0 0 4px"><input class="champ" id="ha-jeton" type="password" placeholder="Jeton d'accès longue durée" aria-label="Jeton d'accès longue durée" autocomplete="off"><button class="btn" id="ha-ok" type="button">Utiliser ce jeton</button></div>
+  <p class="sous">L'adresse seule suffit : écris-la, puis clique sur « Connecter ma maison ». Un jeton se crée dans Home Assistant › ton profil › Sécurité › Jetons d'accès longue durée.</p>
+  </details>
+  </div></details>
+  <details class="rg-pli" id="rg-recherche" name="rg-connexions" data-mots="tavily google web"><summary><h3>Recherche sur Internet</h3><small>HAPPY lit les pages et te répond</small><em class="rg-etat" hidden>Connecté</em></summary><div class="rg-dedans">
+  <p class="sous" id="v-rech-etat"></p>
+  <p class="sous">Veux-tu que je connecte la recherche web ? J'ouvre Tavily, je crée la clé et je la range. Je t'appelle seulement pour te connecter.</p>
+  <div class="rangee" style="padding:0 0 8px"><button class="btn primaire" id="v-rech-auto" type="button">Oui, connecte pour moi</button></div>
+  <details><summary class="sous">Avancé : coller une clé à la main</summary>
+  <div class="rangee" style="padding:0 0 8px"><input class="champ" id="v-rech" type="password" placeholder="Clé Tavily (tvly-…)" autocomplete="off"><button class="btn primaire" id="v-rech-ok">OK</button></div>
+  <p class="sous">Clé gratuite sur tavily.com (1 000 recherches par mois, sans carte bancaire). Sans clé, « cherche… » ouvre simplement Google.</p>
+  </details>
+  </div></details>
+  <details class="rg-avance"><summary>Réglages avancés</summary>
+  <details class="rg-pli" id="rg-google" name="rg-connexions" data-mots="agenda youtube calendrier"><summary><h3>Google</h3><small>Agenda et YouTube, plus long à préparer</small><em class="rg-etat" hidden>Connecté</em></summary><div class="rg-dedans">
+  <p class="sous" id="go-etat"></p>
+  <div class="rangee" style="padding:0 0 4px"><button class="btn primaire" id="go-connecter">Se connecter à Google</button><button class="btn" id="go-test">Tester</button><button class="btn danger" id="go-deco" hidden>Déconnecter</button></div>
+  <p class="sous">Clique, choisis ton compte Google, puis accepte.</p>
+  <div class="bascule"><span>Copier dans Google Agenda les rappels que je dicte</span><button class="btn" id="go-copie">—</button></div>
+  <div class="bascule"><span>Me prévenir avant un événement Google (minutes, 0 = jamais)</span><input class="champ court" id="go-rappel" type="number" min="0" max="120" style="max-width:80px"></div>
+  <details><summary>Avancé : préparer l'accès Google (une seule fois)</summary>
+  <div id="go-config">
+    <div class="rangee" style="padding:0 0 4px"><input class="champ" id="go-id" placeholder="Identifiant client (….apps.googleusercontent.com) ou contenu du fichier JSON" autocomplete="off" spellcheck="false"></div>
+    <div class="rangee" style="padding:0 0 4px"><input class="champ" id="go-secret" type="password" placeholder="Code secret du client (GOCSPX-…)" autocomplete="off"><button class="btn" id="go-enr">Enregistrer</button></div>
+  </div>
+    <ol class="sous">
+      <li>Ouvre console.cloud.google.com, crée un projet (ex : « HAPPY »).</li>
+      <li>« API et services » › « Bibliothèque » : active <b>Gmail API</b> et <b>Google Calendar API</b>.</li>
+      <li>« Écran de consentement OAuth » (ou « Google Auth Platform » › « Audience ») : type <b>Externe</b>, <b>ajoute ton adresse</b> dans « Utilisateurs tests » (sinon Google refuse : erreur 403). Puis <b>Publier l'application</b> (sinon Google te déconnecte tous les 7 jours ; l'avertissement « appli non validée » est normal pour un usage perso).</li>
+      <li>« Identifiants » (ou « Clients ») › « Créer » › « ID client OAuth » › type <b>Application de bureau</b>. Télécharge tout de suite le JSON (Google ne réaffiche plus le code secret), puis colle son contenu dans le premier champ.</li>
+      <li>Clique sur « Se connecter à Google » et coche toutes les cases.</li>
+    </ol>
+    <p class="sous">Ensuite : « des mails de Paul cette semaine ? », « lis-moi le dernier mail de la banque », « qu'est-ce que j'ai demain ? ». HAPPY n'envoie jamais un mail sans ta confirmation. Les jetons restent sur ce PC, chiffrés avec ton compte Windows.</p>
+  </details>
+  </div></details>
+  <details class="rg-pli" id="rg-mcp" name="rg-connexions" data-mots="serveur"><summary><h3>Outils MCP</h3><small>Relier d'autres logiciels à HAPPY</small></summary><div class="rg-dedans">
+  <div class="bascule"><span>Serveurs, catalogue d'outils et confiance ont maintenant leur propre page.</span><button class="btn" id="mcp-aller">Ouvrir Outils MCP</button></div>
+  </div></details>
+  </details>
 </div>
 <div class="rg-vol" data-rg="telephone">
-  <h3>Téléphone</h3>
+  <p class="rg-ou">Téléphone</p>
+  <div class="rg-fixe">
   <p class="sous" id="t-etat">…</p>
   <div class="bascule"><span>Accès depuis le téléphone</span><button class="btn" id="t-actif">—</button></div>
   <div id="t-detail" hidden>
@@ -835,123 +1047,104 @@
     <div id="t-appareils"></div>
     <p class="sous" id="t-msg"></p>
     <div id="t-reveil">
-      <h3>Réveil à distance</h3>
+  <details class="rg-pli" id="rg-reveil" name="rg-telephone" data-mots="mode repos veille"><summary><h3>Réveil à distance</h3><small>Retrouver ton PC en ligne depuis ton téléphone</small></summary><div class="rg-dedans">
       <p class="sous"><b>Mode repos</b> : l'écran s'éteint et la session se verrouille, mais le PC ne dort pas. HAPPY reste en ligne et le téléphone le réveille instantanément, de n'importe où. Dis « mode repos », ou utilise le bouton de l'appli.<br>
         Un PC <b>en veille ou éteint</b> ne peut pas être réveillé depuis le téléphone : choisis le mode repos quand tu t'éloignes.</p>
       <div class="rangee" style="padding:0 0 6px"><button class="btn primaire" id="al-repos">🌙 Mode repos maintenant</button></div>
       <div class="bascule"><span>Verrouiller la session en mode repos (recommandé : personne n'utilise ton PC pendant ce temps)</span><button class="btn" id="al-verrouiller">—</button></div>
       <div class="bascule"><span>Prévenir le téléphone quand le PC se réveille</span><button class="btn" id="al-notifier">—</button></div>
       <p class="sous" id="al-msg"></p>
+  </div></details>
     </div>
     <div id="t-groupe">
-      <h3>Plusieurs PC</h3>
+  <details class="rg-pli" id="rg-pc" name="rg-telephone" data-mots="relier clé synchroniser"><summary><h3>Plusieurs PC</h3><small>Partager ta mémoire entre tes ordinateurs</small></summary><div class="rg-dedans">
       <p class="sous">Relie tes PC : le téléphone utilisera celui qui est allumé, sans nouveau code. Sont partagés : téléphones appairés, notifications, discussions du téléphone, et aussi tes souvenirs, profils, tâches, agenda, notes et liste de courses (toutes les minutes quand les deux PC sont allumés ; sinon par le relais OneDrive, chiffré, au rallumage de l'autre PC : les deux PC doivent utiliser le même compte OneDrive). Réglages, clés, visages et routines restent propres à chaque PC.</p>
       <div id="g-membres"></div>
       <div class="rangee" style="padding:4px 0"><button class="btn" id="g-cle">Générer une clé de liaison</button><button class="btn" id="g-sync" hidden>Synchroniser</button><button class="btn danger" id="g-quitter" hidden>Quitter le groupe</button></div>
       <div id="g-cle-zone" hidden><code id="g-cle-val"></code><button class="btn" id="g-copier">⧉ Copier</button><p class="sous" id="g-cle-aide"></p></div>
       <div class="rangee" style="padding:4px 0"><input class="champ" id="g-saisie" placeholder="Colle ici la clé de liaison de l'autre PC" autocomplete="off" spellcheck="false"><button class="btn primaire" id="g-relier">Relier</button></div>
       <p class="sous" id="g-msg"></p>
+  </div></details>
     </div>
   </div>
-</div>
-<div class="rg-vol" data-rg="connexions">
-  <h3>Emploi du temps du lycée</h3>
-  <p class="sous">Colle le lien iCal de ton emploi du temps (Pronote : icône « Exporter » › iCal ; Hyperplanning, ENT ou Google Agenda : « adresse secrète au format iCal »). HAPPY le relit toutes les 20 minutes, te prévient avant chaque cours et quand un cours est annulé ou déplacé. Le lien reste sur ce PC.</p>
-  <p class="sous" id="em-etat"></p>
-  <div class="rangee" style="padding:0 0 4px"><span class="sous" id="em-ed" style="flex:1">EcoleDirecte : non connecté.</span><button class="btn" id="em-ed-ok">Connecter EcoleDirecte</button><button class="btn danger" id="em-ed-oublier" hidden>Déconnecter</button></div>
-  <p class="sous" id="em-perso-etat">Agenda perso (Apple, Google, Outlook) : non relié. iPhone : Calendrier › Calendriers › ⓘ › Calendrier public › Envoyer le lien.</p>
-  <div class="rangee" style="padding:0 0 4px"><input class="champ" id="em-perso-lien" placeholder="Lien de ton agenda perso : webcal://…icloud.com/…" autocomplete="off" spellcheck="false"><button class="btn primaire" id="em-perso-ok">Relier</button><button class="btn danger" id="em-perso-retirer" hidden>Retirer</button></div>
-  <div class="rangee" style="padding:0 0 4px"><input class="champ" id="em-lien" placeholder="https://… ou webcal://…" autocomplete="off" spellcheck="false"><button class="btn primaire" id="em-ok">Enregistrer</button><button class="btn" id="em-maj">Actualiser</button><button class="btn danger" id="em-retirer" hidden>Retirer</button></div>
-  <div class="bascule"><span>Me prévenir avant chaque cours</span><select class="champ" id="em-preavis" style="max-width:140px"><option value="0">Jamais</option><option value="5">5 min avant</option><option value="10">10 min avant</option><option value="15">15 min avant</option><option value="30">30 min avant</option></select></div>
-  <div class="bascule"><span>Me proposer d'ajouter les rendez-vous dont je parle (« j'ai un oral jeudi à 10h »)</span><button class="btn" id="em-detect">—</button></div>
-  <p class="sous" id="em-msg"></p>
-  <h3>Google (Gmail + Agenda)</h3>
-  <p class="sous" id="go-etat"></p>
-  <div class="rangee" style="padding:0 0 4px"><button class="btn primaire" id="go-connecter">Se connecter à Google</button><button class="btn" id="go-test">Tester</button><button class="btn danger" id="go-deco" hidden>Déconnecter</button></div>
-  <p class="sous">Clique, choisis ton compte Google, puis accepte.</p>
-  <div class="bascule"><span>Copier dans Google Agenda les rappels que je dicte</span><button class="btn" id="go-copie">—</button></div>
-  <div class="bascule"><span>Me prévenir avant un événement Google (minutes, 0 = jamais)</span><input class="champ court" id="go-rappel" type="number" min="0" max="120" style="max-width:80px"></div>
-  <div class="bascule"><span>Lecture des mails depuis le téléphone et Telegram</span><button class="btn" id="go-distant">—</button></div>
-  <details><summary>Avancé : préparer l'accès Google (une seule fois)</summary>
-  <div id="go-config">
-    <div class="rangee" style="padding:0 0 4px"><input class="champ" id="go-id" placeholder="Identifiant client (….apps.googleusercontent.com) ou contenu du fichier JSON" autocomplete="off" spellcheck="false"></div>
-    <div class="rangee" style="padding:0 0 4px"><input class="champ" id="go-secret" type="password" placeholder="Code secret du client (GOCSPX-…)" autocomplete="off"><button class="btn" id="go-enr">Enregistrer</button></div>
   </div>
-    <ol class="sous">
-      <li>Ouvre console.cloud.google.com, crée un projet (ex : « HAPPY »).</li>
-      <li>« API et services » › « Bibliothèque » : active <b>Gmail API</b> et <b>Google Calendar API</b>.</li>
-      <li>« Écran de consentement OAuth » (ou « Google Auth Platform » › « Audience ») : type <b>Externe</b>, <b>ajoute ton adresse</b> dans « Utilisateurs tests » (sinon Google refuse : erreur 403). Puis <b>Publier l'application</b> (sinon Google te déconnecte tous les 7 jours ; l'avertissement « appli non validée » est normal pour un usage perso).</li>
-      <li>« Identifiants » (ou « Clients ») › « Créer » › « ID client OAuth » › type <b>Application de bureau</b>. Télécharge tout de suite le JSON (Google ne réaffiche plus le code secret), puis colle son contenu dans le premier champ.</li>
-      <li>Clique sur « Se connecter à Google » et coche toutes les cases.</li>
-    </ol>
-    <p class="sous">Ensuite : « des mails de Paul cette semaine ? », « lis-moi le dernier mail de la banque », « qu'est-ce que j'ai demain ? ». HAPPY n'envoie jamais un mail sans ta confirmation. Les jetons restent sur ce PC, chiffrés avec ton compte Windows.</p>
-  </details>
-  <h3>Discord et Instagram</h3>
-  <p class="sous">HAPPY écrit tes messages, mais <b>ne publie jamais sans ton accord</b> : il te montre le texte et attend ton « oui » (à la voix ou avec le bouton « Publier »). Rien ne se publie depuis le téléphone.</p>
-  <p class="sous" id="so-msg"></p>
-
-  <h4>Discord</h4>
-  <details><summary>Comment connecter Discord ? (environ 5 minutes)</summary>
-    <ol class="sous">
-      <li>Ouvre la page <b>discord.com/developers/applications</b> et clique sur <b>New Application</b>. Donne-lui le nom « HAPPY ».</li>
-      <li>Dans le menu de gauche, clique sur <b>Bot</b>, puis sur <b>Reset Token</b>. Copie la clé qui s'affiche et colle-la dans la case ci-dessous.</li>
-      <li>Sur cette même page, active l'option <b>Message Content Intent</b> (elle permet à HAPPY de lire les messages).</li>
-      <li>Reviens ici, clique sur <b>Connecter</b>, puis sur le lien « Inviter le bot sur mon serveur » qui apparaît.</li>
-    </ol>
-  </details>
-  <div class="rangee" style="padding:0 0 4px"><input class="champ" id="so-discord" type="password" placeholder="Colle ici la clé secrète de ton bot Discord" autocomplete="off"><button class="btn primaire" id="so-discord-ok">Connecter</button></div>
-  <p class="sous" id="so-discord-etat"></p>
-  <div class="bascule" id="so-salon-zone" hidden><span>Salon où HAPPY écrit</span><select class="champ court" id="so-salon" style="max-width:220px"></select></div>
-  <div class="bascule" id="so-mentions-zone" hidden><span>Me prévenir quand quelqu'un parle à HAPPY</span><button class="btn" id="so-mentions">—</button></div>
-  <div class="bascule" id="so-mp-zone" hidden><span>Discuter avec HAPPY en message privé <b id="so-mp-qui"></b></span><span style="display:flex;gap:8px"><button class="btn" id="so-code">Lier mon compte</button><button class="btn" id="so-mp">—</button></span></div>
-  <p class="sous" id="so-code-msg"></p>
-  <div class="bascule" id="so-alertes-zone" hidden><span>Recevoir aussi mes alertes (minuteurs, rappels…) en message privé</span><button class="btn" id="so-alertes">—</button></div>
-
-  <h4>Instagram</h4>
-  <details><summary>Comment connecter Instagram ? (environ 15 minutes)</summary>
-    <ol class="sous">
-      <li>Dans l'application Instagram : Paramètres › Type de compte › <b>Passer à un compte professionnel</b>, puis choisis <b>Créateur</b> (gratuit, tu peux revenir en arrière).</li>
-      <li>Va sur <b>developers.facebook.com</b> et clique sur <b>Créer une app</b>. Choisis « Gérer les messages et le contenu sur Instagram ».</li>
-      <li>Dans « Configuration de l'API avec connexion Instagram », ajoute ton compte (accepte l'invitation dans l'application Instagram), puis clique sur <b>Générer un jeton</b>. Copie-le et colle-le dans la case ci-dessous.</li>
-      <li>Pour publier une image, HAPPY la met en ligne quelques secondes. La première fois, un lien s'affiche : clique dessus pour l'autoriser.</li>
-    </ol>
-  </details>
-  <div class="rangee" style="padding:0 0 4px"><input class="champ" id="so-insta" type="password" placeholder="Colle ici la clé d'accès Instagram" autocomplete="off"><button class="btn primaire" id="so-insta-ok">Connecter</button></div>
-  <p class="sous" id="so-insta-etat"></p>
-  <div id="so-historique"></div>
-
-  <h3>Telegram</h3>
-  <p class="sous">Telegram te permet de parler à HAPPY depuis ton téléphone, par message ou par vocal, même loin de chez toi.</p>
-  <p class="sous" id="tg-etat"></p>
-  <div class="rangee" style="padding:0 0 4px" id="tg-auto-zone"><button class="btn primaire" id="tg-auto">Connecter Telegram</button><a class="btn" id="tg-lien" target="_blank" rel="noopener" hidden>Ouvrir la discussion avec HAPPY</a></div>
-  <p class="sous" id="tg-auto-msg"></p>
-  <details id="tg-manuel"><summary>Connexion manuelle (si le bouton ne marche pas)</summary>
-    <ol class="sous">
-      <li>Dans Telegram, cherche le contact <b>@BotFather</b> et écris-lui <b>/newbot</b>.</li>
-      <li>Choisis un nom pour ton assistant. BotFather te répond avec une longue clé : copie-la et colle-la dans la case ci-dessous, puis clique sur <b>Connecter</b>.</li>
-      <li>Clique sur <b>Lier mon compte Telegram</b>. Un code s'affiche : envoie-le à ton assistant dans Telegram.</li>
-    </ol>
-    <div class="rangee" style="padding:0 0 4px"><input class="champ" id="tg-jeton" type="password" placeholder="Colle ici la clé donnée par BotFather" autocomplete="off"><button class="btn" id="tg-ok">Connecter</button></div>
-    <div class="rangee" style="padding:0 0 4px"><button class="btn" id="tg-code">Lier mon compte Telegram</button></div>
-  </details>
-  <p class="sous" id="tg-code-msg"></p>
-  <div id="tg-comptes"></div>
-  <div class="bascule"><span>Telegram activé</span><button class="btn" id="tg-actif">—</button></div>
-  <div class="bascule"><span>Recevoir aussi mes alertes (minuteurs, rappels…) sur Telegram</span><button class="btn" id="tg-alertes">—</button></div>
-  <p class="sous">À savoir : depuis Telegram, HAPPY ne peut pas ouvrir d'applications, envoyer de fichiers, éteindre l'ordinateur ni envoyer de mails.</p>
-  <h3>Outils et permissions</h3>
-  <p class="sous">Catalogue des outils réellement actifs. Pour chaque profil, tu peux ajouter un refus ciblé ou rétablir la politique par défaut. Cela ne contourne jamais les confirmations obligatoires ni les limites de sécurité.</p>
-  <div class="rangee outils-filtres">
-    <select class="champ court" id="outils-role" aria-label="Profil concerné"><option value="owner">Propriétaire</option><option value="guest">Invité</option><option value="remote">Téléphone</option><option value="agent">Agent</option></select>
-    <input class="champ" id="outils-recherche" placeholder="Rechercher un outil ou un risque…">
-  </div>
-  <p class="sous" id="outils-compteur"></p>
-  <div id="outils-catalogue"></div>
-  <p class="msg" id="outils-msg" aria-live="polite"></p>
-  <h3>Outils MCP</h3>
-  <div class="bascule"><span>Serveurs, catalogue d'outils et confiance ont maintenant leur propre page.</span><button class="btn" id="mcp-aller">Ouvrir Outils MCP</button></div>
 </div>
-<div class="rg-vol" data-rg="couts">
+<div class="rg-vol" data-rg="systeme">
+  <p class="rg-ou">Système</p>
+  <details class="rg-pli" id="rg-demarrage" name="rg-systeme" data-mots="lancer ctrl croix" data-win="1"><summary><h3>Démarrage et fenêtre</h3><small>Avec Windows, plein écran, raccourci clavier</small></summary><div class="rg-dedans">
+  <div class="bascule" data-win="1"><span>Raccourci global : <b id="v-raccourci">—</b></span><span><button class="btn" id="v-rac-changer">Changer</button> <button class="btn" id="v-rac-off">Désactiver</button></span></div>
+  <div class="bascule" data-win="1"><span>Lancer HAPPY au démarrage de Windows</span><button class="btn" data-cle="demarrage_windows">—</button></div>
+  <div class="bascule" data-win="1"><span>Démarrer en plein écran (commandes de fenêtre en haut à droite)</span><button class="btn" data-cle="demarrer_plein_ecran">—</button></div>
+  <div class="bascule" data-win="1"><span>La croix réduit dans la barre des tâches</span><button class="btn" data-cle="reduire_dans_la_barre">—</button></div>
+  </div></details>
+  <details class="rg-pli" id="rg-protection" name="rg-systeme" data-mots="sécurité intrusion alarme verrouiller"><summary><h3>Protection du PC</h3><small>Une alerte si quelqu'un touche à ton PC</small></summary><div class="rg-dedans">
+  <div class="bascule"><span>Protocole sécurité <b id="se-p-val"></b></span><button class="btn" id="se-p-arme">—</button></div>
+  <div class="bascule"><span>· Verrouiller le PC en cas d'intrusion</span><button class="btn" id="se-p-verrou">—</button></div>
+  <div class="bascule"><span>· Photo avec la webcam (envoyée sur Telegram)</span><button class="btn" id="se-p-photo">—</button></div>
+  <div class="bascule"><span>· Détecter aussi le mouvement devant la webcam</span><button class="btn" id="se-p-webcam">—</button></div>
+  <p class="sous" id="se-p-etat">Ne se désactive jamais à la voix : depuis le téléphone, Telegram, ce bouton, ou en déverrouillant Windows.</p>
+  </div></details>
+  <details class="rg-pli" id="rg-pilotage" name="rg-systeme" data-mots="copilote contrôle"><summary><h3>Piloter mon PC</h3><small>HAPPY se sert de la souris et du clavier pour toi</small></summary><div class="rg-dedans">
+  <div class="bascule"><span>HAPPY peut piloter mon PC (souris et clavier) <b id="co-info"></b></span><button class="btn" id="co-actif" type="button">—</button></div>
+  <p class="sous">« Clique sur Suivant », « prends la main et corrige l'arrondi dans ce code ». HAPPY lit la fenêtre affichée et l'envoie à ton IA pour choisir ses gestes. Il demande ton « oui » avant d'envoyer, publier, payer, supprimer ou installer, et n'écrit jamais dans un champ de mot de passe. Échap l'arrête.</p>
+  <div class="rangee" style="padding:0 0 4px"><button class="btn" id="co-essai" type="button">Tester sur ce PC</button><span class="sous" id="co-essai-etat"></span></div>
+  <div id="co-essai-liste"></div>
+  </div></details>
+  <details class="rg-pli" id="rg-gestes" name="rg-systeme" data-mots="caméra main"><summary><h3 id="ge-titre">Contrôle par gestes</h3><small>Commander HAPPY avec la main, devant la webcam</small></summary><div class="rg-dedans">
+  <div class="bascule"><span>Contrôle par gestes (webcam) <b id="ge-info"></b></span><button class="btn" id="ge-actif">—</button></div>
+  <p class="sous" id="ge-etat">Mets ta main dans la zone et garde le geste une demi-seconde, sans bouger : un anneau se remplit, puis l'action part. Les images restent sur le PC et ne sont jamais enregistrées : cet aperçu ne montre que la forme de ta main.</p>
+  <div class="gestes">
+    <div id="ge-apercu" hidden><canvas id="ge-toile" width="320" height="240" role="img" aria-label="Ta main et la zone de détection"></canvas>
+      <p class="sous" id="ge-direct" aria-live="polite">Montre ta main à la webcam.</p>
+      <div class="rangee" style="padding:0"><button class="btn primaire" id="ge-calibrer">🎯 Régler la zone avec ma main</button><button class="btn" id="ge-oublier" hidden>Zone d'origine</button></div></div>
+    <div id="ge-liste" role="group" aria-labelledby="ge-titre"></div>
+  </div>
+  </div></details>
+  <details class="rg-pli" id="rg-video" name="rg-systeme" data-mots="animation mp4"><summary><h3>Vidéo explicative</h3><small>HAPPY t'explique un sujet en vidéo</small></summary><div class="rg-dedans">
+  <div id="ex-zone"></div>
+  </div></details>
+  <details class="rg-pli" id="rg-sauvegarde" name="rg-systeme" data-mots="restaurer copie"><summary><h3>Sauvegarde</h3><small>Garder une copie de tes données</small></summary><div class="rg-dedans">
+  <p class="sous">Mémoire, profils, modes, agenda, réglages : une copie automatique par semaine (les 8 dernières sont gardées). <span id="sv-cles"></span> Tes souvenirs et ton agenda y restent lisibles : ne partage pas une sauvegarde.</p>
+  <div class="mia-pas" id="sv-nettoyage" hidden style="margin-bottom:12px"><p class="sous" style="margin:0"><b id="sv-nettoyage-titre"></b> <span id="sv-nettoyage-texte"></span></p><div><button class="btn primaire" id="sv-nettoyer">Nettoyer les anciennes sauvegardes</button></div></div>
+  <div class="mia-pas" id="sv-ancien" hidden style="margin-bottom:12px"><p class="sous" style="margin:0"><b>Un ancien dossier garde des clés lisibles.</b> <span id="sv-ancien-texte"></span></p><div><button class="btn" id="sv-ancien-ouvrir">Ouvrir l'ancien dossier</button></div></div>
+  <div id="sv-liste" style="margin-bottom:8px"></div>
+  <div class="rangee" style="padding:0 0 6px"><button class="btn primaire" id="sv-creer">Sauvegarder maintenant</button><button class="btn" id="sv-dossier">Ouvrir le dossier</button></div>
+  <div class="bascule"><span>Sauvegarde automatique hebdomadaire</span><button class="btn" id="sv-auto">—</button></div>
+  <p class="sous" id="sv-msg" role="status"></p>
+  </div></details>
+  <details class="rg-pli" id="rg-retours" name="rg-systeme" data-mots="bug erreur problème signaler rapport rgpd confidentialité vie privée"><summary><h3>Aider à améliorer HAPPY</h3><small>Envoyer les erreurs à son créateur, si tu veux</small></summary><div class="rg-dedans">
+  <div id="ret-ligne" hidden>
+    <p class="sous">Quand HAPPY rencontre une erreur, il envoie sa version, ton système et l'endroit du code en cause. Jamais tes conversations, ton nom, tes fichiers ni tes clés. Le rapport est chiffré, sans rien qui permette de te retrouver.</p>
+    <div class="bascule"><span>Envoyer les erreurs automatiquement</span><button class="btn" id="ret-auto">—</button></div>
+  </div>
+  <div class="rangee" style="padding:6px 0"><button class="btn" id="ret-signaler">Signaler un problème</button></div>
+  <div id="ret-createur" hidden>
+    <p class="sous" id="ret-acces"></p>
+    <div class="rangee" style="padding:0 0 6px"><button class="btn" id="ret-page"></button></div>
+  </div>
+  <p class="sous" id="ret-info" role="status"></p>
+  </div></details>
+  <details class="rg-pli" id="rg-application" name="rg-systeme" data-mots="fermer bienvenue"><summary><h3>Relancer ou quitter</h3><small>L'assistant de démarrage, ou fermer HAPPY</small></summary><div class="rg-dedans">
+  <div class="rangee" style="padding:0"><button class="btn" id="v-bienvenue">Relancer l'assistant de démarrage</button><button class="btn danger" id="v-quitter-app">Quitter HAPPY</button></div>
+  </div></details>
+  <details class="rg-avance"><summary>Réglages avancés</summary>
+  <details class="rg-pli" id="rg-evolution" name="rg-systeme" data-mots="évolution leçons autonomie"><summary><h3>HAPPY se perfectionne</h3><small>Il apprend de ses erreurs, avec ton accord</small></summary><div class="rg-dedans">
+  <p class="sous" id="ev-etat"></p>
+  <div class="bascule"><span>Niveau d'autonomie</span><select class="champ court" id="ev-niveau" style="max-width:52%"><option value="off">Désactivée (aucun journal)</option><option value="proposer">Proposer (je valide tout)</option><option value="autonome">Autonome (leçons sûres appliquées seules)</option></select></div>
+  <div class="bascule"><span>Réfléchir chaque jour à partir de (heure)</span><input class="champ court" id="ev-heure" type="number" min="0" max="23" style="max-width:80px"></div>
+  <div class="rangee" style="padding:0 0 6px"><button class="btn primaire" id="ev-go">Réfléchir maintenant</button></div>
+  <p class="sous" id="ev-progres"></p>
+  <h4>Propositions</h4>
+  <div id="ev-props"></div>
+  <h4>Leçons appliquées</h4>
+  <div id="ev-lecons"></div>
+  <h4>Historique</h4>
+  <div id="ev-hist"></div>
+  <details><summary>Écartées automatiquement</summary><div id="ev-ecartees"></div></details>
+  <p class="sous">Chaque nuit (ou au premier moment calme après l'heure choisie), HAPPY relit sa journée. Il repère tes habitudes (pour te proposer des routines) et ses erreurs : quand tu l'as corrigé, quand tu as répété, quand un outil a échoué. Il en tire des leçons, et vérifie ensuite qu'elles aident vraiment : une leçon qui fait augmenter les corrections est retirée toute seule. <b>Gardes-fous :</b> il ne touche jamais à son code, à ses réglages, à ses permissions ni à la sécurité ; une leçon qui parle de confirmation, de mot de passe, d'envoi de mail, de suppression ou d'extinction est refusée d'office ; 12 leçons au plus ; les routines demandent toujours ton accord ; tout s'annule ici. Le journal reste sur ce PC (30 jours, sans le contenu des mails ni des pages lues). Sur Telegram : /propositions, /valider N, /refuser N.</p>
+  <div class="rangee" style="padding:4px 0"><button class="btn danger" id="ev-effacer">Effacer le journal</button></div>
+  </div></details>
+  <details class="rg-pli" id="rg-couts" name="rg-systeme" data-mots="jetons budget tarif quota groq prix"><summary><h3>Coûts et qualité</h3><small>Ce que tes IA consomment, et leur vitesse</small></summary><div class="rg-dedans">
   <div class="cq-resume" id="cq-resume"></div>
   <div class="cq-tuiles" id="cq-tuiles"></div>
   <p class="sous cq-discret">Seulement des nombres sont enregistrés, jamais tes conversations. <a href="#" id="cq-actualiser">Actualiser</a></p>
@@ -983,75 +1176,18 @@
   <div class="rangee" style="padding:4px 0"><input class="champ court" id="ce-budget" type="number" min="0" step="any" placeholder="Budget quotidien $ (0 = désactivé)"><button class="btn primaire" id="ce-cout-enregistrer">Enregistrer les tarifs</button></div>
   <p class="sous" id="ce-cout-msg" aria-live="polite"></p>
   </details>
-</div>
-<div class="rg-vol" data-rg="evolution">
-  <h3>HAPPY se perfectionne</h3>
-  <p class="sous" id="ev-etat"></p>
-  <div class="bascule"><span>Niveau d'autonomie</span><select class="champ court" id="ev-niveau" style="max-width:52%"><option value="off">Désactivée (aucun journal)</option><option value="proposer">Proposer (je valide tout)</option><option value="autonome">Autonome (leçons sûres appliquées seules)</option></select></div>
-  <div class="bascule"><span>Réfléchir chaque jour à partir de (heure)</span><input class="champ court" id="ev-heure" type="number" min="0" max="23" style="max-width:80px"></div>
-  <div class="rangee" style="padding:0 0 6px"><button class="btn primaire" id="ev-go">Réfléchir maintenant</button></div>
-  <p class="sous" id="ev-progres"></p>
-  <h3>Propositions</h3>
-  <div id="ev-props"></div>
-  <h3>Leçons appliquées</h3>
-  <div id="ev-lecons"></div>
-  <h3>Historique</h3>
-  <div id="ev-hist"></div>
-  <details><summary>Écartées automatiquement</summary><div id="ev-ecartees"></div></details>
-  <p class="sous">Chaque nuit (ou au premier moment calme après l'heure choisie), HAPPY relit sa journée. Il repère tes habitudes (pour te proposer des routines) et ses erreurs : quand tu l'as corrigé, quand tu as répété, quand un outil a échoué. Il en tire des leçons, et vérifie ensuite qu'elles aident vraiment : une leçon qui fait augmenter les corrections est retirée toute seule. <b>Gardes-fous :</b> il ne touche jamais à son code, à ses réglages, à ses permissions ni à la sécurité ; une leçon qui parle de confirmation, de mot de passe, d'envoi de mail, de suppression ou d'extinction est refusée d'office ; 12 leçons au plus ; les routines demandent toujours ton accord ; tout s'annule ici. Le journal reste sur ce PC (30 jours, sans le contenu des mails ni des pages lues). Sur Telegram : /propositions, /valider N, /refuser N.</p>
-  <div class="rangee" style="padding:4px 0"><button class="btn danger" id="ev-effacer">Effacer le journal</button></div>
-</div>
-<div class="rg-vol" data-rg="systeme">
-  <h3>Affichage</h3>
-  <div class="bascule"><span>Apparence</span><button class="btn" id="v-mode">—</button></div>
-  <div class="bascule"><span>Contraste renforcé (textes et traits plus marqués)</span><button class="btn" id="v-contraste" type="button">—</button></div>
-  <div class="bascule"><span>Sons discrets (écoute, fin de réponse, alertes)</span><button class="btn" id="v-sons">—</button></div>
-  <div class="bascule" style="flex-wrap:wrap"><span>Volume des sons <b id="v-sons-val"></b></span><input type="range" id="v-sons-vol" min="0" max="100" step="5" style="width:100%;margin-top:6px"></div>
-  <div class="bascule"><span>Mode Économie (fond fixe, moins d'animations, caméra et gestes ralentis) <b id="v-reduit-raison"></b></span><button class="btn" id="v-reduit" type="button">—</button></div>
-  <div class="bascule"><span>HUD holographique (petit panneau toujours au premier plan) <b id="hu-info"></b></span><button class="btn" id="hu-actif">—</button></div>
-  <div class="bascule"><label for="hu-forme">Forme du HUD</label><select class="champ" id="hu-forme" style="width:auto"><option value="panneau">Grand panneau</option><option value="reacteur">Réacteur Ark seulement</option></select></div>
-  <div class="bascule" id="hu-reacteur-l"><label for="hu-reacteur">Taille du réacteur</label><select class="champ" id="hu-reacteur" style="width:auto"><option value="petit">Petit</option><option value="moyen">Moyen</option><option value="grand">Grand</option></select></div>
-  <p class="sous" id="hu-reacteur-aide">Clic : écrire à HAPPY (ou Ctrl+Alt+H, partout). Clic droit : le menu. Il se déplace à la souris.</p>
-  <div class="bascule" id="hu-compact-l"><span>HUD compact (heure, état et dernier échange)</span><button class="btn" id="hu-compact" type="button">—</button></div>
-  <div class="bascule" id="hu-transp-l"><span>HUD translucide au repos, opaque quand HAPPY te parle</span><button class="btn" id="hu-transp">—</button></div>
-  <div class="bascule" id="hu-opacite-l"><label for="hu-opacite">Opacité du HUD au repos <b id="hu-opacite-val"></b></label><input type="range" id="hu-opacite" min="50" max="95" step="5" style="width:160px"></div>
-  <div class="bascule"><span>HAPPY peut piloter mon PC (souris et clavier) <b id="co-info"></b></span><button class="btn" id="co-actif" type="button">—</button></div>
-  <p class="sous">« Clique sur Suivant », « prends la main et corrige l'arrondi dans ce code ». HAPPY lit la fenêtre affichée et l'envoie à ton IA pour choisir ses gestes. Il demande ton « oui » avant d'envoyer, publier, payer, supprimer ou installer, et n'écrit jamais dans un champ de mot de passe. Échap l'arrête.</p>
-  <div class="rangee" style="padding:0 0 4px"><button class="btn" id="co-essai" type="button">Tester sur ce PC</button><span class="sous" id="co-essai-etat"></span></div>
-  <div id="co-essai-liste"></div>
-  <div class="bascule"><span>✨ Vidéo explicative animée</span></div>
-  <div id="ex-zone"></div>
-  <h3 id="ge-titre">Contrôle par gestes</h3>
-  <div class="bascule"><span>Contrôle par gestes (webcam) <b id="ge-info"></b></span><button class="btn" id="ge-actif">—</button></div>
-  <p class="sous" id="ge-etat">Mets ta main dans la zone et garde le geste une demi-seconde, sans bouger : un anneau se remplit, puis l'action part. Les images restent sur le PC et ne sont jamais enregistrées : cet aperçu ne montre que la forme de ta main.</p>
-  <div class="gestes">
-    <div id="ge-apercu" hidden><canvas id="ge-toile" width="320" height="240" role="img" aria-label="Ta main et la zone de détection"></canvas>
-      <p class="sous" id="ge-direct" aria-live="polite">Montre ta main à la webcam.</p>
-      <div class="rangee" style="padding:0"><button class="btn primaire" id="ge-calibrer">🎯 Régler la zone avec ma main</button><button class="btn" id="ge-oublier" hidden>Zone d'origine</button></div></div>
-    <div id="ge-liste" role="group" aria-labelledby="ge-titre"></div>
+  </div></details>
+  <details class="rg-pli" id="rg-outils" name="rg-systeme" data-mots="droits interdire risque"><summary><h3>Outils et permissions</h3><small>Ce que chaque profil a le droit de faire</small></summary><div class="rg-dedans">
+  <p class="sous">Catalogue des outils réellement actifs. Pour chaque profil, tu peux ajouter un refus ciblé ou rétablir la politique par défaut. Cela ne contourne jamais les confirmations obligatoires ni les limites de sécurité.</p>
+  <div class="rangee outils-filtres">
+    <select class="champ court" id="outils-role" aria-label="Profil concerné"><option value="owner">Propriétaire</option><option value="guest">Invité</option><option value="remote">Téléphone</option><option value="agent">Agent</option></select>
+    <input class="champ" id="outils-recherche" placeholder="Rechercher un outil ou un risque…">
   </div>
-  <div id="sec-windows">
-  <h3>Utilisation quotidienne</h3>
-  <div class="bascule" data-win="1"><span>Raccourci global : <b id="v-raccourci">—</b></span><span><button class="btn" id="v-rac-changer">Changer</button> <button class="btn" id="v-rac-off">Désactiver</button></span></div>
-  <div class="bascule" data-win="1"><span>Lancer HAPPY au démarrage de Windows</span><button class="btn" data-cle="demarrage_windows">—</button></div>
-  <div class="bascule" data-win="1"><span>Démarrer en plein écran (commandes de fenêtre en haut à droite)</span><button class="btn" data-cle="demarrer_plein_ecran">—</button></div>
-  <div class="bascule" data-win="1"><span>La croix réduit dans la barre des tâches</span><button class="btn" data-cle="reduire_dans_la_barre">—</button></div>
-  <div class="bascule"><span>Interruption vocale (« stop », « tais-toi »)</span><button class="btn" data-cle="interruption_vocale">—</button></div>
-  <div class="bascule"><span>Couper la parole naturellement (n'importe quelle phrase l'arrête et devient ta demande)</span><button class="btn" id="tr-naturelle">—</button></div>
-  <div class="bascule" style="flex-wrap:wrap"><span>Fin de phrase : HAPPY répond après <b id="tr-fin-val"></b> de silence</span><input type="range" id="tr-fin" min="0.3" max="1.5" step="0.1" style="width:180px"></div>
-  <p class="sous" id="tr-latence">Avec des enceintes fortes, le micro peut entendre HAPPY : un filtre ignore sa propre voix, mais un casque reste l'idéal.</p>
-  <div class="bascule"><span>Réponses vocales en flux (parle dès les premiers mots)</span><button class="btn" data-cle="voix_streaming">—</button></div>
-  </div>
-  <h3>Sauvegarde</h3>
-  <p class="sous">Mémoire, profils, modes, agenda, réglages : une copie automatique par semaine (les 8 dernières sont gardées). <span id="sv-cles"></span> Tes souvenirs et ton agenda y restent lisibles : ne partage pas une sauvegarde.</p>
-  <div class="mia-pas" id="sv-nettoyage" hidden style="margin-bottom:12px"><p class="sous" style="margin:0"><b id="sv-nettoyage-titre"></b> <span id="sv-nettoyage-texte"></span></p><div><button class="btn primaire" id="sv-nettoyer">Nettoyer les anciennes sauvegardes</button></div></div>
-  <div class="mia-pas" id="sv-ancien" hidden style="margin-bottom:12px"><p class="sous" style="margin:0"><b>Un ancien dossier garde des clés lisibles.</b> <span id="sv-ancien-texte"></span></p><div><button class="btn" id="sv-ancien-ouvrir">Ouvrir l'ancien dossier</button></div></div>
-  <div id="sv-liste" style="margin-bottom:8px"></div>
-  <div class="rangee" style="padding:0 0 6px"><button class="btn primaire" id="sv-creer">Sauvegarder maintenant</button><button class="btn" id="sv-dossier">Ouvrir le dossier</button></div>
-  <div class="bascule"><span>Sauvegarde automatique hebdomadaire</span><button class="btn" id="sv-auto">—</button></div>
-  <p class="sous" id="sv-msg" role="status"></p>
-  <h3>Application</h3>
-  <div class="rangee" style="padding:0"><button class="btn" id="v-bienvenue">Relancer l'assistant de démarrage</button><button class="btn danger" id="v-quitter-app">Quitter HAPPY</button></div>
+  <p class="sous" id="outils-compteur"></p>
+  <div id="outils-catalogue"></div>
+  <p class="msg" id="outils-msg" aria-live="polite"></p>
+  </div></details>
+  </details>
 </div>
         </div>
       </div>

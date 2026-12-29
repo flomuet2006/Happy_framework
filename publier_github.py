@@ -47,7 +47,8 @@ FABRICATION = "mac-linux.yml"
 FABRIQUE = {"construire_app.py", "publier_github.py", "modele_entrainement.py", "installer.sh", "requirements.txt", "requirements-options.txt"}
 # Ce que ce dépôt garde pour happy_release -> où ça va là-bas.
 VITRINE = {"README.md": "README.md", "README.fr.md": "README.fr.md", "index.html": "index.html",
-           "workflows/" + FABRICATION: ".github/workflows/" + FABRICATION}
+           "workflows/" + FABRICATION: ".github/workflows/" + FABRICATION,
+           "workflows/windows.yml": ".github/workflows/windows.yml"}         # l'installeur Windows (publier_windows.py)
 
 
 def version() -> str:
@@ -232,13 +233,16 @@ def etiqueter(code: str, tag: str, commit: str, publiee: bool):
         api(f"repos/{code}/git/refs", "POST", {"ref": f"refs/tags/{tag}", "sha": commit})
 
 
-def accorder_vitrine(depot: str, v: str) -> bool:
-    """Recopie .github/happy_release/ dans happy_release, en un seul commit. False si tout y était déjà."""
+def accorder_vitrine(depot: str, v: str, seulement: tuple = ()) -> bool:
+    """Recopie .github/happy_release/ dans happy_release, en un seul commit. False si tout y était déjà.
+    « seulement » : ces fichiers-là et pas les autres (avant la publication, version.json ne doit pas encore annoncer la version)."""
     fichiers = {"version.json": json.dumps({"version": v, "url": f"https://github.com/{depot}/releases/latest", "notes": f"HAPPY {affichee(v)}"},
                                            ensure_ascii=False, indent=2) + "\n"}
     for ici, la_bas in VITRINE.items():
         with open(os.path.join(ICI, ".github", "happy_release", *ici.split("/")), encoding="utf-8") as f:
             fichiers[la_bas] = f.read()
+    if seulement:
+        fichiers = {c: t for c, t in fichiers.items() if c in seulement}
     branche = api(f"repos/{depot}")["default_branch"]
     commit = api(f"repos/{depot}/git/ref/heads/{branche}")["object"]["sha"]
     arbre = api(f"repos/{depot}/git/trees/{commit}?recursive=1")
@@ -269,6 +273,25 @@ def emballer_prives(v: str) -> list:
     if len(morceaux) > SECRETS_MAX:
         raise SystemExit(f"[ERREUR] Les modules privés sont devenus trop gros pour {SECRETS_MAX} secrets GitHub : préviens Claude.")
     return morceaux
+
+
+def envoyer_prives(depot: str, v: str):
+    """Range les modules privés dans les secrets du dépôt."""
+    morceaux = emballer_prives(v)
+    for i in range(1, SECRETS_MAX + 1):
+        if i <= len(morceaux):
+            gh("secret", "set", f"{NOM_SECRET}{i}", "--repo", depot, entree=morceaux[i - 1])
+        else:
+            gh("secret", "delete", f"{NOM_SECRET}{i}", "--repo", depot, verifier=False)      # reste d'une version plus grosse
+
+
+def archiver_gros(dossier: str, gros: list) -> str:
+    """Les gros fichiers de web/ dans une archive. Renvoie son chemin."""
+    archive = os.path.join(dossier, GROS)
+    with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as z:
+        for f in gros:
+            z.write(os.path.join(ICI, *f.split("/")), f)
+    return archive
 
 
 def deballer_prives() -> int:
@@ -358,17 +381,9 @@ def main(argv=None) -> int:
         signature = cle_createur.signer_maj(v, os.path.basename(INSTALLEUR), empreinte)
     etiqueter(code, tag, commit, existe)
     print("  Consignes  :", "mises à jour dans " + depot if accorder_vitrine(depot, v) else "déjà à jour")
-    morceaux = emballer_prives(v)
-    for i in range(1, SECRETS_MAX + 1):
-        if i <= len(morceaux):
-            gh("secret", "set", f"{NOM_SECRET}{i}", "--repo", depot, entree=morceaux[i - 1])
-        else:
-            gh("secret", "delete", f"{NOM_SECRET}{i}", "--repo", depot, verifier=False)      # reste d'une version plus grosse
+    envoyer_prives(depot, v)
     with tempfile.TemporaryDirectory() as tmp:
-        archive = os.path.join(tmp, GROS)
-        with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as z:
-            for f in gros:
-                z.write(os.path.join(ICI, *f.split("/")), f)
+        archive = archiver_gros(tmp, gros)
         fichier_sha = os.path.join(tmp, "Happy-Setup.exe.sha256")
         with open(fichier_sha, "w", encoding="ascii") as f:
             f.write(f"{empreinte}  Happy-Setup.exe\n")

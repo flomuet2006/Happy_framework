@@ -27,7 +27,6 @@ Sécurité : on ne relance que des programmes vus ouverts sur CE PC (chemin .exe
 par leur nom dans la liste des applis installées. Les documents rouverts sont limités à des types sûrs (bureautique,
 PDF, images, texte) : jamais un script ni un exécutable. Les titres de fenêtres ne sont pas gardés.
 """
-import json
 import os
 import re
 import socket
@@ -36,6 +35,8 @@ import sys
 import threading
 import time
 import unicodedata
+
+import happy_disque
 
 _core = None
 _verrou = threading.Lock()
@@ -93,20 +94,11 @@ def _donnees() -> str:
 
 
 def _lire() -> dict:
-    try:
-        with open(os.path.join(_donnees(), FICHIER), encoding="utf-8") as f:
-            d = json.load(f)
-        return d if isinstance(d, dict) else {}
-    except (OSError, ValueError):
-        return {}
+    return happy_disque.lire_json(os.path.join(_donnees(), FICHIER), {}, dict)
 
 
 def _ecrire(d: dict):
-    chemin = os.path.join(_donnees(), FICHIER)
-    os.makedirs(os.path.dirname(chemin), exist_ok=True)
-    with open(chemin + ".tmp", "w", encoding="utf-8") as f:
-        json.dump(d, f, ensure_ascii=False, indent=1)
-    os.replace(chemin + ".tmp", chemin)
+    happy_disque.ecrire_json(os.path.join(_donnees(), FICHIER), d, indent=1)
 
 
 def _alerter(texte: str, urgent: bool = False):
@@ -423,6 +415,8 @@ _RE_TELECH = re.compile(rf"^(?:le |les |mon |mes )?telechargements?(?: en cours)
 _RE_CALCUL = re.compile(rf"^(?:le pc|l'ordi|l'ordinateur|le calcul|la compilation|le build|le rendu|l'export|l'exportation|"
                         rf"l'installation|la mise a jour|le traitement|l'encodage|la conversion|la copie)(?: a fini de \w+| (?:{_FINI}))$")
 _RE_FERME = re.compile(rf"^(.{{2,40}}?) (?:se ferme|est ferme|se termine|a fini|a termine|(?:{_FINI})|s'arrete|plante)$")
+_RE_HAPPY_FINI = re.compile(r"^(?:tu|t')\s*(?:as|auras|aura|a)\s+(?:tout\s+)?(?:fini|termine)$")
+_RE_PRONOM = re.compile(r"^(?:tu|il|elle|on|ils|elles|nous|vous|je|j'|c'|ca|cela|tout)(?:\s|\b)")
 _RE_ARRIVE = re.compile(r"^(.{2,40}?) (?:arrive|se connecte|rentre|est la|revient|est a la maison)$")
 _RE_PART = re.compile(r"^(.{2,40}?) (?:part|se deconnecte|s'en va|quitte la maison)$")
 _PARTIELS = (".crdownload", ".part", ".partial", ".download", ".opdownload", ".!ut")
@@ -506,7 +500,7 @@ def ajouter_surveillance(phrase: str, maintenant: float = None) -> str:
                                        "texte": f"{'l’arrivée' if arrive else 'le départ'} de {a['nom']}"})
                 return f"D'accord : je te préviens dès que {a['nom']} {'se connecte au Wi-Fi' if arrive else 'se déconnecte du Wi-Fi'}."
     m = _RE_FERME.match(q)
-    if m:
+    if m and not _RE_PRONOM.match(q):                   # « quand tu as fini » parle de HAPPY, pas d'une appli
         cible = _n(m.group(1)).strip()
         cible = re.sub(r"^(?:le |la |l'|les |mon |ma |mes )", "", cible)
         procs = [p for p in _processus() if not ignore(p["nom"])]
@@ -718,6 +712,11 @@ def repondre(texte: str):
     if _RE_EXPLIQUE.match(n):
         return expliquer_erreur()
     m = _RE_QUAND.match(n)
+    if m and _RE_HAPPY_FINI.match(m.group(2)):          # il parle de HAPPY : la fin de ses travaux est annoncée d'elle-même
+        travaux = sys.modules.get("happy_orchestrateur")
+        if travaux is not None and travaux.instantane()["actives"]:
+            return "D'accord, je te préviens dès que j'ai fini."
+        return "Je n'ai rien en cours en ce moment."
     if m:
         r = ajouter_surveillance(m.group(2))
         # formulation non reconnue (ou vraie question : « dis-moi quand est le match ») : l'IA prend la main,

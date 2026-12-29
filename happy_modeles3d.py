@@ -26,6 +26,7 @@ import unicodedata
 import urllib.parse
 import urllib.request
 
+import happy_disque
 import happy_forge
 
 _core = None
@@ -443,19 +444,11 @@ def _dossier() -> str:
 
 
 def _fiches() -> dict:
-    try:
-        with open(os.path.join(_dossier(), "collection.json"), encoding="utf-8") as f:
-            d = json.load(f)
-        return d if isinstance(d, dict) else {}
-    except (OSError, ValueError):
-        return {}
+    return happy_disque.lire_json(os.path.join(_dossier(), "collection.json"), {}, dict)
 
 
 def _garder_fiches(d: dict):
-    chemin = os.path.join(_dossier(), "collection.json")
-    with open(chemin + ".part", "w", encoding="utf-8") as f:
-        json.dump(d, f, ensure_ascii=False, indent=1)
-    os.replace(chemin + ".part", chemin)
+    happy_disque.ecrire_json(os.path.join(_dossier(), "collection.json"), d, indent=1)
 
 
 def _nom_fichier(nom: str) -> str:

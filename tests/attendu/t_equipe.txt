@@ -3,7 +3,7 @@
    Zoé attend le « oui » : True | mails partis : 0
    envoyer le mail préparé | €. Zoé attend ton « oui » : envoyer le mail préparé.
    True | fini : True fini | mails partis : 1
-   parties : [('iris', 'ok', 'Google Gemini', 1), ('plume', 'ok', 'Mistral', 0), ('zoe', 'ok', 'Mistral', 0)] | dépendances : [[], [1], [2]]
+   parties : [('iris', 'ok', 'Google Gemini', 1), ('plume', 'ok', 'Google Gemini', 0), ('zoe', 'ok', 'Mistral', 0)] | dépendances : [[], [1], [2]]
    Plume a reçu le travail d'Iris : True | voix : ['Zoé demande ton accord : je peux envoyer le mail préparé ? Réponds « oui » ou « non » (ou « oui pour la tâche 3 »).', "L'équipe a fini. Tout est prêt."]
    rapport : Tout est prêt. /  / - 89 € chez Kubii
 === 2) un « non » : rien ne part
@@ -17,6 +17,11 @@
    Iris ne reçoit pas la demande entière : True | elle peut servir : True
    demandes privées parties chez elle : 0
    Kilo seulement s'il n'y a rien d'autre : ['kilo']
+=== 4 bis) l'IA de chaque agent est annoncée, et c'est bien elle qui travaille
+   {'Iris': 'Mistral', 'Otto': 'Google Gemini', 'Milo': 'Mistral', 'Plume': 'Google Gemini', 'Zoé': 'Mistral', 'Véra': 'Google Gemini'}
+   C'est parti, l'équipe s'en occupe. J
+   Zoé avait annoncé Mistral et a travaillé avec Mistral
+   aucune IA : {''}
 === 5) toutes les IA en pause : l'agent attend, puis reprend
    C'est parti, l'équipe s'en occupe. J
    attend une IA : True | en_cours
@@ -31,12 +36,35 @@
    C'est parti, l'équipe s'en occupe. J
    J'arrête l'équipe. Ce qui est déjà fait reste fait. | True annule ['annule', 'annule']
 === 8) bilans réels, et rien n'est rejoué après un redémarrage
-   {'Iris': {'ok': 2, 'a_verifier': 0, 'echec': 0}, 'Otto': {'ok': 0, 'a_verifier': 0, 'echec': 0}, 'Milo': {'ok': 1, 'a_verifier': 0, 'echec': 0}, 'Plume': {'ok': 1, 'a_verifier': 0, 'echec': 0}, 'Zoé': {'ok': 2, 'a_verifier': 0, 'echec': 0}, 'Véra': {'ok': 0, 'a_verifier': 0, 'echec': 0}}
+   {'Iris': {'ok': 2, 'a_verifier': 0, 'echec': 0}, 'Otto': {'ok': 0, 'a_verifier': 0, 'echec': 0}, 'Milo': {'ok': 1, 'a_verifier': 0, 'echec': 0}, 'Plume': {'ok': 1, 'a_verifier': 0, 'echec': 0}, 'Zoé': {'ok': 3, 'a_verifier': 0, 'echec': 0}, 'Véra': {'ok': 0, 'a_verifier': 0, 'echec': 0}}
    au redémarrage : interrompu
+=== 8 bis) les binômes : chaque agent a un coéquipier avec une autre IA ; ce qui agit n'est jamais fait deux fois
+   activés au départ : True
+   [('Iris', 'Mistral', 'Léo', 'cerebras'), ('Otto', 'Google Gemini', 'Nina', 'NVIDIA'), ('Milo', 'cerebras', 'Lina', 'Mistral'), ('Plume', 'NVIDIA', 'Hugo', 'Google Gemini'), ('Zoé', 'Mistral', 'Tom', 'cerebras'), ('Véra', 'Google Gemini', 'Max', 'NVIDIA')] | réserve de Zoé : ['Google Gemini', 'NVIDIA']
+   C'est parti, l'équipe s'en occupe. J
+   le « oui » n'est demandé qu'une fois : Zoé envoyer le mail préparé
+   fini [('iris', 'ok', 'Mistral', {'nom': 'Léo', 'ia': 'cerebras', 'ok': True}), ('plume', 'ok', 'NVIDIA', {'nom': 'Hugo', 'ia': 'Google Gemini', 'ok': True}), ('zoe', 'ok', 'Mistral', {'nom': 'Tom', 'ia': 'cerebras', 'ok': True})] | les coéquipiers ont travaillé avec : {'iris': {'cerebras', 'mistral'}, 'plume': {'nvidia', 'gemini'}, 'zoe': {'cerebras'}}
+   deux IA différentes par binôme : True | document enregistré : 1 fois | mail envoyé : 1 fois
+   Iris voit les deux réponses et les preuves : True | la demande privée n'y est pas : True
+   C'est parti, l'équipe s'en occupe. J
+   une IA tombe, une autre prend le relais : fini True
+   C'est parti, l'équipe s'en occupe. J
+   une seule IA : pas de binôme : fini None Mistral {None}
+   C'est parti, l'équipe s'en occupe. J
+   arrêt : True annule | plus rien ne tourne : True
+   un premier passage ne peut que lire : ['calculer', 'chercher_connaissances', 'chercher_fichiers', 'chercher_mails', 'consulter_agenda', 'convertir_devise', 'donner_date', 'donner_heure', 'infos_systeme', 'lire_actualites', 'lire_document', 'lire_fichier_travail', 'lire_mail', 'lire_mails', 'lire_notes', 'lire_page', 'lister_souvenirs', 'lister_taches', 'lister_travail', 'obtenir_meteo', 'prevision_meteo', 'rechercher_web', 'rediger']
+   désactivés : False {None}
+=== 8 ter) les quotas : une longue recherche à deux reste légère, et personne ne repart de zéro
+   C'est parti, l'équipe s'en occupe. J
+   fini [('iris', 'ok', 3, True), ('vera', 'ok', 6, None)] | budget atteint, ils concluent : 4
+   le plus gros envoi tient dans une petite IA : True | les chiffres utiles restent : True | pas les menus : True
+   un mail reste entier, une page est résumée : [True, False, True, True]
+   les IA fatiguent : True False
+   le relais va à l'IA la plus reposée : gemini puis cerebras
 === 9) à la voix
    Demande à l'équipe de préparer ma semaine -> préparer ma semaine
    happy, dis à ton équipe : trouve un stage -> trouve un stage
-   où en est l'équipe ? -> Projet « PC ». Otto n'a pas réussi sa pa
+   où en est l'équipe ? -> Projet « Micro ». Iris : Un micro à 29,9
    arrête l'équipe -> L'équipe ne travaille pas en ce moment.
    l'équipe de France a gagné ? -> None
    quel est le bilan de l'équipe de France -> None

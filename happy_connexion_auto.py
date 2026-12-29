@@ -113,6 +113,7 @@ class Copie:
     def __init__(self, extraire, plausible=None):
         self.propose, self._plausible, self._vides = "", plausible, 0
         self._extraire = extraire if extraire and _presse_dispo() else None
+        self.active = self._extraire is not None         # sinon rien ne peut être pris dans le presse-papiers
         self._numero = self._lire_numero()
 
     def _lire_numero(self):
@@ -172,6 +173,7 @@ def _attente(reponse) -> str:
 
 A_TOI = "À toi : termine dans la fenêtre qui s'est ouverte (connexion, vérification)."
 A_TOI_NAVIGATEUR = "À toi : connecte-toi dans la fenêtre du navigateur qui s'est ouverte, avec Google si tu veux. Je fais la suite, et tu resteras connecté pour la prochaine fois."
+REFUSEE = "Google ne veut pas de cette fenêtre. J'ai ouvert la page dans ton navigateur habituel : connecte-toi, crée ta clé et copie-la. Je la prends aussitôt."
 RETOUR_S = 6         # connecté, mais pas sur la page des clés : HAPPY y retourne au bout de ce temps
 ESSAI = "J'ai ta clé, je l'essaie…"
 MUET_S = 15          # une page qui ne répond pas au pilote est montrée au bout de ce temps
@@ -196,7 +198,7 @@ class Essai:
 
 
 def _boucle(service, cfg, enregistrer, nav, echec, refus, delai_s, copie):
-    memoire, montree, demande, fin = {}, False, False, time.time() + delai_s
+    memoire, montree, demande, dit, fin = {}, False, False, "", time.time() + delai_s
     calme = time.time()
     vivant, seul = time.time(), nav is None              # seul : pas (ou plus) de fenêtre à HAPPY, il ne reste que la clé copiée
     essais = 4 if cfg.get("faible") else 1               # forme peu reconnaissable : le service dit lui-même quel texte est la clé
@@ -254,6 +256,15 @@ def _boucle(service, cfg, enregistrer, nav, echec, refus, delai_s, copie):
                 seul = True
                 _noter(service, message="Fenêtre fermée. Copie ta clé depuis ton navigateur, ou annule et réessaie.")
                 continue
+            if copie.active and getattr(nav, "refusee", lambda: False)():      # Google n'accepte pas la connexion dans cette fenêtre : le vrai navigateur, lui, marche
+                try:
+                    _ouvrir_navigateur(cfg.get("ailleurs") or cfg["url"])
+                    nav.fermer()
+                    seul = True
+                    _noter(service, message=cfg.get("a_toi_ailleurs") or REFUSEE)
+                    continue
+                except Exception:
+                    copie.active = False
             r = pilote.pas(nav, cfg, memoire)
             memoire = r["etat"]
             if not r.get("muet"):
@@ -290,6 +301,11 @@ def _boucle(service, cfg, enregistrer, nav, echec, refus, delai_s, copie):
                     nav.montrer()
                     montree = True
                     _noter(service, message=cfg.get("a_toi") or (A_TOI_NAVIGATEUR if hasattr(nav, "revenir") else A_TOI))
+                precis = (cfg.get("dire") or {}).get(r.get("raison"))
+                if precis and precis != dit:
+                    dit = precis
+                    nav.montrer()
+                    _noter(service, message=precis)
                 if r.get("raison") == "copier" and not demande:
                     demande = True
                     _noter(service, message="La clé est créée : clique sur « Copier » dans la fenêtre, je la prends.")
@@ -303,10 +319,11 @@ def _boucle(service, cfg, enregistrer, nav, echec, refus, delai_s, copie):
 
 
 def lancer(service: str, titre: str, url: str, forme: str, enregistrer, echec: str, refus: str,
-           cocher: str = "", delai_s: int = DELAI_S, faible: bool = False, extraire=None, plausible=None, a_toi: str = "") -> dict:
+           cocher: str = "", delai_s: int = DELAI_S, faible: bool = False, extraire=None, plausible=None, a_toi: str = "", reglages: dict = None) -> dict:
     """Ouvre la fenêtre de HAPPY sur `url` et laisse le pilote créer la clé. `enregistrer(cle)` la teste et la range :
     il renvoie True (ou un message de réussite, ou {ok, message}). `extraire(texte)` : la clé de ce service dans un texte que
-    l'utilisateur vient de copier, ou « ». `faible` : les clés de ce service n'ont pas de début reconnaissable. `cocher` : choix à faire sur la page (bouton radio)."""
+    l'utilisateur vient de copier, ou « ». `faible` : les clés de ce service n'ont pas de début reconnaissable. `cocher` : choix à faire sur la page (bouton radio).
+    `reglages` : ce qu'un autre pilote attend en plus (happy_mail) ; « dire » y donne le message à montrer pour chaque raison."""
     if not pilote.dispo():
         return {"ok": False, "message": "La connexion automatique marche seulement dans la fenêtre de l'application HAPPY."}
     if not _reserver(service):
@@ -324,6 +341,7 @@ def lancer(service: str, titre: str, url: str, forme: str, enregistrer, echec: s
         cfg["cocher"] = cocher
     if a_toi:
         cfg["a_toi"] = a_toi
+    cfg.update(reglages or {})
     threading.Thread(target=_boucle, args=(service, cfg, enregistrer, nav, echec, refus, delai_s, copie), daemon=True,
                      name="connexion-" + service).start()
     return {"ok": True, "message": "Je m'en occupe…"}
@@ -332,7 +350,7 @@ def lancer(service: str, titre: str, url: str, forme: str, enregistrer, echec: s
 DANS_NAVIGATEUR = "À toi : dans la page qui s'est ouverte, connecte-toi (Google marche), crée ta clé et copie-la. Je la prends aussitôt."
 
 
-def par_navigateur(service: str, url: str, enregistrer, extraire, echec: str, refus: str, delai_s: int = 600, plausible=None) -> dict:
+def par_navigateur(service: str, url: str, enregistrer, extraire, echec: str, refus: str, delai_s: int = 600, plausible=None, a_toi: str = "") -> dict:
     """La page des clés s'ouvre dans le navigateur de l'utilisateur, où ses comptes sont déjà connectés, et HAPPY prend la clé
     copiée. Google refuse souvent la connexion dans une fenêtre d'application, et pywebview envoie les fenêtres
     « Continuer avec Google » dans le navigateur : la fenêtre de HAPPY, elle, n'est alors jamais connectée."""
@@ -344,10 +362,11 @@ def par_navigateur(service: str, url: str, enregistrer, extraire, echec: str, re
     except Exception:
         _noter(service, actif=False, message="Impossible d'ouvrir ton navigateur.")
         return {"ok": False, "message": "Impossible d'ouvrir ton navigateur."}
-    _noter(service, message=DANS_NAVIGATEUR)
+    a_toi = a_toi or DANS_NAVIGATEUR
+    _noter(service, message=a_toi)
     threading.Thread(target=_boucle, args=(service, {}, enregistrer, None, echec, refus, delai_s, copie), daemon=True,
                      name="connexion-" + service).start()
-    return {"ok": True, "message": DANS_NAVIGATEUR}
+    return {"ok": True, "message": a_toi}
 
 
 # ------------------------------------------------------------------ OpenRouter : autorisation officielle (OAuth PKCE)

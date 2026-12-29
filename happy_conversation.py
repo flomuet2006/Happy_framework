@@ -12,6 +12,8 @@ import re
 import time
 from types import SimpleNamespace
 
+import happy_disque
+
 _core = sys.modules.get("happy") or sys.modules["__main__"]
 
 
@@ -424,6 +426,11 @@ def _importer_projets():
     return happy_projets
 
 
+def _importer_retours():
+    import happy_retours
+    return happy_retours
+
+
 def _importer_journal():
     import happy_journal
     return happy_journal
@@ -601,11 +608,17 @@ def _fil_complet(hist) -> list:
     return r
 
 
-def effacer_memoire():
+def effacer_memoire(dire: bool = True) -> str:
+    """Après ton « oui » seulement (happy_memoire.demander_oubli_conversation)."""
     _core.historique_conversation.clear()
     oublier_fil()
     _core.sauvegarder_memoire()
-    _core.parler("Mémoire de conversation effacée.")
+    if vars(_core).get("_confiance") is not None:
+        _core._confiance.oublier_discussion()
+    texte = "Mémoire de conversation effacée."
+    if dire:
+        _core.parler(texte)
+    return texte
 
 
 def voix_piper_disponible() -> bool:
@@ -691,7 +704,9 @@ def repondre_a_distance(texte: str, historique=None) -> str:
     terme que sur le PC, mais SANS parler sur le PC et avec les seuls outils de
     OUTILS_DISTANT. `historique` = les messages précédents DE CETTE DISCUSSION
     ([{"role": "user"|"assistant", "content": ...}]) : chaque discussion du
-    téléphone a ainsi son propre contexte. Renvoie le texte de la réponse."""
+    téléphone a ainsi son propre contexte. Celui qui appelle dit d'où vient le message dans `_local_lecteur.appareil`
+    (appareil et discussion) : un « oui » ne confirme que ce qui a été demandé là (happy_registre).
+    Renvoie le texte de la réponse."""
     _core._local_lecteur.distant = True
     _core._local_lecteur.capture = []
     _core._local_lecteur.lecteur = None
@@ -704,6 +719,11 @@ def repondre_a_distance(texte: str, historique=None) -> str:
             confirme = _reg.traiter_distant(texte)     # ton « oui » à une action en attente, depuis le téléphone
             if confirme:
                 return confirme
+        _maison = getattr(vars(_core).get("_domotique"), "happy_appareils", None)
+        if _maison is not None:
+            fait = _maison.comprendre(texte)             # « allume ma PS5 » depuis le téléphone : sans IA, comme sur le PC
+            if fait:
+                return fait
         return (_core.demander_a_lia(texte) or "").strip() or "Je n'ai pas de réponse pour l'instant."
     finally:
         _core._local_lecteur.distant = False
@@ -742,6 +762,12 @@ def _refuser_outil(nom: str, arguments: dict, texte: str) -> str:
     return texte
 
 
+def _question_a_montrer(texte: str) -> str:
+    """Après une lecture, ce que l'IA veut enregistrer est toujours montré mot pour mot, même si elle l'a oublié ou déguisé."""
+    registre = vars(_core).get("_registre")
+    return registre.a_montrer(texte) if registre is not None else ""
+
+
 def _executer_appel_outil(appel) -> str:
     nom = appel.function.name
     try:
@@ -751,7 +777,7 @@ def _executer_appel_outil(appel) -> str:
         if not isinstance(arguments, dict):
             raise ValueError("arguments non objet")
     except Exception:
-        _core.logger.exception(f"Arguments invalides pour l'outil '{nom}'")
+        _core.logger.exception("Arguments invalides pour l'outil '%s'", nom)
         return f"Erreur : arguments invalides pour {nom}."
 
     fonction = _core.OUTILS_DISPONIBLES.get(nom)
@@ -815,7 +841,10 @@ def _executer_appel_outil(appel) -> str:
             # clairement pour qu'il corrige son appel au tour suivant.
             _core.logger.warning("Paramètres refusés par l'outil '%s' : %s", nom, e)
             return f"Erreur : paramètres incorrects pour {nom} ({e}). Corrige l'appel."
-        _core.logger.exception(f"Échec de l'outil '{nom}' avec arguments {arguments}")
+        if isinstance(e, happy_disque.Illisible):
+            resultat = f"Erreur : {e} Dis-le à l'utilisateur."
+            return resultat
+        _core.logger.exception("Échec de l'outil '%s' avec arguments %s", nom, arguments)
         resultat = f"Erreur lors de l'exécution de {nom} : {e}"
         return resultat
     finally:
@@ -1023,6 +1052,8 @@ def demander_a_lia(question: str, on_phrase=None, arret=None) -> str:
     for intercepteur in _core.INTERCEPTEURS_QUESTION:
         try:
             direct = intercepteur(question)
+        except happy_disque.Illisible as e:                # rien n'a été écrit : on le dit
+            direct = str(e)
         except Exception:
             _core.logger.exception("Intercepteur de question en échec.")
             direct = None
@@ -1037,7 +1068,10 @@ def demander_a_lia(question: str, on_phrase=None, arret=None) -> str:
     if not _core.ia_disponible():
         if _core.SAFE_MODE_ACTIF:
             return ("Mode sans échec actif : l'IA est désactivée pour cette session. "
-                    "Va dans Réglages pour la réactiver une fois le souci résolu.")
+                    "Va dans Diagnostic et clique sur « Réactiver ».")
+        aide = _aide_sans_ia(question)
+        if aide:
+            return aide
         return ("Je n'ai pas accès à une IA pour l'instant. Configure ta clé Groq dans Réglages, "
                 "ou connecte un fournisseur dans l'onglet « Mes IA ».")
     _core._local_lecteur.modele_reel, _core._local_lecteur.service_reel = None, ""
@@ -1134,7 +1168,9 @@ def demander_a_lia(question: str, on_phrase=None, arret=None) -> str:
             if on_phrase is not None and _core.CONFIG.get("voix_streaming", True):
                 try:
                     message, en_flux = _core._tour_en_flux(messages, on_phrase, arret=arret), True
-                except Exception:
+                except Exception as e:
+                    if _core.classer_erreur_ia(e) in ("quota", "contexte", "cle"):
+                        raise                          # toutes les IA viennent de refuser : la même demande, sans le flux, le serait aussi
                     _core.logger.exception("Flux IA indisponible : repli sur la réponse complète.")
             if message is None:
                 message = _core._completion_outils(messages).choices[0].message
@@ -1169,6 +1205,11 @@ def demander_a_lia(question: str, on_phrase=None, arret=None) -> str:
                     texte_final = _core._ai_router.finaliser_verification(texte_final, politique_verification, preuve_web)
                     if en_flux and on_phrase is not None and len(texte_final) > len(texte_avant_verification):
                         on_phrase(texte_final[len(texte_avant_verification):].strip())
+                a_montrer = _question_a_montrer(texte_final)
+                if a_montrer:
+                    texte_final += a_montrer
+                    if en_flux and on_phrase is not None:
+                        on_phrase(a_montrer.strip())
                 if lu_prive:
                     _core._confiance.noter_prive(texte_final)          # la suite de la discussion reste privée
                 hist.append({"role": "assistant", "content": texte_final})
@@ -1232,6 +1273,7 @@ def demander_a_lia(question: str, on_phrase=None, arret=None) -> str:
             texte_final = "J'ai exécuté les actions demandées."
         if _core._ai_router is not None and hasattr(_core._ai_router, "finaliser_verification"):
             texte_final = _core._ai_router.finaliser_verification(texte_final, politique_verification, preuve_web)
+        texte_final += _question_a_montrer(texte_final)
         if lu_prive:
             _core._confiance.noter_prive(texte_final)          # la suite de la discussion reste privée
         hist.append({"role": "assistant", "content": texte_final})
@@ -1246,7 +1288,34 @@ def demander_a_lia(question: str, on_phrase=None, arret=None) -> str:
         # pour ne pas enchaîner deux messages "user" sans réponse entre eux.
         if hist and hist[-1].get("role") == "user":
             hist.pop()
+        _core._local_lecteur.panne_ia = not deja_faits          # une action déjà faite ne doit pas être refaite sans l'IA
         return _core.message_erreur_ia(e)
+
+
+# Le premier lancement : aucune IA n'est branchée, et l'on demande quoi faire.
+_AIDE_SANS_IA = (
+    (re.compile(r"(?:comment|ou|je fais comment pour|c'est quoi) (?:(?:je |on |puis-je |peut-on )?(?:avoir|trouver|obtenir|connecter?|brancher?|ajouter?|creer?|mettre|choisir)|j'ai) "
+                r"(?:une |un |la |l'|mon |ma |des )?(?:ia|ias|intelligence artificielle|cle(?: api)?|cle groq|cle d'ia)(?: gratuites?)?(?: gratuitement)?"),
+     "Il y a deux façons, toutes les deux gratuites. Sans compte : sur le PC, ouvre « Mes IA », puis « Des IA gratuites, sans compte » et « Connecter ». "
+     "Avec un compte gratuit (Groq, Gemini ou Mistral), c'est plus rapide et plus privé : « Mes IA » t'ouvre la page du service et range ta clé. "
+     "Maintenant : ouvre « Mes IA » et clique sur « Connecter »."),
+    (re.compile(r"comment (?:(?:je |on )?(?:te|t'|vous) ?(?:configurer?|regler?|parametrer?|installer?|preparer?)|(?:configurer|regler|parametrer) happy|tu te (?:configures?|regles?))"
+                r"|(?:par quoi|par ou) (?:je |on )?(?:commencer?|dois-je commencer)|(?:je|on) commence (?:par (?:quoi|ou)|comment)"),
+     "En trois étapes : connecte une IA gratuite dans « Mes IA », choisis ton micro et ma voix dans Réglages › Audio, puis relie ton téléphone dans Réglages › Téléphone. "
+     "Seule la première compte pour commencer. Maintenant : ouvre « Mes IA » sur le PC et connecte une IA gratuite."),
+    (re.compile(r"(?:a l')?aide(?:[- ]moi)?|au secours|(?:que |qu'est[- ]ce que |quoi )(?:sais-tu|peux-tu|tu sais|tu peux) faire|tu (?:sais|peux) faire quoi|tu sers a quoi|a quoi tu sers|help"),
+     "Même sans IA, je sais ouvrir et fermer tes applis, régler le son, lancer un minuteur, noter rappels, tâches et courses, calculer, et chercher pourquoi ton PC rame. "
+     "Avec une IA gratuite, je réponds aussi à toutes tes questions. Maintenant : ouvre « Mes IA » sur le PC et connecte une IA gratuite. "
+     "Ou essaie tout de suite « lance un minuteur de 5 minutes »."),
+)
+
+
+def _aide_sans_ia(question: str) -> str:
+    """« aide-moi », « comment te configurer », « comment avoir une IA gratuite » : une vraie réponse quand aucune IA n'est branchée."""
+    import happy_accord
+    n = re.sub(r"[\s?!.,]+$", "", happy_accord.normaliser(question))
+    n = re.sub(r"\s*(?:s'il te plait|stp|happy)$", "", n).strip()
+    return next((reponse for motif, reponse in _AIDE_SANS_IA if motif.fullmatch(n)), "")
 
 
 def _calcul_direct(question: str) -> str | None:
@@ -1255,14 +1324,18 @@ def _calcul_direct(question: str) -> str | None:
         return None
     texte = str(question or "").strip().lower()
     texte = re.sub(r"^(?:(?:hey|dis|ok)\s+)?(?:happy|kairo|jarvis)[, :]+", "", texte)
+    court = _core._RE_CALCUL_COURT.match(texte)
+    if court:
+        return _core._extras.calculer(court.group(1))
     m = _core._CALCUL_DEMANDE_DIRECTE.fullmatch(texte)
-    if not m:
-        return None
-    expression = m.group(1).strip()
+    expression = m.group(1).strip() if m else re.sub(r"[\s=?!.]+$", "", texte)
     expression = re.sub(r"\bmultipli[eé] par\b|\bfois\b", "*", expression)
     expression = re.sub(r"\bdivis[eé] par\b", "/", expression)
     expression = re.sub(r"\bplus\b", "+", expression)
     expression = re.sub(r"\bmoins\b", "-", expression)
+    expression = re.sub(r"(?<=[\d) ])x(?=[\d( ])", "*", expression)
+    if not m and (not _core._RE_CALCUL_SEUL.match(expression) or _core._RE_PAS_UN_CALCUL.match(expression)):
+        return None
     if not re.search(r"\d", expression) or not re.fullmatch(r"[\d\s.,()+\-*/×÷^%a-z]+", expression):
         return None
     identifiants = re.findall(r"[a-z]+", expression)

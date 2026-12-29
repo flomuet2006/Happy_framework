@@ -22,6 +22,7 @@ import time
 import unicodedata
 import urllib.parse
 
+import happy_pannes
 import happy_telecharge
 
 _core = None
@@ -535,7 +536,7 @@ def montrer_lieux(quoi: str, autour: str = "", rayon_km: float = 0, parle: bool 
     except (LookupError, ValueError) as e:
         return str(e)
     except Exception as e:
-        return f"La recherche de lieux n'a pas abouti ({str(e)[:100]})."
+        return f"La recherche de lieux n'a pas abouti ({happy_pannes.raison(e)})."
     if r["lieux"]:
         _etat["lieux"] = (time.time(), r)                # une page qui s'ouvre juste après les reprend (voir etat())
         if time.time() - _etat["vivant"] > 12:
@@ -1003,7 +1004,7 @@ def http_get(handler, chemin: str, params: dict):
     except LookupError as e:
         return handler._json({"erreur": str(e)}, 404)
     except Exception as e:
-        return handler._json({"erreur": str(e)[:160]}, 502)
+        return handler._json({"erreur": happy_pannes.raison(e)}, 502)
     return handler._json({"erreur": "introuvable"}, 404)
 
 

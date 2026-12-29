@@ -168,7 +168,7 @@ def _meteo_courte() -> str:
 
 def donnees() -> dict:
     """Ce que le HUD affiche, hors flux en direct (état, messages, minuteurs arrivent par /events)."""
-    d = {"meteo": _meteo_courte(), "ia": bool(getattr(_core, "client_ia", None)),
+    d = {"meteo": _meteo_courte(), "ia": bool(_core.ia_disponible()),
          "transparence": bool(_core.CONFIG.get("hud_transparent", False)), "prochain": "", "concentration": None}
     extras = getattr(_core, "_extras", None)
     if extras is not None:

@@ -21,13 +21,13 @@ s'applique automatiquement ici aussi.
 
 import os
 import re
-import json
 import base64
 import shutil
 import fnmatch
 import datetime
 
 import happy as core
+import happy_disque
 import happy_documents as documents_lus
 
 # ============================================================
@@ -57,7 +57,7 @@ def modele_code_actif():
 # Modèle multimodal (vision) : Qwen 3.6 sur Groq lit nativement les images.
 # Surchargeable via config.json ("modele_vision").
 MODELE_VISION = (core.CONFIG.get("modele_vision")
-                 or "qwen/qwen3.6-27b")
+                 or "qwen/qwen3.8-27b")
 
 # Nombre max d'images acceptées par requête vision : c'est une limite du
 # modèle côté Groq (pas la nôtre) -> on tronque plutôt que de laisser
@@ -259,7 +259,7 @@ def ia_prete() -> bool:
 def message_indisponible() -> str:
     if core.SAFE_MODE_ACTIF:
         return ("Mode sans échec actif : l'IA est désactivée pour cette session. "
-                "Va dans Réglages pour la réactiver.")
+                "Va dans Diagnostic et clique sur « Réactiver ».")
     if not core.IA_DISPONIBLE:
         return ("Le module « groq » n'est pas installé dans cette version : "
                 "l'assistant de codage ne peut pas fonctionner. Configure aussi "
@@ -323,18 +323,20 @@ def _appel_ia(messages, jetons=JETONS_REPONSE, modele=None,
 
     modele = modele or modele_code_actif()
     vision = any(isinstance(m.get("content"), list) for m in messages)
+    options = dict(
+        # Demande au modèle de NE PAS exposer son raisonnement.
+        # Retiré automatiquement (et mémorisé) si le modèle le refuse.
+        optionnels={"reasoning_format": "hidden"},
+        description="Appel au modèle de codage de HAPPY",
+        max_tokens=jetons,
+        temperature=0.2,   # code = on veut du déterministe
+        stream=True,
+    )
     try:
-        flux, _modele_utilise = core.creer_completion(
-            modele, messages,
-            # Demande au modèle de NE PAS exposer son raisonnement.
-            # Retiré automatiquement (et mémorisé) si le modèle le refuse.
-            optionnels={"reasoning_format": "hidden"},
-            secours=not vision,
-            description="Appel au modèle de codage de HAPPY",
-            max_tokens=jetons,
-            temperature=0.2,   # code = on veut du déterministe
-            stream=True,
-        )
+        if vision and core._vision is not None:        # Groq, une autre IA qui voit, ou celle du PC
+            flux, _modele_utilise = core._vision.completer_image(messages, **options)
+        else:
+            flux, _modele_utilise = core.creer_completion(modele, messages, secours=not vision, **options)
     except Exception as e:
         if signaler_trop_gros and _trop_gros(e):
             raise DemandeTropGrosse(str(e))
@@ -408,77 +410,6 @@ def analyser_code(code: str, action: str, langage: str = "auto",
     ], on_morceau=on_morceau, arret=arret)
 
 
-def analyser_modification_ciblee(code: str, demande: str, langage: str = "auto",
-                                  on_morceau=None, arret=None) -> str:
-    """Trouve les lignes utiles et propose un patch JSON local, sans réécrire le fichier."""
-    lignes = (code or "").splitlines()
-    if not lignes:
-        return '{"aucun_changement":true,"explication":"Aucun code à analyser."}'
-    numerote = "\n".join(f"{i}|{ligne}" for i, ligne in enumerate(lignes, 1))
-    consigne = (demande or "").strip() or "Repère et corrige les erreurs réelles de ce code."
-    contenu = (
-        f"DEMANDE :\n{consigne}\n\n"
-        f"CODE COMPLET AVEC NUMÉROS DE LIGNE (les numéros ne font pas partie du code) :\n"
-        f"```{langage if langage not in ('auto', '', None) else ''}\n{numerote}\n```\n\n"
-        "Analyse le fichier pour trouver toi-même le plus petit passage nécessaire. "
-        "Ne réécris jamais le fichier complet. Réponds uniquement avec un objet JSON valide, sans Markdown, "
-        "de cette forme : {\"debut\": 12, \"fin\": 15, \"code_original\": \"texte exact\", "
-        "\"code_modifie\": \"remplacement\", \"explication\": \"raison\", \"aucun_changement\": false}. "
-        "debut et fin sont des numéros de lignes inclusifs, à partir de 1. code_original doit recopier "
-        "exactement les lignes ciblées, sans leurs numéros. code_modifie contient uniquement leur remplacement. "
-        "Choisis la plus petite zone possible, mais inclue assez de lignes pour une correction cohérente. "
-        "Si la demande est une question ou si aucune correction sûre n'est possible, réponds avec "
-        "{\"aucun_changement\":true,\"explication\":\"...\"}. Ne prétends pas avoir exécuté le code."
-    )
-    return _appel_ia([
-        {"role": "system", "content": SYSTEME_CODE + core.contexte_personnalite()},
-        {"role": "user", "content": contenu},
-    ], on_morceau=on_morceau, arret=arret)
-
-
-def valider_patch_cible(reponse: str, source: str):
-    """Valide strictement le JSON du modèle et retrouve ses positions dans la source."""
-    brut = (reponse or "").strip()
-    match = re.search(r"\{.*\}", brut, re.DOTALL)
-    if not match:
-        return None, "La proposition n'est pas un patch JSON exploitable. Relance l'analyse."
-    try:
-        patch = json.loads(match.group(0))
-    except (ValueError, TypeError):
-        return None, "Le patch proposé est mal formé. Relance l'analyse."
-    if not isinstance(patch, dict):
-        return None, "Le patch proposé n'est pas un objet valide. Relance l'analyse."
-    if patch.get("aucun_changement") is True:
-        return {"aucun_changement": True,
-                "explication": str(patch.get("explication") or "Aucune modification sûre proposée.")}, None
-    debut, fin = patch.get("debut"), patch.get("fin")
-    original, nouveau = patch.get("code_original"), patch.get("code_modifie")
-    lignes = (source or "").splitlines(keepends=True)
-    if (isinstance(debut, bool) or not isinstance(debut, int)
-            or isinstance(fin, bool) or not isinstance(fin, int)
-            or debut < 1 or fin < debut or fin > len(lignes)
-            or not isinstance(original, str) or not isinstance(nouveau, str)):
-        return None, "Les lignes indiquées par le modèle ne sont pas valides. Relance l'analyse."
-    ancien_exact = "".join(lignes[debut - 1:fin])
-    normaliser = lambda s: s.replace("\r\n", "\n").replace("\r", "\n")
-    if normaliser(ancien_exact).rstrip("\n") != normaliser(original).rstrip("\n"):
-        return None, "Le code cité ne correspond pas exactement aux lignes annoncées. Aucun changement appliqué."
-    debut_car = sum(len(l) for l in lignes[:debut - 1])
-    fin_car = sum(len(l) for l in lignes[:fin])
-    if ancien_exact.endswith(("\n", "\r")) and nouveau and not nouveau.endswith("\n"):
-        nouveau += "\n"
-    return {
-        "aucun_changement": False,
-        "debut": debut,
-        "fin": fin,
-        "debut_car": debut_car,
-        "fin_car": fin_car,
-        "avant": ancien_exact,
-        "apres": nouveau,
-        "explication": str(patch.get("explication") or "Correction ciblée proposée."),
-    }, None
-
-
 def discuter(question: str, contexte: str = "", on_morceau=None, arret=None) -> str:
     """Question libre à l'assistant de codage, avec mémoire de la
     conversation en cours (utile pour enchaîner « et si je voulais
@@ -539,7 +470,7 @@ def lire_fichier(chemin: str) -> str:
         with open(chemin, "r", encoding="utf-8", errors="replace") as f:
             contenu = f.read(TAILLE_MAX_FICHIER)
     except Exception as e:
-        core.logger.exception(f"Lecture impossible : {chemin}")
+        core.logger.exception("Lecture impossible : %s", chemin)
         return f"[Impossible de lire ce fichier : {e}]"
 
     if tronque:
@@ -769,7 +700,7 @@ def encoder_image_base64(chemin: str):
         with open(chemin, "rb") as f:
             donnees = base64.b64encode(f.read()).decode("ascii")
     except Exception:
-        core.logger.exception(f"Encodage image impossible : {chemin}")
+        core.logger.exception("Encodage image impossible : %s", chemin)
         return None
     return f"data:{_type_mime_image(chemin)};base64,{donnees}"
 
@@ -813,7 +744,7 @@ def discuter_chat(message: str, pieces_jointes=None, on_morceau=None, arret=None
     pieces_jointes = pieces_jointes or []
     if not message and not pieces_jointes:
         return ""
-    if not core.client_ia:
+    if not core.ia_disponible():
         return message_indisponible()
 
     # « Dessine-moi… » : l'image est générée directement (happy_images) et affichée dans la réponse
@@ -977,7 +908,7 @@ def repondre_documents(message: str, historique=None, documents=None, images=())
     `documents` : documents lus (happy_documents) ; `images` : chemins de photos (message courant)."""
     message = (message or "").strip()
     documents = documents or []
-    if not core.client_ia:
+    if not core.ia_disponible():
         return message_indisponible()
     parts_images, illisibles = [], []
     for chemin in list(images)[:MAX_IMAGES_VISION]:
@@ -1068,9 +999,11 @@ def _titre_auto(fil) -> str:
 
 
 def _lire_discussion(ident: str) -> dict:
-    with open(_chemin_discussion(ident), "r", encoding="utf-8") as f:
-        donnees = json.load(f)
-    if not isinstance(donnees, dict) or not isinstance(donnees.get("messages"), list):
+    chemin = _chemin_discussion(ident)
+    donnees = happy_disque.lire_json(chemin, None, dict, pour_ecrire=True)
+    if donnees is None:
+        raise FileNotFoundError(chemin)
+    if not isinstance(donnees.get("messages"), list):
         raise ValueError("Fichier de discussion mal formé.")
     return donnees
 
@@ -1088,7 +1021,7 @@ def sauvegarder_discussion():
             try:
                 ancien = _lire_discussion(discussion_id)
                 titre, cree = ancien.get("titre", ""), ancien.get("cree", maintenant)
-            except Exception:
+            except (FileNotFoundError, ValueError):         # nouvelle, ou abîmée et mise de côté
                 pass
         else:
             discussion_id = _nouvel_id()
@@ -1206,7 +1139,7 @@ def enregistrer_fichier(chemin: str, contenu: str):
             f.write(texte)
         os.replace(temporaire, chemin)
     except Exception as e:
-        core.logger.exception(f"Enregistrement impossible : {chemin}")
+        core.logger.exception("Enregistrement impossible : %s", chemin)
         return False, f"Enregistrement impossible : {e}"
     return True, f"Enregistré : {os.path.basename(chemin)} (copie : .bak)"
 

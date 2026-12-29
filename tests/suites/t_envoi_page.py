@@ -57,6 +57,11 @@ with sync_playwright() as pw:
     G._suivre_envoi(DEPOT, etat="fini", lien="https://github.com/flo-dev/carnet/pull/8")
     voir(page, "fini")
     print("   lien :", page.evaluate("document.querySelector('#cq-envoi a').href"))
+    for taille in ((1280, 900), (1920, 1080)):                  # en grand, un panneau invisible recouvrait la conversation
+        page.set_viewport_size({"width": taille[0], "height": taille[1]}); time.sleep(.3)
+        print(f"   cliquable en {taille[0]} :", page.evaluate("""() => [...document.querySelectorAll("#cq-envoi a, #cq-envoi button")].every(x => {
+          const r = x.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === x; })"""))
+    page.set_viewport_size({"width": 1280, "height": 900})
     page.click("#cq-envoi button")
     print("   masquée :", page.evaluate(LIRE))
     print("=== 2) un envoi qui s'arrête")

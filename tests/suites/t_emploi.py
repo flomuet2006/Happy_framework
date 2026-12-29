@@ -78,7 +78,7 @@ print("proposé (téléphone) :", QUESTIONS[-1][0].replace(JOUR_ORAL, "jeudi")[:
 E.apres_echange(ORAL, "…")
 print("pas reproposé :", len(QUESTIONS) == 1)
 ident = QUESTIONS[-1][2]
-print("« Ajouter » :", j.ACTIONS_NOTIF["emploi"](ident, "oui").replace(JOUR_ORAL, "jeudi")[:40])
+print("« Ajouter » :", j.ACTIONS_NOTIF["emploi"](ident, "oui").replace(JOUR_ORAL, "jeudi").split(" jeudi")[0], "jeudi")     # 10.4 : la réponse relit la date entière
 print("dans l'agenda :", any("oral de php" in e["titre"].lower() for e in O._lire("agenda.json", [])), "| préavis 1 h (examen) :", [e["avant"] for e in O._lire("agenda.json", []) if "oral" in e["titre"].lower()])
 print("2e clic :", j.ACTIONS_NOTIF["emploi"](ident, "oui"))
 E.apres_echange(ORAL, "…")

@@ -59,7 +59,7 @@ print("fichier :", [a["texte"] for a in Q.courses()])
 ident = Q.courses()[0]["id"]
 print("coché sur le téléphone :", Q.courses_retirer_id(ident), "| encore :", Q.courses_retirer_id(ident))
 dire("j'ai acheté une voiture")
-dire("vide la liste de courses")
+dire("vide la liste de courses"); dire("oui")          # 10.4 : tout vider demande un « oui »
 print("fichier :", Q.courses())
 
 print("\n=== 3. Tâches")

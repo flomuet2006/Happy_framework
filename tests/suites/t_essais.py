@@ -89,6 +89,22 @@ FOIS = os.path.join(GARDE, "fois").replace("\\", "/")
 LENT = f"import os\np = {FOIS!r}\nprint('ok' if os.path.exists(p) else 'trop lent')\nopen(p, 'w').close()\n".encode()
 print(court(E.essayer(projet(**{"tests/suites/t_seul.py": LENT}), RACINE, GARDE)))
 
+print("=== 5 ter) un test qui bloque, avec un programme oublié qui garde sa sortie ouverte : tout s'arrête à l'heure")
+import time
+BLOQUE = b"import subprocess, sys, time\nprint('debut')\nsubprocess.Popen([sys.executable, '-c', 'import time; time.sleep(120)'])\ntime.sleep(120)\n"
+OUBLI = BLOQUE.replace(b"time.sleep(120)\n", b"")
+bloque = projet(**{"tests/suites/t_bloque.py": BLOQUE, "tests/attendu/t_bloque.txt": b"debut\n", "tests/suites/t_oubli.py": OUBLI, "tests/attendu/t_oubli.txt": b"debut\n",
+                   "tests/suites.json": b'{"t_bloque": {"duree_max_s": 3}}'})
+t0, DITS = time.time(), []
+print(court(E.essayer(bloque, RACINE, GARDE, dire=DITS.append)), DITS, "| vite :", time.time() - t0 < 60)
+with open(os.path.join(GARDE, "journal-tests.txt"), encoding="utf-8") as f:
+    print("on sait où il en était :", "second essai de t_bloque" in f.read())
+t0 = time.time()
+try:
+    E._executer([sys.executable, "-c", BLOQUE.decode()], 3, GARDE)
+except E.Impossible as ex:
+    print("limite générale :", ex, "| vite :", time.time() - t0 < 40)
+
 print("=== 5 bis) un test déjà en échec avec la version en ligne ne vient pas de cet envoi")
 DU_PC = b"print('ce PC', 45.57)\n"
 def avec(suite=DU_PC, code=BON): return projet(code, **{"tests/suites/t_seul.py": suite})

@@ -29,6 +29,7 @@ import time
 import zipfile
 
 import happy_coffre
+import happy_disque
 import happy_secrets
 
 _core = None
@@ -41,7 +42,8 @@ _EXT_EXCLUES = (".wav", ".mp3", ".onnx", ".log", ".tmp", ".exe", ".lock")
 _RE_NOM = re.compile(r"^jarvis-[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{4}(?:-[a-z]+)*\.zip$")
 
 SCELLE = "connexions.scelle"                            # le bloc illisible hors de ton compte Windows
-_FICHIERS_EXCLUS = {"instance.json", SCELLE}            # instance.json : jeton de la fenêtre ouverte, vaut une session
+_FICHIERS_EXCLUS = {"instance.json", SCELLE, "config.derniere.json"}     # instance.json : jeton de la fenêtre ouverte, vaut une session
+_MIS_DE_COTE = ".abime-"                                # fichier abîmé gardé par happy_disque : on ne sait pas ce qu'il contient
 # Ces fichiers donnent accès à un service ou décrivent une personne : jamais lisibles dans un .zip.
 _SENSIBLES = {"coffre.json", "coffre.dat", "google.json", "ecoledirecte.json", "bbox.json", "spotify.json", "groupe.json",
               "serveur_mcp.json", "push_vapid.pem", "visages.json", "voix_profils.json"}
@@ -63,7 +65,8 @@ def dossier() -> str:
 def _exclu(rel: str) -> bool:
     """Vrai pour un fichier qui n'a rien à faire dans une sauvegarde (chemin relatif, avec des « / »)."""
     dossiers, nom = rel.lower().split("/")[:-1], rel.lower().split("/")[-1]
-    return any(d in _DOSSIERS_EXCLUS for d in dossiers) or nom in _FICHIERS_EXCLUS or nom.endswith(_EXT_EXCLUES)
+    return any(d in _DOSSIERS_EXCLUS for d in dossiers) or nom in _FICHIERS_EXCLUS \
+        or nom.endswith(_EXT_EXCLUES) or _MIS_DE_COTE in nom
 
 
 def _fichiers():
@@ -145,7 +148,8 @@ def creer(etiquette: str = "") -> dict:
                         else:
                             z.write(complet, rel)
                         n += 1
-                    except OSError:
+                    except OSError as e:
+                        _core.logger.warning("Fichier absent de la sauvegarde : %s (%s)", rel, type(e).__name__)
                         continue
                 scelle = _sceller(z, secrets)
             os.replace(tmp, chemin)
@@ -184,10 +188,7 @@ def lister() -> list:
 def _purger_auto():
     autos = [s for s in lister() if s["type"] == "auto"]
     for s in autos[GARDER_AUTO:]:
-        try:
-            os.remove(os.path.join(dossier(), s["nom"]))
-        except OSError:
-            pass
+        happy_disque.effacer(os.path.join(dossier(), s["nom"]))
 
 
 def supprimer(nom: str) -> dict:
@@ -347,7 +348,7 @@ def restaurer(nom: str) -> dict:
                     continue
                 if suspect(info.filename):
                     return {"ok": False, "message": "Sauvegarde refusée : chemin suspect dans l'archive."}
-                if not _exclu(info.filename) and info.file_size <= TAILLE_MAX_FICHIER:
+                if not _exclu(info.filename) and info.filename.lower() != "session.json" and info.file_size <= TAILLE_MAX_FICHIER:
                     membres[info.filename] = info
             scelles = _desceller(z)
             if scelles and any(suspect(rel) for rel in scelles):

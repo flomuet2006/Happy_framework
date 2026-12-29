@@ -114,7 +114,7 @@ def traiter_selection(consigne: str, mode: str = "copier") -> str:
         return "Dis-moi ce que je dois faire du texte sélectionné (corriger, résumer, traduire…)."
     if not WINDOWS:
         return "« Agir sur la sélection » n'est disponible que sous Windows."
-    if not getattr(_core, "client_ia", None):
+    if not _core.ia_disponible():
         return "Mon accès à l'IA n'est pas configuré."
     mode = mode if mode in ("remplacer", "copier", "lire") else "copier"
     original = _presse_lire()

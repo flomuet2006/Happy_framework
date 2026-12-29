@@ -27,6 +27,7 @@ comprend pas la page.
 import importlib.util
 import json
 import os
+import re
 import subprocess
 import time
 from urllib.parse import urlparse
@@ -82,7 +83,7 @@ function (cfgS, etatS) {
   racines.slice(1).forEach(r => bruts.push(r.body ? r.body.innerText : Array.from(r.children).filter(e => !/^(STYLE|SCRIPT)$/.test(e.tagName)).map(e => e.innerText || "").join("\n")));
   tous("input:not([type=password]),textarea,code,pre" + (st.clics.length && !cfg.faible ? ",input[type=password][readonly]" : "")).forEach(e => bruts.push(e.value || "", e.textContent || ""));
   const jetons = [];
-  const EXEMPLE = /your|example|exemple|placeholder|key_?here|x{6,}|0{10,}/i;          // « vaaya_sk_your_key_here » dans un exemple de code
+  const EXEMPLE = /your|example|exemple|placeholder|key_?here|x{6,}|0{10,}/i;          // « sk_your_key_here » dans un exemple de code
   const refuses = cfg.refuses || [];
   bruts.join("\n").split(/[\s"'`<>(),;=:]+/).forEach(t => { if (t.length >= 20 && t.length <= 300 && forme.test(t) && !EXEMPLE.test(t) && jetons.indexOf(t) < 0 && refuses.indexOf(t) < 0) jetons.push(t); });
   // copié par la page : la bonne forme, ou n'importe quel jeton si les clés de ce service n'ont pas de début connu (le service tranche)
@@ -180,7 +181,8 @@ def config(url_cle: str, forme: str) -> dict:
 
 
 def script(cfg: dict, etat: dict) -> str:
-    return "(%s)(%s, %s)" % (AGENT_JS, json.dumps(json.dumps(cfg)), json.dumps(json.dumps(etat or {})))
+    donnees = {k: v for k, v in cfg.items() if k != "agent"}     # « agent » : un autre pilote que celui des clés (happy_mail)
+    return "(%s)(%s, %s)" % (cfg.get("agent") or AGENT_JS, json.dumps(json.dumps(donnees)), json.dumps(json.dumps(etat or {})))
 
 
 def pas(nav, cfg: dict, etat: dict) -> dict:
@@ -300,6 +302,13 @@ class FenetreNavigateur:
         if r.get("exceptionDetails"):
             raise ConnectionError()
         return r["result"].get("value")
+
+    def refusee(self) -> bool:
+        """Google affiche « Ce navigateur ou cette application ne sont peut-être pas sécurisés »."""
+        try:
+            return any(re.match(r"https://accounts\.google\.[a-z.]+/.*signin/rejected", p.url) for p in self._pages()) if self._nav else False
+        except Exception:
+            return False
 
     def revenir(self):
         """Après une connexion, beaucoup de sites renvoient à leur accueil : retour à la page des clés, une seule fois."""

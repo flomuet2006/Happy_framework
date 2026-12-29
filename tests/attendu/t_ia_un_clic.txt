@@ -15,11 +15,11 @@
   code refusé : True | OpenRouter n'a pas donné de clé qui marche. Réessaie.
 
 === 3) plus d'IA, avec compte : HAPPY enchaîne, « Passer » et « Arrêter » marchent
-  proposés : ['OpenRouter', 'Groq', 'Google Gemini', 'Mistral', 'Ollama Cloud', 'NVIDIA', 'Cohere', 'Z.ai (GLM)', 'Vaaya', 'Runcrate', 'CLōD']
+  proposés : ['OpenRouter', 'Groq', 'Google Gemini', 'Mistral', 'Ollama Cloud', 'NVIDIA', 'Cohere', 'Z.ai (GLM)', 'Runcrate', 'CLōD']
   démarrage : True | le premier : True
   passé, puis Groq : True | à l'utilisateur : True
   Mistral se connecte seul : True | suivant : True
-  arrêt : True | [('openrouter', 'passe'), ('groq', 'passe'), ('gemini', 'passe'), ('mistral', 'ok'), ('ollamacloud', 'passe'), ('nvidia', 'passe'), ('cohere', 'passe'), ('zai', 'passe'), ('vaaya', 'passe'), ('runcrate', 'passe'), ('clod', 'passe')]
+  arrêt : True | [('openrouter', 'passe'), ('groq', 'passe'), ('gemini', 'passe'), ('mistral', 'ok'), ('ollamacloud', 'passe'), ('nvidia', 'passe'), ('cohere', 'passe'), ('zai', 'passe'), ('runcrate', 'passe'), ('clod', 'passe')]
   fenêtres toutes fermées : True | Mistral reste connecté : True
 
 === 4) formes des clés

@@ -28,6 +28,7 @@ import threading
 import time
 import unicodedata
 from types import SimpleNamespace as NS
+from happy_accord import est_un_oui, nommer, reponse
 
 _core = None
 _verrou = threading.RLock()
@@ -53,7 +54,7 @@ ECRITURE = {      # réversible, reste dans HAPPY (ou un brouillon que TU envoie
 }
 ACTION = {        # visible sur le PC, sans perte de données
     "lancer_application", "ouvrir_site", "ouvrir_fichier", "ouvrir_document", "ouvrir_dossier", "regler_volume",
-    "controle_media", "regler_luminosite", "lancer_routine", "hologramme", "maison_action", "preparer_whatsapp",
+    "controle_media", "regler_luminosite", "lancer_routine", "hologramme", "maison_action", "piloter_tele", "preparer_whatsapp",
 }
 # Jamais dans un plan, même si l'IA les propose (le plan entier est alors refusé) :
 INTERDITS = {
@@ -780,6 +781,8 @@ def etat_plan() -> dict:
 # ------------------------------------------------------------------ « oui » / « non » / « stop » (toi seulement)
 _RE_OUI = re.compile(r"^\W*(?:oui|ouais|ok|d'accord|vas[- ]y|go|lance(?:[- ]le)?|c'est bon|valide|execute)\b")
 _RE_NON = re.compile(r"^\W*(?:non|annule|laisse tomber|pas maintenant)\b")
+_NOMME_PLAN = nommer("lance|lancer|valide|execute|demarre|confirme|fais|commence", "plan|travail")
+_NOMME_ACTION = nommer("autorise|autoriser|confirme|valide", "action|etape", seul=True)
 _RE_STOP = re.compile(r"\b(?:stop|arr[eê]te) (?:le |ce )?(?:plan|travail)\b|^\W*stop\W*$")
 
 
@@ -795,11 +798,14 @@ def traiter_reflexe(t: str, original: str = ""):
         return annuler()
     with _verrou:
         attente = _plan.get("autorisation")
-    if attente and attente.get("tour", 0) < _tour[0]:          # un travail attend TA décision pour une action
-        if _RE_OUI.match(n) or re.match(r"^\W*autorise", n):
-            return autoriser(True)
-        if _RE_NON.match(n) or re.match(r"^\W*refuse", n):
-            return autoriser(False)
+    if attente:                                                # un travail attend TA décision pour une action
+        ecart = _tour[0] - attente.get("tour", 0)
+        dit = reponse(original or t, ecart, _NOMME_ACTION, re.compile(_RE_NON.pattern + r"|^\W*refuse"))
+        if dit:
+            return autoriser(dit == "oui")
+        if ecart > 1 and est_un_oui(original or t, strict=True):       # le travail est arrêté sur cette question : on la repose
+            attente["tour"] = _tour[0]
+            return f"Tu réponds à ma question sur le travail en cours ? Je voudrais : {attente['libelle']}. Dis oui ou non."
     p = plan_en_attente()
     if not p:
         with _verrou:
@@ -807,13 +813,10 @@ def traiter_reflexe(t: str, original: str = ""):
         if recent and _RE_OUI.match(n):
             return "Ce plan a expiré (plus de 15 minutes sans réponse) : redemande-le-moi et je t'en propose un nouveau."
         return None
-    if p.get("tour", 0) >= _tour[0]:                    # un « oui » DANS le message qui a créé le plan ne compte pas
-        return None
-    if _RE_OUI.match(n):
-        return valider(p["id"])
-    if _RE_NON.match(n):
-        return annuler()
-    return None
+    # Un « oui » DANS le message qui a créé le plan ne compte pas ; plus tard, il faut dire « lance le plan ».
+    ecart = 99 if p.get("distant") else _tour[0] - p.get("tour", 0)
+    dit = reponse(original or t, ecart, _NOMME_PLAN, _RE_NON)
+    return valider(p["id"]) if dit == "oui" else annuler() if dit == "non" else None
 
 
 # ------------------------------------------------------------------ interface (PC + téléphone)

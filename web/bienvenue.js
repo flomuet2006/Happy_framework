@@ -67,8 +67,7 @@ export function lancerBienvenue(etat, o) {
   ];
 
   // ---------------------------------------------------------------- étapes : nouveautés (mise à jour)
-  const aussi = (page, rg, cible) => () => { finir(); aller(page); if (rg) setTimeout(() => { const b = document.querySelector(`.rg-onglets [data-rg="${rg}"]`); b && b.click();
-    const c = cible && document.querySelector(cible); c && c.scrollIntoView({ block: "center", behavior: "smooth" }); }, 250); };
+  const aussi = (page, rg, cible) => () => { finir(); if (rg) window.HAPPY.reglages(rg, cible); else aller(page); };
   const NOUVEAUTES = [
     { titre: "HAPPY 6.0", html: () => `<p class="bv-intro">${etat.prenom ? esc(etat.prenom) + ", la" : "La"} plus grosse mise à jour depuis le début. Voici l'essentiel.</p>
         <div class="bv-grille"><span>🧠 Cerveau de secours</span><span>🛠 Mode Travail + Python</span><span>🧭 Plans et compétences</span><span>⚕ Docteur PC</span><span>❖ Révision (quiz, cartes)</span>

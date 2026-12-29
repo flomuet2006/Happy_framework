@@ -1,0 +1,36 @@
+=== 1) sans IA : aucune
+   ok   aide : la même vraie réponse pour 8 façons de demander
+   ok   aide : courte (355 caractères), avec la prochaine chose à faire
+       Même sans IA, je sais ouvrir et fermer tes applis, régler le son, lancer un minuteur, noter rappels, tâches et courses, calculer, et chercher pourquoi ton PC rame. Avec une IA gratuite, je réponds aussi à toutes tes questions. Maintenant : ouvre « Mes IA » sur le PC et connecte une IA gratuite. Ou essaie tout de suite « lance un minuteur de 5 minutes ».
+   ok   configurer : la même vraie réponse pour 5 façons de demander
+   ok   configurer : courte (273 caractères), avec la prochaine chose à faire
+       En trois étapes : connecte une IA gratuite dans « Mes IA », choisis ton micro et ma voix dans Réglages › Audio, puis relie ton téléphone dans Réglages › Téléphone. Seule la première compte pour commencer. Maintenant : ouvre « Mes IA » sur le PC et connecte une IA gratuite.
+   ok   ia : la même vraie réponse pour 5 façons de demander
+   ok   ia : courte (344 caractères), avec la prochaine chose à faire
+       Il y a deux façons, toutes les deux gratuites. Sans compte : sur le PC, ouvre « Mes IA », puis « Des IA gratuites, sans compte » et « Connecter ». Avec un compte gratuit (Groq, Gemini ou Mistral), c'est plus rapide et plus privé : « Mes IA » t'ouvre la page du service et range ta clé. Maintenant : ouvre « Mes IA » et clique sur « Connecter ».
+   ok   « aide-moi à écrire une lettre » : pas une demande d'aide sur HAPPY
+   ok   « quelle est la capitale du Pérou » : pas une demande d'aide sur HAPPY
+   ok   « comment avoir une bonne note » : pas une demande d'aide sur HAPPY
+   ok   avec une IA, c'est elle qui répond
+=== 2) le minuteur
+   ok   « lance un minuteur de 5 minutes »
+   ok   « Happy, lance un minuteur de dix minutes »
+   ok   « démarre un chrono de 30 secondes »
+   ok   « mets un minuteur d'une heure et demie »
+   ok   « minuteur 3 minutes »
+   ok   « lance le minuteur pour HH:MM »
+   ok   sans durée, il la demande
+=== 3) les calculs
+   ok   « 15 % de 80 » -> 15 % de 80 = 12
+   ok   « combien font 15 % de 80 ? » -> 15 % de 80 = 12
+   ok   « 15 pour cent de 80 » -> 15 pour cent de 80 = 12
+   ok   « calcule 15% de 80 » -> 15% de 80 = 12
+   ok   « 7,5 % de 200 » -> 7,5 % de 200 = 15
+   ok   « racine de 16 » -> racine de 16 = 4
+   ok   « racine carrée de 16 » -> racine carrée de 16 = 4
+   ok   « quelle est la racine carrée de 144 ? » -> racine carrée de 144 = 12
+   ok   « combien fait racine de 2,25 » -> racine de 2,25 = 1,5
+   ok   « ça fait combien 20% de 45 » -> 20% de 45 = 9
+   ok   « combien font 15 fois 23 » -> 15 fois 23 = 345
+   ok   « calcule 17 % 5 » -> 17 % 5 = 2
+   ok   outil « calculer » de l'IA

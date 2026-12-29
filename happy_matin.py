@@ -131,6 +131,13 @@ def _agenda(d: dict) -> str:
     return "À l'agenda : " + ", ".join(morceaux) + ("…" if len(autres) > 3 else ".")
 
 
+def _rappels(now) -> str:
+    """Les rappels des sept jours, quand il y en a après aujourd'hui (ceux du jour sont déjà dans l'agenda)."""
+    point = sys.modules.get("happy_point")
+    liste = [x for x in point._rappels_a_venir(now) if x[0].date() > now.date()] if point else []
+    return point.phrase_rappels(now, liste) if liste else ""
+
+
 def point_du_matin(maintenant=None) -> str:
     """Le point du jour en phrases courtes, sans IA et sans rien inventer."""
     now = maintenant or datetime.datetime.now()
@@ -141,7 +148,7 @@ def point_du_matin(maintenant=None) -> str:
             d = E.journee(now.date(), now)
         except Exception:
             _core.logger.exception("Point du matin : journée illisible.")
-    morceaux = [_salut(now), _meteo(), _ecole(d), _a_rendre(now.date()), _notes(now.date()), _agenda(d)]
+    morceaux = [_salut(now), _meteo(), _ecole(d), _a_rendre(now.date()), _notes(now.date()), _agenda(d), _rappels(now)]
     texte = " ".join(m for m in morceaux if m)
     if len(texte) <= len(morceaux[0]) + 1:
         texte += " Rien de prévu aujourd'hui."

@@ -339,7 +339,7 @@ def _en_arriere_plan(fichier: str, travail) -> dict:
 def nommer(fichier: str, v: dict) -> dict:
     """La page a découpé ce modèle : l'IA nomme ses pièces en arrière-plan."""
     infos, niveau, image, langue = _infos(v.get("infos")), int(v.get("niveau") or 0), _image(v), _langue()
-    if len(infos) < 2 or not fichier or not (_core.client_ia or image):
+    if len(infos) < 2 or not fichier or not (_core.ia_disponible() or image):
         return {"ok": False}
 
     def travail():

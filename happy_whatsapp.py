@@ -12,7 +12,6 @@ ton doigt sur Entrée qui envoie.
 Contacts : « enregistre le numéro de maman : 06 12 34 56 78 » (~/.happy/contacts_whatsapp.json, sur ce
 PC uniquement). Ces outils ne sont jamais utilisables depuis le téléphone ni par « Mon modèle ».
 """
-import json
 import os
 import re
 import sys
@@ -20,6 +19,8 @@ import threading
 import unicodedata
 import webbrowser
 from urllib.parse import quote
+
+import happy_disque
 
 _core = None
 _verrou = threading.RLock()
@@ -34,13 +35,8 @@ def _chemin() -> str:
     return os.path.join(_core.DOSSIER_DONNEES, "contacts_whatsapp.json")
 
 
-def contacts() -> dict:
-    try:
-        with open(_chemin(), encoding="utf-8") as f:
-            d = json.load(f)
-        return d if isinstance(d, dict) else {}
-    except (OSError, ValueError):
-        return {}
+def contacts(pour_ecrire: bool = False) -> dict:
+    return happy_disque.lire_json(_chemin(), {}, dict, pour_ecrire=pour_ecrire)
 
 
 def numero_international(numero: str, indicatif: str = "33") -> str:
@@ -64,7 +60,7 @@ def enregistrer_contact(nom: str, numero: str) -> str:
     if not nom or not n:
         return "Il me faut un nom et un numéro valide (ex : 06 12 34 56 78)."
     with _verrou:
-        d = contacts()
+        d = contacts(pour_ecrire=True)
         d[nom] = n
         _core._ecrire_json_atomique(_chemin(), d)
     return f"C'est noté : {nom}, +{n}."
@@ -123,7 +119,7 @@ def lister_contacts_whatsapp() -> str:
 
 def oublier_contact_whatsapp(nom: str) -> str:
     with _verrou:
-        d = contacts()
+        d = contacts(pour_ecrire=True)
         cle = next((k for k in d if _norm(k) == _norm(nom)), None)
         if not cle:
             return f"Je n'ai pas de contact « {nom} »."

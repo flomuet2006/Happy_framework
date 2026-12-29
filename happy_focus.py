@@ -11,12 +11,13 @@ H.A.P.P.Y. -- MODE CONCENTRATION (Pomodoro)
 """
 import datetime
 import itertools
-import json
 import os
 import re
 import threading
 import time
 import unicodedata
+
+import happy_disque
 
 _core = None
 _verrou = threading.RLock()
@@ -34,12 +35,7 @@ def _chemin() -> str:
 
 
 def _historique() -> list:
-    try:
-        with open(_chemin(), encoding="utf-8") as f:
-            d = json.load(f)
-        return d if isinstance(d, list) else []
-    except (OSError, ValueError):
-        return []
+    return happy_disque.lire_json(_chemin(), [], list)
 
 
 def _noter(minutes: float, tache: str):

@@ -78,6 +78,15 @@ print([s["cle"] for s in P.rassembler(LUNDI)])
 j.previsions_brutes = lambda ville: time.sleep(3); t0 = time.time(); print("trop lente :", [s["cle"] for s in P.rassembler(LUNDI, 1.0)], "| en moins de deux secondes :", time.time() - t0 < 2)
 j.previsions_brutes, G.pour_le_point, D.relie, E.journee = sauve
 
+print("\n=== 2 bis) les rappels des sept jours, le plus proche d'abord")
+import happy_outils as O
+rappel = lambda titre, jours, h, mn=0: {"id": 1, "titre": titre, "quand": (LUNDI.replace(hour=h, minute=mn) + datetime.timedelta(days=jours)).isoformat(timespec="minutes"), "avant": 0, "repete": "aucune", "alerte": False}
+_lire = O._lire; AGENDA = [rappel("Rendre le livre", 2, 14), rappel("Dentiste", 0, 18), rappel("Déjà passé", 0, 6), rappel("Dans dix jours", 10, 9), {"titre": "abîmé"}]
+O._lire = lambda nom, defaut, **k: AGENDA if nom == "agenda.json" else _lire(nom, defaut, **k)
+s = {x["cle"]: x for x in P.rassembler(LUNDI)}; print(s["rappels"]["chiffre"], "|", s["rappels"]["dit"].replace("18h", "dix-huit heures"), "|", [x[1] for x in s["rappels"]["lignes"]])
+print("pas dit deux fois :", "Dentiste" not in s["journee"]["dit"], "| toujours dans la journée :", any("Dentiste" in x[1] for x in s["journee"]["lignes"]))
+print("sans la scène, ceux des jours suivants :", M._rappels(LUNDI).split(". ")[-1].split(",")[0]); O._lire = _lire
+
 print("\n=== 3) la scène, sans souci")
 r = dire("Fais-moi un point"); print(actes()); print("tout est dit :", r)
 print("déjà entendu, affiché seulement :", P.deja_dite(r), "| une seule fois :", P.deja_dite(r)); print("fin :", {k: v for k, v in EVT[-1].items() if k != "acte"})
