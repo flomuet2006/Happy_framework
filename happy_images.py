@@ -15,6 +15,7 @@ import re
 import unicodedata
 from urllib.parse import quote
 
+import happy_os
 import happy_pannes
 
 _core = None
@@ -23,6 +24,8 @@ _RE_NOM = re.compile(r"^[A-Za-z0-9-]{1,80}\.(?:png|jpg|jpeg|webp)$")
 _RE_DEMANDE = re.compile(r"^\s*(?:(?:jarvis|kairo|happy)[ ,]+)?(?:peux[- ]tu |tu peux |pourrais[- ]tu )?(?:dessine|g[ée]n[èe]re|cr[ée]e|fais|imagine|produis)"
                          r"(?:[- ]moi)? (?:une |un |l'|des )?(?:image|dessin|illustration|logo|photo|affiche|fond d'[ée]cran|"
                          r"portrait|ic[ôo]ne)\b(.*)$", re.I)
+
+MSG_SANS_IMAGES = "La version du Microsoft Store ne crée pas d'images."      # le Store interdit certains contenus, aucun filtre ne les arrête tous
 
 
 def dossier() -> str:
@@ -39,6 +42,8 @@ def _slug(texte: str) -> str:
 
 def generer(description: str, largeur: int = 1024, hauteur: int = 1024) -> dict:
     """{"ok", "nom", "chemin", "message"} : crée l'image et l'enregistre."""
+    if happy_os.paquet_store():                          # dernier verrou : quel que soit le chemin, rien ne part vers le service
+        return {"ok": False, "message": MSG_SANS_IMAGES}
     description = re.sub(r"\s+", " ", str(description or "")).strip()[:500]
     if len(description) < 3:
         return {"ok": False, "message": "Décris l'image que tu veux (par exemple : un logo rond bleu avec un éclair)."}
@@ -99,6 +104,8 @@ def demande_chat(message: str):
 def enregistrer(core):
     global _core
     _core = core
+    if happy_os.paquet_store():                          # l'IA ne voit même pas l'outil
+        return
     core.OUTILS_DISPONIBLES["generer_image"] = lambda description="", **_: generer_image(description)
     if "generer_image" not in {t["function"]["name"] for t in core.TOOLS}:
         core.TOOLS.append({"type": "function", "function": {

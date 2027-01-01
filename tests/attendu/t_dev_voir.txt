@@ -1,0 +1,29 @@
+=== 1) le temps qui reste
+ne recule jamais : True | jamais plein avant la fin : True | à la fin, presque plein : True
+après six chantiers semblables, l'annonce contient le vrai temps : 12 sur 13 | {'happy': True, 'fini': True, 'points': 2, 'code': 10, 'reprises': 0, 's_code': 5.0, 's_lecture': 5.0, 'tests': 200, 'regard': None, 'prevu': 276, 'total': 260}
+une heure de quota ne compte pas : True
+bien plus long que prévu, il ne dit pas « fini » : True
+histoire abîmée : True
+=== 2) l'endroit à regarder
+('web/index.html', ['Travail', 'Réglages']) ('', ['Jouer']) ('index.html', ['Jouer', 'Rejouer']) ('', [])
+=== 3) ce qui se voit
+Cliqué : Jouer
+« Absent » n'est pas à l'écran, la photo est prise avant ce clic. Textes cliquables : Jouer
+- erreur de la page : fichier introuvable : absent.js
+- erreur de la page : zz is not defined
+- texte coupé : « Un nom beaucoup trop long »
+- texte presque illisible (contraste 1.2) : « presque rien »
+photo : True | déjà là avant, donc pas compté : "« Absent » n'est pas"
+autre nom, onglet absent, titre : ['Réglages', 'Thème'] ''
+page vide : ['la page est vide']
+=== 4) dans un chantier : il regarde, corrige, puis finit
+[(False, "- texte presque illisible (contraste 1.0) : « Salut »\nCE QU'UNE IA VOIT SUR LA PHOTO\n- le titre ne se voit pas"), (True, '')] | Le titre se voit.
+l'IA qui code l'a su : True | la relecture aussi : True
+photo servie : data:image/jpeg;base64, | Photo introuvable.
+le temps est parti du chantier : True | appris : [(False, 1)]
+=== 5) Internet : seulement les adresses trouvées ou données par toi
+[1] Doc de canvas javascript (https://doc.exemple.fr/canvas). | Contenu de https://doc.exemple.fr/canvas
+refusé : ouvre seulement une adresse trouvée par « internet » ou donnée par l'auteur
+refusé : ouvre seulement une adresse trouvée par « internet » ou donnée par l'auteur
+refusé : cherche avec quelques mots, 160 caractères au plus
+refusé : tu as assez cherché : avance avec ce que tu sais

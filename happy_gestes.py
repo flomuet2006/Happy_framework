@@ -21,6 +21,7 @@ import threading
 import time
 import unicodedata
 
+import happy_camera
 import happy_telecharge
 
 _core = None
@@ -263,12 +264,17 @@ def _boucle(arret: threading.Event):
     if arret.is_set():
         reco.close()
         return
+    refus = happy_camera.verifier("gestes", lambda: _core.CONFIG.get("gestes_actif") and activer(True))
+    if refus:
+        reco.close()
+        _etat["message"] = refus
+        return
     index = int(_core.CONFIG.get("gestes_camera", 0) or 0)
-    camera = cv2.VideoCapture(index, cv2.CAP_DSHOW) if os.name == "nt" else cv2.VideoCapture(index)
+    camera = happy_camera.ouvrir(cv2, index)
     if not camera.isOpened():
         camera.release()
         reco.close()
-        _etat["message"] = "Webcam introuvable ou déjà utilisée par une autre application."
+        _etat["message"] = happy_camera.raison("Webcam introuvable ou déjà utilisée par une autre application.", "gestes")
         return
     camera.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
     camera.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
@@ -288,6 +294,7 @@ def _boucle(arret: threading.Event):
                     break
                 continue
             numero, image, instant = r
+            _etat["vue"] = (image, time.time())                    # « regarde-moi » (happy_vision) s'en sert : la webcam n'est qu'à un seul à la fois
             rgb = cv2.cvtColor(lumiere.preparer(cv2, image), cv2.COLOR_BGR2RGB)
             res = reco.recognize_for_video(mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb), int((instant - debut) * 1000) + 1)
             geste, score, points, main, ou = "", 0.0, [], None, ""
@@ -323,6 +330,29 @@ def _boucle(arret: threading.Event):
         _montrer(Interprete(), [], "", "", {})
 
 
+def _demarrer():
+    arret = threading.Event()
+    _etat["arret"] = arret
+    _etat["thread"] = threading.Thread(target=_boucle, args=(arret,), daemon=True, name="jarvis-gestes")
+    _etat["thread"].start()
+
+
+def pause() -> bool:
+    """Rend la webcam un instant (scan du visage, photo) sans toucher au réglage. True s'il faut la reprendre ensuite."""
+    fil = _etat["thread"]
+    if _etat["arret"] is None or fil is None or not fil.is_alive():
+        return False
+    _etat["arret"].set()
+    _etat["arret"] = None
+    fil.join(timeout=5)
+    return True
+
+
+def reprendre():
+    if _core.CONFIG.get("gestes_actif") and _etat["arret"] is None:      # coupés entre-temps : ils le restent
+        _demarrer()
+
+
 def activer(actif: bool) -> dict:
     _core.CONFIG["gestes_actif"] = bool(actif)
     _core.sauvegarder_config()
@@ -332,10 +362,7 @@ def activer(actif: bool) -> dict:
         if _etat["thread"] is not None and _etat["thread"] is not threading.current_thread():
             _etat["thread"].join(timeout=2)                    # la webcam est rendue avant qu'on la redemande
     if actif:
-        arret = threading.Event()
-        _etat["arret"] = arret
-        _etat["thread"] = threading.Thread(target=_boucle, args=(arret,), daemon=True, name="jarvis-gestes")
-        _etat["thread"].start()
+        _demarrer()
         time.sleep(0.3)
     else:
         _etat["message"] = ""
@@ -345,12 +372,14 @@ def activer(actif: bool) -> dict:
 def etat() -> dict:
     permis = choisis()
     return {"actif": bool(_core.CONFIG.get("gestes_actif", False)), "message": _etat["message"],
-            "dernier": _etat["dernier_geste"], "actions": _etat["actions"], "camera": sorted(_cameras), "guide": _etat_guide(),
+            "dernier": _etat["dernier_geste"], "actions": _etat["actions"], "camera": sorted(_cameras), "guide": _etat_guide(), "acces": happy_camera.question(),
             "zone": zone(), "zone_personnelle": bool(_core.CONFIG.get("gestes_zone")),
             "gestes": [{"cle": c, "signe": s, "comment": q, "effet": e, "essentiel": x, "actif": c in permis} for c, s, q, e, x in GESTES]}
 
 
 def regler(cle: str, valeur) -> dict:
+    if cle in ("camera_reglages", "camera_plus_tard"):
+        return happy_camera.regler(cle)
     if cle == "actif":
         return activer(bool(valeur))
     if cle == "camera":
@@ -392,6 +421,7 @@ def enregistrer(core):
     import sys
     global _core
     _core = core
+    happy_camera.brancher(core)
     core.CONFIG.setdefault("gestes_actif", False)
     core.CONFIG.setdefault("gestes_choix", {})                  # gestes activés ou non, quand ce n'est pas le choix d'origine
     core.CONFIG.setdefault("gestes_zone", None)                 # zone réglée avec ta main (fractions de l'image)

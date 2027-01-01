@@ -3,6 +3,7 @@ import os
 import sys
 
 ARGS = ["--use-gl=swiftshader", "--enable-unsafe-swiftshader"]        # dessins 3D sans carte graphique
+ARGS.append("--use-fake-device-for-media-stream")     # jamais la vraie webcam ni le vrai micro du PC
 if sys.platform.startswith("linux"):           # ni root, ni les Ubuntu récents (dont GitHub) ne laissent ce Chromium-là démarrer son bac à sable
     ARGS.append("--no-sandbox")
 if sys.platform == "darwin":                      # sinon il attend le trousseau du Mac, dans une fenêtre à laquelle personne ne répond
@@ -27,11 +28,16 @@ SANS_NOM = """() => [...document.querySelectorAll("input:not([type=hidden]):not(
 
 def ouvrir(pw):
     """Chromium de Playwright, sinon Edge ou Chrome du PC. Sans navigateur, la suite est ignorée (code 77)."""
+    if os.name == "nt":                            # Edge refuse de s'ouvrir sans ce dossier, et la suite peut avoir changé de profil
+        for dossier in (os.environ.get("LOCALAPPDATA"), os.path.join(os.environ.get("USERPROFILE") or "", "AppData", "Local")):
+            if dossier and os.path.isabs(dossier): os.makedirs(dossier, exist_ok=True)
     for options in ({}, {"channel": "msedge"}, {"channel": "chrome"}):
         try:
             return pw.chromium.launch(args=ARGS, **options)
         except Exception:
             continue
+    if os.path.isfile(pw.chromium.executable_path):           # il est là, mais le PC était trop chargé pour l'ouvrir : un test ne se saute pas pour ça
+        return pw.chromium.launch(args=ARGS, timeout=180_000)
     print("aucun navigateur trouvé (Chromium, Edge ou Chrome)")
     sys.stdout.flush()
     os._exit(77)
@@ -40,7 +46,7 @@ def ouvrir(pw):
 def page_prete(navigateur, url, largeur=1280, hauteur=800, erreurs=None):
     """La page de HAPPY, écran de démarrage terminé et fenêtre de bienvenue fermée."""
     page = navigateur.new_page(viewport={"width": largeur, "height": hauteur})
-    page.set_default_timeout(8_000)
+    page.set_default_timeout(30_000)
     if erreurs is not None:
         page.on("pageerror", lambda e: erreurs.append(str(e).split("\n")[0]))
     page.add_init_script(COMPTEUR)

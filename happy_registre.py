@@ -51,7 +51,7 @@ OUTILS = {
         "lire_notes", "lire_page", "lire_rapport_mission", "lire_youtube", "lister_contacts_whatsapp",
         "lister_minuteurs", "lister_routines", "lister_souvenirs", "lister_taches", "lister_travail",
         "lister_veilles", "maison_etat", "obtenir_meteo", "prevision_meteo", "rechercher_web", "resumer_video",
-        "ameliorations_en_attente", "fenetre_active", "regarder_ecran", "liste_courses_lire", "appareils_reseau",
+        "ameliorations_en_attente", "fenetre_active", "regarder_ecran", "regarder_webcam", "liste_courses_lire", "appareils_reseau",
         "lister_attentes", "decrire_dernier_poste", "expliquer_erreur_ecran", "consulter_ecole",
         "chercher_lieux", "etat_taches_fond", "lire_tache_fond", "etat_equipe",
     )},
@@ -119,6 +119,7 @@ _RE_NON = re.compile(r"^\W*(?:non|annule|laisse tomber|pas maintenant|stop|ne (?
 _core = None
 _verrou = threading.RLock()
 _attente = {}          # l'action en attente de ton « oui »
+APRES_REFUS = {}       # outil -> f() : ton « non » vaut aussi pour la même question posée ailleurs (le téléphone, pour un envoi)
 _expiree = {}          # la dernière action de ATTENTES_S restée sans réponse : jamais exécutée, gardée pour te le dire
 _tour = [0]            # n° du message de l'utilisateur sur le PC (les messages du téléphone comptent à part)
 _tours_distants = {}   # discussion d'un appareil (voir _canal) -> n° de son dernier message
@@ -286,9 +287,19 @@ def est_un_non(texte: str) -> bool:
 
 def annuler() -> str:
     with _verrou:
-        vide = not _attente
+        vide, nom = not _attente, _attente.get("nom")
         _attente.clear()
+    if nom in APRES_REFUS:
+        APRES_REFUS[nom]()
     return "Rien n'était en attente." if vide else "D'accord, je ne fais rien."
+
+
+def retirer(nom: str):
+    """La même question vient d'avoir sa réponse ailleurs : elle n'attend plus ici."""
+    with _verrou:
+        for p in (_attente, _expiree):
+            if p.get("nom") == nom:
+                p.clear()
 
 
 def _executer(p: dict) -> str:

@@ -67,7 +67,7 @@ DOMAINES = {
     "happy_github": "GitHub", "happy_taches_fond": "Tâches de fond", "happy_equipe": "Équipe", "happy_agent": "Agent", "happy_securite": "Sécurité",
     "happy_mcp": "Outils externes", "happy_poste": "Bureau",
     "happy_visage": "Visage", "happy_locuteurs": "Voix", "happy_evolution": "Améliorations", "happy_docteur": "Docteur du PC",
-    "happy_applis": "Mes applis", "happy_projets": "Projets", "happy_scene": "Projets",
+    "happy_applis": "Mes applis", "happy_projets": "Projets", "happy_dev": "HAPPY-DEV", "happy_scene": "Projets",
 }
 
 # (route, action ou réglage) -> libellé. Une route sans ligne ici n'est pas notée : ce n'est pas une action sensible.

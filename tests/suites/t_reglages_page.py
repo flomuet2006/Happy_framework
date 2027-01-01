@@ -49,7 +49,10 @@ with sync_playwright() as pw:
     print("=== 4) un réglage déplacé fonctionne toujours")
     page.evaluate("HAPPY.reglages('general', '#v-mode')"); avant = page.inner_text("#v-mode"); page.click("#v-mode"); page.wait_for_timeout(200)
     print("   apparence changée :", avant != page.inner_text("#v-mode"))
-    page.evaluate("HAPPY.reglages('general', '#pe-coach')"); page.click("#pe-coach"); page.wait_for_timeout(400)
+    page.evaluate("HAPPY.reglages('general', '#pe-coach')"); page.click("#pe-coach")
+    for _ in range(100):                            # enregistré par HAPPY, pas par la page : un PC occupé met plus longtemps
+        if j.CONFIG.get("personnalite_coach") is not None: break
+        page.wait_for_timeout(100)
     print("   coach gardé par HAPPY :", j.CONFIG.get("personnalite_coach"))
     page.evaluate("HAPPY.reglages('audio')"); page.focus("#rg-micro > summary"); page.keyboard.press("Enter"); print("   au clavier :", page.evaluate("document.querySelector('#rg-micro').open"))
     print("=== 5) erreurs dans la page :", ERREURS)

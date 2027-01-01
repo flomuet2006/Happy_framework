@@ -305,6 +305,7 @@ function melange(a, b, t) { return P.melange(a, b, t); }
       }
       deconnecter("Ce téléphone n'est plus autorisé. Reconnecte-le avec un nouveau code.");
     }
+    if (r.statut === 423) window.HAPPY_VERROU?.demander();      // appli restée fermée trop longtemps : Face ID, puis elle reprend là où elle en était
     return r;
   }
 
@@ -314,12 +315,17 @@ function melange(a, b, t) { return P.melange(a, b, t); }
   }
 
   // pont pour l'interface HUD (m-hud.js) : elle réutilise la même connexion au PC, les mêmes pages et le même sondage
-  window.HAPPY_M = { api: (c, b, d) => api(c, b, d), alerte: t => alerte(t), changerMode: c => changerMode(c), hms: s => hms(s), jourCourt: i => jourCourt(i), S, allerPage: n => allerPage(n), sonder: () => sonder() };
+  window.HAPPY_M = { api: (c, b, d) => api(c, b, d), alerte: t => alerte(t), changerMode: c => changerMode(c), hms: s => hms(s), jourCourt: i => jourCourt(i), S, allerPage: n => allerPage(n), sonder: () => sonder(),
+    envoyer: t => envoyer(t), lire: t => lire(t, true), dire: t => lire(t), taire: () => { if (C.stopParole) C.stopParole(); arreterVoix(); }, voix: () => ({ niveau: Math.min(1, SON.niveau * 4), part: SON.part }), ouvrirVoix: () => { arreterVoix(); debloquerVoix(); }, parle: () => !!SON.parle, nouvelle: () => nouvelleDiscussion(),
+    converser: oui => oui ? demarrerConversation() : arreterConversation(), enConversation: () => !!C.actif, toucher: () => toucherOrbe(), image: u => chargerImage(u),
+    formater: (el, t) => { el.dataset.brut = t; rendreCorps(el); } };
 
   // ---- vues ----
   function montrer(vue) { $("#vue-appairage").hidden = vue !== "appairage"; $("#vue-app").hidden = vue !== "app"; }
+  /** Téléphone déconnecté : les pages gardées pour le hors-ligne (agenda, notes, courses…) s'effacent aussi. */
+  function oublierPages() { try { Object.keys(localStorage).filter(k => k.startsWith("happy.f.")).forEach(k => localStorage.removeItem(k)); } catch {} }
   function deconnecter(message) {
-    S.jeton = null; stock.effacer("jarvis_jeton"); stock.effacer("jarvis_fil"); S.chat = null; S.messages = []; S.chats = [];
+    S.jeton = null; stock.effacer("jarvis_jeton"); window.HAPPY_VERROU?.oublier(); oublierPages(); stock.effacer("jarvis_fil"); S.chat = null; S.messages = []; S.chats = [];
     clearInterval(S.sondage); S.sondage = null; arreterVoix(); if (typeof arreterConversation === "function") arreterConversation();
     montrer("appairage"); $("#msg-appairage").textContent = message || "";
   }
@@ -368,7 +374,7 @@ function melange(a, b, t) { return P.melange(a, b, t); }
     if (S.initPlanSiri) return; S.initPlanSiri = true;
     $("#plan-valider").onclick = () => agirPlan($("#carte-plan").dataset.autorisation ? "autoriser" : "valider");
     $("#plan-annuler").onclick = () => agirPlan($("#carte-plan").dataset.autorisation ? "refuser" : "annuler");
-    $("#btn-siri").onclick = preparerSiri;
+    $("#btn-siri").onclick = preparerSiri; $("#btn-batterie").onclick = preparerBatterie; $("#carte-batterie").hidden = !IOS;
     $("#btn-reviser").onclick = reviser;
     $("#rv-fermer").onclick = () => { $("#rv").hidden = true; majRevision(true); };
     document.querySelectorAll("[data-copie]").forEach(b => b.onclick = async () => {
@@ -379,6 +385,8 @@ function melange(a, b, t) { return P.melange(a, b, t); }
     try { const id = new URLSearchParams(location.search).get("plan"); if (id) { S.planDemande = id; history.replaceState(null, "", "/"); } } catch {}
     if (navigator.serviceWorker) navigator.serviceWorker.addEventListener("message", e => {
       const d = e.data || {}; if (d.type === "ouvrir" && d.plan) { S.planDemande = d.plan; sonder(); }
+      else if (d.type === "ouvrir" && d.url) suivreLien(new URL(d.url, ORIGINE).searchParams.get("action"));
+      if (d.type === "reabonner") garderNotifs();
       if (d.type === "action" && d.message) alerte(d.message);
     });
   }
@@ -512,10 +520,11 @@ function melange(a, b, t) { return P.melange(a, b, t); }
     };
   }
   async function sonder() {
-    initPlanSiri();
+    initPlanSiri(); majBatterie();
     const r = await api("etat");
     try { window.dispatchEvent(new CustomEvent("happy:etat", { detail: r })); } catch {}
     if (!r.ok) {
+      if (S.publication?.ici === 3 && S.publication.etat === "en_cours") $("#envoi-texte").textContent = "HAPPY ne répond plus. Si ton PC fabrique l'installeur lui-même, c'est normal : HAPPY se rouvre tout seul à la fin.";
       if (r.statut !== 401) { majBandeauReveil(); majIle("", true); }
       if (r.statut !== 401) { S.hors++; $("#point").className = "point hors"; $("#sous-titre").textContent = S.pcs.length > 1 ? "Aucun PC joignable" : "PC injoignable"; if (S.hors === 3) alerte(S.pcs.length > 1 ? "Aucun de tes PC ne répond. L'un d'eux est-il allumé, avec HAPPY ouvert ?" : "Je n'arrive plus à joindre ton PC. Est-il allumé et HAPPY ouvert ?"); }
       return;
@@ -526,6 +535,7 @@ function melange(a, b, t) { return P.melange(a, b, t); }
     // le PC est revenu : on recharge la page pour retrouver le noyau et le modèle 3D (jamais en pleine saisie)
     if (S.sans3d && !S.attente && !S.ecoute && !C.actif && !$("#saisie").value.trim() && !$("#demande-texte").value.trim() && !document.body.classList.contains("armure-ouverte")) { location.reload(); return; }
     suivreMiseAJour(r.page);
+    $("#bandeau-relancer").hidden = !!S.base || r.a_relancer === false;      // absent : la page est neuve, mais le HAPPY qui répond date d'avant
     majReacteur(r.pc || {});
     if (r.allumage) stock.ecrire("happy_allumage", JSON.stringify(r.allumage));
     majBandeauReveil();
@@ -552,8 +562,8 @@ function melange(a, b, t) { return P.melange(a, b, t); }
     if (b) { puce.textContent = `PC ${b.pct}%${b.secteur ? " ⚡" : ""}`; puce.className = "puce " + (b.pct <= 20 && !b.secteur ? "bas" : "ok"); }
     else { puce.textContent = "PC en ligne"; puce.className = "puce ok"; }
     majEtat(r);
-    majPlan(r.plan);
-    $("#acc-plan").hidden = $("#carte-plan").hidden;
+    majPlan(r.plan); majPublication(r.publication);
+    $("#acc-plan").hidden = $("#carte-plan").hidden; $("#acc-plan").textContent = r.plan?.visage ? "🚀 HAPPY attend ton accord ›" : "🧭 Un plan attend ta validation ›";
     majRevision();
   }
 
@@ -613,22 +623,56 @@ function melange(a, b, t) { return P.melange(a, b, t); }
     if (!p) { c.hidden = true; return; }
     c.hidden = false; c.dataset.id = p.id;
     const nom = p.mode === "travail" ? "Travail" : "Plan";
-    $("#plan-statut").textContent = p.autorisation ? "🔐 Autorisation demandée" : ({ propose: `🧭 ${nom} à valider`, en_cours: `⚙️ ${nom} en cours`, termine: `✅ ${nom} terminé`, echec: `⚠️ ${nom} interrompu` }[p.etat] || nom);
+    const envoi = p.mode === "envoi";                                  // le code de HAPPY, testé, attend ton « oui » pour partir sur GitHub
+    $("#plan-statut").textContent = envoi ? "🚀 Envoi sur GitHub à valider" : p.mode === "publication" ? "🚀 Publication à lancer" : p.mode === "signature" ? "✍️ Installeur à signer" : p.mode === "signature_preparer" ? "✍️ Signature à préparer" : p.autorisation ? "🔐 Autorisation demandée" : ({ propose: `🧭 ${nom} à valider`, en_cours: `⚙️ ${nom} en cours`, termine: `✅ ${nom} terminé`, echec: `⚠️ ${nom} interrompu` }[p.etat] || nom);
     $("#plan-titre").textContent = p.titre || "";
     const ol = $("#plan-etapes"); ol.textContent = "";
     p.etapes.forEach(e => { const li = document.createElement("li"); li.className = e.etat; li.textContent = e.libelle;
       const em = document.createElement("em"); em.textContent = NIV[e.niveau] || e.niveau; li.appendChild(em); ol.appendChild(li); });
     $("#plan-message").textContent = p.autorisation ? "HAPPY veut : " + p.autorisation : (p.message || "");
     $("#plan-boutons").hidden = !(p.etat === "propose" || p.autorisation);
-    $("#plan-valider").textContent = p.autorisation ? "Autoriser" : p.mode === "travail" ? "Démarrer" : "Valider et lancer";
-    $("#plan-annuler").textContent = p.autorisation ? "Refuser" : "Annuler";
-    c.dataset.autorisation = p.autorisation ? "1" : "";
-    if (S.planDemande === p.id) { S.planDemande = null; c.classList.add("surligne"); c.scrollIntoView({ block: "nearest" }); }
+    $("#plan-valider").textContent = envoi ? "Envoyer" : p.mode === "publication" ? "Lancer" : p.mode === "signature" ? "Signer et publier" : p.mode === "signature_preparer" ? "Préparer" : p.autorisation ? "Autoriser" : p.mode === "travail" ? "Démarrer" : "Valider et lancer";
+    $("#plan-annuler").textContent = envoi ? "Ne pas envoyer" : p.autorisation ? "Refuser" : "Annuler";
+    c.dataset.autorisation = p.autorisation ? "1" : ""; c.dataset.visage = p.visage ? "1" : "";
+    if (S.planDemande === p.id) { S.planDemande = null; allerPage("chat"); c.classList.add("surligne"); c.scrollIntoView({ block: "nearest" }); }
+  }
+  // ---- la publication de HAPPY, étape par étape ; pas de pourcentage quand la durée est inconnue ----
+  function majPublication(p) {
+    const c = $("#carte-envoi"); S.publication = p; c.hidden = !p; if (!p) return;
+    c.dataset.etat = p.etat; $("#envoi-titre").textContent = "🚀 " + p.titre;
+    $("#envoi-part").textContent = p.etat === "fini" ? "✓" : p.part === null ? `${p.ici + 1} / ${p.etapes.length}` : Math.floor(p.part * 100) + " %";
+    const ol = $("#envoi-etapes"); if (ol.children.length !== p.etapes.length) ol.replaceChildren(...p.etapes.map(() => { const li = document.createElement("li"); li.append(document.createElement("i"), document.createElement("span")); li.firstChild.append(document.createElement("b")); return li; }));
+    [...ol.children].forEach((li, n) => {
+      const ici = n === p.ici && p.etat !== "fini"; li.className = ici ? "ici" : n <= p.ici ? "fait" : ""; li.lastChild.textContent = p.etapes[n];
+      li.classList.toggle("indet", ici && p.etat === "en_cours" && p.part === null);
+      li.querySelector("b").style.width = ici && p.part !== null ? Math.max(3, p.part * 100) + "%" : "";
+      if (ici) li.setAttribute("aria-current", "step"); else li.removeAttribute("aria-current");
+    });
+    $("#envoi-texte").textContent = p.texte; $("#envoi-tests").textContent = p.tests || ""; $("#envoi-tests").hidden = !p.tests;
   }
   async function agirPlan(action) {
-    const c = $("#carte-plan"), r = await api("agent", { action, id: c.dataset.id });
+    const c = $("#carte-plan"), id = c.dataset.id; let preuve = {};
+    if (action === "valider" && c.dataset.visage) {            // publier HAPPY : Face ID (ou l'empreinte) à chaque fois, vérifié par le PC pour cette demande-là
+      const d = await api("agent", { action: "defi", id }); if (!d.ok) { alerte(d.message || d.erreur || "PC injoignable : réessaie."); return; }
+      try { preuve = await window.HAPPY_VERROU.signer(d); } catch { alerte("Pas reconnu, ou annulé. Rien n'est parti."); return; }
+    }
+    const r = await api("agent", { action, id, ...preuve });
     if (r.message) alerte(r.message);
     if (r.ok) majPlan(r.plan);
+  }
+
+  // ---- la batterie de l'iPhone, envoyée par un raccourci ----
+  const relevee = d => { const j = new Date(d.t * 1000), h = j.toLocaleString(HappyLangue.locale(), { ...(j.toDateString() === new Date().toDateString() ? {} : { weekday: "short" }), hour: "2-digit", minute: "2-digit" }); return d.charge ? `${d.niveau} %, en charge, relevé à ${h}` : `${d.niveau} %, relevé à ${h}`; };
+  async function majBatterie(attendue = 0) {
+    const r = await api("batterie"), d = r.ok && r.derniere, z = $("#bat-info"); if (!r.ok || (attendue && (!d || d.t < attendue))) return false;
+    z.textContent = d ? relevee(d) : r.relie ? "Adresse prête : j'attends le premier envoi du raccourci." : ""; if (r.relie) $("#btn-batterie").textContent = "Refaire l'adresse"; return true;
+  }
+  async function preparerBatterie() {
+    const deja = await api("batterie"); if (deja.relie && !confirm(HappyLangue.t("Faire une nouvelle adresse ? L'ancienne ne marchera plus, il faudra la recoller dans le raccourci."))) return;
+    const r = await api("batterie/jeton", {}); if (!r.ok || !r.jeton) { alerte(r.erreur || "Impossible de créer l'adresse."); return; }
+    $("#bat-url").textContent = `${S.base || location.origin}/api/batterie/${r.jeton}?niveau=`; $("#bat-guide").hidden = false; await majBatterie();
+    const tour = preparerBatterie.tour = Date.now(), debut = tour / 1000 - 1;                                  // l'essai ▶ s'affiche ici, sans rien toucher
+    const guetter = async () => { if (preparerBatterie.tour !== tour || Date.now() - tour > 1200000 || !$("#bat-url").isConnected) return; if (!document.hidden && await majBatterie(debut)) return alerte("Batterie reçue : le raccourci marche."); setTimeout(guetter, 4000); }; guetter();
   }
 
   // ---- 6.0 : raccourci Siri ----
@@ -762,7 +806,7 @@ function melange(a, b, t) { return P.melange(a, b, t); }
       const nom = document.createElement("div"); nom.className = "nom";
       const n = document.createElement("span"); n.textContent = role === "toi" ? "Vous" : "Happy"; const h = document.createElement("em"); h.textContent = heureDe(t);
       nom.append(n, h); const corps = document.createElement("div"); corps.className = "corps"; d.append(nom, corps);
-      if (role === "jarvis") { corps.dataset.brut = texte; rendreCorps(corps); } else corps.textContent = texte;
+      if (role === "jarvis") { d._texte = texte; corps.dataset.brut = texte; rendreCorps(corps); } else corps.textContent = texte;
     } else d.textContent = texte;
     const fil = $("#fil"); fil.appendChild(d); if (defiler) fil.scrollTop = fil.scrollHeight; return d;
   }
@@ -778,12 +822,12 @@ function melange(a, b, t) { return P.melange(a, b, t); }
     imagesIA(corps); dessinerDiagrammes(corps);
   }
   // images créées par HAPPY : chargées avec le jeton du téléphone (pas d'adresse lisible sans lui)
+  const chargerImage = async src => { const r = await fetch(urlApi(src.replace(/^\/api\//, "")), { headers: { Authorization: "Bearer " + S.jeton } }); return r.ok ? URL.createObjectURL(await r.blob()) : null; };
   function imagesIA(racine) {
     racine.querySelectorAll("img.img-ia[data-src]").forEach(async img => {
       const src = img.dataset.src; img.removeAttribute("data-src");
       try {
-        const r = await fetch(urlApi(src.replace(/^\/api\//, "")), { headers: { Authorization: "Bearer " + S.jeton } });
-        if (r.ok) img.src = URL.createObjectURL(await r.blob()); else img.alt = "Image introuvable sur ce PC.";
+        const u = await chargerImage(src); if (u) img.src = u; else img.alt = "Image introuvable sur ce PC.";
       } catch { img.alt = "Image indisponible (PC injoignable)."; }
     });
   }
@@ -882,10 +926,18 @@ function melange(a, b, t) { return P.melange(a, b, t); }
   }
 
   // ---- partage depuis une autre appli + raccourcis de l'icône ----
+  /** Un raccourci de l'icône ou une notification : /?action=<écran>. Les pages du PC (m-fonctions.js) se chargent juste après ce fichier. */
+  function suivreLien(action) {
+    if (action === "etat") return allerPage("etat");
+    if (action === "parler") return void $("#btn-voix").click();
+    if (!action || action === "nouveau" || action === "piece") return;
+    const aller = () => { const F = window.HAPPY_FONCTIONS; if (F && (action === "tout" || F.connait(action))) F.ouvrir(action); };
+    if (window.HAPPY_FONCTIONS) aller(); else addEventListener("happy:fonctions", aller, { once: true });
+  }
   async function traiterLancement() {
     const q = new URLSearchParams(location.search), action = q.get("action"), partage = q.get("partage");
     if (action || partage) { try { history.replaceState(null, "", "/"); } catch {} }
-    if (action === "etat") allerPage("etat");
+    suivreLien(action);
     if (action === "nouveau" || action === "piece" || partage === "1") allerPage("chat");
     if (action === "nouveau") nouvelleDiscussion();
     if (action === "piece") { nouvelleDiscussion(); $("#btn-piece").classList.add("appel"); alerte("Touche 📎 pour prendre une photo ou choisir un document."); }
@@ -1423,8 +1475,8 @@ function melange(a, b, t) { return P.melange(a, b, t); }
       if (g !== courant) { courant = g; const h = document.createElement("div"); h.className = "groupe"; h.textContent = g; zone.appendChild(h); }
       const ligne = document.createElement("div"); ligne.className = "chat" + (S.chat && S.chat.id === c.id ? " actif" : "");
       const corps = document.createElement("button"); corps.type = "button"; corps.className = "corps";
-      const t = document.createElement("b"); t.textContent = c.titre; const a = document.createElement("small"); a.textContent = c.apercu || "Vide";
-      corps.append(t, a); corps.onclick = () => ouvrirDiscussion(c.id);
+      const t = document.createElement("b"); t.textContent = c.titre; const a = document.createElement("small"); a.textContent = (c.apercu || "").replace(/[*_`#>|]+/g, "").replace(/\s+/g, " ").trim() || "Vide";
+      corps.append(t, a); corps.onclick = async () => { await ouvrirDiscussion(c.id); if (S.chat && S.chat.id === c.id) allerPage("chat"); };
       const ren = document.createElement("button"); ren.type = "button"; ren.className = "mini"; ren.textContent = "✎"; ren.setAttribute("aria-label", "Renommer");
       ren.onclick = async () => { const nom = prompt("Nom de la discussion :", c.titre); if (nom && nom.trim()) { await api("chat/renommer", { id: c.id, titre: nom.trim() }); if (S.chat && S.chat.id === c.id) { S.chat.titre = nom.trim().slice(0, 60); $("#titre-chat").textContent = S.chat.titre; } await chargerListe(); rendreListe(); } };
       const sup = document.createElement("button"); sup.type = "button"; sup.className = "mini"; sup.textContent = "🗑"; sup.setAttribute("aria-label", "Supprimer");
@@ -1446,7 +1498,7 @@ function melange(a, b, t) { return P.melange(a, b, t); }
     const photos = vocal ? [] : S.photos.splice(0);
     if ((!texte && !photos.length) || S.attente) { S.photos.unshift(...photos); return null; }
     rendrePieces();
-    debloquerVoix(); S.attente = true; if (!vocal) arreterVoix(); $("#saisie").value = ""; majSaisie(); $("#btn-envoyer").disabled = true; majIle("reflexion");
+    if (!vocal) { arreterVoix(); debloquerVoix(); } S.attente = true; $("#saisie").value = ""; majSaisie(); $("#btn-envoyer").disabled = true; majIle("reflexion");
     if (!S.messages.length) $("#fil").textContent = "";
     const bt = bulle("toi", texte || "📷");
     if (photos.length) { const g = document.createElement("div"); g.className = "vignettes"; for (const p of photos) { const i = document.createElement("img"); i.src = p.url; i.alt = p.nom; g.appendChild(i); } bt.appendChild(g); }
@@ -1458,7 +1510,7 @@ function melange(a, b, t) { return P.melange(a, b, t); }
       reponse = r.reponse;
       S.messages.push({ role: "toi", texte: texte + (photos.length ? `\n[📷 ${photos.length} photo(s)]` : "") }, { role: "jarvis", texte: r.reponse });
       if (r.chat) { S.chat = r.chat; $("#titre-chat").textContent = r.chat.titre || "HAPPY"; }
-      bulle("jarvis", r.reponse); if (!vocal) lire(r.reponse);
+      bulle("jarvis", r.reponse); S.scene = r.scene && window.HAPPY_SCENE ? r.scene : null; if (!vocal) S.scene ? HAPPY_SCENE.jouer(S.scene) : lire(r.reponse).then(x => { if (x === "bloque") alerte("Le téléphone a retenu le son : touche « Écouter » sous la réponse."); });
     } else if (r.statut !== 401) { if (photos.length) { S.photos.unshift(...photos); rendrePieces(); } bulle("erreur", r.erreur || "Je n'ai pas pu joindre le PC."); if (vocal) S.derniereErreur = r.erreur || "Je n'ai pas pu joindre le PC."; }
     S.attente = false; $("#btn-envoyer").disabled = false; majIle("veille");
     if (!vocal && !/Mobi|Android|iPhone|iPad/.test(navigator.userAgent)) $("#saisie").focus();
@@ -1472,7 +1524,8 @@ function melange(a, b, t) { return P.melange(a, b, t); }
   const APPLI = window.navigator.standalone === true || (window.matchMedia && matchMedia("(display-mode: standalone)").matches);
   let voixDebloquee = false;
   // iOS n'autorise la synthèse vocale qu'après un geste de l'utilisateur : on la « débloque » au premier envoi.
-  function debloquerVoix() {
+  function debloquerVoix(conversation = false) {
+    if (stock.lire("jarvis_lecture", "1") === "1" && !muet() || conversation) preparerSon();
     if (voixDebloquee || !("speechSynthesis" in window)) return;
     voixDebloquee = true;
     try { const u = new SpeechSynthesisUtterance(" "); u.volume = 0; speechSynthesis.speak(u); } catch {}
@@ -1496,7 +1549,7 @@ function melange(a, b, t) { return P.melange(a, b, t); }
       abonne = !!sub && Notification.permission === "granted";
       if (abonne) await verifierCleNotifs(reg, sub);
     } catch {}
-    case_.checked = abonne; test.hidden = !abonne;
+    case_.checked = abonne; test.hidden = !abonne; if (abonne) stock.ecrire("happy_notifs", "1");
     info.textContent = Notification.permission === "denied" ? "Notifications refusées : autorise-les dans les réglages du téléphone (HAPPY › Notifications)."
       : abonne ? "Activées sur ce téléphone." : "Désactivées.";
   }
@@ -1520,7 +1573,7 @@ function melange(a, b, t) { return P.melange(a, b, t); }
       if (!actif) {
         const reg = await navigator.serviceWorker.ready;
         const sub = await reg.pushManager.getSubscription(); if (sub) await sub.unsubscribe();
-        await api("push/desabonner", {}); return majNotifs();
+        stock.effacer("happy_notifs"); await api("push/desabonner", {}); return majNotifs();
       }
       if (IOS && !APPLI) { etape("Ajoute d'abord HAPPY à l'écran d'accueil, puis rouvre-le depuis l'icône."); case_.checked = false; return; }
       const perm = demande ? await demande : Notification.permission;
@@ -1540,10 +1593,17 @@ function melange(a, b, t) { return P.melange(a, b, t); }
       majNotifs();
     } catch (e) { etape("Impossible d'activer les notifications : " + (e && e.message ? e.message : e)); case_.checked = false; }
   }
+  /** Le navigateur a jeté l'abonnement alors que tu avais dit oui : on se réabonne sans rien demander. */
+  async function garderNotifs() {
+    if (!Notifs.pris() || Notification.permission !== "granted" || !S.jeton || stock.lire("happy_notifs", "") !== "1") return;
+    try { const reg = await navigator.serviceWorker.ready; if (!await reg.pushManager.getSubscription()) await basculerNotifs(true); } catch {}
+  }
+  const viderPastille = () => { try { navigator.clearAppBadge?.()?.catch(() => {}); } catch {} };          // tu as ouvert l'appli : plus de nombre sur l'icône
   function initNotifs() {
     $("#opt-notifs").onchange = e => basculerNotifs(e.target.checked);
     $("#btn-notif-test").onclick = async () => { const r = await api("push/test", {}, 20000); alerte(r.message || r.erreur || "Échec."); };
-    majNotifs();
+    majNotifs().then(garderNotifs); viderPastille();
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) viderPastille(); });
   }
   // ---- modes de vie : ambiance suivie en direct, et réglages de chaque mode (Réglages › Modes de vie) ----
   async function changerMode(corps) {
@@ -1558,7 +1618,7 @@ function melange(a, b, t) { return P.melange(a, b, t); }
     });
     V.suivre(e => {
       appliquerTheme(S.theme, S.modePC); stock.ecrire("happy_vie", JSON.stringify(e));
-      if (muet()) { try { speechSynthesis.cancel(); } catch {} } else if (C.volume) C.volume.gain.value = volumeVoix();
+      if (muet()) arreterVoix(); else if (C.volume) C.volume.gain.value = volumeVoix();
     });
   }
   function initVoix() {
@@ -1595,18 +1655,78 @@ function melange(a, b, t) { return P.melange(a, b, t); }
   const muet = () => V.etat.valeurs.voix === false;
   const volumeVoix = () => (V.etat.valeurs.volume ?? 100) / 100;
   const voixDuTelephone = () => speechSynthesis.getVoices().find(x => x.lang.toLowerCase().startsWith(HappyLangue.code()));
-  function lire(texte) {
-    if (!("speechSynthesis" in window) || stock.lire("jarvis_lecture", "1") !== "1" || muet()) return;
+  // ---- la voix de HAPPY hors conversation : la voix du PC, jouée comme le son d'une vidéo ----
+  // iPhone : la voix du système se tait quand le bouton silencieux est mis, et le micro ouvert envoie le son dans l'écouteur d'appel.
+  // Un vrai lecteur audio, avec la session « playback » et le micro fermé, sort sur le haut-parleur au volume des vidéos.
+  const SON = { el: null, tour: 0, fin: null, niveau: 0, ouvert: false, part: null };        // part : où en est la phrase, de 0 à 1 (null : inconnu)
+  /** Dans un geste : autorise le lecteur pour la suite (iOS le refuse sinon, le temps que la voix arrive du PC). */
+  function preparerSon() {
+    SON.el ||= new Audio(); if (SON.ouvert) return;
+    const muet_ = new DataView(new ArrayBuffer(844)), mot = (i, t) => [...t].forEach((x, k) => muet_.setUint8(i + k, x.charCodeAt(0)));       // 0,05 s de silence
+    mot(0, "RIFF"); muet_.setUint32(4, 836, true); mot(8, "WAVEfmt "); muet_.setUint32(16, 16, true); muet_.setUint16(20, 1, true); muet_.setUint16(22, 1, true);
+    muet_.setUint32(24, 8000, true); muet_.setUint32(28, 16000, true); muet_.setUint16(32, 2, true); muet_.setUint16(34, 16, true); mot(36, "data"); muet_.setUint32(40, 800, true);
+    const u = URL.createObjectURL(new Blob([muet_], { type: "audio/wav" })); SON.el.src = u;
+    try { SON.el.play().then(() => { SON.ouvert = true; }, () => {}).finally(() => URL.revokeObjectURL(u)); } catch {}
+  }
+  /** Volume du son toutes les 50 ms, lu dans le fichier : le noyau bouge avec la voix sans passer par le micro. */
+  function enveloppe(ab) {
     try {
-      speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(nettoyerPourVoix(texte)); u.lang = HappyLangue.locale(); u.volume = volumeVoix();
-      const v = voixDuTelephone(); if (v) u.voice = v;
-      speechSynthesis.speak(u);
-    } catch {}
+      const v = new DataView(ab), hz = v.getUint32(24, true), voies = v.getUint16(22, true), pas = Math.round(hz * voies / 20), n = Math.floor((ab.byteLength - 44) / 2), l = [];
+      if (v.getUint16(34, true) !== 16) return [];
+      for (let i = 0; i < n; i += pas) { let s = 0, k = 0; for (let j = i; j < Math.min(n, i + pas); j += 8, k++) { const x = v.getInt16(44 + j * 2, true) / 32768; s += x * x; } l.push(Math.sqrt(s / k)); }
+      return l;
+    } catch { return []; }
+  }
+  async function chercherWav(texte) {
+    try {
+      const r = await fetch(urlApi("voix"), { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + S.jeton }, body: JSON.stringify({ texte }), cache: "no-store" });
+      return r.ok ? await r.arrayBuffer() : null;
+    } catch { return null; }
+  }
+  /** Joue un son jusqu'au bout. "fini", "coupe", "bloque" si le téléphone attend un toucher, "casse" si le son n'a pas pu partir. */
+  async function jouerWav(ab, lots = [""], n = 0) {
+    const el = SON.el ||= new Audio(), u = URL.createObjectURL(new Blob([ab], { type: "audio/wav" })), env = enveloppe(ab);
+    el.src = u; el.volume = volumeVoix(); let suivi = null;
+    const long = l => l.reduce((s, x) => s + x.length + 1, 0), tout = long(lots), avant = long(lots.slice(0, n)) / tout, ici = (lots[n].length + 1) / tout; SON.part = avant;
+    try {
+      return await new Promise(ok => {
+        SON.fin = ok; el.onended = () => ok("fini"); el.onerror = () => ok(el.currentTime > 0 ? "fini" : "casse");
+        el.play().then(() => { SON.ouvert = true; }, e => ok(e?.name === "NotAllowedError" ? "bloque" : "casse"));
+        suivi = setInterval(() => { SON.niveau = env[Math.floor(el.currentTime * 20)] || 0; if (el.duration > 0) SON.part = avant + ici * Math.min(1, el.currentTime / el.duration); if (C.actif && S.sphConv) S.sphConv.externe = Math.min(1, SON.niveau * 4); }, 50);
+      });
+    } finally { clearInterval(suivi); SON.niveau = 0; SON.fin = el.onended = el.onerror = null; try { el.pause(); } catch {} URL.revokeObjectURL(u); }
+  }
+  const voixDuPc = () => S.voixPc && stock.lire("jarvis_voix_pc", "1") === "1";
+  /** Dit un texte, phrase par phrase. `demande` : tu as touché « Écouter », on le dit même si la lecture automatique est coupée.
+      Rend "dit", "coupe" (arrêté), "bloque" (il faut un toucher) ou "muet". */
+  async function lire(texte, demande = false) {
+    if (C.actif || (!demande && (stock.lire("jarvis_lecture", "1") !== "1" || muet()))) return "muet";
+    arreterVoix(); if (demande) preparerSon();
+    const lots = decouper(nettoyerPourVoix(texte)), tour = SON.tour, prets = [], charger = k => { if (k < lots.length) prets[k] ||= chercherWav(lots[k]); }; let i = 0;
+    if (!lots.length) return "muet";
+    SON.parle = true; SON.part = 0;
+    try {
+      if (voixDuPc()) for (; i < lots.length; i++) {
+        charger(i); charger(i + 1); const ab = await prets[i];
+        if (tour !== SON.tour) return "coupe";
+        if (!ab) break;                                                          // voix du PC indisponible : celle du téléphone prend la suite
+        sessionAudio("playback"); const r = await jouerWav(ab, lots, i);
+        if (tour !== SON.tour) return "coupe"; if (r === "bloque") return r;
+        if (r === "casse") break;                                                // son refusé : la voix du téléphone prend la suite, jamais le silence
+      }
+      if (i < lots.length) {
+        if (!("speechSynthesis" in window)) return "muet";
+        SON.part = null; sessionAudio("playback"); const parti = direSysteme(lots.slice(i).join(" ")), r = await Promise.race([parti, pause(2500).then(() => speechSynthesis.speaking ? parti : "bloque")]);
+        if (tour !== SON.tour) return "coupe"; if (r === "bloque") { speechSynthesis.cancel(); return r; }
+      }
+      return "dit";
+    } finally { if (tour === SON.tour) { SON.parle = false; SON.part = null; if (!C.actif) sessionAudio("auto"); } }
   }
   function arreterVoix() {
+    SON.tour++; SON.parle = false; SON.part = null; if (SON.fin) SON.fin("coupe");
     try { if (S.ecoute) S.ecoute.abort(); } catch {}
     try { if ("speechSynthesis" in window) speechSynthesis.cancel(); } catch {}
+    if (C.relache) C.relache(); if (!C.actif) sessionAudio("auto");
   }
 
 
@@ -1619,7 +1739,8 @@ function melange(a, b, t) { return P.melange(a, b, t); }
   const C = { actif: false, flux: null, ctx: null, src: null, proc: null, mute: null, sortie: null, sAna: null, sBuf: null, veille: null,
     echecs: 0, mode: "off", ring: [], ringDuree: 0, frames: [], en: false, t: 0, debut: 0, dernier: 0, nFin: 0, plancher: 0.01,
     attend: null, pret: null, sortieRms: 0, barre: 0, stopParole: null, sr: 48000 };
-  const convEtat = (cls, texte) => { $("#conv").className = cls; $("#conv-etat").textContent = texte; if (S.sphConv) S.sphConv.definirEtat(cls || "veille"); };
+  const direConv = d => dispatchEvent(new CustomEvent("happy:conversation", { detail: d }));      // le panneau du « Scanner » suit la conversation
+  const convEtat = (cls, texte) => { direConv({ type: "etat", etat: { ecoute: "ecoute", reflexion: "reflechit", parle: "parle" }[cls] || "" }); $("#conv").className = cls; $("#conv-etat").textContent = texte; if (S.sphConv) S.sphConv.definirEtat(cls || "veille"); };
   const pause = ms => new Promise(r => setTimeout(r, ms));
 
   function initConversation() {
@@ -1640,7 +1761,7 @@ function melange(a, b, t) { return P.melange(a, b, t); }
 
   async function demarrerConversation() {
     if (C.actif) return;
-    debloquerVoix(); arreterVoix();
+    arreterVoix(); debloquerVoix(true);
     let ctx;
     try { const AC = window.AudioContext || window.webkitAudioContext; ctx = new AC(); ctx.resume && ctx.resume(); }   // créé DANS le geste (iOS)
     catch { alerte("Audio indisponible sur ce téléphone."); return; }
@@ -1679,7 +1800,7 @@ function melange(a, b, t) { return P.melange(a, b, t); }
     if (!C.actif && $("#conv").hidden) return;
     C.actif = false; if (C.stopParole) C.stopParole(); try { if ("speechSynthesis" in window) speechSynthesis.cancel(); } catch {}
     if (C.attend) { const r = C.attend; C.attend = null; r(null); }
-    liberer(); sessionAudio("auto"); $("#conv").hidden = true; $("#conv").className = "";
+    C.scene = false; liberer(); sessionAudio("auto"); window.HAPPY_SCENE?.fermer(); $("#conv").hidden = true; $("#conv").className = ""; direConv({ type: "etat", etat: "" });
     if (message) alerte(message);
   }
   function toucherOrbe() {
@@ -1763,7 +1884,7 @@ function melange(a, b, t) { return P.melange(a, b, t); }
       if (!C.actif) break;
       if (t.erreur) { if (++C.echecs >= 3) { arreterConversation(t.erreur); break; } convEtat("", t.erreur); await pause(2000); continue; }
       if (t.texte.replace(/[^\p{L}\p{N}]/gu, "").length < 2) continue;
-      C.echecs = 0; $("#conv-toi").textContent = t.texte; $("#conv-jarvis").textContent = "";
+      C.echecs = 0; $("#conv-toi").textContent = t.texte; $("#conv-jarvis").textContent = ""; direConv({ type: "message", role: "toi", texte: t.texte });
       if (/^\W*(stop|arrête|arrete|termin[ée]|c'est tout|au revoir)\W*$/i.test(t.texte)) { arreterConversation(); break; }
       convEtat("reflexion", "Je réfléchis…");
       S.derniereErreur = null; if (!S.messages.length) $("#fil").textContent = "";
@@ -1771,11 +1892,22 @@ function melange(a, b, t) { return P.melange(a, b, t); }
       if (!C.actif) break;
       if (!reponse) { $("#conv-jarvis").textContent = S.derniereErreur || "Je n'ai pas pu joindre le PC."; if (++C.echecs >= 3) { arreterConversation("PC injoignable : conversation arrêtée."); break; } await pause(2000); continue; }
       C.echecs = 0; $("#conv-titre").textContent = (S.chat && S.chat.titre) || "Conversation";
-      $("#conv-jarvis").textContent = reponse;
+      $("#conv-jarvis").textContent = reponse; direConv({ type: "message", role: "jarvis", texte: reponse });
+      if (S.scene) { convEtat("parle", "HAPPY parle…"); await raconterScene(S.scene); continue; }     // le point, la journée, le diagnostic : montrés en même temps
       if (muet()) continue;                                              // la réponse reste écrite à l'écran, et il écoute la suite
       convEtat("parle", "HAPPY parle…");
       await direEtAttendre(reponse);
     }
+  }
+  /** En conversation, la scène parle avec la voix de la conversation ; on se remet à écouter quand elle est fermée ou que tu l'interromps. */
+  async function raconterScene(scene) {
+    S.scene = null;
+    const fermee = new Promise(ok => window.addEventListener("happy:scene-finie", ok, { once: true }));
+    C.scene = true;                                                              // le micro reste fermé d'un sujet à l'autre
+    const finie = await HAPPY_SCENE.jouer(scene, async t => muet() ? "muet" : await direEtAttendre(t) ? "dit" : false);
+    if (finie && C.actif) await Promise.race([fermee, pause(6000)]);
+    C.scene = false; if (!C.actif) return;
+    HAPPY_SCENE.fermer(); if (modeMedia()) { sessionAudio("play-and-record"); await reveillerMicro(); }
   }
   async function transcrire(blob) {
     try {
@@ -1824,11 +1956,19 @@ function melange(a, b, t) { return P.melange(a, b, t); }
   async function direEtAttendre(texte) {
     const propre = nettoyerPourVoix(texte); if (!propre || !C.actif) return;
     const lots = decouper(propre); let arret = false, courant = null;
-    const media = modeMedia(); if (media) sessionAudio("playback");               // sortie sur le haut-parleur « vidéo » (volume média)
+    const media = modeMedia();                                                  // sortie sur le haut-parleur « vidéo » (volume média)
+    if (media) { try { C.flux.getTracks().forEach(t => t.stop()); } catch {} sessionAudio("playback"); }       // micro ouvert = écouteur d'appel : on le ferme le temps de parler
     C.stopParole = () => { arret = true; C.stopParole = null; try { if (courant) courant.stop(); } catch {} try { speechSynthesis.cancel(); } catch {} if (C.relache) C.relache(); C.mode = C.en ? "ecoute" : "attente"; };
     C.mode = "parle"; C.barre = 0;
     let i = 0;
-    if (S.voixPc && S.voixPcOk !== false && stock.lire("jarvis_voix_pc", "1") === "1") {
+    if (media) { const taire = C.stopParole; C.stopParole = () => { taire(); if (SON.fin) SON.fin("coupe"); }; }
+    if (media && voixDuPc()) {
+      SON.part = 0; const prets = [], charger = k => { if (k < lots.length) prets[k] ||= chercherWav(lots[k]); };
+      for (; i < lots.length && !arret && C.actif; i++) {
+        charger(i); charger(i + 1); const ab = await prets[i]; if (!ab || arret || !C.actif) break;
+        if (["bloque", "casse"].includes(await jouerWav(ab, lots, i))) break;
+      }
+    } else if (S.voixPc && S.voixPcOk !== false && stock.lire("jarvis_voix_pc", "1") === "1") {
       const prets = [], charger = k => { if (k < lots.length && !prets[k]) prets[k] = chargerVoix(lots[k]); };
       charger(0); charger(1);                                                    // la phrase suivante se prépare pendant qu'on lit
       for (; i < lots.length && !arret && C.actif; i++) {
@@ -1839,10 +1979,12 @@ function melange(a, b, t) { return P.melange(a, b, t); }
         await jouerBuffer(buf, n => { courant = n; });
       }
     }
+    SON.part = null;
     if (!arret && C.actif && i < lots.length) await direSysteme(lots.slice(i).join(" "));
     if (!arret) { C.stopParole = null; C.mode = "attente"; }
-    if (media && C.actif) { sessionAudio("play-and-record"); await reveillerMicro(); }       // retour en mode écoute
+    if (media && C.actif && !C.scene) { sessionAudio("play-and-record"); await reveillerMicro(); }       // retour en mode écoute
     if (C.actif && !arret) await pause(media ? 50 : 150);
+    return !arret;
   }
   // Safari (iOS 16.4+) : « playback » = haut-parleur principal (comme TikTok / YouTube) ; « play-and-record » = micro actif
   // (iOS envoie alors le son vers l'écouteur d'appel). On alterne : volume média quand HAPPY parle, micro quand il écoute.
@@ -1852,12 +1994,15 @@ function melange(a, b, t) { return P.melange(a, b, t); }
     try {
       if (C.ctx && C.ctx.state !== "running") await C.ctx.resume();
       const vivant = () => { const p = C.flux && C.flux.getAudioTracks()[0]; return !!p && p.readyState === "live" && !p.muted; };
-      for (let k = 0; k < 8 && !vivant(); k++) await pause(120);                 // iOS rend le micro un instant après
+      const ferme = () => C.flux?.getAudioTracks()[0]?.readyState === "ended";    // on l'a fermé pour parler : on le rouvre tout de suite
+      for (let k = 0; k < 8 && !vivant() && !ferme(); k++) await pause(120);     // sinon, iOS le rend un instant après
       if (vivant() || !C.actif) return;
       const flux = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
       try { C.src.disconnect(); } catch {} try { C.flux.getTracks().forEach(t => t.stop()); } catch {}
+      if (!C.actif) { flux.getTracks().forEach(t => t.stop()); return; }          // conversation quittée pendant ce temps
       C.flux = flux; C.src = C.ctx.createMediaStreamSource(flux); C.src.connect(C.proc);
-    } catch {}
+      C.ring = []; C.ringDuree = 0;                                               // rien de ce que HAPPY vient de dire ne compte comme ta phrase
+    } catch { if (C.actif) arreterConversation("Le micro ne s'est pas rouvert : touche le bouton pour reprendre."); }
   }
 
 
@@ -1939,6 +2084,7 @@ function melange(a, b, t) { return P.melange(a, b, t); }
     const z = $("#saisie"); if (!z) return;
     z.style.height = "auto"; z.style.height = Math.min(z.scrollHeight, 140) + "px";
     const vide = !z.value.trim() && !S.photos.length;
+    $("#form-saisie").classList.toggle("ecrit", !vide);
     const micro = !!S.microDispo && vide && !S.ecoute;
     $("#btn-micro").hidden = !S.microDispo || (!micro && !S.ecoute);
     $("#btn-envoyer").hidden = micro || !!S.ecoute;
@@ -1975,8 +2121,14 @@ function melange(a, b, t) { return P.melange(a, b, t); }
     document.addEventListener("visibilitychange", () => { if (!document.hidden && S.jeton && new Date().toDateString() !== jourVu) { jourVu = new Date().toDateString(); if (!S.attente) ouvrirDiscussionDuJour(); } });
     $("#btn-oublier").onclick = async () => { if (confirm("Déconnecter ce téléphone ? Il faudra un nouveau code pour le reconnecter.")) { await api("oublier", {}); deconnecter("Téléphone déconnecté."); } };
     document.addEventListener("visibilitychange", () => { if (!document.hidden && S.jeton) sonder(); });
-    if ("serviceWorker" in navigator && window.isSecureContext) navigator.serviceWorker.register("/sw.js").catch(() => {});
-    if (S.jeton) demarrerApp(); else montrer("appairage");
+    if ("serviceWorker" in navigator && window.isSecureContext) {
+      navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).then(reg => {
+        let vu = Date.now();                                  // l'appli reste ouverte des jours : elle vérifie au plus une fois par heure s'il y a du nouveau
+        document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - vu > 3600e3) { vu = Date.now(); reg.update().catch(() => {}); } });
+      }).catch(() => {});
+    }
+    window.HAPPY_VERROU?.preparer(requete, () => S.jeton, () => { sonder(); $("#panneau-chats").hidden || rendreListe(); });
+    if (S.jeton && window.HAPPY_VERROU?.actif()) { montrer("app"); HAPPY_VERROU.demander(true).then(demarrerApp); } else if (S.jeton) demarrerApp(); else montrer("appairage");
     initStyle();
     noyauDuPC();
   }

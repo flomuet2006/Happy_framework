@@ -1,0 +1,23 @@
+=== 1) trouver le bon objet
+choix : ['cup', 'cup', None, 0.42, True]
+=== 2) du début à la fin
+« analyse ça » : Montre-le-moi.
+il cherche : ["Montre-moi l'objet"]
+il a pris la tasse, pas la personne : cup | ['Analyse en cours']
+une seule photo, recadrée sur elle : 1 True True
+rien n'est dit avant la réponse : []
+le cadre est dessus, en miroir : True True
+écrit : ['Tasse en céramique'] ['MatièreCéramique émaillée', 'UsageBoissons chaudes', 'Lienvoir  bici/b']
+dit : ["C'est une tasse en céramique, parfaite pour ton café."]
+les fiches sont dans l'écran, à côté de l'objet : [True, True, True]
+l'objet bouge, tout le suit : True
+« efface l'analyse » : Voilà.
+rangée, la recherche s'arrête :
+=== 3) quand ça ne va pas
+objet inconnu, le milieu de l'image est pris : ['', 0.42]
+rien de reconnu : Je ne reconnais pas d'objet. Approche-le de la webcam, bien éclairé, et redemande-moi. | ["Je ne reconnais pas d'objet. Approche-le de la webcam, bien éclairé, et redemande-moi."]
+réponse illisible : True
+sans IA qui voit, aucune photo ne part : Il me faut une IA qui voit les images : connecte Groq ou Gemini dans « Mes IA », c'est gratuit. True
+image refusée : {'ok': False, 'message': "L'image de la webcam est illisible."} | du téléphone : La webcam est celle du PC : demande-le-moi depuis le PC.
+pas un ordre : None None
+erreurs : []

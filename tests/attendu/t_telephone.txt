@@ -5,7 +5,7 @@ serveur démarré : True
   /m.js                    200 text/javascript
   /sw.js                   200 text/javascript
   /manifest.webmanifest    200 application/manifest+json
-  partage : /partage | raccourcis : ['Nouvelle', 'Photo', 'Télécommande']
+  partage : /partage | raccourcis : ['Parler', 'Nouvelle', 'Agenda', 'Maison', 'Photo', 'Télécommande', 'Tout']
   partage sans service worker -> retour à l'appli : 303
 === 2) documents et photos
   sans jeton : 401
@@ -26,7 +26,7 @@ serveur démarré : True
   avec jeton : 200 | sans jeton : 401 | chemin piégé : 404
   « dessine-moi » : ![logo-1.png](/api/images/logo-1.png)
 === 4) minuteurs et télécommande
-  minuteurs : [{'libelle': 'pâtes', 'reste_s': 300, 'duree_s': 600}] | télécommande proposée : True
+  minuteurs : [{'id': 1, 'libelle': 'pâtes', 'reste_s': 300, 'duree_s': 600}] | télécommande proposée : True
   actions : [('média', 'lecture'), ('média', 'suivant'), ('volume', 'monter'), ('volume', 'couper'), ('verrou',)]
   action inconnue : 400 | sans jeton : 401
   outils autorisés depuis le téléphone : ['chercher_connaissances', 'controle_media', 'demarrer_pomodoro', 'lancer_minuteur', 'programmer_demande', 'regler_volume', 'verrouiller_pc']

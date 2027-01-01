@@ -9,7 +9,7 @@ GitHub lance les tests à chaque envoi. HAPPY fait la même chose AVANT, sur le 
     3. il lance tests/lancer.py sans réseau. Une suite en échec est relancée seule une fois, car un PC occupé peut la ralentir ;
     4. si un test échoue, une IA cherche la cause dans le code et propose une correction. Elle est essayée sur la copie, puis
        TOUS les tests sont relancés. Les tests eux-mêmes ne sont jamais modifiés. Une correction qui casse un autre test est
-       retirée ; celles qui marchent sont gardées ;
+       retirée ; celles qui marchent sont gardées. S'il reste des échecs, l'IA suivante de la liste `ia` essaie à son tour ;
     5. quand tout réussit, une copie du code est mise de côté (« version_qui_marche_….zip ») : on peut y revenir.
 
 Rien n'est envoyé d'ici : happy_github décide selon le résultat.
@@ -29,7 +29,7 @@ import zipfile
 
 LANCEUR = "tests/lancer.py"
 WORKFLOW = ".github/workflows/tests.yml"
-DUREE_MAX_S = 45 * 60
+DUREE_MAX_S = 75 * 60
 COMPARAISON_MAX_S = 15 * 60        # relancer les échecs avec la version en ligne
 CORRECTION_MAX_S = 20 * 60         # chercher des corrections ; ce qui n'est pas corrigé reste un échec
 VERSION_FICHIER_MAX = 3_000_000
@@ -190,6 +190,9 @@ def preparer_python(racine: str, copie: str, garde: str, dire=lambda t: None) ->
     return python
 
 
+SECOND_ESSAI = "Je relance un par un les tests qui ont échoué, 30 minutes au plus."
+
+
 def _lancer_suites(python: str, copie: str, suites=(), ligne=None, delai: float = DUREE_MAX_S) -> dict:
     """Lance tests/lancer.py dans la copie et renvoie son rapport."""
     rapport = os.path.join(copie, "resultat-tests.json")
@@ -212,11 +215,13 @@ def _rates(rapport: dict) -> list:
     return [x for x in rapport["resultats"] if x["statut"] not in ("ok", "ignorée")]
 
 
-def essayer(fichiers: dict, racine: str, garde: str, avance=lambda fait, total: None, dire=lambda t: None, ia=None, en_ligne=None) -> dict:
+def essayer(fichiers: dict, racine: str, garde: str, avance=lambda fait, total: None, dire=lambda t: None, ia=None, en_ligne=None, suivre=lambda rates, relance, rang, total: None) -> dict:
     """Lance les tests du projet sur une copie. Avec `ia`(consigne, contenu), les échecs sont corrigés DANS LA COPIE, puis tout est relancé.
+    `ia` peut être une liste : la suivante n'est appelée que pour ce que les précédentes n'ont pas su corriger.
     `en_ligne`() donne les fichiers de la version déjà publiée : un test qui y échoue de la même façon ne vient pas de cet envoi.
     {"ok", "reussis", "ignores", "echecs": [{"suite", "raison", "ecarts", "brut"}], "reprises", "corrections": {chemin: (texte, raison)}, "avis",
-    "deja": [suites déjà en échec avec la version en ligne]}."""
+    "deja": [suites déjà en échec avec la version en ligne]}.
+    `suivre`(rates, relance, rang, total) : les suites en échec à cet instant, et celle qui est refaite."""
     copie, ancienne = tempfile.mkdtemp(prefix="happy_essais_"), ""
     temoins = {}                                         # suite -> son échec avec la version en ligne ("" : elle y réussit)
 
@@ -244,7 +249,7 @@ def essayer(fichiers: dict, racine: str, garde: str, avance=lambda fait, total: 
         ecrire_copie(fichiers, copie)
         python = preparer_python(racine, copie, garde, dire)
         total = sum(bool(re.fullmatch(r"tests/suites/(?:t|reg)_\w+\.py", c)) for c in fichiers)
-        fait = [0]
+        fait, rates, refait = [0], [], [0, 0]            # refait : [rang, combien] au second essai
         journal = os.path.join(garde, "journal-tests.txt")
         if os.path.exists(journal):
             os.remove(journal)
@@ -255,51 +260,72 @@ def essayer(fichiers: dict, racine: str, garde: str, avance=lambda fait, total: 
                     f.write(time.strftime("%H:%M:%S ") + l)
             except OSError:
                 pass
-            if "second essai de " in l:                  # la barre est pleine, mais ce n'est pas fini
+            essai, vu = re.match(r"\s+(second|troisième) essai de (\w+)", l), re.match(r"\s+([✓✗·]) (\w+)", l)
+            if essai:                                    # la barre est pleine, mais ce n'est pas fini
                 if fait[0] >= 0:
-                    fait[0] = -1
-                    dire("Je relance un par un les tests qui ont échoué, 15 minutes au plus.")
-            elif fait[0] >= 0 and re.match(r"\s+[✓✗·] ", l):
+                    fait[0], refait[:] = -1, [0, len(rates)]
+                    dire(SECOND_ESSAI)
+                refait[0] += essai[1] == "second"
+                suivre(list(rates), essai[2], *refait)
+            elif vu and fait[0] >= 0:
                 fait[0] = min(fait[0] + 1, total)
+                if vu[1] == "✗":
+                    rates.append(vu[2])
+                    suivre(list(rates), "", 0, 0)
                 avance(fait[0], total)
+            elif vu and vu[2] in rates:                  # réussie en la refaisant
+                rates.remove(vu[2])
+                suivre(list(rates), "", *refait)
         avance(0, total)
         r = _lancer_suites(python, copie, ligne=ligne)
+        if rates:
+            suivre(list(rates), "", 0, 0)                # plus rien n'est refait
         echecs = nouveaux(r)
-        if ia is not None and 0 < len(echecs) <= CORRIGER_MAX:
+        avant, avant_echecs, repare = r, echecs, {}
+        for une in ia if isinstance(ia, (list, tuple)) else [ia] if ia else []:
+            if not 0 < len(echecs) <= CORRIGER_MAX:
+                break
             dire(f"{len(echecs)} test(s) en échec : je cherche la cause et j'essaie de corriger.")
-            avant, avant_echecs, repare = r, echecs, {}
+            trouve = False
             fin = time.monotonic() + CORRECTION_MAX_S
             for echec in echecs:
                 if time.monotonic() > fin:
                     avis.append(f"{echec['suite']} : pas eu le temps de chercher une correction")
                     continue
-                faites = _corriger(echec, copie, python, ia, corrections, avis)
+                faites = _corriger(echec, copie, python, une, corrections, avis)
                 corrections.update(faites)
+                trouve = trouve or bool(faites)
                 for chemin in faites:
                     repare.setdefault(chemin, set()).add(echec["suite"])
-            while corrections:                           # une correction peut casser autre chose : tout est relancé
+            while trouve and corrections:                # une correction peut casser autre chose : tout est relancé
                 dire("J'ai corrigé le code. Je relance tous les tests pour vérifier.")
                 fait[0] = 0
+                rates.clear()
+                suivre([], "", 0, 0)
                 avance(0, total)
                 r = _lancer_suites(python, copie, ligne=ligne)
                 echecs = nouveaux(r)
                 casses = [x["suite"] for x in echecs if x["suite"] not in {e["suite"] for e in avant_echecs}]
                 if not casses:
-                    rates = {x["suite"] for x in echecs}
-                    corrections = {c: v for c, v in corrections.items() if not repare[c] & rates}
+                    encore = {x["suite"] for x in echecs}
+                    for chemin in [c for c in corrections if repare[c] & encore]:
+                        del corrections[chemin]
+                        ecrire_copie({chemin: fichiers[chemin]}, copie)      # l'IA suivante repart du code d'origine
                     break
                 for chemin in _coupables(casses, corrections, fichiers, copie, python):
                     del corrections[chemin]
                     avis.append(f"{chemin} : ma correction cassait {', '.join(casses[:3])}, je l'ai retirée")
-            else:                                        # tout est retiré (ou rien n'a été trouvé) : retour à la version d'avant
-                r, echecs = avant, avant_echecs
+            else:
+                if trouve:                               # tout est retiré : retour à la version d'avant
+                    r, echecs = avant, avant_echecs
         os.makedirs(garde, exist_ok=True)
         with open(os.path.join(garde, "resultat-tests.json"), "w", encoding="utf-8") as f:
             json.dump(r, f, ensure_ascii=False, indent=1)
         if not _rates(r) and r["bilan"].get("ok", 0) > 0:
             _garder_version(copie, fichiers, chemin_version(racine, garde))
         return {"ok": not echecs and r["bilan"].get("ok", 0) > 0, "reussis": r["bilan"].get("ok", 0), "ignores": r["bilan"].get("ignorée", 0),
-                "echecs": [{"suite": x["suite"], "raison": x.get("raison", ""), "ecarts": x.get("ecarts") or [], "brut": x.get("brut") or ""} for x in echecs],
+                "echecs": [{"suite": x["suite"], "raison": x.get("raison", ""), "ecarts": x.get("ecarts") or [], "brut": x.get("brut") or "",
+                            **({"complet": x["complet"]} if x.get("complet") else {})} for x in echecs],
                 "deja": [x["suite"] for x in _rates(r) if x["suite"] not in {e["suite"] for e in echecs}],
                 "reprises": [x["suite"] for x in r["resultats"] if x.get("reprise")], "corrections": corrections, "avis": avis}
     finally:
@@ -396,6 +422,7 @@ def _fonctions(source: str) -> dict:
 def _pistes(echec: dict, copie: str) -> list:
     """Les fichiers de code en cause : ceux de l'erreur Python, puis ceux que le test importe."""
     noms = [os.path.basename(x.replace("\\", "/")) for x in re.findall(r'File "([^"]+\.py)"', echec.get("brut") or "")][::-1]
+    noms += ["web/" + x for x in re.findall(r"https?://127\.0\.0\.1:\d+/([\w./-]+\.js)(?:\?[^\s:]*)?:\d+", echec.get("brut") or "") if "vendor" not in x and ".." not in x][:2]
     noms += [m + ".py" for m in re.findall(r"\b(happy_\w+)\b", _lire(copie, f"tests/suites/{echec['suite']}.py"))]
     return [n for n in dict.fromkeys(noms) if os.path.isfile(os.path.join(copie, n))][:6]
 
@@ -410,9 +437,13 @@ def _corriger(echec: dict, copie: str, python: str, ia, deja: dict, avis: list) 
                + "\n\nERREUR\n" + (echec.get("brut") or "")[-1500:] + "\n\nEXTRAIT DU TEST\n" + "\n".join(test[k][:400] for k in gardees)[:5000])
     pistes = _pistes(echec, copie)
     fonctions = {f"{p}:{n}": t for p in pistes for n, t in _fonctions(_lire(copie, p)).items()}
+    for page, ligne in re.findall(r"https?://127\.0\.0\.1:\d+/([\w./-]+\.js)(?:\?[^\s:]*)?:(\d+)", echec.get("brut") or "")[:8]:      # l'erreur vient de la page
+        if "web/" + page in pistes:
+            autour, n = _lire(copie, "web/" + page).split("\n"), int(ligne)
+            fonctions[f"web/{page}:lignes {max(1, n - 12)} à {n + 12}"] = "\n".join(autour[max(0, n - 13):n + 12])
     if not fonctions:
         return {}
-    retour, corrections = "", {}
+    retour, corrections, a_remettre = "", {}, {}
     try:
         lire = _json(ia(CONSIGNE_LIRE, contenu + "\n\nFONCTIONS\n" + "\n".join(fonctions)[:8000])).get("lire")
         choix = [x for x in lire if x in fonctions][:4] if isinstance(lire, list) else []
@@ -434,17 +465,47 @@ def _corriger(echec: dict, copie: str, python: str, ia, deja: dict, avis: list) 
                 retour = "\n\nTA RÉPONSE PRÉCÉDENTE : les lignes ne sont pas recopiées exactement, ne sont pas uniques, ou le code ne se lit plus."
                 continue
             apres = apres.replace("\n", "\r\n") if crlf else apres
+            a_remettre = {chemin: avant.encode("utf-8")}
             ecrire_copie({chemin: apres.encode("utf-8")}, copie)
             suite = _lancer_suites(python, copie, [echec["suite"]])["resultats"][0]
             if suite["statut"] == "ok":
                 raison = " ".join(str(r.get("explication") or "correction").split())[:200].rstrip(".")
                 corrections[chemin] = (apres, "; ".join(x for x in ((deja.get(chemin) or ("", ""))[1], raison) if x))
                 break
-            ecrire_copie({chemin: avant.encode("utf-8")}, copie)
+            ecrire_copie(a_remettre, copie)
             retour = "\n\nTA CORRECTION PRÉCÉDENTE N'A PAS SUFFI :\n" + modifie[:1500] + "\nNOUVEAU RÉSULTAT\n" + "\n".join((suite.get("ecarts") or [])[:20]) + (suite.get("brut") or "")[-800:]
     except Exception as e:                                # IA en panne, quota : l'échec reste un échec, rien n'est envoyé
+        if not corrections:
+            ecrire_copie(a_remettre, copie)
         avis.append(f"{echec['suite']} : correction impossible ({str(e)[:120]})")
     return corrections
+
+
+# Un résultat attendu ne change que si TU le dis (happy_github, « c'est voulu »). Jamais pour un plantage, une vérification fausse ou un test qui hésite.
+_SIGNE_DE_PANNE = re.compile(r"\bFAUX\b|Error\b|Exception\b|Traceback|Cannot read|erreurs?[^:]{0,40} : \[(?!\])|contrôle\(s\) en échec|délai dépassé", re.I)
+
+
+def changements(echec: dict) -> list:
+    """[(avant, après)] si le test est allé au bout et donne deux fois la même nouvelle réponse : elle a peut-être changé exprès. [] sinon."""
+    if not echec.get("complet") or "ERREURS DANS LA PAGE" in echec.get("brut", ""):
+        return []
+    if echec.get("raison") == "pas de sortie attendue enregistrée":      # un test nouveau
+        return [] if _SIGNE_DE_PANNE.search(echec["complet"]) else [("(test nouveau, sans résultat enregistré)", echec["complet"])]
+    diff = [l for l in echec["ecarts"] if l[:1] in "+-" and l[:3] not in ("+++", "---")]
+    if len(echec["ecarts"]) >= 80 or any(l[0] == "+" and _SIGNE_DE_PANNE.search(l) for l in diff):
+        return []
+    sortie, avant, apres = [], [], []
+    for l in echec["ecarts"] + [" "]:
+        if l[:3] in ("+++", "---"):
+            continue
+        if l[:1] == "-":
+            avant.append(l[1:].strip())
+        elif l[:1] == "+":
+            apres.append(l[1:].strip())
+        elif avant or apres:
+            sortie.append((" / ".join(avant), " / ".join(apres)))
+            avant, apres = [], []
+    return sortie
 
 
 def expliquer(echec: dict) -> str:

@@ -26,6 +26,7 @@ import urllib.error
 import urllib.request
 
 import happy as core
+import happy_os
 
 WINDOWS = sys.platform == "win32"
 DOSSIER = os.path.dirname(os.path.abspath(sys.executable if getattr(sys, "frozen", False) else __file__))
@@ -311,7 +312,6 @@ _ANCIENS_NOMS_RUN = ("JARVIS",)          # 6.5 : ancien nom de la valeur, pointa
 def commande_demarrage_liste() -> list:
     """macOS / Linux : la commande de démarrage en liste d'arguments (pas de console à cacher)."""
     if getattr(sys, "frozen", False):
-        import happy_os
         return [happy_os.executable(), "--reduit"]
     script = os.path.join(DOSSIER, "Lancer_HAPPY_Web.pyw")
     if not os.path.isfile(script):
@@ -333,10 +333,29 @@ def commande_demarrage() -> str:
     return f'"{exe}" "{script}" --reduit'
 
 
+TACHE_STORE = "HappyDemarrage"           # StartupTask déclarée dans le manifeste du paquet (store/AppxManifest.xml)
+
+
+def _tache_store(actif: bool = None) -> bool:
+    """Version du Microsoft Store : le registre y est privé au paquet, Windows ne lirait pas notre clé « Run ». Renvoie si
+    HAPPY démarre avec Windows, après l'avoir réglé si `actif` est donné. Un refus fait dans les Paramètres Windows est respecté."""
+    import asyncio
+    from winrt.windows.applicationmodel import StartupTask, StartupTaskState
+
+    async def travail():
+        tache = await StartupTask.get_async(TACHE_STORE)
+        if actif:
+            await tache.request_enable_async()
+        elif actif is False:
+            tache.disable()
+        return tache.state in (StartupTaskState.ENABLED, StartupTaskState.ENABLED_BY_POLICY)
+    return asyncio.run(travail())
+
+
 def migrer_demarrage() -> bool:
     """6.5 : si le démarrage automatique était activé sous l'ancien nom (« JARVIS » -> JarvisWeb.exe, qui n'existe plus
     après la mise à jour), il est réécrit sous « HAPPY » avec la commande actuelle. Renvoie True si quelque chose a changé."""
-    if not WINDOWS:
+    if not WINDOWS or happy_os.paquet_store():
         return False
     try:
         import winreg
@@ -365,8 +384,13 @@ def migrer_demarrage() -> bool:
 
 def demarrage_actif() -> bool:
     if not WINDOWS:
-        import happy_os
         return happy_os.demarrage_actif()
+    if happy_os.paquet_store():
+        try:
+            return _tache_store()
+        except Exception:
+            core.logger.exception("Démarrage automatique (Store) : lecture impossible.")
+            return False
     try:
         import winreg
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER, _CLE_RUN) as cle:
@@ -378,11 +402,16 @@ def demarrage_actif() -> bool:
 
 def definir_demarrage(actif: bool) -> bool:
     if not WINDOWS:
-        import happy_os
         ok = happy_os.definir_demarrage(actif, commande_demarrage_liste())
         if not ok:
             core.logger.warning("Démarrage automatique : écriture impossible sous %s.", happy_os.nom_systeme())
         return ok
+    if happy_os.paquet_store():
+        try:
+            return _tache_store(bool(actif)) == bool(actif)
+        except Exception:
+            core.logger.exception("Démarrage automatique (Store) : réglage impossible.")
+            return False
     try:
         import winreg
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER, _CLE_RUN, 0, winreg.KEY_SET_VALUE) as cle:

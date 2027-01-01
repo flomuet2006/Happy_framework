@@ -21,7 +21,7 @@ import happy_disque
 # IMPORTANT : garder cette valeur synchronisée avec la version de l'installeur dans
 # installer.iss à chaque nouvelle release, sinon le vérificateur de mise
 # à jour comparera une version obsolète.
-VERSION_JARVIS = "10.4.0"
+VERSION_JARVIS = "10.5.0"
 # Le numéro affiché suit la version majeure ; le troisième chiffre suit les correctifs distribués.
 VERSION_AFFICHEE = ".".join(VERSION_JARVIS.split(".")[:2])
 
@@ -661,8 +661,8 @@ _GROUPES_OUTILS = (
      {"ajouter_evenement", "consulter_agenda", "supprimer_evenement"}),
     (r"mail|courriel|message|envoie|envoyer|brouillon|contact|[ée]cris|r[ée]ponds|oui|confirme",
      {"lire_mails", "rediger_mail", "envoyer_mail_brouillon", "ajouter_contact"}),
-    (r"batterie|processeur|cpu|m[ée]moire vive|ram|disque|syst[èe]me|ordinateur|\bpc\b|performance|diagnostic|luminosit|[ée]cran|regarde|vois|fen[êe]tre active",
-     {"etat_batterie", "diagnostic_systeme", "infos_systeme", "regler_luminosite", "regarder_ecran", "fenetre_active"}),
+    (r"batterie|processeur|cpu|m[ée]moire vive|ram|disque|syst[èe]me|ordinateur|\bpc\b|performance|diagnostic|luminosit|[ée]cran|regarde|vois|webcam|cam[ée]ra|tiens|montre|tenue|coiffure|habill|fen[êe]tre active",
+     {"etat_batterie", "diagnostic_systeme", "infos_systeme", "regler_luminosite", "regarder_ecran", "regarder_webcam", "fenetre_active"}),
     (r"fichier|dossier|document|image|photo|vid[ée]o|bureau|t[ée]l[ée]chargement|pdf|ouvre|ouvrir",
      {"ouvrir_fichier", "ouvrir_dossier"}),
     (r"fen[êe]tre|minimis|maximis|premier plan|restaur|agrandi|r[ée]duis|c[ôo]te [àa] c[ôo]te",
@@ -807,7 +807,7 @@ _pyttsx3_init_tentee = False
 
 def _initialiser_moteur_voix():
     global moteur_voix, _pyttsx3_init_tentee
-    if moteur_voix is not None or not TTS_DISPONIBLE or _pyttsx3_init_tentee:
+    if moteur_voix is not None or not TTS_DISPONIBLE or _pyttsx3_init_tentee or os.environ.get("JARVIS_TEST"):      # un test ne parle jamais pour de vrai
         return moteur_voix
     _pyttsx3_init_tentee = True
     try:
@@ -848,7 +848,7 @@ from happy_voix import (
     _est_interruption, _EcouteInterruption, surveiller_interruption, conversation_continue_active,
     est_fin_conversation, ecouter_suite, ecouter_micro, _detecteur_reveil, _seuil_reveil,
     _attendre_reveil_local, _attendre_reveil_porcupine, tester_reveil_porcupine, tester_reveil_local,
-    analyser_reveil, calibrer_reveil, trouver_mot_reveil, _normaliser_reveil, _alternatives_google,
+    analyser_reveil, calibrer_reveil, trouver_mot_reveil, _normaliser_reveil, _alternatives_google, _reveil_second_avis,
     attendre_mot_reveil,
     )
 
@@ -1004,7 +1004,7 @@ _VARIANTES_REVEIL = {"kairo": ("kairo", "cairo", "kayro", "cayro", "kairos", "ca
 # Transcriptions approximatives de « Happy » acceptées SEULEMENT en début de phrase.
 _VARIANTES_DEBUT = {"happy": ("api", "apy", "apie", "epi", "epy", "abi", "rapi", "rappi", "rapy", "ahpi", "ahpy", "hepi",
                               "hapie", "happie", "appie", "eppy", "eppi", "heppi", "hapey", "happé", "happe", "apee",
-                              "happys", "happis", "hapis", "appy", "apiz", "apis")}
+                              "happys", "happis", "hapis", "appy", "apiz", "apis", "capy", "tapy", "tapi", "harpi", "harpy", "arpi", "lapi", "lapy", "rapis", "hapid")}
 
 
 # ============================================================
@@ -1263,7 +1263,7 @@ from happy_conversation import (
     _importer_vigie, _importer_archives, _importer_competences, _importer_docteur, _importer_agent,
     _importer_fournisseurs, _importer_passerelle, _importer_quotidien, _importer_reseau, _importer_serveur_mcp, _importer_visage, _importer_partage, _importer_emploi, _importer_poste, _importer_temps_reel, _importer_images,
     _importer_kokoro, _importer_pocket, _importer_hud, _importer_copilote, _importer_bureau, _importer_connaissances, _importer_whatsapp, _importer_focus,
-    _importer_accueil, _importer_registre, _importer_confiance, _importer_journal, _importer_retours, _importer_projets, _importer_scene, _importer_point, _importer_modele, _importer_taches_fond, _importer_equipe, _importer_github, _importer_publication, _brancher, contextes_memoire, contexte_memoire,
+    _importer_accueil, _importer_registre, _importer_confiance, _importer_journal, _importer_retours, _importer_projets, _importer_dev, _importer_scene, _importer_point, _importer_courrier, _importer_absence, _importer_filmer, _importer_modele, _importer_taches_fond, _importer_equipe, _importer_github, _importer_publication, _brancher, contextes_memoire, contexte_memoire,
     _contextes_voix, _apres_echange, noter_dit, oublier_fil, _fil_complet, effacer_memoire, voix_piper_disponible, voix_wav, transcrire_audio,
     repondre_a_distance, _limiter_resultat, _executer_appel_outil, _executer_outils, _cle_appel,
     _reponse_finale_sans_outils, _tour_en_flux, demander_a_lia, _calcul_direct,
@@ -1349,8 +1349,12 @@ _conseil = _brancher("happy_conseil", _importer_conseil)
 _explication = _brancher("happy_explication", _importer_explication)   # 6.6 : vidéos explicatives animées (motion design)
 _portfolio = _brancher("happy_portfolio", _importer_portfolio)   # portfolio BTS SIO complet (mode Atelier, voix, chat)
 _projets = _brancher("happy_projets", _importer_projets)         # la liste de tes projets (Projets et Atelier)
+_dev = _brancher("happy_dev", _importer_dev)                     # HAPPY-DEV : développer en discutant, y compris HAPPY
 _scene = _brancher("happy_scene", _importer_scene)               # 10.2 : la scène de l'atelier (« t'es là ? ») et « présente-toi »
 _point = _brancher("happy_point", _importer_point)               # 10.2 : « fais-moi un point », mis en scène autour du noyau
+_courrier = _brancher("happy_courrier", _importer_courrier)      # les derniers mails, et la réponse à l'écran avant l'envoi
+_absence = _brancher("happy_absence", _importer_absence)         # « qu'est-ce que j'ai raté ? »
+_filmer = _brancher("happy_filmer", _importer_filmer)            # « filme mon écran » : l'écran et le micro, en vidéo
 _journal = _brancher("happy_journal", _importer_journal)         # journal des actions : ce que HAPPY a fait, refusé ou manqué
 _retours = _brancher("happy_retours", _importer_retours)         # erreurs des utilisateurs, envoyées au créateur s'ils acceptent
 _confiance = _brancher("happy_confiance", _importer_confiance)   # adresses fabriquées, fichiers actifs, infos privées

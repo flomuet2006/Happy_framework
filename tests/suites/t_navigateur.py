@@ -84,12 +84,13 @@ print("  pages vues :", VUES)
 print("  étapes :\n    " + "\n    ".join(NA._etat["journal"]))
 print("  « oui » de l'utilisateur pour le clic risqué :", REPONSES)
 print("  réponse :", NA._etat["resultat"])
-NA._decider = lambda m, o, jn: {"action": "aller", "url": B + "/recherche.html"} if not jn else {"action": "cliquer", "id": element(o, "acheter")} if len(jn) == 1 else {"action": "terminer", "reponse": "Fin."}
+ETAPES = lambda jn: [x for x in jn if x[:1].isdigit()]                                   # sans les lignes d'information (réseau absent)
+NA._decider = lambda m, o, jn: {"action": "aller", "url": B + "/recherche.html"} if not ETAPES(jn) else {"action": "cliquer", "id": element(o, "acheter")} if len(ETAPES(jn)) == 1 else {"action": "terminer", "reponse": "Fin."}
 _th.Thread(target=lambda: [time.sleep(0.1) for _ in iter(lambda: not NA._etat.get("attente"), False)] and REPONSES.append(message("non")), daemon=True).start()
 j.OUTILS_DISPONIBLES["naviguer"](mission="Achète la Switch")
 for _ in range(600):
     if not NA._etat["actif"]: break
     time.sleep(0.1)
-print("  ton « non » :", REPONSES[-1], "|", NA._etat["journal"][1])
+print("  ton « non » :", REPONSES[-1], "|", ETAPES(NA._etat["journal"])[1])
 print("  depuis le téléphone :", "naviguer" in j.OUTILS_DISTANT)
 srv.shutdown()

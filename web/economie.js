@@ -5,7 +5,8 @@
 //           C'est la seule raison gardée par HAPPY : la caméra, les gestes et l'hologramme la suivent aussi ;
 //   systeme Windows, macOS ou Linux demande moins d'animations (réglage d'accessibilité) ;
 //   auto    le PC n'arrive plus à suivre les animations ;
-//   nuit    le mode Nuit.
+//   nuit    le mode Nuit ;
+//   essais  HAPPY teste du code avant de l'envoyer : les tests ont besoin du processeur.
 // Le couper à la main efface toutes les raisons : rien ne le rallume avant le prochain démarrage (ou la nuit suivante).
 
 /**
@@ -21,14 +22,15 @@ export function planifier(f, ms, visible = true) {
   setTimeout(() => requestAnimationFrame(image), ms - 13);
 }
 
-const raisons = { choix: false, systeme: false, auto: false, nuit: false };
-const ORDRE = ["choix", "systeme", "auto", "nuit"];
+const raisons = { choix: false, systeme: false, auto: false, nuit: false, essais: false };
+const ORDRE = ["choix", "systeme", "auto", "nuit", "essais"];
 const POURQUOI = {
   choix: "réglage choisi", systeme: "ton système demande moins d'animations",
   auto: "le PC avait du mal à suivre", nuit: "mode Nuit",
+  essais: "des tests de code sont en cours",
 };
 const abonnes = [];
-let enregistrer = null, coupe = false, nuitRefusee = false;
+let enregistrer = null, coupe = false, nuitRefusee = false, essaisRefuses = false;
 
 function appliquer() {
   const raison = ORDRE.find(r => raisons[r]) || "";
@@ -54,7 +56,7 @@ export const economie = {
   recu(actif) { if (!!actif !== raisons.choix) { raisons.choix = !!actif; appliquer(); } },
   /** Ton choix : il passe avant tout le reste et il est gardé. */
   choisir(actif) {
-    coupe = !actif; nuitRefusee = !actif && raisons.nuit;
+    coupe = !actif; nuitRefusee = !actif && raisons.nuit; essaisRefuses = !actif && raisons.essais;
     if (!actif) for (const r of ORDRE) raisons[r] = false;
     raisons.choix = !!actif;
     appliquer(); enregistrer?.(!!actif);
@@ -66,5 +68,11 @@ export const economie = {
     if (!oui) nuitRefusee = false;
     const v = !!oui && !nuitRefusee;
     if (v !== raisons.nuit) { raisons.nuit = v; appliquer(); }
+  },
+  /** Des tests tournent (ou non). Coupé à la main, il reste coupé jusqu'aux prochains tests. */
+  essais(oui) {
+    if (!oui) essaisRefuses = false;
+    const v = !!oui && !essaisRefuses;
+    if (v !== raisons.essais) { raisons.essais = v; appliquer(); }
   },
 };

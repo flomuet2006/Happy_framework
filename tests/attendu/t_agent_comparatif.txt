@@ -38,6 +38,7 @@
     Moteurs essayés — DuckDuckGo : a fourni au moins une source vérifiée.
 === sujet complet exigé
   journal :
+       📊 CE QUI A MARCHÉ JUSQU'ICI (réussites/essais) : DuckDuckGo JJ/MM
     1. 🔎 RECHERCHE LANCÉE : DuckDuckGo
        ☰ RÉSULTATS LUS : DuckDuckGo — 2 piste(s) mise(s) en file
     2. 🔗 LIEN OUVERT : https://island-passant.org/volcans — Ouvrir un résultat externe à vérifier.

@@ -403,6 +403,29 @@ def main():
         if holo_module is not None:
             holo_module.definir_fenetre(basculer_holo)
 
+        # --- HAPPY-DEV : sa propre fenêtre (happy_dev.py) ---
+        dev = {"fenetre": None}
+
+        def ouvrir_dev():
+            if dev["fenetre"] is not None:
+                try:
+                    dev["fenetre"].restore()
+                    dev["fenetre"].show()
+                    return
+                except Exception:
+                    dev["fenetre"] = None
+            f = webview.create_window("HAPPY-DEV", url.rstrip("/") + "/dev.html", width=1280, height=820, min_size=(720, 520),
+                                      background_color="#04070d")
+            dev["fenetre"] = f
+            try:
+                f.events.closed += lambda: dev.update(fenetre=None)
+            except Exception:
+                pass
+
+        dev_module = getattr(core, "_dev", None)
+        if dev_module is not None:
+            dev_module.definir_fenetre(ouvrir_dev)
+
         ctrl.fonction_montrer = montrer
         ctrl.sur_fermeture = quitter
         if happy_serveur.SYS is not None:
@@ -411,11 +434,11 @@ def main():
         fenetre.events.closing += a_la_fermeture
 
         def tout_fermer():
-            """La fenêtre principale est fermée : le HUD, la bulle et l'hologramme ne restent pas seuls à l'écran."""
+            """La fenêtre principale est fermée : le HUD, la bulle, l'hologramme et HAPPY-DEV ne restent pas seuls à l'écran."""
             etat["quitter"] = True
             import happy_reacteur
             happy_reacteur.afficher(False)
-            for autre in (hud, holo, bulle):
+            for autre in (hud, holo, bulle, dev):
                 f, autre["fenetre"] = autre["fenetre"], None
                 if f is not None:
                     try:

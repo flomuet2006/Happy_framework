@@ -1,0 +1,71 @@
+=== 1) ce que l'IA écrit est bien compris
+('Je regarde.', [('lire', 'a.py 1-5', None), ('chercher', 'def x dans *.py', None)])
+('', [('remplacer', 'a.py', [('a', 'b')]), ('fini', 'voilà\nla suite', None)])
+fermé par « ======= » puis « FIN » : ('', [('creer', 'a.py', 'x = 1'), ('remplacer', 'b.py', [('a', 'b')]), ('tester', '', None)]) | pas dans du vrai texte : True
+bloc coupé : ('', [('remplacer', 'a.py', None)])
+'2| b' -> 'a\nc\na'
+'b  ' -> 'a\nc\na'
+'absent' refusé : la partie AVANT ne se trouve pas telle quelle dans le fichier. Relis c
+'a' refusé : la partie AVANT correspond à 2 endroits : recopie plus de lignes autou
+fins de ligne mélangées : b'a\r\nb\nX\r\nd\n'
+=== 2) ce qu'elle peut voir
+['happy.py', 'happy_calcul.py', 'happy_disque.py'] | cours, clés : False
+  refusé : chemin refusé : ../x.py
+  refusé : chemin refusé : /etc/passwd
+  refusé : chemin refusé : C:/x.py
+  refusé : fichier hors du projet ou confidentiel : .env
+  refusé : fichier hors du projet ou confidentiel : Notes de cours/secret.md
+  refusé : fichier hors du projet ou confidentiel : cle.pem
+  refusé : fichier introuvable : absent.py
+=== 3) une demande : lire, modifier à part, tester avec ton accord
+attend ton accord : autorisation | projet intact : True | à part : 1 1
+l'IA a reçu : True | consigne : True
+triple est réparé. | ok | 2 test(s) réussi(s). Déjà en échec avant : 1.
+étapes : [('tester', True), ('relire', True)]
+=== 4) ce qui est refusé
+[False, False, False, False] ['happy_calcul.py']
+  REFUSÉ, remplacer happy_disque.py : happy_disque.py est protégé : HAPPY-DEV ne le modifie pas (sécurité et ret
+  REFUSÉ, creer happy_casse.py : modification NON gardée, le fichier ne se lirait plus : happy_casse.py, ligne 1
+  Dans ta version :
+  1| def (:
+  2|
+  REFUSÉ, creer ../dehors.py : chemin refusé : ../dehors.py
+  REFUSÉ, creer happy.py : happy.py existe déjà : utilise remplacer
+protégés : [True, True, True, True, True, False]
+=== 5) appliquer, annuler
+True C'est appliqué. Quitte HAPPY avec un clic droit sur son icône près de l'horloge, puis relance-le.
+fins de ligne gardées : True True
+Tout est remis comme avant. Quitte HAPPY, puis relance-le. | identique : True | gardé à part : ['happy_calcul.py']
+changé entre-temps : False happy_calcul.py a changé dans le projet depuis le début du c
+pas testé depuis : a_faire | avec ton oui : True True
+secours sans HAPPY : 0 Tout est remis comme avant. | identique : True
+une seule fois : Rien à annuler.
+=== 6) un test qui échoue bloque « Appliquer »
+elle a dû tester avant de finir : True
+1 test(s) en échec, 0 réussi(s). Déjà en échec avant : 1. ['t_double : attendu « 8 », obtenu « 5 »']
+False echec Des tests échouent à cause de ces modifications.
+traduit : {'Oui': 'x', 'Non': 'Nein'} | tests à refaire : a_faire
+=== 7) écrire pendant qu'elle travaille, arrêter, continuer
+remarque reçue une fois : 1 | dernier mot : Vu.
+Arrêté. Ce qui est déjà modifié est gardé à part. | peut reprendre : True
+Je reprends.
+répétition refusée : [True, True, False]
+chemin oublié : True | question posée après avoir vu le résultat : On garde ?
+=== 8) budget, règles, pièces jointes
+groq tient dans la limite : True | règles : True | rôles alternés : True
+défaut tient dans la limite : True | règles : True | rôles alternés : True
+« .env » ressemble à un fichier de clés ou de mots de passe
+pièce lue par l'IA : True
+=== 9) un autre projet, la voix, le réglage
+libre Les fichiers se lisent sans erreur. Le programme n'a pas été lancé. | rien d'écrit : ['README.md']
+C'est appliqué dans ton projet. ['README.md', 'index.html']
+« ouvre HAPPY-DEV » : J'ouvre HAPPY-DEV.
+« lance happy dev » : J'ouvre HAPPY-DEV.
+« passe en mode développeur » : J'ouvre HAPPY-DEV.
+« ouvre mes projets » : None
+HAPPY-DEV est coupé dans Réglages. | False
+supprimé : True False | le projet reste : True
+=== 10) réservé au créateur
+le PC d'un autre : {'dispo': False, 'actif': False} | HAPPY-DEV n'est pas disponible sur ce PC. | False | False | à la voix : HAPPY-DEV est en cours de développement.
+le créateur reconnu, comme pour l'analyse du réseau : True | True
+sans l'analyse du réseau : False

@@ -1,0 +1,15 @@
+=== 1) sur le téléphone
+« Tout », « Tablette » : Dis à ton PC : « montre la tablette »
+   Puis montre cet écran à la webcam, téléphone couché, sans cacher les deux carrés. S'il brille trop, baisse la luminosité.
+un doigt, le conseil s'efface : False
+tenu droit, la planche se couche toute seule : True
+la croix la ferme : True
+le geste « retour » la ferme, sans quitter l'appli : True
+=== 2) devant la webcam du PC
+Montre-moi ton téléphone, page Tablette, ou la feuille imprimée.
+l'aide : Montre ton téléphone à la webcam | Sans téléphone : la feuille à imprimer
+couché, à 50 cm : écran autour du téléphone, à sa place : True | immobile : True | plus grand que lui : 1.5
+à 1 m : écran autour du téléphone, à sa place : True | immobile : True | plus grand que lui : 1.5
+appli restée droite : écran autour du téléphone, à sa place : True | immobile : True | plus grand que lui : 1.5
+dans le noir, écran éblouissant : écran autour du téléphone, à sa place : True | immobile : True | plus grand que lui : 1.5
+erreurs : []

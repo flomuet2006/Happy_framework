@@ -1,0 +1,29 @@
+=== 1) le serveur de la 3D
+  collection : [('Lampe', True)]
+  fichier : b'glTF' | sans jeton : 401
+  hors du dossier : [404, 404, 404, 404, 404] | genre inconnu : 404
+  chercher : [{'id': 'sketchfab:abc', 'nom': 'Fusée', 'auteur': 'Léa', 'licence': 'CC-BY'}] | trop court : (400, 'Dis-moi quoi chercher.')
+  supprimer sans confirmer : (400, 'Action non confirmée.') | modèle inventé : (404, "Ce modèle n'est plus là.") | image fausse : 200 404
+=== 2) la barre du bas et le retour
+  style épuré : True | barre : ['Accueil', 'Discussions', '3D', 'Mon PC', 'Tout']
+  accueil, trop petits, sans débordement : [] True
+  chats : True | barre visible : True | trop petits : [] | retour : True
+  modeles : True | barre visible : True | trop petits : [] | retour : True
+  pc : True | barre visible : True | trop petits : [] | retour : True
+  tout : True | barre visible : True | trop petits : [] | retour : True
+  d'une page à l'autre : True
+  discussion : True | retour : True
+  tirer un peu : ouverte True | beaucoup : fermée True
+  faire défiler ne ferme pas : True
+  raccourcis choisis : ['À faire', 'Courses', 'Minuteur', 'Musique']
+  raccourci ouvert : True | retour droit à l'accueil : True
+=== 3) la page 3D
+  modèle ouvert : True
+  démonté : True
+  son image est gardée : True
+  retour à la collection : True | puis à l'accueil : True
+=== 4) l'autre style
+  Jarvis, même barre : True
+  sans choix, Jarvis : True
+  erreurs : []
+fini

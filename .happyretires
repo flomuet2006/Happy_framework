@@ -9,3 +9,4 @@ tests/attendu/t_demo.txt
 tests/suites/t_demo.py
 happy_intonation.py
 happy_supertonic.py
+happy_cerveau_ia.py

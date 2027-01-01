@@ -1,0 +1,50 @@
+=== 1) les phrases
+   Happy, record moi ça -> FILME
+   recorde-moi ça ! -> FILME
+   filme mon écran -> FILME
+   Happy filme moi -> FILME
+   tu peux filmer mon écran s'il te plaît ? -> FILME
+   enregistre l'écran -> FILME
+   enregistre ce que je fais -> FILME
+   lance l'enregistrement de l'écran -> FILME
+   commence à filmer -> FILME
+   filme-moi ça sans le son -> FILME sans le son
+   filme-toi -> None
+   filme-toi avec ton rock original -> None
+   enregistre ça -> None
+   enregistre cette note -> None
+   capture d'écran -> None
+   trouve-moi un film -> None
+   arrête de filmer -> Je ne suis pas en train de filmer.
+   montre la vidéo -> None
+   lance la vidéo de Squeezie -> None
+   Happy, filmé, filmé, filmé, moi les grands. -> FILME
+   file-moi l'écran -> FILME
+   film mode écramp -> FILME
+   recours-moi ça -> FILME
+   j'ai filmé les grands -> None
+   filme les grands magasins -> None
+   file-moi le lien -> None
+depuis le téléphone : Filmer l'écran se demande sur le PC, à la voix ou au clavier.
+=== 2) un tournage
+Ça tourne !
+deux fois : Je filme déjà. Dis « arrête de filmer » quand tu as fini.
+Coupez ! La vidéo de N secondes est dans Téléchargements. Dis « montre la vidéo » pour la voir.
+un deuxième « coupez » ne fait rien : None
+un seul fichier, un MP4 : 1 .mp4
+image et son : ['h264', 'yuv420p', '1366x768', True] | durée juste : True
+le son couvre toute l'image, sans trou : True
+point rouge : allumé, puis éteint : True False | rien ne traîne : [] None
+Voici la vidéo. True
+une heure plus tard, « montre la vidéo » n'est plus pour lui : None
+=== 3) quand ça se passe mal
+Ça tourne ! Le micro ne répond pas : la vidéo sera sans le son.
+sans micro, l'image seule : ('h264', 'yuv420p', '1366x768', False)
+la première façon de filmer refuse, la suivante prend le relais : Ça tourne !
+Je n'arrive pas à filmer l'écran. Le détail est dans le journal de HAPPY. None
+Il reste moins d'un gigaoctet sur ton disque : fais un peu de place, puis redemande-moi.
+oublié, il s'arrête tout seul : ["🎬 Le tournage s'est arrêté tout seul. Coupez ! La vidéo de N secondes est dans Téléchargements. Dis « montre la vidéo » pour la voir."] None 1
+=== 4) le point rouge dans la page
+il s'affiche, avec le temps : True Arrêter de filmer
+un clic arrête tout : True
+erreurs : []

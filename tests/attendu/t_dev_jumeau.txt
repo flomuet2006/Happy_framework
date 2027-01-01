@@ -1,0 +1,27 @@
+ta plainte est vraie : panne
+bien corrigé : panne | réussi
+corrigé de travers : panne | raté « mes notes » devrait répondre « Tu n'as rien noté. », et répond : Pas de note. (verif_happy_dev.py, ligne 6 : assert any(v in str(r)
+une phrase nouvelle : panne | réussi
+elle attrape celles des autres : panne | réussi  | DÉJÀ « quelle heure est-il ? » répondait « Il est HH:MM. » avant ton changement, et répond maintenant « Pile ! », comme « p
+la liste casse dès qu'elle est remplie : panne | réussi  | DÉJÀ « mes notes » plante avec ce que l'auteur avait déjà enregistré avant ton changement (RuntimeError : une erreur empêch
+une réplique parmi d'autres : panne
+il faut le vrai PC : aucun avis
+plainte introuvable dans la copie : aucun avis
+déjà comme tu veux : marche
+tes vraies données : intactes True
+échec dû à l'enceinte : [None, False, True] | plantage dû à l'enceinte : {}
+la copie ne démarre pas : AssertionError : ["!ImportError", "!Impo | à temps : aucune réponse à temps | tout va bien : ''
+la copie plante quoi qu'on dise, donc aucun avis : {}
+=== un module neuf, branché comme HAPPY-DEV le demande (INTERCEPTEURS_QUESTION)
+un dé : panne | réussi
+un dé qui se trompe : panne | raté « lance la toupie magique » devrait répondre comme « Tu as fait 1. » ou « Tu as fait 2. » ou « Tu as fait 3. » ou « Tu as fait 4. » o
+un dé qui plante : panne | raté e erreur empêche HAPPY de répondre à « lance la toupie magique ». C'est elle qu'il faut corriger : AttributeError : module 'happy' ha
+un dé dit deux fois : panne | raté HAPPY dit deux fois « Tu as fait 1. » : ta fonction appelle parler() ET rend le texte. Rends-le seulement, HAPPY le dit lui-même. (ju | DÉJÀ HAPPY dit deux fois « Tu as fait 1. » : ta fonction appelle parler() ET rend le texte. Rends-le seulement, HAPPY le di
+un outil qu'il ne peut pas déclarer : OUTIL EN TROP : lancer_de.  | rien à dire : ''
+=== comme sous Windows : « import ctypes » appelle Windows, et plusieurs modules ouvrent user32 dès leur chargement
+ta plainte : panne
+un vrai geste sur le PC : aucun avis
+ctypes est chargé avant que l'enceinte se ferme : True
+=== une ancienne demande sur HAPPY est redite à chaque nouveau travail
+cassée : (['Ça casse une demande déjà réussie avant, qui doit marcher encore : « mes notes » devrait répondre « Aucune note enregistrée. », et répond : Pas'], [], '0 sur 1')
+intacte : ([], [], '1 sur 1')

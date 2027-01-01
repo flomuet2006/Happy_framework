@@ -69,7 +69,7 @@ with sync_playwright() as pw:
     for vue, bouton in (("docteur", "#dr-scanner"), ("docteur", "#dr-analyser"), ("maison", "#mo-synthetiser"), ("maison", "#mo-entrainer"), ("agent", "#na-invisible")):
         page.evaluate("v => HAPPY.aller(v)", vue); page.wait_for_timeout(500); RECU.clear()
         page.evaluate("s => { const b = document.querySelector(s); b.disabled = false; b.click(); }", bouton); page.wait_for_timeout(400)
-        print("  ", vue, bouton, "->", RECU[:1])
+        print("  ", vue, bouton, "->", [r for r in RECU if bouton == "#dr-scanner" or r[1].get("cle") != "direct"][:1])      # « direct » : la mesure que la page reprend seule, à intervalles
 
     print("=== 7) fenêtre étroite : Docteur PC ne se chevauche pas")
     page.unroute("**/api/**")

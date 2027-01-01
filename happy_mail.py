@@ -22,6 +22,7 @@ import email
 import email.utils
 import imaplib
 import re
+import time
 import unicodedata
 import xml.etree.ElementTree as ET
 from email.header import decode_header, make_header
@@ -350,6 +351,40 @@ def _lister(boite: _Boite, uids: list) -> str:
     return "\n".join(lignes) + "\nPour lire un mail : lire_mail avec son numéro.\n" + AVERTISSEMENT
 
 
+def _lu(boite: _Boite, uid: bytes) -> dict:
+    """Un mail en bref (voir happy_courrier.recents), sans le marquer comme lu."""
+    import happy_courrier
+    infos, m = boite.lire(uid, "(INTERNALDATE BODY.PEEK[HEADER.FIELDS (FROM REPLY-TO SUBJECT DATE LIST-UNSUBSCRIBE AUTO-SUBMITTED)])")
+    recu = imaplib.Internaldate2tuple(infos.encode("ascii", "replace"))
+    if not recu:                                     # pas de date de réception : celle écrite par l'expéditeur
+        recu = email.utils.parsedate(str(m.get("Date") or "")) or time.localtime(0)
+    nom, adresse = email.utils.parseaddr(_decoder(m.get("From")))
+    return {"id": uid, "de": nom or adresse or "?", "adresse": adresse, "reponse_a": email.utils.parseaddr(_decoder(m.get("Reply-To")))[1] or adresse, "sujet": _decoder(m.get("Subject")),
+            "t": time.mktime(recu), "auto": happy_courrier.automatique(adresse, m.get)}
+
+
+def recents(n: int, depuis=None) -> dict:
+    """Les derniers mails non lus, reçus après `depuis`. Lève une erreur si la boîte ne répond pas."""
+    with _Boite() as b:
+        # Gmail : sans les promotions ni les réseaux sociaux, comme avec Google
+        uids = b.chercher("X-GM-RAW", '"is:unread in:inbox -category:promotions -category:social"') if b.gmail else b.chercher("UNSEEN")
+        if depuis is None:
+            return {"nombre": len(uids), "plus": False, "mails": [_lu(b, u) for u in uids[:n]]}
+        mails = []
+        for u in uids[:n]:
+            m = _lu(b, u)
+            if m["t"] >= depuis.timestamp():
+                mails.append(m)
+        return {"nombre": len(mails), "plus": len(mails) == n < len(uids), "mails": mails}
+
+
+def original(uid: bytes) -> dict:
+    """Le mail auquel tu réponds : son texte, et de quoi ranger ta réponse dans la même conversation."""
+    with _Boite() as b:
+        _, m = b.lire(uid, "(BODY.PEEK[])")
+    return {"texte": _sans_historique(_texte(m)), "message": _decoder(m.get("Message-ID")), "references": _decoder(m.get("References")), "fil": ""}
+
+
 def _nombre(n) -> int:
     try:
         return max(1, min(int(n or 5), 10))
@@ -407,6 +442,11 @@ def _texte(m) -> str:
     return ""
 
 
+def _sans_historique(texte: str) -> str:
+    texte = re.split(r"\n(?:Le .{5,80} a écrit ?:|On .{5,80} wrote:)\s*\n", texte)[0]
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(l for l in texte.splitlines() if not l.lstrip().startswith(">"))).strip()
+
+
 @_sans_erreur
 def lire(numero: int = 1, recherche: str = "") -> str:
     with _Boite() as b:
@@ -423,8 +463,7 @@ def lire(numero: int = 1, recherche: str = "") -> str:
                 return f"Il n'y a pas de mail n°{i} dans la dernière liste ({len(_derniers)} mail(s))."
             uid = _derniers[i - 1]
         _, m = b.lire(uid, "(BODY.PEEK[])")
-    texte = re.split(r"\n(?:Le .{5,80} a écrit ?:|On .{5,80} wrote:)\s*\n", _texte(m))[0]      # sans l'historique cité
-    texte = re.sub(r"\n{3,}", "\n\n", "\n".join(l for l in texte.splitlines() if not l.lstrip().startswith(">"))).strip()
+    texte = _sans_historique(_texte(m))
     pieces = sum(1 for p in m.walk() if p.get_filename())
     return (f"De : {_decoder(m.get('From'))}\nObjet : {_decoder(m.get('Subject')) or '(sans objet)'}\nDate : {_decoder(m.get('Date'))}\n"
             + (f"Pièces jointes : {pieces}\n" if pieces else "") + f"---\n{texte[:CORPS_MAX]}" + (" […]" if len(texte) > CORPS_MAX else "") + f"\n---\n{AVERTISSEMENT}")

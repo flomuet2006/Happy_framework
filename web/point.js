@@ -14,13 +14,13 @@ const $ = s => racine.querySelector(s);
 export function brancherPoint(options) { O = options; }
 export const pointOuvert = () => !!racine;
 
-function ouvrir(id) {
+function ouvrir(id, titre) {
   const possible = innerWidth >= LARGEUR_MIN && innerHeight >= HAUTEUR_MIN && !document.hidden;
   if (possible) {
     fermer(true); O.avant();
     racine = document.createElement("section"); racine.id = "cq-point"; racine.setAttribute("aria-label", "Le point");
     racine.innerHTML = `<canvas aria-hidden="true"></canvas><svg class="pt-lien" aria-hidden="true"><path class="halo"/><path/><circle r="3"/></svg>
-      <header><span>Le point</span><b>${echapper(new Date().toLocaleDateString(window.HappyLangue.locale(), { weekday: "long", day: "numeric", month: "long" }))}</b></header>
+      <header><span>${echapper(titre || "Le point")}</span><b>${echapper(new Date().toLocaleDateString(window.HappyLangue.locale(), { weekday: "long", day: "numeric", month: "long" }))}</b></header>
       <div class="pt-col g"></div><div class="pt-col d"></div>
       <div class="pt-centre"><div class="pt-etat"></div><div class="pt-grand"><b translate="no"></b><small></small></div><p class="pt-sous"></p><p class="pt-dit" translate="no" aria-live="polite"></p><div class="pt-boutons"></div></div>
       <button class="pt-fermer" title="Fermer le point (Échap)">Fermer ✕</button>`;
@@ -42,11 +42,12 @@ function panneau(s, n) {
 }
 
 // Les infos arrivent une par une : chaque panneau garde sa place, et sa forme se prépare d'avance.
-const ORDRE = ["journee", "rappels", "devoirs", "github", "meteo", "pc"], GAUCHE = new Set(["journee", "rappels", "devoirs"]);
+const ORDRE = ["journee", "rappels", "devoirs", "ecole", "taches", "messages", "mails", "github", "meteo", "pc"], GAUCHE = new Set(["journee", "rappels", "devoirs"]);
+const DROITE = new Set(["meteo", "pc"]);                      // les autres vont du côté le moins rempli
 function montrer(liste) {
   const g = $(".pt-col.g"), d = $(".pt-col.d");
   liste.slice(sujets.length).forEach((s, i) => {
-    const p = panneau(s, sujets.length + i), rang = ORDRE.indexOf(s.cle), cote = GAUCHE.has(s.cle) || (s.cle === "github" && g.childElementCount <= d.childElementCount) ? g : d;
+    const p = panneau(s, sujets.length + i), rang = ORDRE.indexOf(s.cle), cote = GAUCHE.has(s.cle) || (!DROITE.has(s.cle) && g.childElementCount <= d.childElementCount) ? g : d;
     p.dataset.rang = rang; cote.insertBefore(p, [...cote.children].find(x => +x.dataset.rang > rang) || null); scene.preparer(s.cle, s.forme);
   });
   sujets = liste; replacer();
@@ -113,7 +114,7 @@ function calmer(m) {
 
 /** Un événement « point » de HAPPY. */
 export function recevoirPoint(m) {
-  if (m.acte === "ouvrir") return ouvrir(m.id);
+  if (m.acte === "ouvrir") return ouvrir(m.id, m.titre);
   if (!racine) return;
   if (m.acte === "sujets") montrer(m.sujets);
   else if (m.acte === "dire") dire(m);

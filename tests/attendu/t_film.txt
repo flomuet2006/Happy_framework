@@ -31,10 +31,11 @@
    réglage « rock original » : HAPPY | la phrase passe avant : AC DC - Back in Black.wav
    ramené au niveau du rock original : True
 === 2 ter) la version courte
-   voix normale : intro mails appli video reseau mark2 fin | entre 30 et N_UNITE : True | numérotées : True
-   voix lente   : intro mails appli mark2 fin | entre 30 et N_UNITE : True | numérotées : True
+   voix normale : intro mails appli video equipe mark2 fin | entre 30 et N_UNITE : True | numérotées : True
+   voix lente   : intro mails equipe mark2 fin | entre 30 et N_UNITE : True | numérotées : True
    jamais « Bonsoir » : True | la vraie garde ses 14 étapes : True
    l'armure d'Iron Man : pas dans la version courte True | toujours dans la longue True | à sa place : turbine
+   le réseau, absent de la version publique : pas dans la version courte True | toujours dans la longue True | sa phrase va bien à l'équipe : True
    même avec « Back in Black » réglé, le rock original : ('HAPPY_se_presente_court', 'HAPPY', True) | sauf demande : ('HAPPY_se_presente_court', 'AC DC - Back in Black.wav', True)
 === 3) un vrai petit film
    True | Je me filme en arrière-plan, compte quelques minutes. Je te préviens quand la vidéo est dans Téléchargements. Elle sera sur « Back in Black ». | une seconde demande : False

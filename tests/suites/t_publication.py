@@ -198,6 +198,9 @@ tour("non")
 print("   redemandé :", "FUSIONNER cette demande" in tour("publie l'installateur"), "| version inchangée :", version())
 GH.passages = []
 r = tour("oui")
+for _ in range(200):                         # le suivi de GitHub démarre à part : sur un PC occupé, il lui faut un instant
+    if "github" in G._envoi.get("vues", []): break
+    time.sleep(.05)
 print("   envoyé :", court(r, 60), "| étape :", U.etat()["etape"], "| barre :", [x["cle"] for x in G.envoi_pour_interface()["etapes"]][-2:])
 for etape, passages in (("aucun essai encore", []), ("en cours", [passage("Tests", "in_progress", None)]), ("vert, mais pas « Tests »", [passage("Applis Mac et Linux (essai)")]),
                         ("un sur deux", [passage("Tests"), passage("Tests", "queued", None)])):

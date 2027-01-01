@@ -26,7 +26,7 @@ ADRESSES_MAX, EXTRAITS_MAX = 4000, 3000
 PRIVES = {
     "lire_mails", "lire_mail", "chercher_mails", "briefing_du_matin", "consulter_agenda", "lire_notes", "lister_taches",
     "lister_souvenirs", "chercher_conversations", "chercher_connaissances", "chercher_fichiers", "lire_document",
-    "lire_fichier_travail", "consulter_ecole", "regarder_ecran", "lire_discord", "lire_instagram",
+    "lire_fichier_travail", "consulter_ecole", "regarder_ecran", "regarder_webcam", "lire_discord", "lire_instagram",
     "lister_contacts_whatsapp", "bilan_de_journee", "activite_du_jour", "decrire_dernier_poste", "maison_etat",
     "expliquer_erreur_ecran", "traiter_selection", "liste_courses_lire",
 }
@@ -35,7 +35,7 @@ EXTERNES = {
     "rechercher_web", "lire_page", "lire_actualites", "resumer_video", "lire_youtube", "chercher_lieux", "naviguer",
     "lire_rapport_mission", "lire_tache_fond", "github_lire_fichier", "github_explorer", "github_analyser_depot",
     "lire_mails", "lire_mail", "chercher_mails", "briefing_du_matin", "lire_document", "lire_fichier_travail",
-    "lire_discord", "lire_instagram", "chercher_connaissances", "consulter_agenda", "consulter_ecole", "regarder_ecran",
+    "lire_discord", "lire_instagram", "chercher_connaissances", "consulter_agenda", "consulter_ecole", "regarder_ecran", "regarder_webcam",
     "expliquer_erreur_ecran", "traiter_selection",
 }
 # outil -> l'argument qui part vers un site
@@ -46,7 +46,7 @@ ENREGISTREURS = {"retenir", "ajouter_note", "ajouter_contact", "programmer_deman
 MESSAGES_GARDES = 20                   # après autant de tes messages, ce qui a été lu est sorti de l'historique de l'IA
 # Modules qui lisent un mail, une page, un message ou l'écran sans passer par un outil de l'IA (leur réponse entre dans la discussion).
 MODULES_LECTEURS = {"happy_social", "happy_navigateur", "happy_copilote", "happy_vision", "happy_connaissances", "happy_matin", "happy_agent",
-                    "happy_taches_fond", "happy_mcp", "happy_bureau", "happy_emploi", "happy_domaines"}
+                    "happy_taches_fond", "happy_mcp", "happy_bureau", "happy_emploi", "happy_domaines", "happy_point", "happy_absence", "happy_courrier"}
 # Grands sites : une adresse fabriquée chez eux (recherche, article, fiche produit) n'apprend rien à un inconnu.
 SITES_CONNUS = (
     "bing.com", "duckduckgo.com", "qwant.com", "ecosia.org", "wikipedia.org", "wiktionary.org",

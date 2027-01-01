@@ -141,7 +141,7 @@ print("réservé :", R.regler("relever")["message"], "|", R.regler("boite", "x" 
 CREATEUR[0] = True
 happy_coffre.ecrire_plusieurs({R.SECRET_PRIVE: privee, R.SECRET_LECTURE: "lecture-de-test"})
 print("le créateur n'a pas la question :", R.etat()["demander"])
-FERMES = ("relever", "boite", "corrigee", "texte", "lu", "supprimer", "verrouiller")
+FERMES = ("relever", "boite", "corrigee", "texte", "lu", "supprimer", "traite", "essai", "dev", "verrouiller")
 print("clé seule, tout est fermé :", {R.regler(c)["message"] for c in FERMES}, "| montré :", [k for k in ("erreurs", "messages", "total", "nouveautes") if k in R.etat()])
 print("à la voix, fermé :", R.traiter_reflexe("quels bugs ont les utilisateurs ?"))
 print("« Me reconnaître », quelqu'un d'autre :", R.regler("deverrouiller"))
@@ -173,6 +173,29 @@ print("à la voix :", R.traiter_reflexe("quels bugs ont les utilisateurs ?"))
 
 m = R.etat()["messages"][0]
 print("effacer à la demande :", [R.regler("supprimer", v)["message"] for v in ({"t": m["t"], "texte": "autre"}, None, {"t": m["t"], "texte": m["texte"]})], "| messages :", len(R.etat()["messages"]))
+
+R.ESSAI_S = (0, 0)
+r = R.regler("essai"); m = R.etat()["messages"][0]
+print("essai :", r["message"], "|", re.sub(r"\d\d:\d\d:\d\d", "HH:MM:SS", m["texte"]), "| alertes :", len(TELEPHONE))
+soi = {"t": m["t"], "texte": m["texte"]}
+print("réglé, puis rouvert :", [(R.regler("traite", soi)["ok"], R.etat()["messages"][0]["traite"]) for _ in "12"], "|", R.regler("traite", {"t": 1, "texte": "?"})["message"])
+PANNE.append(1); print("essai, boîte en panne :", R.regler("essai")["message"]); PANNE.clear()
+
+
+class Dev:
+    """HAPPY-DEV, sans IA : ce qui lui est confié."""
+    recu = []
+    def racine_happy(self): return "ici"
+    def regler(self, cle, v):
+        self.recu.append((cle, v)); return {"ok": True, "chantier": {"id": "c1"}}
+
+
+vrai_dev, j._dev = getattr(j, "_dev", None), None
+g = next(g for g in R.groupes() if g["type"] == "AttributeError")
+print("sans HAPPY-DEV :", R.etat()["dev"], R.regler("dev", g["sig"])["message"])
+j._dev = Dev(); print("avec :", R.etat()["dev"], R.regler("dev", g["sig"])["message"], "| inconnue :", R.regler("dev", "x")["message"])
+print("confié :", [c for c, _ in Dev.recu], "| le texte sûr, rien d'autre :", Dev.recu[1][1] == {"id": "c1", "texte": R.texte_a_corriger(g["sig"])})
+j._dev = vrai_dev
 
 print("\n=== 7) corriger")
 g = next(g for g in R.groupes() if g["type"] == "AttributeError"); copie = R.regler("texte", g["sig"])["texte"]

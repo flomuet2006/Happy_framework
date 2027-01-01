@@ -1,0 +1,172 @@
+/* HAPPY — téléphone : le style ÉPURÉ, au choix dans Réglages › Apparence › Style de l'appli ; le style Jarvis, par défaut, garde le décor de m-hud.css (à la fin).
+   Il se pose par-dessus m-hud.css : mêmes éléments, sans décor. Une seule couleur vive, des surfaces unies, la police du téléphone,
+   et une barre de cinq boutons sous le pouce. Clair, modes de vie et contraste fort gardent leurs propres couleurs. */
+
+/* ---------- couleurs et caractères ---------- */
+html.hud { --nav: calc(58px + var(--bas)); }
+html.epure:where(.hud):not([data-police="mode"][data-calme]):not([data-police="mode"][data-vie="travail"]) body {
+  --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", sans-serif; --titre: var(--sans); --mono: var(--sans); --corps: var(--sans); font-family: var(--sans); }
+html.epure:where(.hud):not([data-teinte]) body {
+  --accent: #7ad3e6; --soft: #eef3f5; --deep: #2b4d58; --gold: #e6b96a; --amber: #f0a368; --red: #ff8079; --green: #74cfa2;
+  --bg: #0d1114; --bg2: #12171b; --card: #171d22; --card2: #171d22; --line: rgba(214, 230, 238, .1); --text: #eef3f5; --muted: #9ba8b0; --pale: #8b989f;
+  --hb: 190, 214, 224; --hb-or: 230, 185, 106; --hb-rouge: 255, 128, 121; --hb-vert: 116, 207, 162; --hb-gris: 155, 168, 176; --sur-accent: #06222a;
+  --hb-fond: #171d22; --hb-champ: #1d242a; --hb-tete: var(--bg); --hb-feuille: var(--bg); --hb-tiroir: var(--bg); --hb-direct: var(--bg); }
+html.epure.hud:not([data-teinte]) body { --hb-panneau: var(--card); --trait: var(--line); }
+html.epure.hud[data-mode="clair"]:not([data-teinte]) body { --hb-panneau: var(--card); --hb-tete: var(--bg); --hb-feuille: var(--bg); --hb-tiroir: var(--bg); --hb-direct: var(--bg); --trait: var(--line); }
+html.epure.hud { background: #0d1114; } html.epure.hud[data-mode="clair"] { background: #e1e7eb; }
+
+/* ---------- plus de décor : ni coins coupés, ni filets, ni halos, ni capitales espacées ---------- */
+html.epure.hud body :is(*, *::before, *::after) { letter-spacing: 0 !important; text-shadow: none !important; clip-path: none !important; }
+html.epure.hud body :is(*:not(#code), *::before, *::after) { text-transform: none !important; }
+html.epure.hud body :is(input, textarea)::placeholder { letter-spacing: 0 !important; text-transform: none !important; }
+html.epure.hud body :is(.hb-feuille-tete h2 small, .hb-actif, .hb-durees button):is(*, #hb) { text-transform: lowercase !important; }
+html.epure.hud #code { letter-spacing: .2em !important; }
+html.epure.hud body::before, html.epure.hud body::after, html.epure.hud #page-accueil::before, html.epure.hud #page-accueil::after { content: none; display: none; }
+html.epure.hud :is(.hb-pan, .carte, .tuile, .acc-raccourcis > button, #form-saisie, .bulle.toi, #panneau-chats > .bouton, #bandeau-reveil, #carte-plan, #alerte):is(*, #hb)::before,
+html.epure.hud :is(.hb-pan, .carte, .tuile, .acc-raccourcis > button, #form-saisie, .bulle.toi, #panneau-chats > .bouton, #bandeau-reveil, #carte-plan, #alerte):is(*, #hb)::after,
+html.epure.hud :is(.carte h2, .hb-section):is(*, #hb)::after, html.epure.hud .hb-feuille-tete::before, html.epure.hud #panneau-chats::after { content: none; display: none; }
+html.epure.hud :is(.hb-pan, .carte, #bandeau-reveil, #carte-plan, #alerte):is(*, #hb) { border-radius: 18px; }
+html.epure.hud :is(.bouton, .champ, select, .hf-large, .hf-rang button, .hf-saisie button, .hf-question, .hf-question button, .hf-carte > button, .hf-lecteur button, .hf-jours button, .hf-chercher3d button, .hf-degres > button, .hb-durees button, .hb-actes button, #hb-minuteur-form button, #hb-courses-form button, #hb-reseau-liste button, #demande-pc, #demande-pc button, #vues-pc button, .reacteur > button, .tuiles > button, .telecommande > button, #hb-courses-vider):is(*, #hb) { border-radius: 14px; }
+html.epure.hud .hb-feuille input:not([type=checkbox]):not([type=range]) { border-radius: 14px; }
+html.epure.hud .hf-parts i, html.epure.hud #hb-sommaire button { border-radius: 20px; } html.epure.hud .hf-barre { border-radius: 2px; }
+html.epure.hud :is(svg, .hb-jauge u, .rond, .reacteur > button span, .tuiles > button span, .telecommande > button, #btn-appairer, #btn-conv, #btn-envoyer):is(*, #hb) { filter: none; }
+html.epure.hud :is(.hb-pan, .carte):is(*, #hb) { box-shadow: none; }
+
+/* ---------- en-tête : le mode à gauche, les réglages à droite ---------- */
+html.epure.hud :is(#hb-menu, #hb-pc, #hb-tele, #hb-courses-form button i) { display: none; }
+html.epure.hud #hb-barre { padding: calc(var(--haut) + 6px) 12px 0 18px; }
+html.epure.hud #hb-mode { flex: none; margin-right: auto; }
+html.epure.hud #hb-mode b { display: none; }
+html.epure.hud #hb-mode span { margin: 0; gap: 9px; font: 500 calc(15px * var(--grand, 1)) var(--sans); color: var(--muted); }
+html.epure.hud #hb-mode span i { width: 8px; height: 8px; border-radius: 50%; box-shadow: none; animation: none; } html.epure.hud #hb-mode em { color: var(--text); }
+#hb-roue { flex: none; width: 48px; height: 48px; display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--muted); cursor: pointer; }
+:is(#hb-roue, #hb-nav) svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------- la barre du bas ---------- */
+#hb-nav { position: fixed; z-index: 32; left: 0; right: 0; bottom: 0; height: var(--nav); display: grid; grid-template-columns: repeat(5, 1fr); padding: 0 4px var(--bas); border-top: 1px solid var(--line); background: var(--bg); }
+#hb-nav button { min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 0; border: 0; background: none; color: var(--muted); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+#hb-nav span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 12px/1 var(--sans); }
+#hb-nav [aria-current] { color: var(--accent); }
+html.hud body:is(.clavier, [data-onglet="chat"]) #hb-nav, html.hud body:has(#vue-app[hidden]) #hb-nav { display: none; }
+html.hud body[data-onglet="chat"]:has(.hb-feuille:not([hidden]), #panneau-chats.ouvert) #hb-nav { display: grid; }
+html.hud body:not(.clavier):not([data-onglet="chat"]) #vue-app { padding-bottom: var(--nav); }
+html.epure.hud body:not(.clavier):not([data-onglet="chat"]) #form-saisie { margin-bottom: 10px; }
+
+/* ---------- accueil ---------- */
+html.epure.hud #page-accueil { padding: 0 18px 10px; }
+html.epure.hud #hb-noyau { width: min(190px, 48vw, 22vh); margin: auto auto 6px; }
+html.epure.hud #hb-salut { font: 600 28px/1.15 var(--titre); }
+html.epure.hud #hb-sous { margin: 6px 0 0; font: 400 14px/1.4 var(--sans); } html.epure.hud body:not([data-hb-lien="hors"]) #hb-sous { display: none; }
+html.epure.hud #hb-direct { margin: 18px 0 0; } html.epure.hud #hb-direct > button { min-height: 50px; border: 0 !important; border-radius: 18px; background: var(--hb-panneau); }
+html.epure.hud #hb-direct:has(> :not([hidden])) ~ .bento { margin-top: 10px; }
+html.epure.hud .bento { order: 0; display: flex; flex-direction: column; flex-wrap: nowrap; gap: 0; margin: 18px 0 0; padding: 4px 16px 6px; border-radius: 18px; background: var(--hb-panneau); }
+#hb-jour { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; }
+#hb-jour b { color: var(--muted); font: 500 14px var(--sans); } #hb-jour b::first-letter { text-transform: uppercase; }
+#hb-jour button { min-height: 44px; margin-right: -6px; padding: 0 6px; border: 0; background: none; color: var(--accent); font: 500 14px var(--sans); cursor: pointer; }
+html.epure.hud #page-accueil .bento > .tuile { flex: none; min-height: 52px; padding: 10px 0; border: 0; border-radius: 0; border-top: 1px solid var(--line); background: none; }
+html.epure.hud #page-accueil #t-taches { gap: 0; justify-content: center; }
+html.epure.hud #page-accueil #t-pc { display: none !important; }
+html.epure.hud #page-accueil .bento .tuile .mono:not(#t-prochain-legende) { display: none; }
+html.epure.hud #t-prochain b, html.epure.hud #page-accueil #t-taches b { margin: 0; font: 500 16.5px/1.3 var(--sans); -webkit-line-clamp: 1; }
+html.epure.hud #t-prochain small, html.epure.hud #t-taches small { margin-top: 2px; font: 400 calc(14px * var(--grand, 1))/1.35 var(--sans); }
+html.epure.hud #t-prochain .gros { align-self: center; color: var(--text); font: 500 17px/1.2 var(--sans); } html.epure.hud #t-prochain #t-prochain-legende { color: var(--muted); font: 400 13px var(--sans); }
+html.epure.hud #page-accueil #t-revision:not(.rien) { display: flex !important; justify-content: center; } html.epure.hud #t-revision > span { flex-direction: row; align-items: baseline; gap: 6px; margin: 0; }
+html.epure.hud #t-revision .gros { margin: 0; font: 500 16.5px/1.3 var(--sans); } html.epure.hud #page-accueil #t-revision .mono { display: inline; color: var(--text); font: 500 16.5px/1.3 var(--sans); } html.epure.hud #t-revision :is(.mono::before) { content: none; }
+html.epure.hud #t-revision .hb-jauge { display: none; }
+html.epure.hud .acc-raccourcis { gap: 4px; margin: 14px 0 auto; }
+html.epure.hud .acc-raccourcis > button:not(.hf-racc) { display: none; }
+html.epure.hud .acc-raccourcis > .hf-racc { min-width: 0; min-height: 76px; gap: 8px; padding: 6px 2px; border: 0; background: none; color: var(--muted); font: 500 13px/1.15 var(--sans); }
+.hf-racc svg { box-sizing: border-box; width: 46px; height: 46px; padding: 11px; border-radius: 50%; background: var(--card); color: var(--accent); fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------- écrire ---------- */
+html.epure.hud #form-saisie { border-radius: 27px; margin-inline: 14px; padding: 4px; background: var(--hb-champ); }
+html.epure.hud[data-mode="clair"] #form-saisie { background: var(--card); }
+html.epure.hud #saisie::placeholder { color: var(--muted); font: 400 16px var(--sans); }
+html.epure.hud #form-saisie :is(#btn-envoyer, #btn-conv) { border-radius: 50%; }
+
+/* ---------- discussion ---------- */
+html.epure.hud .bulle.toi { border-radius: 20px 20px 6px 20px; background: var(--hb-champ); } html.epure.hud[data-mode="clair"] .bulle.toi { background: #cfdbe1; }
+html.epure.hud .bulle.jarvis { margin: 0; padding: 0; border: 0; } html.epure.hud .bulle .nom { display: none; }
+html.epure.hud .bulle .corps { font-size: 16.5px; line-height: 1.5; } html.epure.hud #hb-fil-tete { border: 0; }
+
+/* ---------- pages : elles prennent tout l'écran au-dessus de la barre, qui reste là ---------- */
+html.epure.hud #hb-voile { display: none; }
+html.epure.hud :is(.hb-feuille, #hb-modes, #hb-courses, #hb-reseau):is(*, #hb) { top: 0; bottom: var(--nav); max-height: none; padding: 0 18px 24px !important; background: var(--bg); animation: hb-parait .16s ease-out; }
+html.epure.hud body.clavier .hb-feuille:is(*, #hb) { bottom: 0; }
+@keyframes hb-parait { from { opacity: 0; } }
+html.epure.hud .hb-feuille-tete { top: 0; margin: 0 -18px 10px; padding: calc(var(--haut) + 12px) 18px 10px; background: var(--bg); }
+html.epure.hud .hb-poignee { display: none; }
+html.epure.hud .hb-feuille-tete h2 { min-height: 32px; align-items: center; font: 700 26px/1.15 var(--titre); color: var(--text); } html.epure.hud .hb-feuille-tete h2 small { font: 500 14px var(--sans); }
+html.epure.hud .hb-feuille-tete p { font: 400 14px/1.4 var(--sans); padding-right: 40px; }
+html.epure.hud .hb-croix { top: calc(var(--haut) + 6px); right: 8px; color: var(--muted); }
+html.epure.hud .carte h2, html.epure.hud #hb-modes .hb-section { font: 600 15px var(--sans); color: var(--muted); }
+html.epure.hud #hf-corps h3 { margin: 20px 0 8px; font: 600 15px var(--sans); }
+html.epure.hud .bouton { font: 600 15.5px var(--sans); }
+html.epure.hud .ligne { font-size: 15.5px; } html.epure.hud .ligne input[type=checkbox] { border-radius: 14px; } html.epure.hud .ligne input[type=checkbox]::after { border-radius: 50%; }
+html.epure.hud #hb-modes label.hb-mode input, html.epure.hud #hb-modes label.hb-mode input::after { border-radius: 14px; }
+
+/* tout HAPPY : quatre par ligne, sans cadre, pour tout voir d'un coup */
+html.epure.hud .hf-tuiles { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px 4px; }
+html.epure.hud .hf-tuiles button.hb-pan { min-height: 78px; gap: 7px; padding: 6px 0; background: none; color: var(--text); font: 500 13px/1.15 var(--sans); }
+html.epure.hud #hf-corps .hf-tuiles svg { box-sizing: border-box; width: 46px; height: 46px; padding: 11px; border-radius: 15px; background: var(--card); }
+html.epure.hud #hf-corps .hf-tuiles [aria-pressed="true"] svg { background: var(--accent); color: var(--sur-accent); }
+html.epure.hud #hf-corps:has(.hf-tuiles) > .hf-vide { font-size: 13px; }
+
+/* mon PC */
+html.epure.hud #vues-pc { gap: 4px; padding: 4px; border-radius: 16px; background: var(--card); }
+html.epure.hud #vues-pc button { min-height: 40px; background: none; box-shadow: none; font: 500 15px var(--sans); border-radius: 12px; } html.epure.hud #vues-pc button.actif { background: var(--hb-champ); color: var(--text); } html.epure.hud[data-mode="clair"] #vues-pc button.actif { background: #cfdbe1; }
+html.epure.hud #carte-telecommande .reacteur > button { font: 500 14px var(--sans); background: var(--card); }
+html.epure.hud #carte-telecommande :is(.reacteur, .tuiles) > button span { filter: none; }
+html.epure.hud :is(.tuiles, .telecommande) > button { font: 500 14px var(--sans); color: var(--text); background: var(--hb-champ); box-shadow: none; } html.epure.hud #page-etat .carte .carte { padding: 0; }
+
+html.epure.hud #carte-telecommande[data-secteur-actif="applis"] .s0:is(*, #hb), html.epure.hud #carte-telecommande[data-secteur-actif="son"] .s1:is(*, #hb), html.epure.hud #carte-telecommande[data-secteur-actif="energie"] .s2:is(*, #hb), html.epure.hud #carte-telecommande[data-secteur-actif="ecran"] .s3:is(*, #hb) { background: var(--accent); color: var(--sur-accent); }
+
+/* discussions : une page entière */
+html.epure.hud #voile { display: none; }
+html.epure.hud #panneau-chats { width: auto; max-width: none; right: 0; bottom: var(--nav); padding: calc(var(--haut) + 6px) 18px 0; background: var(--bg); transition: none; }
+html.epure.hud #panneau-chats .entete-panneau h2 { font: 700 26px var(--titre); color: var(--text); } html.epure.hud #panneau-chats #btn-fermer-liste { background: none; color: var(--muted); }
+html.epure.hud #panneau-chats > .bouton { min-height: 48px; border-radius: 16px; background: var(--card); color: var(--accent); text-align: center; }
+html.epure.hud #hb-pied { display: none; } html.epure.hud #liste-chats .mini { color: var(--muted); opacity: .6; }
+html.epure.hud #liste-chats > :not(.chat):not(button) { color: var(--muted); font: 500 14px var(--sans); }
+
+/* conversation vocale, démarrage, appairage */
+html.epure.hud #hb-live-ctrl button { border-radius: 50%; } html.epure.hud #conv-titre { border-radius: 20px; } html.epure.hud #conv-titre::before { border-radius: 50%; box-shadow: none; }
+html.epure.hud .hb-etapes li, html.epure.hud .hb-etapes li i, html.epure.hud #hb-qr { border-radius: 14px; }
+@media (max-width: 370px) { html.epure.hud #page-accueil { padding-inline: 14px; } #hb-nav span { font-size: 11px; } html.epure.hud #hb-noyau { width: min(130px, 20vh); } }
+/* une seule ligne en haut d'une discussion ; petits écrans : le noyau cède la place aux raccourcis */
+html.epure.hud body[data-onglet="chat"] #hb-barre { display: none; } html.epure.hud body[data-onglet="chat"] #hb-fil-tete { padding: calc(var(--haut) + 6px) 8px 0; }
+html.epure.hud .trait { color: var(--accent); }
+@media (max-height: 700px) { html.epure.hud #hb-noyau { width: 92px; margin-bottom: 2px; } html.epure.hud #hb-salut { font-size: 24px; } html.epure.hud :is(#hb-direct, .bento):is(*, #hb) { margin-top: 10px; } html.epure.hud .acc-raccourcis { margin-top: 8px; } }
+html.epure.hud .bulle:is(.jarvis, #hb), html.epure.hud .bulle.jarvis .corps { background: none; box-shadow: none; }
+html.epure.hud .corps.md .bloc { overflow: hidden; border-color: var(--line); border-radius: 14px; background: var(--card); } html.epure.hud .corps.md .bloc-t, html.epure.hud .corps.md .bloc-t button { font-size: 13px; }
+html.epure.hud body :is(pre, code, kbd, samp) { --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+html.epure.hud #conv-titre, html.epure.hud #conv-etat, html.epure.hud #conv-toi { font: 500 16px/1.4 var(--sans); } html.epure.hud #hb-live-ctrl small { font: 500 14px var(--sans); } html.epure.hud #hb-live-ctrl button { background: var(--card); } html.epure.hud #hb-live-ctrl .fin { background: rgba(var(--hb-rouge), .9); color: #1d0a09; }
+html.epure.hud #hb-avant { margin-top: 10px; padding: 14px 16px 6px; } html.epure.hud #hb-avant h2 { margin: 0 0 4px; font: 500 14px var(--sans); color: var(--muted); } html.epure.hud #hb-avant h2::before { content: none; }
+html.epure.hud #liste-chats .chat { border: 0; border-radius: 16px; } html.epure.hud #liste-chats .chat.actif { background: var(--card); }
+
+/* ---------- style Jarvis : le décor de m-hud.css, avec la même barre du bas ---------- */
+html.hud:not(.epure) #hb-nav { border-top: 1px solid var(--trait); background: var(--hb-fond); }
+html.hud:not(.epure) #hb-nav span { font: 600 12px/1 var(--titre); letter-spacing: .04em; text-transform: uppercase; }
+html.hud:not(.epure):not([data-calme]):not([data-mode="clair"]) #hb-nav [aria-current] svg { filter: drop-shadow(0 0 5px rgba(var(--hb), .8)); }
+html.hud:not(.epure) #hb-nav [aria-current] { box-shadow: inset 0 2px 0 var(--accent); }
+html.hud:not(.epure) body:not(.clavier) :is(.hb-feuille, #hb-modes, #hb-courses, #hb-reseau):is(*, #hb) { bottom: var(--nav); max-height: calc(88dvh - var(--nav)); padding-bottom: 18px !important; }
+html.hud:not(.epure) #panneau-chats { bottom: var(--nav); }
+html.hud:not(.epure) body:not(.clavier):not([data-onglet="chat"]) #form-saisie { margin-bottom: 8px; }
+html.hud:not(.epure) #hf-entree { display: none; } html.hud:not(.epure) .acc-raccourcis { grid-template-columns: repeat(3, 1fr); }
+/* l'accueil Jarvis : le noyau en grand, puis seulement ce qui compte maintenant, écrit sous lui ; le reste vient quand on le demande */
+html.hud:not(.epure) :is(#hb-tele, #hb-sous, #page-accueil .acc-raccourcis):is(*, #hb) { display: none; } html.hud:not(.epure) body[data-hb-lien="hors"] #hb-sous { display: block; }
+html.hud:not(.epure):not([data-calme]) #hb-noyau { width: min(360px, 86vw, 42vh); margin: auto auto 0; }
+html.hud:not(.epure) #hb-direct { justify-content: center; margin: 14px 0 0; } html.hud:not(.epure) #hb-direct > button { flex: 0 1 auto; border: 0 !important; background: none; }
+html.hud:not(.epure) .bento { order: 0; flex-direction: column; flex-wrap: nowrap; align-items: center; gap: 4px; margin: 6px 0 auto; }
+html.hud:not(.epure) #page-accueil .bento > .tuile { flex: none; width: auto; max-width: 100%; min-height: 48px; padding: 5px 12px; background: none; clip-path: none; }
+html.hud:not(.epure) #page-accueil .bento > .tuile::before, html.hud:not(.epure) #page-accueil .bento > .tuile::after { content: none; }
+html.hud:not(.epure) #page-accueil .bento > :is(#t-pc, #hb):is(*, #hb) { display: none !important; }
+html.hud:not(.epure) #page-accueil .bento > .tuile :is(.mono, .hb-jauge):not(#t-prochain-legende) { display: none; }
+html.hud:not(.epure) #page-accueil .bento > #t-revision:not(.rien) .mono { display: inline; } html.hud:not(.epure) #page-accueil #t-revision > span { flex-direction: row; align-items: baseline; gap: 8px; margin: 0; }
+html.hud:not(.epure) #page-accueil .bento > :is(#t-prochain, #t-taches) { display: flex !important; flex-flow: row wrap; align-items: baseline; justify-content: center; align-content: center; gap: 0 10px; }
+html.hud:not(.epure) :is(#t-prochain b, #t-taches b):is(*, #hb) { margin: 0; font: 600 19px/1.3 var(--titre); letter-spacing: .02em; -webkit-line-clamp: 1; } html.hud:not(.epure) :is(#t-prochain, #t-taches) small:is(*, #hb) { margin: 0; font-size: 15px; }
+html.hud:not(.epure) #t-prochain .gros { font-size: 19px; text-shadow: none; }
+html.hud:not(.epure) #hb-minuteurs:is(*, #hb) { flex: none; } html.hud:not(.epure) #hb-nav span { font-size: 11.5px; letter-spacing: 0 !important; } html.hud:not(.epure)[data-vie="travail"] #hb-nav span { font-size: 11px; }
+html.hud:not(.epure) :is(#hb-menu, #hb-pc) { display: none; } html.hud:not(.epure) #hb-barre { padding-left: 68px; } html.hud:not(.epure) #hb-roue { color: var(--accent); }
+html.hud:not(.epure)[data-vie="travail"] #hb-noyau { width: min(230px, 26vh); }
+@media (max-width: 370px) { html.hud:not(.epure)[data-vie="travail"] #hb-nav span { font-size: 10px; } }

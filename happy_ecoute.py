@@ -26,6 +26,8 @@ import sys
 import threading
 import time
 
+import happy_os
+
 _core = None
 _verrou = threading.Lock()                # une transcription à la fois (le modèle n'est pas réentrant)
 _etat = {"obj": None, "cle": None, "appareil": "", "modele": "", "erreur": "", "chargement": False,
@@ -76,14 +78,21 @@ def moteur() -> str:
     return "whisper"
 
 
+def audio_en_ligne_permis() -> bool:
+    """La voix peut-elle partir chez Google ou Groq ? Dans la version du Microsoft Store, seulement après un accord donné dans Réglages › Audio."""
+    return not happy_os.paquet_store() or (_core.CONFIG.get("audio_en_ligne_accord") if _core else False) is True
+
+
 def active() -> bool:
     """Réglage « transcription_locale » : auto (si installé) | oui | non."""
     v = str(_core.CONFIG.get("transcription_locale", "auto") if _core else "auto").lower()
-    return installe() and v not in ("non", "false", "0", "off")
+    return installe() and (v not in ("non", "false", "0", "off") or not audio_en_ligne_permis())
 
 
 def locale_obligatoire() -> bool:
     """En mode actif, ne jamais envoyer l'audio à un service distant en secours."""
+    if not audio_en_ligne_permis():
+        return True
     v = str(_core.CONFIG.get("transcription_locale", "auto") if _core else "auto").lower()
     return v in ("oui", "true", "1", "on", "strict") or (v == "auto" and installe())
 
@@ -125,11 +134,54 @@ def _threads_cpu() -> int:
 
 
 MODELE_PARAKEET = "nemo-parakeet-tdt-0.6b-v3"
-_PARAKEET = {"obj": None, "erreur": "", "chargement": False, "charge_s": None, "echec": False}
+DEPOT_PARAKEET = "istupakov/parakeet-tdt-0.6b-v3-onnx"
+FICHIERS_PARAKEET = ("config.json", "vocab.txt", "encoder-model.int8.onnx", "decoder_joint-model.int8.onnx")
+_PARAKEET = {"obj": None, "erreur": "", "chargement": False, "charge_s": None, "echec": False, "telechargement": False, "essai": 0.0}
+_verrou_parakeet = threading.Lock()
+
+
+def _dossier_parakeet() -> str:
+    return os.path.join(_core.DOSSIER_DONNEES, "parakeet-tdt-0.6b-v3")
+
+
+def parakeet_present() -> bool:
+    """Tous ses fichiers sont là (chacun n'y est posé qu'une fois complet)."""
+    return all(os.path.isfile(os.path.join(_dossier_parakeet(), f)) for f in FICHIERS_PARAKEET)
+
+
+def telecharger_parakeet():
+    """Va chercher Parakeet (≈ 660 Mo, une seule fois) en arrière-plan : pendant ce temps, Whisper écoute. onnx_asr ne s'en charge pas
+    si le dossier existe déjà : il le croit complet, même vide. Après un échec, prochain essai une heure plus tard ; ce qui est reçu est gardé."""
+    with _verrou_parakeet:
+        if _PARAKEET["telechargement"] or os.environ.get("JARVIS_SANS_MODELE") or time.time() - _PARAKEET["essai"] < 3600:
+            return
+        _PARAKEET.update(telechargement=True, essai=time.time())
+    def tache():
+        try:
+            import shutil
+            from huggingface_hub import snapshot_download
+            dossier = _dossier_parakeet()
+            os.makedirs(dossier, exist_ok=True)
+            if shutil.disk_usage(dossier).free < 2_000_000_000:
+                raise OSError("moins de 2 Go libres sur le disque")
+            _core.logger.info("Parakeet : téléchargement en cours (660 Mo).")
+            snapshot_download(DEPOT_PARAKEET, local_dir=dossier, allow_patterns=list(FICHIERS_PARAKEET))
+            _PARAKEET.update(telechargement=False, echec=False, erreur="")
+            if charger_parakeet() is not None:
+                _core.notifier("🎙️ Mon oreille la plus précise est installée : je te comprends mieux, et plus vite.")
+        except Exception as e:
+            _PARAKEET["erreur"] = str(e)[:400]
+            _core.logger.warning("Parakeet : téléchargement impossible (%s). Whisper continue, nouvel essai plus tard.", str(e)[:200])
+        finally:
+            _PARAKEET["telechargement"] = False
+    threading.Thread(target=tache, daemon=True, name="happy-parakeet").start()
 
 
 def charger_parakeet(force: bool = False):
-    """Charge Parakeet (téléchargé au premier usage depuis Hugging Face, ≈ 670 Mo en int8). Renvoie le modèle ou None."""
+    """Charge Parakeet. Renvoie le modèle, ou None s'il n'est pas utilisable (pas encore téléchargé : ça démarre en arrière-plan)."""
+    if _PARAKEET["obj"] is None and parakeet_installe() and not parakeet_present():
+        telecharger_parakeet()
+        return None
     with _verrou:
         if _PARAKEET["obj"] is not None and not force:
             return _PARAKEET["obj"]
@@ -139,14 +191,12 @@ def charger_parakeet(force: bool = False):
         import numpy as np
         import onnx_asr
         import onnxruntime as rt
-        dossier = os.path.join(_core.DOSSIER_DONNEES, "parakeet-tdt-0.6b-v3")
-        os.makedirs(dossier, exist_ok=True)
         _PARAKEET.update(chargement=True, erreur="")
         debut = time.time()
         try:
             options = rt.SessionOptions()
             options.intra_op_num_threads = max(2, min(4, (os.cpu_count() or 4) // 2))
-            m = onnx_asr.load_model(MODELE_PARAKEET, path=dossier, quantization="int8", sess_options=options)
+            m = onnx_asr.load_model(MODELE_PARAKEET, path=_dossier_parakeet(), quantization="int8", sess_options=options)
             m.recognize(np.zeros(16000, dtype=np.float32), sample_rate=16000)          # essai tout de suite
             _PARAKEET.update(obj=m, erreur="", echec=False, charge_s=round(time.time() - debut, 1))
             _core.logger.info("Parakeet prêt (%.1f s).", time.time() - debut)
@@ -294,6 +344,10 @@ def transcrire(audio, langue: str = None, indice: str = None) -> str:
         texte = _transcrire_parakeet(audio)
         if texte is not None:
             return texte
+    return _transcrire_whisper(audio, langue, indice)
+
+
+def _transcrire_whisper(audio, langue: str, indice: str = None) -> str:
     try:
         m = charger_whisper()
     except Exception as e:
@@ -349,7 +403,7 @@ def _transcrire_parakeet(audio):
     m = charger_parakeet()
     if m is None:
         if not whisper_installe():
-            raise RuntimeError(_PARAKEET["erreur"] or "Parakeet indisponible.")
+            raise RuntimeError(_PARAKEET["erreur"] or ("Parakeet se télécharge encore." if _PARAKEET["telechargement"] else "Parakeet indisponible."))
         return None
     debut = time.time()
     try:
@@ -363,9 +417,21 @@ def _transcrire_parakeet(audio):
         return None
     _etat["dernier_ms"] = int((time.time() - debut) * 1000)
     _PARAKEET["erreur"] = ""
+    if re.search(r"[\u0370-\u052f]", texte) and getattr(_core, "_langue_ecoute", lambda: "fr")() not in ("el", "ru", "uk", "bg"):
+        return None                          # un mot isolé (« Happy ») écrit en cyrillique : il s'est trompé de langue, Whisper sait laquelle on parle
     if fantome_seul(texte):
         return ""
     return re.sub(r"\s+", " ", texte)
+
+
+def second_avis(audio_data) -> str:
+    """Le début de la phrase (2,5 s) relu par Whisper, qui connaît le nom « Happy » : Parakeet, meilleur sur les phrases, le rate quand il est
+    dit seul. "" si c'est déjà Whisper qui avait écouté."""
+    if _PARAKEET["obj"] is None or moteur() != "parakeet" or not whisper_installe():
+        return ""
+    import numpy as np
+    son = np.frombuffer(audio_data.get_raw_data(convert_rate=16000, convert_width=2), dtype=np.int16).astype(np.float32) / 32768.0
+    return _transcrire_whisper(gain_auto(son[:40000]), getattr(_core, "_langue_ecoute", lambda: "fr")())
 
 
 def depuis_audio_sr(audio_data) -> str:
@@ -376,9 +442,9 @@ def depuis_audio_sr(audio_data) -> str:
 
 
 def etat() -> dict:
-    if moteur() == "parakeet":
+    if moteur() == "parakeet" and (_PARAKEET["obj"] is not None or _etat["obj"] is None or not _PARAKEET["telechargement"]):
         p = _PARAKEET
-        base = {"pret": p["obj"] is not None, "chargement": p["chargement"], "appareil": "cpu",
+        base = {"pret": p["obj"] is not None, "chargement": p["chargement"] or p["telechargement"], "appareil": "cpu",
                 "modele": "Parakeet TDT 0.6B v3", "erreur": p["erreur"], "charge_s": p["charge_s"]}
     else:
         base = {"pret": _etat["obj"] is not None, "chargement": _etat["chargement"], "appareil": _etat["appareil"],

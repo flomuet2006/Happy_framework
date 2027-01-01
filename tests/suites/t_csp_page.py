@@ -47,7 +47,7 @@ with sync_playwright() as pw:
     verifie("pywebview peut encore parler à la page (eval)", page.evaluate("(0, eval)('1 + 1')") == 2)
     verifie(f"rien de refusé après le dessin : {refus(page)[:5]}", not refus(page))
     print("=== 2) les autres fenêtres")
-    for nom in ("hud.html", "bulle.html", "hologramme.html"):
+    for nom in ("hud.html", "bulle.html", "hologramme.html", "dev.html"):
         p = contexte.new_page(); erreurs = []; p.on("pageerror", lambda e: erreurs.append(str(e)[:120]))
         p.goto(f"{base}/{nom}"); time.sleep(3)
         verifie(f"{nom} : rien de refusé {refus(p)[:5]} {erreurs[:2]}", not refus(p) and not erreurs)

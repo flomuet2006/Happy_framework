@@ -9,10 +9,13 @@ import { rendreMarkdown } from "./md.js";
 import { economie, planifier } from "./economie.js";
 import { ouvrirConstellation } from "./constellation.js";
 import { ouvrirReseau, rafraichirReseau } from "./reseau.js";
+import { recevoirCamera } from "./camera.js";
 import { ouvrirScan, finScan, scanOuvert, configurerVisage, proposerProfil } from "./visage.js";
 import { brancherPanneaux } from "./panneaux.js";
 import { svgAnneau, apercu } from "./anneau.js";
 import { ouvrirBriefing, fermerBriefing, briefingOuvert, peutFermerSurQuestion, sousTitre, preparer, htmlFrise, htmlListe, htmlVide, htmlSuite, brancherRelier, majTemps, LARGEUR_MIN, HAUTEUR_MIN } from "./briefing.js";
+import { recevoirFilme } from "./filme.js";
+import { brancherCourrier, recevoirCourrier } from "./courrier.js";
 import { brancherPoint, recevoirPoint, pointOuvert, quitterPoint, fermer as fermerPoint } from "./point.js";
 import { ouvrirScanner } from "./scanner.js";
 import { choisirLangue, languesPretes } from "./choix-langue.js";
@@ -48,7 +51,7 @@ function demarrer() {
   <header id="cq-barre">
     <div class="cq-marque" id="cq-marque">HAPPY</div>
     <nav id="cq-etats" aria-label="Affichage">
-      <button data-cq-vers="repos">Repos</button><button data-cq-vers="conversation">Conversation</button><button data-cq-vers="travail">Travail</button>
+      <button data-cq-vers="repos">Repos</button><button data-cq-vers="conversation">Conversation</button><button data-cq-vers="travail">Travail</button><button data-cq-vers="dev" title="Développer en discutant, y compris HAPPY lui-même" translate="no">HAPPY-DEV</button>
     </nav>
     <div class="cq-droite">
       <div id="cq-mode-zone">
@@ -57,13 +60,14 @@ function demarrer() {
       </div>
       <button id="cq-pal-bouton" class="cq-puce" title="Palette de commandes"><kbd>Ctrl</kbd><kbd>K</kbd></button>
       <button id="cq-eco" class="cq-puce" type="button" hidden>Économie</button>
+      <button id="cq-reveil" class="cq-puce" aria-pressed="false"></button>
       <button id="cq-muet" class="cq-puce" title="Couper ou rétablir la voix de HAPPY">Voix</button>
       <button id="cq-act-bouton" class="cq-puce" title="Centre d'activité">Activité <i id="cq-nb"></i></button>
       <time id="cq-heure">--:--</time>
     </div>
   </header>
   <section id="cq-repos" class="cq-vue">
-    <div class="cq-salut"><h1 id="cq-salut">Bonjour</h1><p id="cq-phrase">Dis « HAPPY » ou touche le noyau pour me parler.</p></div>
+    <div class="cq-salut"><h1 id="cq-salut">Bonjour</h1><p id="cq-phrase">Touche le noyau pour me parler.</p></div>
     <div id="cq-nuit"><time id="cq-n-heure">--:--</time><p id="cq-n-date"></p><p id="cq-n-suite"></p></div>
     <div id="cq-avant" class="cq-cadre"><h3 id="cq-a-titre"></h3><ul id="cq-a-liste"></ul><button class="cq-lien" data-avant="toutes">Toutes mes tâches</button></div>
     <div id="cq-focus"><b id="cq-f-reste" role="timer"></b><h2 id="cq-f-tache"></h2><p id="cq-f-info"></p><div id="cq-f-actions"></div></div>
@@ -84,7 +88,7 @@ function demarrer() {
     <div class="cq-voix"><span id="cq-voix">En veille</span><em id="cq-voix2"></em></div>
     <div id="cq-fil" aria-live="polite"></div>
     <div id="cq-docs" hidden></div>
-    <section id="cq-envoi" aria-label="Envoi sur GitHub" hidden><header><h4></h4><time></time><button type="button" class="cq-lien">Masquer</button></header><ol></ol><p aria-live="polite"></p><a target="_blank" rel="noopener" hidden>Ouvrir la demande de fusion</a></section>
+    <section id="cq-envoi" aria-label="Envoi sur GitHub" hidden><header><h4></h4><time></time><button type="button" class="cq-lien">Masquer</button></header><small hidden></small><ol></ol><p aria-live="polite"></p><a target="_blank" rel="noopener" hidden>Ouvrir la demande de fusion</a></section>
     <form id="cq-saisie" autocomplete="off">
       <button type="button" id="cq-micro" class="cq-rond" title="Écouter maintenant (Ctrl+Espace)">●</button>
       <button type="button" id="cq-joindre" class="cq-rond" title="Joindre un document : HAPPY le lit et répond ici (ou glisse-le dans la conversation)">📎</button>
@@ -119,7 +123,20 @@ function demarrer() {
   const app = { apercu: "", jour: null, etat: "", voix: "repos", derniere: performance.now(), mcp: null, stats: H.S.stats || {}, histo: [] };
 
   /* ================= États ================= */
-  function allerA(etat) {
+  const devActif = () => document.body.classList.contains("dev-actif");
+  /** HAPPY-DEV (dev.html) est chargé au premier passage, puis gardé : la discussion et ce que tu écris restent là. */
+  let versDev = "";
+  function cadreDev(vers) {
+    let f = $("#cq-dev");
+    if (vers) versDev = vers;
+    if (!f) { f = document.createElement("iframe"); f.id = "cq-dev"; f.title = "HAPPY-DEV"; f.src = "dev.html"; f.onload = () => cadreDev(); document.body.appendChild(f); }
+    else if (f.contentWindow.HAPPY_DEV?.coupe) { if (devActif()) f.contentWindow.location.reload(); }      // il était coupé, tu viens de le remettre
+    else if (versDev && f.contentWindow.HAPPY_DEV) { f.contentWindow.HAPPY_DEV.aller(versDev); versDev = ""; }
+  }
+  /** La session du créateur se referme : sa page s'en va, l'écran sans bouton prend sa place. */
+  function devFermer() { const f = $("#cq-dev"); if (f && !f.contentWindow.HAPPY_DEV?.coupe) { f.remove(); if (app.etat === "dev") cadreDev(); } }
+  function allerA(etat, vers) {
+    if (etat === "dev") { $('#cq-etats [data-cq-vers="dev"]').classList.remove("neuf"); cadreDev(vers); }
     if (etat !== "conversation") { fermerBriefing(true); if (pointOuvert()) quitterPoint(); }
     if (app.etat === etat) return;
     const avant = app.etat;
@@ -136,7 +153,7 @@ function demarrer() {
   const activite = () => { app.derniere = performance.now(); };
   brancherPoint({ api: H.api, envoyer: H.envoyer, occupe: () => H.S.traitement, conteneur: $("#cq-conversation"), avant: () => { fermerBriefing(true); allerA("conversation"); },
     niveau: () => app.voix === "reponse" || H.S.traitement ? Math.min(1, (H.S.niveau || 0) * 1.4) : 0 });
-  H.coque = { allerA, etat: () => app.etat };      // pour les captures de GitHub Manager (HAPPY se photographie)
+  H.coque = { allerA, devActif, devPret: () => cadreDev(), devFermer, etat: () => app.etat };      // pour les captures de GitHub Manager (HAPPY se photographie)
 
   /* ================= Anneau du jour autour du noyau (Conversation, au repos) ================= */
   let anneauLu = 0;
@@ -154,7 +171,7 @@ function demarrer() {
   }
   setInterval(() => { if (app.etat === "conversation") majAnneau(false); }, 60000);
 
-  const VOIX = { repos: ["En veille", ""], ecoute: ["Je t'écoute", "Parle normalement, je coupe quand tu t'arrêtes."],
+  const VOIX = { repos: ["Au repos", ""], ecoute: ["Je t'écoute", "Parle normalement, je coupe quand tu t'arrêtes."],
     reflexion: ["Je réfléchis", "Échap pour m'arrêter."], reponse: ["Je réponds", "Échap pour me couper."] };
   // un geste vient d'agir (son nom, sous le noyau, une seconde et demie) ; le lien avec HAPPY est coupé (noyau éteint)
   let geste = "", finGeste = 0, coupe = false;
@@ -168,7 +185,10 @@ function demarrer() {
     const o = document.createElement("i"); o.className = "cq-impulsion"; $("#cq-noyau").appendChild(o);
     setTimeout(() => o.remove(), 900);
   }
+  // elle ne propose de dire « Happy » que si le mot est vraiment écouté
+  const INVITES = ["Dis « HAPPY » ou touche le noyau pour me parler.", "Touche le noyau pour me parler."], invite = () => INVITES[H.S.veille && !H.S.micro ? 0 : 1]; let invitee = "";
   function majVoix() {
+    if (HappyModes.etat?.actuel === "perso" && invite() !== invitee) $("#cq-phrase").textContent = invitee = invite();
     const e = doc.enCours ? (doc.recu ? "parle" : "reflexion") : H.etatEffectif ? H.etatEffectif() : H.S.etat;
     const v = e === "ecoute" ? "ecoute" : e === "reflexion" ? "reflexion" : e === "parle" ? "reponse" : "repos";
     if (v !== app.voix) { app.voix = v; noyau.onde(); }
@@ -177,10 +197,12 @@ function demarrer() {
     const t = VOIX[v];
     if (geste) { $("#cq-voix").textContent = geste; $("#cq-voix2").textContent = "Geste reconnu"; }
     else if (coupe) { $("#cq-voix").textContent = "Reconnexion…"; $("#cq-voix2").textContent = "HAPPY ne répond plus, j'essaie de le rejoindre."; }
-    else $("#cq-voix").textContent = v === "repos" && H.S.micro ? "Micro coupé" : v === "repos" && H.S.veille ? `En veille · dis « ${H.S.motReveil || "Happy"} »` : t[0];
+    else $("#cq-voix").textContent = v === "repos" && H.S.micro ? "Micro coupé" : v === "repos" && H.S.veille ? `Dis « ${H.S.motReveil || "Happy"} »` : t[0];
     if (!geste && !coupe) $("#cq-voix2").textContent = v === "repos" ? app.apercu : t[1];
     $("#cq-stop").hidden = !(H.S.traitement || doc.enCours || v === "reponse");
     $("#cq-micro").classList.toggle("on", v === "ecoute");
+    const nom = H.S.motReveil || "Happy", attend = !!H.S.veille && !H.S.micro, b = $("#cq-reveil");      // le mot de réveil : écouté, ou non
+    b.classList.toggle("actif", attend); b.setAttribute("aria-pressed", attend); b.textContent = attend ? `« ${nom} » écouté` : `« ${nom} » coupé`; b.title = attend ? "Ne plus écouter le mot de réveil" : "Écouter le mot de réveil, maintenant et à chaque ouverture";
     $("#cq-muet").classList.toggle("on", !!H.S.muet);
     $("#cq-muet").textContent = H.S.muet ? "Voix coupée" : "Voix";
   }
@@ -445,6 +467,7 @@ function demarrer() {
   }
   $("#cq-micro").onclick = () => H.api("ecouter", {});
   $("#cq-stop").onclick = () => doc.enCours ? H.api("ia/arreter", { k: "chat" }) : H.arreter();
+  $("#cq-reveil").onclick = async () => { const actif = !!H.S.micro || !H.S.veille; if (H.S.micro) await H.api("micro", { actif: false }); H.api("veille", { actif }); };
   $("#cq-muet").onclick = () => $("#b-muet")?.click();
 
   /* ---- Cartes vivantes ---- */
@@ -484,6 +507,8 @@ function demarrer() {
     };
     fil.appendChild(c); collé = true; enBas();
   }
+  // Un mail à relire avant l'envoi (happy_courrier, web/courrier.js)
+  brancherCourrier({ api: H.api, poser: c => { if (app.etat !== "conversation") allerA("conversation"); $("#cq-conversation").appendChild(c); }, ranger: c => { fil.appendChild(c); collé = true; enBas(); } });
   // Emploi du temps de la journée (happy_emploi, web/briefing.js) : briefing autour du noyau sur grand écran,
   // carte avec frise dans la conversation sinon ; une ligne dans le fil permet de rouvrir le briefing.
   const frises = new Map();
@@ -529,9 +554,9 @@ function demarrer() {
   /* ================= Repos : widgets sur les vraies données ================= */
   const minuteurs = { liste: [], t: 0 };
   /* L'envoi sur GitHub, du début à la fin : une barre par étape, au-dessus du champ de saisie. */
-  const NOMS_ENVOI = { preparation: "Préparation", outils: "Outils de test", tests: "Tests", correction: "Correction", accord: "Ton « oui »", envoi: "Envoi", github: "Tests GitHub" };
+  const NOMS_ENVOI = { preparation: "Préparation", outils: "Outils de test", tests: "Tests", verification: "Second essai", correction: "Correction", accord: "Ton « oui »", envoi: "Envoi", github: "Tests GitHub" };
   const AIDE_ENVOI = { preparation: "Je compare avec GitHub et je refais les photos.", outils: "Je prépare les outils de test.", tests: "Je lance les tests de GitHub sur une copie.",
-    correction: "Je corrige l'erreur trouvée.", accord: "Tout est prêt : réponds « oui » pour publier.", envoi: "J'envoie sur GitHub et je vérifie chaque fichier.",
+    verification: "Je relance un par un les tests qui ont échoué.", correction: "Je corrige l'erreur trouvée.", accord: "Tout est prêt : réponds « oui » pour publier.", envoi: "J'envoie sur GitHub et je vérifie chaque fichier.",
     github: "GitHub refait les tests. Je fusionne s'ils réussissent tous." };
   const envoiActif = () => app.stats.envoi && app.stats.envoi.etat === "en_cours";
   const partEnvoi = e => e.etape === "tests" && e.total ? e.fait / e.total : null;       // null : durée inconnue
@@ -547,6 +572,7 @@ function demarrer() {
   let envoiFerme = 0;
   function majEnvoi() {
     const e = app.stats.envoi, zone = $("#cq-envoi"), cache = !e || e.id === envoiFerme;
+    economie.essais(envoiActif() && ["tests", "verification", "correction"].includes(e.etape));      // le processeur pour les tests, pas pour les animations
     if (zone.hidden !== cache) { zone.hidden = cache; if (!cache) enBas(); }
     if (cache) return;
     zone.dataset.etat = e.etat === "en_cours" && e.etape === "accord" ? "accord" : e.etat;
@@ -555,7 +581,7 @@ function demarrer() {
     if (ol.dataset.cles !== cles) { ol.dataset.cles = cles; ol.innerHTML = e.etapes.map(x => `<li><i><b></b></i><span>${NOMS_ENVOI[x.cle]}</span></li>`).join(""); }
     // après une correction, les tests repartent : les étapes d'après ne comptent plus comme faites
     [...ol.children].forEach((li, n) => {
-      const x = e.etapes[n], fini = e.etat === "fini" || n < ici || (x.cle === "correction" && x.vue && n !== ici);
+      const x = e.etapes[n], fini = e.etat === "fini" || n < ici || (["verification", "correction"].includes(x.cle) && x.vue && n !== ici);
       li.className = e.etat === "echec" && n === ici ? "rate" : fini ? (x.vue ? "fait" : "fait passe") : n === ici ? "ici" : "";
       const part = n === ici && e.etat === "en_cours" ? partEnvoi(e) : null;
       li.classList.toggle("indet", li.classList.contains("ici") && part === null && x.cle !== "accord");
@@ -564,6 +590,7 @@ function demarrer() {
     });
     zone.querySelector("h4").textContent = `Envoi de ${e.nom} sur GitHub`;
     zone.querySelector("time").textContent = fmt(e.duree_s);
+    const l = zone.querySelector("small"); l.hidden = !e.tests; if (l.textContent !== (e.tests || "")) l.title = l.textContent = e.tests || "";
     const p = zone.querySelector("p"), t = texteEnvoi(e); if (p.textContent !== t) p.textContent = t;
     const a = zone.querySelector("a"); a.hidden = !e.lien; if (e.lien) a.href = e.lien;
     zone.querySelector("button").hidden = e.etat === "en_cours";
@@ -627,6 +654,9 @@ function demarrer() {
   const chargerReseauWidget = async () => majReseauWidget(await H.api("reseau"));
   chargerReseauWidget(); setInterval(chargerReseauWidget, 5 * 60 * 1000);
   // Reconnaissance du visage : proposée une fois, comme sur un téléphone neuf (aucun visage configuré sur ce PC)
+  H.api("gestes").then(r => { if (r?.acces) recevoirCamera(r.acces, H.api); }).catch(() => { });      // posée avant que l'écran soit prêt
+  let visagePermis = false;                                  // réservée au créateur (happy_visage.permise)
+  H.api("visage").then(e => { visagePermis = !!e && e.dispo !== false && !e.reservee; });
   setTimeout(async () => {
     const e = await H.api("visage");
     if (!e || e.dispo === false || !e.proposer || document.getElementById("bienvenue")) return;
@@ -658,7 +688,7 @@ function demarrer() {
   function majMode(e, avant) {
     mode = e;
     $("#cq-mode-ic").textContent = e.icone || "◉"; $("#cq-mode-nom").textContent = e.nom || "Perso";
-    $("#cq-phrase").textContent = e.actuel === "perso" ? "Dis « HAPPY » ou touche le noyau pour me parler." : `Mode ${e.nom} · ${e.description}`;
+    $("#cq-phrase").textContent = e.actuel === "perso" ? invite() : `Mode ${e.nom} · ${e.description}`;
     if (window.HappyCore) window.HappyCore.teinter(HappyModes.coeur());
     if (avant && avant !== e.actuel) {
       noyau.onde(); majAgendaWidget();                                // ses tâches à mettre en avant
@@ -815,7 +845,7 @@ function demarrer() {
   const clic = sel => () => $(sel)?.click();
   function commandes() {
     const nom = b => [...b.childNodes].filter(n => n.nodeType === 3).map(n => n.data).join("").trim() || b.title || b.dataset.page;        // sans l'icône ni la pastille
-    const ecrans = $$(".nav button[data-page]").filter(b => b.dataset.page !== "chat" && !b.hidden).map(b => ({
+    const ecrans = $$(".nav button[data-page]").filter(b => b.dataset.page !== "chat" && !b.hidden && !(b.dataset.page === "projets" && devActif())).map(b => ({
       t: nom(b), g: "écran",
       f: () => { allerA("travail"); H.aller(b.dataset.page); },
     }));
@@ -828,13 +858,14 @@ function demarrer() {
       { t: "Conversation", g: "affichage", f: () => allerA("conversation") },
       { t: "Travail (tous mes écrans)", g: "affichage", f: () => allerA("travail") },
       ...ecrans,
+      ...(devActif() ? [{ t: "HAPPY-DEV", g: "affichage", f: () => allerA("dev") }, { t: "HAPPY-DEV dans sa propre fenêtre", g: "affichage", f: clic("#nav-dev") }, { t: "Projets", g: "écran", f: () => allerA("dev", "projets") }] : []),
       ...(mode.modes || []).map(m => ({ t: `Mode ${m.nom}`, g: "mode", f: () => choisirMode(m.id) })),
       { t: "Mode Concentration pendant 25 min", g: "mode", f: () => choisirMode("concentration", 25) },
       { t: "Mode Concentration pendant 50 min", g: "mode", f: () => choisirMode("concentration", 50) },
       { t: "Cerveau de la mémoire (mes souvenirs en 3D, constellation)", g: "écran", f: () => constellation() },
       ...(reseauVisible ? [{ t: "Réseau de la maison (appareils connectés au Wi-Fi, inconnus)", g: "écran", f: () => reseau() }] : []),
-      { t: "Apprendre mon visage (reconnaissance à l'ouverture de HAPPY)", g: "visage", f: () => H.api("visage", { action: "regler", cle: "apprendre" }) },
-      { t: "Qui suis-je ? (scanner mon visage)", g: "visage", f: () => H.api("visage", { action: "regler", cle: "reconnaitre" }) },
+      ...(visagePermis ? [{ t: "Apprendre mon visage (reconnaissance à l'ouverture de HAPPY)", g: "visage", f: () => H.api("visage", { action: "regler", cle: "apprendre" }) },
+      { t: "Qui suis-je ? (scanner mon visage)", g: "visage", f: () => H.api("visage", { action: "regler", cle: "reconnaitre" }) }] : []),
       { t: "Je m'arrête (HAPPY mémorise mes applis et mes fenêtres)", g: "pc", f: () => { allerA("conversation"); H.envoyer("Je m'arrête"); } },
       { t: "On reprend (rouvre mes applis et remet mes fenêtres en place)", g: "pc", f: () => { allerA("conversation"); H.envoyer("On reprend"); } },
       { t: "Scanner du PC en direct (processeur, carte graphique, programmes, démarrage, banc d'essai)", g: "pc", f: () => ouvrirScanner(H) },
@@ -898,6 +929,9 @@ function demarrer() {
     } else if (m.type === "suggestions") suggestions(m.liste);
     else if (m.type === "effacer") { fil.innerHTML = ""; sugg = null; frises.clear(); fermerBriefing(); fermerPoint(); }
     else if (m.type === "point") recevoirPoint(m);
+    else if (m.type === "courrier") recevoirCourrier(m);
+    else if (m.type === "filme") recevoirFilme(m, () => H.api("hologramme", { action: "regler", cle: "filmer_stop" }));
+    else if (m.type === "camera_acces") recevoirCamera(m, H.api);
     else if (m.type === "visage") { if (m.nouveau) proposerProfil(H); else if (m.ouvrir && !scanOuvert()) ouvrirScan(H, { titre: m.apprendre ? "J'apprends ton visage" : "Qui est là ?" }); else if (m.fin) { finScan(m.ok, m.message); setTimeout(chargerReseauWidget, 400); } }
     else if (m.type === "reseau") { if (m.ouvrir) reseau(); else { rafraichirReseau(); chargerReseauWidget(); } }
     else if (m.type === "stats") {
@@ -915,6 +949,8 @@ function demarrer() {
     }
     if (m.type === "etat" && m.etat === "ecoute" && app.etat === "repos") allerA("conversation");
     if (["etat", "traitement", "muet", "micro", "veille", "message"].includes(m.type)) majVoix();
+    if (m.type === "dev_ouvrir" && devActif()) allerA("dev");
+    if (m.type === "dev" && app.etat !== "dev" && (m.etat === "libre" || m.etat === "autorisation")) $('#cq-etats [data-cq-vers="dev"]').classList.add("neuf");   // il a fini, ou il attend ton accord
     activite();
   });
   setInterval(majVoix, 400);   // l'effet « tapé » de HAPPY change l'état sans événement
@@ -922,7 +958,7 @@ function demarrer() {
   /* ================= Navigation ================= */
   $$("[data-cq-vers]").forEach(b => b.addEventListener("click", () => allerA(b.dataset.cqVers)));
   $("#cq-noyau").addEventListener("click", () => {
-    if (app.etat === "travail") return allerA("conversation");
+    if (app.etat === "travail" || app.etat === "dev") return allerA("conversation");
     allerA("conversation"); H.api("ecouter", {});
   });
   $(".cq-dock").addEventListener("click", e => {

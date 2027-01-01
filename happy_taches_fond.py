@@ -513,7 +513,8 @@ def _demander_oui(t: dict, outil: str, arguments: dict, genre: str) -> bool:
     if t.get("agent"):
         texte = f"{t['agent']} demande ton accord : je peux {libelle} ? Réponds « oui » ou « non » (ou « oui pour la tâche {t['id']} »)."
     try:                                          # téléphone : notification avec les boutons Oui / Non
-        _core.pousser_question(f"🧭 {texte}", "tache_fond", t["id"], [("oui", "Oui"), ("non", "Non")], lien="/")
+        _core.pousser_question(f"🧭 {texte}", "tache_fond", t["id"], [("oui", "Oui"), ("non", "Non")],
+                              lien="/?action=" + ("equipe" if t.get("agent") else "taches_fond"))
     except Exception:
         pass
     _dire(texte, distant=bool(t.get("distant")), telephone=False)

@@ -1,0 +1,13 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><title>HAPPY · La feuille de la tablette</title>
+<!-- La feuille à imprimer (web/modeles/tablette-feuille.pdf), dessinée avec les mêmes mesures et le même motif que la recherche. Refaite par feuille_tablette.py. -->
+<style>@page { size: A4 landscape; margin: 0; } body { margin: 0; } svg { display: block; width: 297mm; height: 210mm; }</style>
+<svg id="f" viewBox="0 0 297 210" xmlns="http://www.w3.org/2000/svg"></svg>
+<script type="module">
+import { SUPPORTS, dessinMarque } from "/holo-motifs.js"; const F = SUPPORTS.feuille;
+let s = `<rect width="297" height="210" fill="#fff"/>`;
+Object.entries(F.marques).forEach(([n, [x, y]]) => { s += dessinMarque(+n, x, y, F.marque); });
+const t = (x, y, taille, texte, gris = "#777", ancre = "middle") => `<text x="${x}" y="${y}" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="${taille}" fill="${gris}" text-anchor="${ancre}">${texte}</text>`;
+s += t(148.5, 82, 9, "H.A.P.P.Y.", "#444") + t(148.5, 92, 4.4, "tablette hologramme") + t(148.5, 104, 3.6, "Colle-moi sur un carton,") + t(148.5, 109, 3.6, "bien à plat.");
+s += `<line x1="8" y1="184" x2="289" y2="184" stroke="#bbb" stroke-width=".3" stroke-dasharray="2 2"/>` + t(148.5, 198, 4, "Tiens la feuille par ce bord. Rien ne doit cacher les deux carrés noirs.");
+document.querySelector("#f").innerHTML = s; document.body.dataset.pret = 1;
+</script></html>

@@ -64,6 +64,23 @@ def windows() -> bool:
     return SYSTEME == "windows"
 
 
+def paquet_store() -> bool:
+    """Ce HAPPY tourne-t-il depuis le paquet du Microsoft Store (MSIX) ? Son dossier est alors en lecture seule, le Store fait
+    les mises à jour, et le démarrage avec Windows passe par StartupTask (happy_systeme)."""
+    if not windows():
+        return False
+    try:
+        import ctypes
+        taille = ctypes.c_uint32(0)
+        return ctypes.windll.kernel32.GetCurrentPackageFullName(ctypes.byref(taille), None) != 15700     # APPMODEL_ERROR_NO_PACKAGE
+    except (AttributeError, OSError):
+        return False
+
+
+MSG_SANS_ADMIN = ("Cette version de HAPPY vient du Microsoft Store : elle ne demande jamais les droits administrateur de Windows, "
+                  "donc cette action n'y est pas disponible.")
+
+
 def macos() -> bool:
     return SYSTEME == "macos"
 

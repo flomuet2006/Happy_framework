@@ -56,7 +56,7 @@ F.adresse, c._navigateur = adresse, nav
 
 print("\n=== 2 ter) la version courte")
 def courte(lettres):                                       # sa voix, à tant de lettres par seconde
-    r = [{"e": e, "n": 0, "voix": "", "duree": max(c._scene.DUREE_MINI.get(e["cle"], 3.6), len(e["dit"]) / lettres + 1)} for e in c._scene.etapes() if e["cle"] in F.COURTE]
+    r = [{"e": e, "n": 0, "voix": "", "duree": max(c._scene.DUREE_MINI.get(e["cle"], 3.6), len(e["dit"]) / lettres + 1)} for e in F._scenes_courtes(c._scene.etapes())]
     r = F._raccourcir(r)
     total = F.COURTE_OUVERTURE + F.FIN + sum(x["duree"] for x in r)
     return " ".join(x["e"]["cle"] for x in r) + f" | entre 30 et 60 s : {30 <= total <= 60} | numérotées : {[x['n'] for x in r] == list(range(len(r)))}"
@@ -65,6 +65,7 @@ c._scene._fabriquer_voix, voix_vraie = lambda t: "", c._scene._fabriquer_voix
 print("   jamais « Bonsoir » :", not any("Bonsoir" in x["e"]["dit"] for x in F._preparer_voix(c._scene, True)), "| la vraie garde ses 14 étapes :", len(F._preparer_voix(c._scene)) == 14)
 armure = lambda courte: "Mark" in str([x["e"] for x in F._preparer_voix(c._scene, courte)]).replace("'cle': 'mark2'", "")
 print("   l'armure d'Iron Man : pas dans la version courte", not armure(True), "| toujours dans la longue", armure(False), "| à sa place :", next(x["e"]["objet"] for x in F._preparer_voix(c._scene, True) if "objet" in x["e"]))
+print("   le réseau, absent de la version publique : pas dans la version courte", not any(x["e"]["cle"] == "reseau" for x in F._preparer_voix(c._scene, True)), "| toujours dans la longue", any(x["e"]["cle"] == "reseau" for x in F._preparer_voix(c._scene)), "| sa phrase va bien à l'équipe :", bool(c._equipe._RE_CONFIER.search(F.EQUIPE["phrase"])))
 c._scene._fabriquer_voix = voix_vraie
 fait, F._fabriquer = [], lambda sortie, musique, courte=False: fait.append((os.path.basename(sortie)[:23], nom(musique), courte)) or {"ok": True, "message": "", "chemin": ""}
 F.adresse, c._navigateur = "http://127.0.0.1:1", types.SimpleNamespace(bibliotheque=lambda: True)

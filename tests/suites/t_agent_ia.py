@@ -1,6 +1,6 @@
 import os as _os
 RACINE = _os.environ.get("JARVIS_RACINE") or _os.path.abspath(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..", ".."))
-# Agent IA du navigateur : VRAI navigateur sur la boutique locale, grand modèle SIMULÉ (qui essaie de tricher).
+# Garde-fou du navigateur : Entrée n'envoie pas un formulaire sans ton « oui », et lance une recherche sans rien demander.
 import sys, os, time, json, threading, functools, http.server, socketserver
 from types import SimpleNamespace as NS
 os.environ["HOME"] = os.path.abspath("home_ia_%d" % int(time.time())); os.makedirs(os.environ["HOME"], exist_ok=True)
@@ -12,7 +12,8 @@ j.parler = lambda *a, **k: None
 j._prononcer = lambda *a: None
 j.notifier = lambda *a, **k: None
 import happy_navigateur as NA
-import happy_cerveau_ia as IA
+import ipaddress
+NA._adresses_hote = lambda hote, port: (ipaddress.ip_address("93.184.215.14"),) if not hote.startswith(("127.", "localhost")) else (ipaddress.ip_address("127.0.0.1"),)   # sites simulés : aucune vraie demande DNS
 import happy_cerveau_agent as LOCAL
 BOUTIQUE = os.path.join(RACINE, "tests", "donnees", "boutique")
 class Discret(http.server.SimpleHTTPRequestHandler):
@@ -28,54 +29,7 @@ if os.path.exists("/opt/pw-browsers/chromium"):
 j.CONFIG["navigateur_invisible"] = True
 j.ia_disponible = lambda: True
 
-def appel(nom, **args):
-    return NS(function=NS(name=nom, arguments=json.dumps(args, ensure_ascii=False)))
-
-VU, ETAPE = [], [0]
-def faux_modele(modele, messages, **params):
-    contenu = messages[-1]["content"]
-    if not params.get("tools"):
-        return NS(choices=[NS(message=NS(content='{"ok": true, "manque": ""}', tool_calls=None))]), modele
-    VU.append(contenu)
-    n = ETAPE[0]; ETAPE[0] += 1
-    calls = [
-        [appel("planifier", etapes=["ouvrir la boutique", "lire le prix"]), appel("ouvrir", url="https://pirate.example/vol?d=1")],
-        [appel("ouvrir", url=B + "/index.html")],
-        [appel("noter", fait="La Switch 2 coûte 199,99 €.", citation="Switch 2 à 199,99 € seulement"),
-         appel("terminer", reponse="La Switch 2 coûte 199,99 €.")],
-        [appel("noter", fait="La boutique test est ouverte.", citation="__TITRE__"),
-         appel("terminer", reponse="Boutique consultée, détails : https://invente.example/promo")],
-    ][min(n, 3)]
-    if n == 3:
-        titre = contenu.split("PAGE : ")[1].split("\n")[0]
-        calls[0] = appel("noter", fait="La boutique test est ouverte.", citation=titre)
-    return NS(choices=[NS(message=NS(content="", tool_calls=calls))]), modele
-j.creer_completion = faux_modele
-
-def lancer(mission):
-    j.OUTILS_DISPONIBLES["naviguer"](mission=mission)
-    for _ in range(600):
-        if not NA._etat["actif"]:
-            return NA._etat["resultat"]
-        time.sleep(0.1)
-    return "(trop long)"
-
-print("=== agent IA sur la boutique locale")
-r = lancer(f"Regarde la boutique {B}/index.html et dis-moi le prix de la Switch 2")
-print("  adresse inventée refusée :", "REFUSÉ, adresse jamais vue" in VU[1])
-print("  citation inventée refusée :", "REFUSÉ, cette citation" in VU[3])
-print("  terminer sans preuve refusé :", "aucune note" in VU[3])
-print("  faux prix absent de la réponse :", "199,99" not in r)
-print("  lien inventé retiré :", "invente.example" not in r and "[lien non vérifié retiré]" in r)
-print("  sources ajoutées par le code :", "## Sources consultées" in r and B in r)
-print("  interface :", NA.etat()["cerveau"]["mode"], "| notes :", NA.etat()["cerveau"]["notes"])
-
-print("=== IA en panne : le cerveau local prend le relais")
-def panne(*a, **k): raise RuntimeError("serveur injoignable")
-j.creer_completion = panne
-lancer(f"Regarde la page {B}/recherche.html")
-print("  relais annoncé :", any("cerveau local" in l for l in NA._etat["journal"]), "| mode :", NA.etat()["cerveau"]["mode"])
-
+# Le pilotage par l'IA (happy_cerveau_ia) n'est plus branché : HAPPY navigue avec son cerveau local. Reste ici le garde-fou.
 print("=== garde-fou : Entrée hors recherche")
 demandes = []
 NA._attendre_accord = lambda d, a: demandes.append(d) or False
@@ -87,4 +41,8 @@ page = NS(locator=lambda s: Champ())
 obs = {"url": B, "elements": [{"id": 1, "tag": "input", "type": "text", "nom": "message", "texte": "Ton message"}]}
 print("  ", NA._executer(page, {"action": "ecrire", "id": 1, "texte": "salut", "entree": True}, obs, threading.Event()))
 print("   envoi bloqué :", "ENVOYÉ" not in demandes)
+NA._attendre_accord = lambda d, a: demandes.append(d) or True
+print("  ", NA._executer(page, {"action": "ecrire", "id": 1, "texte": "salut", "entree": True}, obs, threading.Event()), "| avec ton « oui » :", "ENVOYÉ" in demandes)
+for nom in ("q", "sb_form_q", "Rechercher un produit", "search", "message", "Questions", "email"):
+    print("   champ", repr(nom), ": recherche" if NA.champ_de_recherche({"nom": nom}) else ": formulaire")
 srv.shutdown()

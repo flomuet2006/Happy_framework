@@ -21,11 +21,21 @@ casser le code              : False {}
 répondre n'importe quoi     : False {}
 elle le dit quand le test est faux : False ['t_compte : Le test attend une ancienne valeur.']
 IA en panne : ['t_compte : correction impossible (quota)']
+=== 4 bis) une seconde IA, seulement pour ce que la première n'a pas su corriger
+la première suffit : ({'ok': True, 'reussis': 2, 'reprises': [], 'avis': []}, [])
+la première en panne : ({'ok': True, 'reussis': 2, 'reprises': [], 'avis': ['t_compte : correction impossible (quota)']}, []) ['happy_compte.py']
+chacune la sienne : ({'ok': True, 'reussis': 4, 'reprises': [], 'avis': ['t_compte : Pas trouvé.']}, []) {'happy_autre.py': 'Fois deux', 'happy_compte.py': 'Le premier nombre était oublié'}
+la première cassait t_nom : ({'ok': True, 'reussis': 4, 'reprises': [], 'avis': ["happy_compte.py : ma correction cassait t_nom, je l'ai retirée"]}, []) True
+aucune n'a trouvé la seconde : ({'ok': False, 'reussis': 3, 'reprises': [], 'avis': ['t_compte : Pas trouvé.', 't_compte : correction impossible (quota)']}, ['t_compte : attendu « total : 6 », obtenu « total : 5 »']) ['happy_autre.py']
 === 5) un ordinateur lent : second essai, et le rapport le dit
 ({'ok': True, 'reussis': 2, 'reprises': ['t_seul'], 'avis': []}, [])
 === 5 ter) un test qui bloque, avec un programme oublié qui garde sa sortie ouverte : tout s'arrête à l'heure
-({'ok': False, 'reussis': 3, 'reprises': [], 'avis': []}, ['t_bloque : code de sortie délai dépassé']) ['Je relance un par un les tests qui ont échoué, 15 minutes au plus.'] | vite : True
+({'ok': False, 'reussis': 3, 'reprises': [], 'avis': []}, ['t_bloque : code de sortie délai dépassé']) ['Je relance un par un les tests qui ont échoué, 30 minutes au plus.'] | vite : True
 on sait où il en était : True
+la ligne des tests : [(['t_bloque'], '', 0, 0), (['t_bloque'], 't_bloque', 1, 1), (['t_bloque'], '', 0, 0)]
+    l'arrêt de la suite n'a pas répondu
+    l'arrêt de la suite n'a pas répondu
+le PC ne répond pas à l'arrêt : le lanceur continue, test arrêté : True
 limite générale : les tests ont dépassé le temps prévu | vite : True
 === 5 bis) un test déjà en échec avec la version en ligne ne vient pas de cet envoi
 même échec : ({'ok': True, 'reussis': 1, 'reprises': [], 'avis': []}, []) déjà : ['t_seul']
@@ -34,6 +44,16 @@ il réussissait en ligne : ({'ok': False, 'reussis': 1, 'reprises': [], 'avis': 
 test nouveau : ({'ok': False, 'reussis': 1, 'reprises': [], 'avis': []}, ['t_seul : attendu « ok », obtenu « ce PC 45.57 »']) déjà : []
 GitHub injoignable : ({'ok': False, 'reussis': 1, 'reprises': [], 'avis': ['comparaison avec la version en ligne impossible (pas de connexion)']}, ['t_seul : attendu « ok », obtenu « ce PC 45.57 »']) déjà : []
 les deux à la fois : ({'ok': True, 'reussis': 1, 'reprises': [], 'avis': []}, []) déjà : ['t_seul'] | corrigé : ['happy_compte.py']
+=== 5 quater) ce que TU peux accepter : une réponse changée, la même à chaque essai. Jamais un défaut.
+réponse changée : [('t_seul', [('ok', 'mieux')])]
+test nouveau : [('t_neuf', [('(test nouveau, sans résultat enregistré)', 'ok  tout va bien')])]
+vérification fausse : [('t_seul', [])] | erreurs dans la page : [('t_seul', [])]
+réponse qui change à chaque essai : [('t_seul', [])] | plantage : [('t_seul', [])]
+=== 5 quinquies) un module gardé sur le PC
+le test en a besoin, ignoré : True 1
+le code publié en a besoin, vrai défaut : False ["t_compte : ModuleNotFoundError: No module named 'happy_secret'"]
+un fichier jamais publié, ignoré : 1 | un fichier qui devrait l'être, vrai défaut : 0 0
+une erreur de la page mène au bon fichier : ['web/a.js']
 === 6) avant même de lancer
 b.py, ligne 1 :
 refusé : chemin refusé : ../dehors.py

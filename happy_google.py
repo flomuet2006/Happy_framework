@@ -456,11 +456,38 @@ def _formater_liste(messages: list) -> str:
     return "\n".join(lignes)
 
 
+NON_LUS = "is:unread in:inbox -category:promotions -category:social"
+
+
+def recents(n: int, depuis=None) -> dict:
+    """Les derniers mails non lus, reçus après `depuis` (voir happy_courrier.recents). Lève une erreur si Gmail ne répond pas."""
+    import email.utils
+    import happy_courrier
+    requete = NON_LUS + (f" after:{int(depuis.timestamp())}" if depuis else "")
+    total = _api("GET", f"{GMAIL}/messages", params={"q": requete, "maxResults": 50})
+    ids = [m["id"] for m in total.get("messages") or []]
+
+    def lu(ident):
+        m = _api("GET", f"{GMAIL}/messages/{ident}", params=[("format", "metadata")] + [("metadataHeaders", x) for x in ("From", "Reply-To", "Subject", "List-Unsubscribe", "Auto-Submitted")])
+        nom, adresse = email.utils.parseaddr(_entete(m, "From"))
+        return {"id": ident, "de": nom or adresse or "?", "adresse": adresse, "reponse_a": email.utils.parseaddr(_entete(m, "Reply-To"))[1] or adresse, "sujet": _entete(m, "Subject"),
+                "t": int(m.get("internalDate", 0)) / 1000, "auto": happy_courrier.automatique(adresse, lambda x: _entete(m, x))}
+    with concurrent.futures.ThreadPoolExecutor(max_workers=5) as pool:
+        return {"nombre": len(ids), "plus": bool(total.get("nextPageToken")), "mails": list(pool.map(lu, ids[:n]))}
+
+
+def original(ident: str) -> dict:
+    """Le mail auquel tu réponds : son texte, et de quoi ranger ta réponse dans la même conversation."""
+    import happy_mail
+    m = _api("GET", f"{GMAIL}/messages/{ident}", params={"format": "full"})
+    return {"texte": happy_mail._sans_historique(_corps(m.get("payload") or {})), "message": _entete(m, "Message-ID"), "references": _entete(m, "References"), "fil": m.get("threadId", "")}
+
+
 def mails_non_lus(nombre: int = 5) -> str:
     """Remplace lire_mails quand Google est connecté."""
     try:
         n = max(1, min(int(nombre or 5), 10))
-        requete = "is:unread in:inbox -category:promotions -category:social"
+        requete = NON_LUS
         total = _api("GET", f"{GMAIL}/messages", params={"q": requete, "maxResults": 50})
         compte = len(total.get("messages") or [])
         if not compte:
@@ -502,10 +529,8 @@ def lire_mail(numero: int = 1, recherche: str = "") -> str:
             ident = _derniers[i - 1]
         m = _api("GET", f"{GMAIL}/messages/{ident}", params={"format": "full"})
         texte = _corps(m.get("payload") or {})
-        # on retire l'historique cité (« > ... », « Le lun. 3 nov., X a écrit : »)
-        texte = re.split(r"\n(?:Le .{5,80} a écrit ?:|On .{5,80} wrote:)\s*\n", texte)[0]
-        texte = "\n".join(l for l in texte.splitlines() if not l.lstrip().startswith(">"))
-        texte = re.sub(r"\n{3,}", "\n\n", texte).strip()
+        import happy_mail
+        texte = happy_mail._sans_historique(texte)       # sans l'historique cité (« > ... », « Le lun. 3 nov., X a écrit : »)
         coupe = len(texte) > CORPS_MAX
         pieces = len([p for p in (m.get("payload") or {}).get("parts") or [] if p.get("filename")])
         return (f"De : {_entete(m, 'From')}\nObjet : {_entete(m, 'Subject') or '(sans objet)'}\n"
@@ -515,7 +540,7 @@ def lire_mail(numero: int = 1, recherche: str = "") -> str:
         return _message_erreur(e)
 
 
-def envoyer_mail(destinataire: str, sujet: str, corps: str) -> str:
+def envoyer_mail(destinataire: str, sujet: str, corps: str, fil: dict = None) -> str:
     """Appelé par envoyer_mail_brouillon (happy_outils), APRÈS la confirmation."""
     try:
         msg = EmailMessage()
@@ -524,8 +549,9 @@ def envoyer_mail(destinataire: str, sujet: str, corps: str) -> str:
         if compte:
             msg["From"] = compte
         msg.set_content(corps)
+        sys.modules["happy_outils"].ranger_dans_le_fil(msg, fil)
         brut = base64.urlsafe_b64encode(msg.as_bytes()).decode("ascii")
-        _api("POST", f"{GMAIL}/messages/send", json_={"raw": brut})
+        _api("POST", f"{GMAIL}/messages/send", json_={"raw": brut, **({"threadId": fil["fil"]} if fil and fil.get("fil") else {})})
         return f"Mail envoyé à {destinataire} (via Gmail)."
     except Exception as e:
         return "L'envoi a échoué : " + _message_erreur(e)

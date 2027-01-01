@@ -46,6 +46,8 @@
    ok   /bulle.html : rien ne part vers un site
    ok   /hologramme.html : scripts de HAPPY seulement (0 écrit(s) dans la page, reconnu(s))
    ok   /hologramme.html : rien ne part vers un site
+   ok   /dev.html : scripts de HAPPY seulement (0 écrit(s) dans la page, reconnu(s))
+   ok   /dev.html : rien ne part vers un site
 === 4) une erreur qui touche tes données est écrite dans le journal (point 17)
    ok   EcoleDirecte : mot de passe à effacer : ['Fichier pas effacé : ecoledirecte.json (PermissionError)']
    ok   Spotify : jeton à effacer : ['Fichier pas effacé : spotify.json (PermissionError)']

@@ -1,13 +1,11 @@
-=== agent IA sur la boutique locale
-  adresse inventée refusée : True
-  citation inventée refusée : True
-  terminer sans preuve refusé : True
-  faux prix absent de la réponse : True
-  lien inventé retiré : True
-  sources ajoutées par le code : True
-  interface : ia | notes : 1
-=== IA en panne : le cerveau local prend le relais
-  relais annoncé : True | mode : local
 === garde-fou : Entrée hors recherche
    texte saisi, mais envoi du formulaire REFUSÉ par l'utilisateur
    envoi bloqué : True
+   écrit « salut » + Entrée | avec ton « oui » : True
+   champ 'q' : recherche
+   champ 'sb_form_q' : recherche
+   champ 'Rechercher un produit' : recherche
+   champ 'search' : recherche
+   champ 'message' : formulaire
+   champ 'Questions' : formulaire
+   champ 'email' : formulaire

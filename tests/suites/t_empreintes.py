@@ -33,6 +33,7 @@ random.seed(3)
 FLO, LEA, PARTI = ([round(random.gauss(0, 1), 6) for _ in range(128)] for _ in range(3))
 AVANT = {"principal": {"emb": FLO, "t": 1}, "aaaa1111": {"emb": LEA, "t": 1}, "bbbb2222": {"emb": PARTI, "t": 1}}
 ecrire("visages.json", AVANT); ecrire("voix_profils.json", AVANT)
+ecrire("createur.cle", {})          # le PC du créateur : chez les autres, HAPPY efface le visage (t_visage, partie 0)
 ecrire("profils.json", {"liste": [{"id": "aaaa1111", "nom": "Léa", "prenom": "Léa"}], "actif": "principal", "appareils": {}})
 
 print("=== 1) premier lancement après la mise à jour")

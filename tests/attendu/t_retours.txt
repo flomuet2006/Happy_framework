@@ -49,6 +49,12 @@ regardés, plus annoncés : [] []
 refermé entre-temps, rien n'est dit : [] []
 à la voix : Erreurs à corriger chez tes utilisateurs : 6. La plus répandue est dans happy_exemple.py, nombre de rapports : 1. La liste est à l'écran.
 effacer à la demande : ['Message introuvable.', 'Message introuvable.', 'Message supprimé.'] | messages : 0
+essai : L'essai est arrivé : ta boîte marche. | Essai de ta boîte, envoyé à HH:MM:SS. | alertes : 1
+réglé, puis rouvert : [(True, True), (True, False)] | Message introuvable.
+essai, boîte en panne : La boîte aux retours a refusé l'envoi (code 503).
+sans HAPPY-DEV : False HAPPY-DEV n'est pas disponible sur ce PC.
+avec : True HAPPY-DEV s'en occupe. Il te demandera avant de changer ton code. | inconnue : Erreur introuvable.
+confié : ['nouveau', 'envoyer'] | le texte sûr, rien d'autre : True
 === 7) corriger
 Type : AttributeError ('NoneType' object has no attribute 'jouer')
 message libre jamais dans la copie : True

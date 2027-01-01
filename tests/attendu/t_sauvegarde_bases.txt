@@ -1,0 +1,17 @@
+=== 1) de grosses conversations
+plus grosses que la limite : True
+Sauvegarde créée (2 fichiers). [] ['conversations.db', 'memoire.json']
+la copie est saine et complète : ('ok', 120, ['question 0', 'question 1'])
+=== 2) pendant une écriture
+aucune copie à moitié écrite : ok True | rien ne traîne : []
+=== 3) remettre, avec la base ouverte
+effacées : 1
+True | conversations revenues, lues par la connexion déjà ouverte : 120 | la recherche aussi : True
+HAPPY écrit toujours : 121 | copie de sécurité d'avant : True
+=== 4) ce qui est abîmé
+base abîmée dans la sauvegarde : 1 fichier remis, celle d'aujourd'hui gardée : 121
+base illisible sur le PC : copiée telle quelle : True
+=== 5) les autres gros fichiers
+Sauvegarde créée (3 fichiers). Trop gros pour être copiés : telephone_docs/scan.pdf.
+nommés : ['telephone_docs/scan.pdf']
+bases ouvertes, journaux de SQLite laissés : []

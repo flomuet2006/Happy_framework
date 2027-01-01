@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="fr" data-mode="sombre">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HAPPY-DEV</title>
+<meta name="jarvis-jeton" content="__JETON__">
+<script src="langue.js"></script>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="code.css">
+<link rel="stylesheet" href="interface.css">
+<link rel="stylesheet" href="clair.css">
+<link rel="stylesheet" href="dev.css">
+</head>
+<body class="dv">
+<aside id="gauche">
+  <div class="dv-marque"><b translate="no">HAPPY-DEV</b><small>Tes idées, ton code</small></div>
+  <button class="btn primaire" id="nouveau" type="button">Nouveau chantier</button>
+  <nav id="chantiers" aria-label="Chantiers"></nav>
+  <div id="outils" role="group" aria-label="Outils" hidden>
+    <button type="button" id="ou-editeur" title="Coller du code, l'expliquer, le corriger">Éditeur de code</button>
+    <button type="button" id="ou-portfolio">Portfolio BTS SIO</button>
+    <button type="button" id="ou-fenetre">Ouvrir dans une fenêtre à part</button>
+  </div>
+</aside>
+<main id="centre">
+  <header id="haut" hidden>
+    <div class="dv-titre"><h1 id="titre" translate="no"></h1><small id="projet" translate="no"></small></div>
+    <ol id="suivi" aria-label="Avancement"></ol>
+    <button class="btn pt" id="notes" type="button" title="Tes règles et tes idées pour ce projet : HAPPY-DEV les relit à chaque demande">Règles et idées</button>
+    <button class="btn pt danger" id="supprimer" type="button">Supprimer</button>
+  </header>
+  <div id="accueil-haut" hidden>
+    <h1>On développe quoi ?</h1>
+    <p>Explique ton idée, colle une capture ou dépose une vidéo. HAPPY-DEV lit le code, le modifie à part et le teste. Tu décides ensuite de l'appliquer.</p>
+    <p id="sans-ia" hidden>Aucune IA prête pour l'instant. Connecte Gemini ou Mistral dans « Mes IA » : c'est gratuit.</p>
+    <p id="une-ia" hidden>Tu as une seule IA connectée. Avec une deuxième, dans « Mes IA », l'une code et l'autre vérifie que rien n'est oublié.</p>
+    <div id="cible" role="group" aria-label="Sur quel projet ?">
+      <button type="button" data-cible="happy">Améliorer HAPPY</button><button type="button" data-cible="projet">Un de mes projets</button><button type="button" data-cible="nouvelle">Nouvelle application</button>
+      <select class="champ" id="quel" aria-label="Projet" hidden></select><input class="champ" id="nom" maxlength="80" placeholder="Nom de la nouvelle application" aria-label="Nom de la nouvelle application" autocomplete="off" hidden>
+    </div>
+  </div>
+  <div id="fil" tabindex="0" role="log" aria-label="Discussion"></div>
+  <form id="ecrire" class="carte" hidden><div class="halo"></div>
+    <div id="jointes"></div>
+    <textarea id="texte" rows="2" placeholder="Ton idée, un problème, ce que tu veux changer…" aria-label="Ton message"></textarea>
+    <div class="dv-bas"><button class="btn" id="joindre" type="button" title="Image, vidéo ou fichier texte. Tu peux aussi coller une capture.">Joindre</button><input type="file" id="choix" multiple hidden accept="image/*,video/*,.txt,.md,.py,.js,.css,.html,.json,.csv,.log">
+      <label class="dv-ia">IA <select class="champ" id="ia"></select></label>
+      <span id="info" role="status"></span>
+      <button class="btn danger" id="arreter" type="button" hidden>Arrêter</button><button class="btn primaire" id="envoyer" type="submit">Envoyer</button></div>
+  </form>
+  <div id="accueil-bas" hidden>
+    <p id="reussite" class="dv-rien" hidden></p>
+    <section id="retenter" hidden><h2>Je le retente ?</h2><div class="carte dv-retenter" id="retenter-corps"></div></section>
+    <section id="reprendre" hidden><h2>Reprendre</h2><div id="recents"></div></section>
+    <section id="examen"><h2>L'examen de HAPPY-DEV</h2><div class="carte dv-examen" id="ex-corps"></div></section>
+    <section id="p-projets"><h2>Mes projets</h2><div class="pj-accueil carte" id="pj-accueil"></div></section>
+  </div>
+</main>
+<aside id="droite" hidden>
+  <section id="demandes" hidden>
+    <h2>Ce que tu demandes <span id="faits"></span></h2>
+    <ul id="points"></ul>
+    <form id="ajout"><input class="champ" id="point" maxlength="400" placeholder="Ajouter un point…" aria-label="Ajouter un point" autocomplete="off"><button class="btn pt" type="submit">Ajouter</button></form>
+  </section>
+  <h2 id="titre-modifs">Modifications <span id="nombre"></span></h2>
+  <p class="sous">Gardées à part : ton projet n'est pas touché tant que tu n'appliques pas.</p>
+  <div id="fichiers"></div>
+  <div id="tests" hidden></div>
+  <div id="actions" hidden><button class="btn" id="tester" type="button">Tester</button><button class="btn" id="tester-tout" type="button">Tous les tests</button><button class="btn primaire" id="appliquer" type="button">Appliquer</button></div>
+</aside>
+<section id="pause" aria-labelledby="pause-titre">
+  <div class="dv-anneaux" aria-hidden="true"><i></i><i></i><i></i></div>
+  <h1 id="pause-titre">En cours de développement</h1>
+  <p id="pause-texte">HAPPY-DEV t'aidera à créer tes propres applications en discutant. Il arrivera dans une prochaine version.</p>
+  <div class="dv-suite" hidden><button class="btn primaire" id="pause-projets" type="button">Mes projets</button><button class="btn" id="pause-editeur" type="button" hidden>Éditeur de code</button><button class="btn" id="pause-portfolio" type="button" hidden>Portfolio BTS SIO</button></div>
+  <button id="pause-ouvrir" type="button" hidden>Ouvrir quand même</button>
+</section>
+<div id="avis" role="alert" hidden></div>
+<script type="module" src="dev.js"></script>
+</body>
+</html>

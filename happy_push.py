@@ -360,11 +360,20 @@ def traiter_action(cle: str, action: str) -> dict:
     return {"ok": True, "message": message}
 
 
+def _ecran(texte: str) -> str:
+    """L'écran du téléphone que cette alerte concerne : la toucher l'ouvre directement."""
+    for motif, page in ((r"Nouvel appareil sur ton réseau", "reseau"), (r"Tâche de fond", "taches_fond"), (r"\b[ÉEée]quipe\b", "equipe"), (r"Minuteur terminé", "minuteur")):
+        if re.search(motif, str(texte or "")):
+            return "/?action=" + page
+    return "/"
+
+
 def pousser_alerte(texte: str):
     """Branché sur jarvis.pousser_alerte : n'attend jamais, ne lève jamais d'exception."""
     try:
         if _lire():
-            threading.Thread(target=envoyer, args=("HAPPY", texte), daemon=True, name="jarvis-push").start()
+            threading.Thread(target=envoyer, args=("HAPPY", texte), kwargs={"extra": {"url": _ecran(texte)}},
+                             daemon=True, name="jarvis-push").start()
     except Exception:
         _core.logger.exception("Push : erreur")
 

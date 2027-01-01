@@ -37,9 +37,13 @@ FIN = 1.4                                              # secondes de fondu aprè
 
 # La version courte, pour LinkedIn : moins d'une minute. Si sa voix est lente, les scènes de FACULTATIVES sautent, dans cet ordre.
 COURTE = ("intro", "mails", "appli", "video", "reseau", "mark2", "fin")
-FACULTATIVES = ("video", "reseau", "appli")
+FACULTATIVES = ("video", "appli")
 # Elle est faite pour être publiée : l'atelier y montre un objet dessiné par HAPPY, jamais l'armure d'Iron Man, qui appartient à Marvel.
 VEDETTE = {"objet": "turbine", "titre": "Ton atelier 3D", "phrase": "Montre-moi la turbine"}
+# La surveillance du réseau n'est pas dans la version publique : à sa place, l'équipe d'agents, que tout le monde a.
+EQUIPE = {"cle": "equipe", "titre": "Ton équipe", "phrase": "Demande à l'équipe de trouver trois stages près de Lyon",
+          "dit": "Un gros travail ? Je le partage entre mes six agents, chacun son métier."}
+REMPLACEES = {"mark2": VEDETTE, "reseau": EQUIPE}
 COURTE_MAX, COURTE_OUVERTURE, COURTE_ATELIER = 58.0, 0.6, 5.0          # secondes : en tout, avant sa première phrase, devant l'armure
 
 # L'horloge de la page devient la nôtre : __pas(ms) fait avancer minuteurs, animations et dessins, et rien ne bouge entre deux appels.
@@ -71,7 +75,7 @@ HORLOGE = """(() => {
 LISIBLE = """
 .pz-dit { font-size: 31px; font-weight: 500; left: 6vw; right: 6vw; color: #fff6e6; } .pz-dit[data-cle="intro"] { font-size: 34px; }
 .pz-scene .phrase { font-size: 29px; } .pz-scene .sous { font-size: 25px; color: rgba(255, 240, 214, .9); }
-.pz-scene .vignette { zoom: 1.28; margin-top: 22px; } .vignette > small { font-size: 13px; }
+.pz-scene .vignette { zoom: 1.28; margin-top: 22px; } .pz-scene .v-equipe { zoom: 1.16; } .vignette > small { font-size: 13px; }
 .pz-scene:not([data-cle="intro"]):not([data-cle="fin"]):not([data-cle="mark2"]) { top: 43%; }
 .pz-scene[data-objet] { top: 15%; width: 60vw; }                          /* au-dessus de l'objet, qui prend toute la largeur en s'ouvrant */
 #presentation .part { animation-duration: var(--duree, 5s), .3s; }        /* l'ancien texte est parti quand le nouveau arrive */
@@ -116,11 +120,16 @@ def _raccourcir(etapes: list) -> list:
     return [dict(x, n=n) for n, x in enumerate(etapes)]
 
 
+def _scenes_courtes(etapes: list) -> list:
+    """Les scènes de la version courte, avec celles qui changent."""
+    return [{**e, "dit": e["dit"].replace("Bonsoir", "Bonjour"), **REMPLACEES.get(e["cle"], {})} for e in etapes if e["cle"] in COURTE]
+
+
 def _preparer_voix(scene, courte: bool = False) -> list:
     """[{e, n, voix, duree}] : les étapes de la présentation et ce qu'il en dit, avec les mêmes durées que la vraie."""
     r, liste = [], scene.etapes()
     if courte:                                             # publiée, elle se regarde à toute heure
-        liste = [dict(e, dit=e["dit"].replace("Bonsoir", "Bonjour"), **(VEDETTE if e["cle"] == "mark2" else {})) for e in liste if e["cle"] in COURTE]
+        liste = _scenes_courtes(liste)
     for n, e in enumerate(liste):
         if _stop.is_set():
             break

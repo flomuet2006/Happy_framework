@@ -30,6 +30,7 @@ import unicodedata
 
 import requests
 import happy_disque
+import happy_os
 from happy_accord import est_un_oui, nommer, reponse      # est_un_oui : gardé, lu par les tests
 
 _core = None
@@ -379,7 +380,7 @@ def _publier_instagram(p: dict) -> str:
     if not _jeton_ig():
         raise RuntimeError("Instagram n'est pas relié (Réglages › Connexions › Réseaux sociaux).")
     if not p.get("image"):
-        raise RuntimeError("Instagram exige une image : demande d'abord « dessine-moi… », puis publie avec image « derniere ».")
+        raise RuntimeError(SANS_IMAGE_STORE if happy_os.paquet_store() else "Instagram exige une image : demande d'abord « dessine-moi… », puis publie avec image « derniere ».")
     ig = _core.CONFIG.get("instagram_id") or _ig("GET", "/me", fields="user_id").get("user_id")
     fichier = _image_instagram(p["image"])
     url, refermer = _exposer(fichier)
@@ -425,6 +426,7 @@ def lire_instagram(nombre: int = 5) -> str:
 # ============================================================
 # FILE DE PUBLICATION (commune à tous les réseaux) + CONFIRMATION
 # ============================================================
+SANS_IMAGE_STORE = "Il me faut une image : mets-la dans Documents › HAPPY › Images, puis donne-moi son nom."
 RESEAUX = {"discord": _publier_discord, "instagram": _publier_instagram}
 
 
@@ -453,9 +455,9 @@ def preparer_publication(reseau: str, texte: str, salon: str = "", image: str = 
         return "Il faut un texte à publier."
     chemin = _image(image)
     if image and not chemin:
-        return "Image introuvable : génère-la d'abord (« dessine-moi… ») ou donne son nom."
+        return SANS_IMAGE_STORE if happy_os.paquet_store() else "Image introuvable : génère-la d'abord (« dessine-moi… ») ou donne son nom."
     if reseau == "instagram" and not chemin:
-        return ("Instagram exige une image : propose à l'utilisateur d'en créer une (« dessine-moi… »), "
+        return SANS_IMAGE_STORE if happy_os.paquet_store() else ("Instagram exige une image : propose à l'utilisateur d'en créer une (« dessine-moi… »), "
                 "puis prépare la publication avec image « derniere ».")
     with _verrou:
         _attente.clear()

@@ -19,6 +19,8 @@ const VIGNETTES = {
   video: () => [plus(.4, bloc("ecran", el("b", "", "La photosynthèse"), bloc("feuille", el("i"), el("i"), el("i")), bloc("lecture", el("i"))))],
   github: () => [rang(.45, "", "site-du-lycee", "Python"), rang(.7, "", "README", "écrit"), rang(.95, "", "Secrets", "aucun trouvé"), plus(1.6, el("div", "sceau", "Publier ? Rien ne part sans ton oui"))],
   reseau: () => [plus(.4, bloc("toile", el("b"), ...["", "", "", "", "inconnu"].map((c, i) => { const p = plus(.6 + i * .16, el("i", c)); p.style.setProperty("--a", i * 72 + "deg"); return p; }))), plus(1.7, el("div", "sceau rouge", "Appareil inconnu · je te préviens"))],
+  equipe: () => [bloc("agents", ...[["Iris", "Recherche", "#4cc9ff"], ["Otto", "PC et fichiers", "#8b9cff"], ["Milo", "Organisation", "#ffb84c"], ["Plume", "Rédaction", "#ff6fae"], ["Zoé", "Messages", "#4ce0a8"], ["Véra", "Contrôle", "#c58bff"]].map(([nom, metier, teinte], i) => {
+    const a = plus(.45 + i * .13, bloc("agent", el("i", "", nom[0]), el("b", "", nom), el("span", "", metier), bloc("rail", el("i")))); a.style.setProperty("--teinte", teinte); a.style.setProperty("--fini", 1.5 + i * .32 + "s"); return a; })), plus(3.4, el("div", "sceau", "Un seul compte rendu · rien ne part sans ton oui"))],
   docteur: () => ["Processeur", "Mémoire", "Disque"].map((n, i) => plus(.45 + i * .2, bloc("mesure", el("span", "", n), bloc("rail", (() => { const x = el("i"); x.style.setProperty("--v", [.34, .58, .81][i]); return x; })())))).concat(plus(1.5, el("div", "sceau", "2 réparations proposées"))),
   telephone: () => [plus(.4, bloc("tel", plus(.7, el("span", "toi", "Rappelle-moi d'appeler Léa à 18 h")), plus(1.3, el("span", "lui", "C'est noté."))))],
   mains: () => [plus(.4, bloc("ondes", el("i"), el("i"), el("i"), el("b", "", "👏"))), plus(1.3, bloc("signes", el("span", "", "✌ Écoute"), el("span", "", "👊 Silence")))],
@@ -28,7 +30,7 @@ const VIGNETTES = {
 // et toujours entier : filmer() le réduit s'il touche un bord. À l'atelier, il rétrécit jusqu'au réacteur de l'armure et s'y éteint.
 const PLANS = {
   "": [50, 44, .25], intro: [50, 42, .8], mails: [72, 49, .84], cours: [74, 47, .94], pc: [70, 51, .76], documents: [73, 48, .9], appli: [71, 47, .8], video: [74, 49, .96],
-  github: [71, 49, .82], reseau: [73, 47, .94], docteur: [72, 50, .76], telephone: [73, 48, .92], mains: [71, 49, .84], mark2: [50, 46, .1], fin: [50, 37, .72],
+  github: [71, 49, .82], reseau: [73, 47, .94], equipe: [75, 46, .86], docteur: [72, 50, .76], telephone: [73, 48, .92], mains: [71, 49, .84], mark2: [50, 46, .1], fin: [50, 37, .72],
 };
 const NOYAU = .44, MARGE = .035;                         // son rayon à la taille 1 (88vmin de large, hologramme.html) et l'espace gardé au bord, en part du petit côté
 const MOTEUR = ["etats", "geometrie", "gl", "2d", ""].map(n => "m/happy-core" + (n && "-" + n) + ".js");

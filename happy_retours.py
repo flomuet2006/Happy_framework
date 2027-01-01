@@ -36,8 +36,8 @@ import time
 import happy_disque
 
 # Adresse de la boîte et clé PUBLIQUE du créateur, écrites ici par creer_boite(). Rien de secret : on peut déposer, pas lire.
-BOITE = ""
-CLE_BOITE = ""
+BOITE = "https://happy-retours.happy-lab.workers.dev"
+CLE_BOITE = "UPjCm44611S+rXZJfQmgFQIc3OxS/YwkdF8Ri3kirx8="
 
 FICHIER, FICHIER_RECUS = "retours.json", "retours_recus.json"
 TEXTE_VERSION = 1                      # à augmenter si ce qui est envoyé change : la question est alors reposée
@@ -48,6 +48,7 @@ API_CF = "https://api.cloudflare.com/client/v4"
 NOM_WORKER = "happy-retours"
 _INFO = b"happy-retours-v1"
 
+ESSAI_S = (2, 3, 5)
 VERROU = "Tes signalements sont verrouillés. Dis « qui suis-je ? » devant la webcam pour les ouvrir."
 _core = None
 _verrou = threading.RLock()
@@ -671,11 +672,43 @@ def etat() -> dict:
     if r.get("accredite"):                                         # sans accréditation, pas même un nombre
         import happy_coffre
         with _verrou:
-            messages = [{k: x[k] for k in ("t", "version", "systeme", "texte")} for x in reversed(_recus()["rapports"]) if x["texte"]][:50]
+            messages = [{k: x[k] for k in ("t", "version", "systeme", "texte")} | {"traite": x.get("traite") is True} for x in reversed(_recus()["rapports"]) if x["texte"]][:50]
             total, majs = len(_recus()["rapports"]), sum(1 for x in _recus()["rapports"] if x["genre"] == "maj")
         r.update(lisible=bool(happy_coffre.lire(SECRET_PRIVE)), erreurs=groupes()[:100], messages=messages, total=total, majs=majs,
-                 nouveautes=nouveautes(), releve=_memoire["releve"], souci=_memoire["erreur_releve"])
+                 nouveautes=nouveautes(), lu=_recus()["lu"], dev=_dev_pret(), releve=_memoire["releve"], souci=_memoire["erreur_releve"])
     return r
+
+
+def _dev_pret() -> bool:
+    d = getattr(_core, "_dev", None)
+    return bool(d) and bool(_core.CONFIG.get("dev_actif", True)) and bool(d.racine_happy())
+
+
+def _confier(sig: str) -> dict:
+    """« Corriger avec HAPPY-DEV » : un chantier neuf, avec le seul texte sûr de texte_a_corriger(), jamais le message d'un inconnu."""
+    texte = texte_a_corriger(sig)
+    if not texte or not _dev_pret():
+        return {"ok": False, "message": "HAPPY-DEV n'est pas disponible sur ce PC." if texte else "Erreur introuvable."}
+    r = _core._dev.regler("nouveau", {"projet": "happy"})
+    if r["ok"]:
+        r = _core._dev.regler("envoyer", {"id": r["chantier"]["id"], "texte": texte})
+    return {"ok": True, "message": "HAPPY-DEV s'en occupe. Il te demandera avant de changer ton code."} if r["ok"] else {"ok": False, "message": r["message"]}
+
+
+def _essayer() -> dict:
+    """Un vrai message, par le même chemin que ceux des utilisateurs : chiffré ici, déposé chez Cloudflare, relevé et déchiffré."""
+    texte = f"Essai de ta boîte, envoyé à {datetime.datetime.now():%H:%M:%S}."
+    souci = _deposer({**rapport("message", texte), "erreurs": []})
+    if souci:
+        return {"ok": False, "message": souci}
+    for attente in ESSAI_S:                                        # Cloudflare met parfois jusqu'à une minute à montrer un dépôt
+        time.sleep(attente)
+        r = relever(discret=True)
+        if not r["ok"]:
+            return r
+        if any(x["texte"] == texte for x in _recus()["rapports"]):
+            return {"ok": True, "arrive": True, "message": "L'essai est arrivé : ta boîte marche."}
+    return {"ok": True, "arrive": False, "message": "L'essai est parti. Il peut mettre une minute à arriver : je relève la boîte tout seul."}
 
 
 def regler(cle: str, valeur=None) -> dict:
@@ -708,6 +741,18 @@ def regler(cle: str, valeur=None) -> dict:
             d["lu"] = max(d["lu"], valeur if isinstance(valeur, int) else 0)
             _ecrire(FICHIER_RECUS, d)
         return {"ok": True}
+    if cle == "traite":                                            # message lu et réglé : rangé, ou ressorti
+        v, trouve = valeur if isinstance(valeur, dict) else {}, False
+        with _verrou:
+            for r in _recus()["rapports"]:
+                if r["texte"] and r["t"] == v.get("t") and r["texte"] == v.get("texte"):
+                    r["traite"], trouve = not r.get("traite"), True
+            _ecrire(FICHIER_RECUS, _recus())
+        return {"ok": trouve} if trouve else {"ok": False, "message": "Message introuvable."}
+    if cle == "essai":
+        return _essayer()
+    if cle == "dev":
+        return _confier(str(valeur))
     if cle == "supprimer":                                         # quelqu'un demande l'effacement de son message
         v = valeur if isinstance(valeur, dict) else {}
         with _verrou:

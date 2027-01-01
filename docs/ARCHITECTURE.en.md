@@ -96,7 +96,7 @@ All modules are at the top level of the repository, with a name that states thei
 
 `python tests/lancer.py` runs the suites with simulated AI services and compares each result with the expected one. GitHub Actions runs them on Windows, Linux and macOS at every push.
 
-HAPPY also runs them before sending (`happy_essais.py`), on a copy of what GitHub will receive and only on the PC's own system. If one fails, an AI can propose a fix to the code, kept only if every test passes. It is not allowed to change the tests.
+HAPPY also runs them before sending (`happy_essais.py`), on a copy of what GitHub will receive and only on the PC's own system. If one fails, an AI can propose a fix to the code, kept only if every test passes. If it can't, the strongest of the free AIs already connected tries in turn. It is not allowed to change the tests.
 
 ## Publishing a version
 

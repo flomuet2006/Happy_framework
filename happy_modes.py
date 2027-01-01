@@ -610,8 +610,104 @@ _RE_QUEL = re.compile(r"\b(?:quel|dans quel)\s+mode\b|\bmode\s+actuel\b")
 _RE_AUTO = re.compile(r"\b(active|allume|mets|desactive|coupe|arrete|enleve)\s+(?:la\s+|le\s+)?(?:mode\s+)?nuit\s+automatique\b")
 
 
+# « Mets le thème rouge », « thème suivant », « passe en clair » : les mêmes thèmes que dans Réglages › Général (web/palette.js).
+THEMES = {
+    "stark": ("Cyan Arc", "cyan|stark|arc|bleu clair|d'origine|par defaut|zyan|cian|シアン"),
+    "mark3": ("Rouge Forge", "forge|iron ?man|mark ?(?:3|iii)|rouge et or"),
+    "vert": ("Vert Néon", "vert(?: neon)?|neon|green|verde|grun|緑"),
+    "violet": ("Violet Veronica", "violet|veronica|mauve|purple|morado|violeta|lila|violett|紫"),
+    "or": ("Or impérial", "or(?: imperial)?|dore|gold|dorado|oro|金"),
+    "rouge": ("Rouge alerte", "rouge(?: alerte)?|red|rojo|rot|赤い?"),
+    "orange": ("Orange fusion", "orange(?: fusion)?|naranja|オレンジ"),
+    "rose": ("Rose néon", "rose(?: neon)?|pink|rosa|ピンク"),
+    "magenta": ("Magenta", "magenta|fuchsia|マゼンタ"),
+    "bleu": ("Bleu abysse", "bleu(?: abysse)?|abysse|blue|azul|blau|青い?"),
+    "turquoise": ("Turquoise", "turquoise|turquesa|turkis|ターコイズ"),
+    "emeraude": ("Émeraude", "emeraude|emerald|esmeralda|smaragd|エメラルド"),
+    "citron": ("Citron", "citron|jaune|yellow|lemon|amarillo|limon|gelb|zitrone|黄色い?|黄"),
+    "arctique": ("Arctique", "arctique|blanc|argent|white|blanco|weiss?|白い?"),
+    "sable": ("Sable", "sable|beige|sand|arena|砂"),
+    "nuit": ("Minuit", "minuit|nuit|midnight|medianoche|mitternacht|真夜中"),
+    "bbr": ("Bleu Blanc Rouge", "bleu,? blanc,?(?: et)? rouge|tricolore|france|francais|bbr"),
+}
+_TETE = r"^\W*(?:(?:ok|dis|hey)\W+)?(?:(?:happy|jarvis)\W+)?(?:(?:est-ce que )?tu peux |peux[- ]tu |je veux |je voudrais )?"
+_VERBE = r"(?:mets?|mettre|mettez|passe|passer|change|changer|choisis|applique|active|affiche|prends|utilise)(?:[- ](?:moi|toi))?"
+_RE_THEME = re.compile(_TETE + rf"(?:{_VERBE} )?(?:(?:de|pour|en|sur|dans) )?(?:(?:le|la|un|mon|ton|l') ?)?(?:theme|couleurs?|palette)(?: de l'interface| de happy)?(?: (?:en|sur|de|pour|avec|a))?(?: (?:le|la|les|l'|couleur))* ?(?P<quoi>[^?.!]{{2,40}}?)\s*[?.!]*$")
+_RE_THEME_FIN = re.compile(_TETE + rf"{_VERBE} (?:(?:l'interface|l'ecran|happy|tout|les couleurs) )?(?:en|sur) (?:(?:theme|mode|couleur) )?(?P<quoi>[^?.!]{{2,30}}?)\s*[?.!]*$")
+_RE_LUMIERE = re.compile(_TETE + rf"(?:{_VERBE} )?(?:(?:l'interface|happy|l'ecran) )?(?:(?:en|au|sur) )?(?:(?:le|un) )?(?:(?:theme|mode) )?(?:en )?(?P<quoi>clair|sombre|fonce)\s*[?.!]*$")
+_RE_THEME_AUTRE = re.compile(_TETE + rf"(?:{_VERBE} )?(?:(?:de|le|au|un|une) )*(?:(?P<sens>autre) )?(?:theme|couleurs?)(?: (?P<sens2>suivante?|precedente?|d'avant|d'apres|au hasard))?\s*[?.!]*$")
+_RE_THEMES = re.compile(r"^\W*(?:happy\W+)?(?:quels|liste|montre|donne|dis)(?:[- ]moi)? (?:sont )?(?:les |tes |mes |la liste des )*themes(?: (?:as[- ]tu|tu as|il y a|disponibles|possibles|de happy))?\s*[?.!]*$|^\W*(?:happy\W+)?quel (?:est )?(?:le |ton |mon )?theme(?: (?:as[- ]tu|tu as|actuel|en ce moment|est actif))?\s*[?.!]*$")
+
+
+def _themes_a_toi() -> dict:
+    liste = _core.CONFIG.get("themes_perso")
+    return {"perso:" + str(t.get("id")): str(t.get("nom") or "Mon thème") for t in liste if isinstance(t, dict)} if isinstance(liste, list) else {}
+
+
+def _nom_theme(cle: str) -> str:
+    return THEMES[cle][0] if cle in THEMES else _themes_a_toi().get(cle, THEMES["stark"][0])
+
+
+def _trouver_theme(quoi: str):
+    q = re.sub(r"^(?:couleur|theme) ", "", quoi.strip(" '\"«»"))
+    for cle, nom in _themes_a_toi().items():                    # les tiens d'abord : tu les as nommés toi-même
+        if _norm(nom) == q:
+            return cle
+    for cle, (nom, mots) in THEMES.items():
+        if q == _norm(nom) or re.fullmatch("|".join(_norm(m) for m in mots.split("|")) if "(" not in mots else _norm(mots), q):
+            return cle
+    return None
+
+
+def choisir_theme(cle: str = "", lumiere: str = "") -> str:
+    """Le thème et le clair ou sombre, comme dans les Réglages : gardés, et changés tout de suite sur le PC."""
+    if cle:
+        _core.CONFIG["theme_couleur"] = cle
+    if lumiere:
+        _core.CONFIG["theme_mode"] = lumiere
+    _core.sauvegarder_config()
+    if cle and actuel() != "perso" and valeurs().get("couleur") != "mienne":        # ce mode a ses couleurs à lui : sans ça, rien ne bougerait
+        regler(actuel(), "couleur", "mienne")
+    if hasattr(_core, "evenement_interface"):
+        _core.evenement_interface("theme", nom=cle or str(_core.CONFIG.get("theme_couleur", "stark")), mode=lumiere or str(_core.CONFIG.get("theme_mode", "sombre")))
+    if lumiere == "clair" and actuel() == "nuit":
+        return "C'est noté : clair. En mode Nuit, l'écran reste sombre."
+    return f"Thème {_nom_theme(cle)}." if cle else ("Me voilà en clair." if lumiere == "clair" else "Me voilà en sombre.")
+
+
+def _parler_theme(n: str):
+    n = re.sub(r"\s+", " ", n.replace("’", "'")).strip()
+    if _RE_THEMES.search(n):
+        noms = [nom for nom, _ in THEMES.values()] + list(_themes_a_toi().values())
+        return f"Tu as le thème {_nom_theme(str(_core.CONFIG.get('theme_couleur', 'stark')))}. Il y a aussi : {', '.join(noms)}. Dis par exemple « mets le thème violet »."
+    m = _RE_LUMIERE.match(n)
+    if m and n.split()[-1] != n and (m["quoi"] != "fonce" or "theme" in n):
+        return choisir_theme(lumiere="clair" if m["quoi"] == "clair" else "sombre")
+    m = _RE_THEME_AUTRE.match(n)
+    if m and (m["sens"] or m["sens2"] or re.search(r"\bchange", n)):
+        ordre, ici = list(THEMES) + list(_themes_a_toi()), str(_core.CONFIG.get("theme_couleur", "stark"))
+        if m["sens2"] == "au hasard":
+            import random
+            return choisir_theme(random.choice([c for c in ordre if c != ici]))
+        i = ordre.index(ici) if ici in ordre else 0
+        return choisir_theme(ordre[(i + (-1 if (m["sens2"] or "").startswith(("prec", "d'av")) else 1)) % len(ordre)])
+    m = _RE_THEME.match(n)
+    if m:
+        cle = _trouver_theme(m["quoi"])
+        if cle:
+            return choisir_theme(cle)
+        if re.search(r"\btheme\b", n) and re.match(_TETE + _VERBE, n) and len(m["quoi"].split()) <= 2:
+            return f"Je n'ai pas de thème « {m['quoi']} ». Dis « quels thèmes as-tu ? » pour la liste."
+    m = _RE_THEME_FIN.match(n)                                   # « mets-toi en violet » : seulement si c'est bien une couleur
+    cle = m and _trouver_theme(m["quoi"])
+    return choisir_theme(cle) if cle and cle not in ("nuit", "stark", "bbr") else None
+
+
 def traiter_reflexe(t: str, original: str = ""):
     n = _norm(original or t)
+    theme = _parler_theme(n)
+    if theme:
+        return theme
     a = _RE_AUTO.search(n)
     if a:
         return regler_nuit_auto(a.group(1) in ("active", "allume", "mets"))["message"]

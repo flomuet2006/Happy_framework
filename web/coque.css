@@ -37,9 +37,17 @@ body.cq #rail { padding-top: 132px; }
 #cq-etats { display: flex; gap: 2px; padding: 3px; border: 1px solid var(--cq-ligne); border-radius: 999px; }
 #cq-etats button { padding: 5px 14px; border-radius: 999px; font: 11px var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--muted); transition: .3s; }
 #cq-etats button.actif { background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--soft); box-shadow: inset 0 0 0 1px var(--cq-ligne2); }
+/* HAPPY-DEV : le quatrième onglet, et sa page (dev.html) à la place des écrans. Il remplace Atelier et Projets dans le menu de gauche. */
+body:not(.dev-actif, .dev-bientot) #cq-etats [data-cq-vers="dev"], body.cq.dev-actif .nav :is([data-page="atelier"], [data-page="projets"], #nav-dev) { display: none; }
+#cq-etats button.neuf::after { content: ""; display: inline-block; width: 6px; height: 6px; margin-left: 7px; border-radius: 50%; background: var(--gold); vertical-align: 1px; }
+#cq-dev { position: fixed; top: var(--cq-h); left: 0; width: 100%; height: calc(100% - var(--cq-h)); border: 0; z-index: 20; background: transparent; visibility: hidden; opacity: 0; transition: opacity .35s ease; }
+body.cq[data-cq="dev"] #cq-dev { visibility: visible; opacity: 1; }
+body[data-cq="dev"] #cq-noyau { width: 74px; height: 74px; left: 10px; top: 62px; transform: none; z-index: 21; }
+@media (max-width: 900px) { body[data-cq="dev"] #cq-noyau { display: none; } }
 .cq-droite { margin-left: auto; display: flex; align-items: center; gap: 10px; }
 .cq-puce { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border: 1px solid var(--cq-ligne) !important; border-radius: 6px; font: 11px var(--mono) !important; letter-spacing: .08em; color: var(--muted) !important; white-space: nowrap; }
 .cq-puce:hover { border-color: var(--cq-ligne2) !important; color: var(--soft) !important; }
+.cq-puce.actif { color: var(--accent) !important; border-color: color-mix(in srgb, var(--accent) 45%, transparent) !important; }
 .cq-puce.on { color: var(--red) !important; border-color: color-mix(in srgb, var(--red) 45%, transparent) !important; }
 #cq-eco { color: var(--green) !important; border-color: color-mix(in srgb, var(--green) 40%, transparent) !important; }
 #cq-nb { font-style: normal; min-width: 18px; text-align: center; padding: 0 5px; border-radius: 9px; background: var(--gold); color: #1a1000; font-weight: 700; }
@@ -232,6 +240,8 @@ body.cq #cq-fil:has(~ #cq-docs:not([hidden])) { bottom: 110px; }
 #cq-envoi header { display: flex; align-items: baseline; gap: 12px; }
 #cq-envoi h4 { flex: 1; margin: 0; font-size: 14px; font-weight: 600; color: var(--soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #cq-envoi time { font: 12px var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+#cq-envoi small { display: block; margin-top: 5px; font-size: 12px; line-height: 17px; color: var(--gold); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#cq-envoi:has(small:not([hidden])) { height: 126px; } body.cq #cq-fil:has(~ #cq-envoi small:not([hidden])) { bottom: 222px; }
 #cq-envoi ol { display: flex; gap: 6px; list-style: none; margin: 10px 0 8px; padding: 0; }
 #cq-envoi li { flex: 1; min-width: 0; font-size: 12px; color: var(--muted); }
 #cq-envoi li:nth-child(3) { flex: 2; }                     /* les tests : l'étape la plus longue */
@@ -574,6 +584,20 @@ body[data-cqvoix="reponse"] .cq-pn.ok { border-color: var(--cq-ligne2); box-shad
 @media (prefers-reduced-motion: reduce) { .cq-pn, .cq-pn li, .cq-pn-grand, .cq-pn.part { animation: none !important; } .cq-pn.attente .cq-pn-scan i { animation: none; width: 100%; opacity: .5; } }
 .cq-carte.agenda .grand { font: 600 20px var(--sans, system-ui); margin: 2px 0; }
 .cq-carte.agenda.fait { opacity: .7; }
+/* un mail à relire avant l'envoi (web/courrier.js) */
+.cq-carte.courrier { width: min(560px, 100%); }
+.cq-carte.courrier:not(.fait) { position: absolute; z-index: 6; top: 24px; left: 50%; width: min(620px, calc(100% - 24px)); max-width: none; max-height: calc(100% - 130px); margin-left: calc(-.5 * min(620px, 100% - 24px)); overflow-y: auto; pointer-events: auto !important; }
+body.cq-courrier[data-cq="conversation"] :is(#cq-noyau, #cq-anneau, .cq-voix) { opacity: 0 !important; pointer-events: none !important; }
+#coque .cq-carte.courrier:not(.fait) { background: color-mix(in srgb, var(--card) 96%, transparent); border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+.cq-carte.courrier label { display: flex; align-items: baseline; gap: 10px; padding: 3px 0; border-bottom: 1px solid var(--cq-ligne); }
+.cq-carte.courrier label span { flex: 0 0 44px; font-size: 12px; color: var(--muted); }
+#coque .cq-carte.courrier input, #coque .cq-carte.courrier textarea { width: 100%; min-width: 0; padding: 5px 0; border: 0; background: transparent; color: var(--text); font: 14px/1.5 var(--sans, system-ui); }
+#coque .cq-carte.courrier textarea { display: block; margin-top: 8px; min-height: 110px; max-height: 420px; padding: 8px 10px; border: 1px solid var(--cq-ligne); border-radius: 8px; resize: vertical; }
+#coque .cq-carte.courrier :is(input, textarea):focus-visible { outline: none; border-color: var(--accent); }
+.cq-carte.courrier label:focus-within { border-color: var(--accent); }
+.cq-carte.courrier .cr-avis { margin-top: 8px; font-size: 12.5px; color: var(--gold); }
+.cq-carte.courrier .cr-etat { margin-top: 6px; min-height: 16px; font-size: 12.5px; color: var(--muted); }
+.cq-carte.courrier .cr-etat.souci { color: var(--gold); }
 
 /* ================= Scanner du PC (Docteur PC) ================= */
 #cq-scanner { position: fixed; inset: 0; z-index: 120; user-select: none; color: var(--text); background: radial-gradient(ellipse at 38% 52%, color-mix(in srgb, var(--deep, #0a3a52) 30%, #02060c), #010307 72%); }

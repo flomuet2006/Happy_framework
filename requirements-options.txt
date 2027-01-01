@@ -32,6 +32,8 @@ youtube-transcript-api
 winrt-runtime
 winrt-Windows.Foundation
 winrt-Windows.Security.Credentials.UI
+# Démarrer avec Windows dans la version du Microsoft Store
+winrt-Windows.ApplicationModel
 # Agent navigateur (pilote le Microsoft Edge de Windows : rien d'autre à télécharger)
 playwright
 # Reconnaître qui parle (empreinte vocale calculée sur le PC)

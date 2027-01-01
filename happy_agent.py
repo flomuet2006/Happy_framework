@@ -61,7 +61,7 @@ INTERDITS = {
     "envoyer_mail_brouillon", "demander_alimentation", "annuler_alimentation", "fermer_programme", "gerer_fenetre",
     "supprimer_note", "supprimer_evenement", "supprimer_routine", "creer_routine", "oublier_souvenir",
     "regler_personnalite", "regler_proactivite", "mode_silencieux", "valider_amelioration", "proteger_pc",
-    "naviguer", "traiter_selection", "regarder_ecran", "proposer_plan", "oublier_contact_whatsapp",
+    "naviguer", "traiter_selection", "regarder_ecran", "regarder_webcam", "proposer_plan", "oublier_contact_whatsapp",
     "agir_sur_pc", "ecrire_dans_application",
 }
 PSEUDO = {"rediger", "enregistrer_document", "envoyer_au_telephone"}     # outils propres à l'agent

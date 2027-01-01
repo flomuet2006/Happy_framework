@@ -5,7 +5,7 @@ import { rendreMarkdown } from "./md.js";
 import { economie, planifier } from "./economie.js";
 import { suivre as nommerReglages } from "./acces.js";
 import { lancerBienvenue } from "./bienvenue.js";
-import { charger as chargerRetours, initRetours } from "./retours.js";
+import { entrer as chargerRetours, initRetours } from "./retours.js";
 import { configurerVisage } from "./visage.js";
 import { ouvrirScanner } from "./scanner.js";
 import { indicateur, chargerMesIA } from "./passerelle.js";
@@ -40,7 +40,7 @@ async function api(chemin, corps) {
 // ============================================================
 // THÈMES DE COULEUR
 // ============================================================
-// Palettes : web/palette.js (commun au PC et au téléphone). 16 thèmes prêts + tes thèmes personnels.
+// Palettes : web/palette.js (commun au PC et au téléphone). 17 thèmes prêts + tes thèmes personnels.
 const P = window.JarvisPalette;
 function melange(a, b, t) { return P.melange(a, b, t); }
 let themeActif = "stark";
@@ -1661,7 +1661,7 @@ function initDiagnostic() {
 // RÉGLAGES
 // ============================================================
 function initReglages() {
-  initSysteme(); initRecherche(); initRoutines(); initSpotify(); initAuto(); initProfils(); initMail(); initSauvegarde(); initAudio(); initSons(); initMaison(); initFichiers(); initCerveau(); initConnexions(); initModele(); initAccueil(); initPersonnalite(); initConnaissances(); initHud(); initCopilote(); initHologramme(); initLocuteurs(); initVisages(); initTempsReel(); monterVideo({ api, toast }, $("#ex-zone")); initAllumage(); initReveil(); initGestes(); initSocial(); initVague4(); initEvolution(); initEmploi();
+  initSysteme(); initRecherche(); initRoutines(); initSpotify(); initAuto(); initProfils(); initMail(); initSauvegarde(); initAudio(); initSons(); initMaison(); initFichiers(); initCerveau(); initConnexions(); initModele(); initAccueil(); initPersonnalite(); initConnaissances(); initHud(); initDev(); initCopilote(); initHologramme(); initLocuteurs(); initVisages(); initTempsReel(); monterVideo({ api, toast }, $("#ex-zone")); initAllumage(); initReveil(); initGestes(); initSocial(); initVague4(); initEvolution(); initEmploi();
   dessinerThemes(); initAtelier(); initToi(); initPlan(); initDocteur(); initArchives(); initRevision(); initApplis();
   $("#v-bienvenue").onclick = async () => { await api("bienvenue", { action: "revoir" }); const r = await api("etat"); if (r) bienvenue(r.bienvenue); };
   $("#b-reglages").onclick = () => aller("reglages");
@@ -1789,7 +1789,11 @@ function initAudio() {
     const b = $("#a-pv-test"); b.disabled = true; audioMsg("J'écoute 6 secondes : dis « Happy »…");
     const r = await api("audio", { cle: "porcupine_test" }); b.disabled = false; if (r) { majAudio(r); audioMsg(r.message); }
   };
-  $("#a-ec").onclick = () => { const ec = AUDIO.etat && AUDIO.etat.ecoute || {}; regleAudio("transcription_locale", !(ec.active || ec.locale_obligatoire)); };
+  $("#a-ec").onclick = () => {
+    const ec = AUDIO.etat && AUDIO.etat.ecoute || {}, locale = ec.active || ec.locale_obligatoire;
+    if (!locale || !ec.accord_requis) return regleAudio("transcription_locale", !locale);
+    if (confirm("Envoyer ta voix sur Internet ? Ce que le micro entend partira chez Google ou Groq pour être écrit, même pendant l'attente du mot « Happy ». Si tu refuses, tout reste sur ton PC.")) regleAudio("audio_en_ligne", true);
+  };
   $("#a-ec-modele").onchange = e => regleAudio("whisper_modele", e.target.value);
   $("#a-ec-moteur").onchange = e => regleAudio("moteur_voix", e.target.value);
   $("#a-ec-charger").onclick = () => regleAudio("whisper_charger", true);
@@ -2330,6 +2334,21 @@ function initModele() {
   };
   $("#mo-revenir").onclick = () => { if (confirm("Remettre en service la version précédente de l'IA maison ?")) mo({ action: "revenir" }); };
 }
+// ---- HAPPY-DEV : sa propre fenêtre (dev.html) ----
+function majDev(r) {
+  if (!r) return;
+  $("#rg-dev").hidden = r.dispo === false;                                      // réservé au créateur, comme l'analyse du réseau : sinon même le réglage disparaît
+  document.body.classList.toggle("dev-bientot", r.dispo === false);             // les utilisateurs : l'onglet, et l'écran « En cours de développement » sans aucun bouton
+  document.body.classList.toggle("dev-actif", !!r.actif);                       // coque.css : l'onglet du haut remplace Atelier et Projets dans le menu
+  $("#nav-dev").hidden = !r.actif; ouiNon($("#dv-actif"), r.actif);
+  const c = window.HAPPY.coque; if (c && r.dispo === false) c.devFermer(); else if (c && c.etat() === "dev") r.actif ? c.devPret() : c.allerA("repos");
+}
+function initDev() {
+  $("#nav-dev").onclick = async () => { const r = await api("dev", { action: "regler", cle: "ouvrir" }); if (r && r.ok && !r.ouvert) window.open("dev.html", "happy-dev"); else if (r && !r.ok) toast(r.message, "alerte"); };
+  $("#dv-actif").onclick = async () => { await api("dev", { action: "regler", cle: "actif", valeur: !$("#dv-actif").dataset.v }); majDev(await api("dev")); };
+  api("dev").then(majDev);
+  document.addEventListener("happy:flux", ev => { if (ev.detail?.type === "reseau" && ev.detail.maj) api("dev").then(majDev); });      // le créateur vient d'être reconnu, ou la session se referme
+}
 // ---- HUD holographique ----
 function majHud(r) {
   if (!r || r.dispo === false) return;
@@ -2672,6 +2691,9 @@ function afficherDocteur(r) {
   DR.etat = r; const a = r.analyse;
   $("#dr-analyser").disabled = !!r.en_cours;
   $("#dr-restauration").checked = r.restauration !== false;
+  // version du Microsoft Store : rien qui demande les droits administrateur
+  for (const s of ["#dr-restauration", "#dr-pilotes-auto"]) $(s).closest("label").hidden = !!r.sans_admin;
+  $("#dr-intro-admin").hidden = !!r.sans_admin; $("#dr-intro-sans-admin").hidden = !r.sans_admin;
   $("#dr-pilotes-auto").checked = r.pilotes_auto !== false;
   $("#dr-veille").checked = r.veille !== false;
   $("#dr-pilotes").disabled = !!r.en_cours;
@@ -3259,6 +3281,9 @@ async function chargerProfils() { majProfils(await api("profils")); majLocuteurs
 // ---- Reconnaissance du visage (happy_visage) : configuration comme sur un téléphone ----
 function majVisages(r) {
   if (!r || r.dispo === false) return;
+  $("#vi-bloc").hidden = !!r.reservee;                       // visage : réservé au créateur, rien à montrer chez les autres
+  if (r.reservee) return;
+  $("#vi-resume").textContent = "À ta voix ou à ton visage";
   ouiNon($("#vi-ouverture"), r.ouverture); ouiNon($("#vi-nouveaux"), r.nouveaux);
   $("#vi-val").textContent = r.bibliotheque ? "" : "· OpenCV absent (relance build_exe.bat)";
   const vus = Object.fromEntries((r.visages || []).map(v => [v.profil, v])), z = $("#vi-liste"); z.textContent = "";
@@ -3662,6 +3687,7 @@ function connecterFlux() {
       $("#ap-msg").textContent = ""; chargerApplis(m.id);
     } else if (m.type === "appli_essai") { essayerAppli(m.jeton);
     } else if (m.type === "appli_etape") { $("#ap-msg").textContent = m.texte;
+    } else if (m.type === "carres") { import("./carres.js").then(c => c.montrerCarres(!!m.actif));      // à scanner avec le téléphone
     } else if (m.type === "toast") { toast(m.texte, m.genre, m.urgent);
     } else if (m.type === "notification") { noterNotification(m.texte, m.genre);      // mise de côté par le mode de vie : gardée, sans bulle ni son
     } else if (m.type === "mode") { HappyModes.recevoir(m);
@@ -3791,7 +3817,7 @@ async function demarrer() {
   majHorloge(); setInterval(majHorloge, 1000);
 
   // événements
-  $$(".nav button").forEach(b => b.onclick = () => { if (b.dataset.page === "vocal") entrerVocal(); else aller(b.dataset.page); });
+  $$(".nav button[data-page]").forEach(b => b.onclick = () => { if (b.dataset.page === "vocal") entrerVocal(); else aller(b.dataset.page); });
   $("#b-vocal").onclick = entrerVocal;
   $("#v-quitter").onclick = quitterVocal;
   $("#v-parler").onclick = () => api("ecouter", {});

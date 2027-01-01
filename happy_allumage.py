@@ -184,6 +184,9 @@ def script_preparation(carte: str, description: str, wifi: bool = False) -> str:
 
 def preparer() -> dict:
     """Lancé depuis l'écran du PC : Windows demande l'autorisation (UAC) avant toute modification."""
+    import happy_os
+    if happy_os.paquet_store():
+        return {"ok": False, "message": happy_os.MSG_SANS_ADMIN}
     d = _etat.get("diagnostic") or diagnostiquer()
     if os.name != "nt" or not d or d.get("erreur") or not d.get("carte"):
         return {"ok": False, "message": "Aucune carte réseau trouvée : rien à préparer (le mode repos marche quand même)."}

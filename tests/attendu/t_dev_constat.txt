@@ -1,0 +1,122 @@
+=== 1) comparer sans IA
+à vérifier : [True, False, False]
+('la couleur du thème Braise', 'vert', 'orange') True None None
+déjà comme il veut : ('orange', '"braise": "#ff6a3a",') | il a raison : () | autre chose : () | preuve inventée : None | pas clair : None None
+recopié à peu près : ('200 lignes', 'MAX = 200') | il en veut plus : ()
+couleurs : ['orange', 'presque noir', 'bleu', 'violet', 'rose clair', 'blanc', 'rouge', 'vert', 'marron', 'gris'] '' #ff6a3a = orange
+=== 2) les traces de ce qu'on enlève
+[['blague'], ['imprimer'], [], ['meteo']]
+[('aide.py', 1, "A = ['blague', 'note']"), ('main.py', 1, 'import blagues')] | un mot courant : []
+avec ou sans accent : [('nova_aide.py', 2), ('nova_reglages.py', 2), ('nova.py', 1)]
+ACTION: remplacer nova_aide.py
+<<<<<<< AVANT
+    "quel temps ?": "Donne la météo",
+=======
+>>>>>>> APRES
+ACTION: remplacer nova_reglages.py
+<<<<<<< AVANT
+    "module_meteo": True,
+=======
+>>>>>>> APRES
+vérification dépassée : [True, True, False, False]
+regretter ce qu'il fait enlever : True False False
+=== 3) du début à la fin
+J'ai regardé avant de toucher au code, et je ne vois pas la même chose que toi.
+La couleur du thème Braise : tu dis « vert », mais dans le code c'est déjà « orange ».
+Je n'ai rien modifié. Si tu vois autre chose à l'écran, dis-moi exactement ce que tu fais et ce que tu vois.
+["C'est bien comme ça, ne change rien", 'Change-le quand même']
+{}
+['liste', 'dit', 'constat']
+elle ne sait pas ce qu'il croit : True | elle sait lire la couleur : True
+il est d'accord : D'accord, je ne change rien. [] []
+il insiste : <p style="color:#ff8800">La Braise</p> | plus de question : True
+autre chose à faire aussi : <p style="color:#ff6a3a">La Feu</p> | il le sait : True
+il a raison, le travail se fait : ['index.html'] 1
+=== 4) une panne qui n'existe pas
+["Enlever Lait avec une majuscule : tu dis « ne marche pas », mais j'ai essayé sur ton projet tel qu'il est, et ça marche."] {} ['liste', 'dit', 'epreuves']
+une vraie panne se répare : ['courses.py'] | les mêmes vérifications resservent : 1
+sans ton accord, rien n'est lancé : True Que vois-tu ?
+=== 5) enlever, vraiment
+'<p>note</p>\n' | rappelé : 2
+le programme remet la clé : "prune": {"nom": "Violet", "teinte": "#b05cff"}, | Fait. | ['remettre_cles', 'tester', 'relire']
+clé seulement, jamais le texte : {'a.py': 'T = {\n    "prune": ["violet", "#b05cff", "clair"],\n}\nP = ("bleu", "prune")\n'} | rien à remettre : {} | l'auteur parle du code : True
+égarée après coup : "prune": {"nom": "Violet", "teinte": "#b05cff"}, | Fait. | reste True
+=== 6) le bon changement, écrit de travers
+[('remplacer', 'a.py', [('a', 'b')]), ('tester', '', None)]
+[('remplacer', 'a.py', [('a', 'b')]), ('tester', '', None)]
+[('remplacer', 'a.py', [('a', '')])]
+[('remplacer', 'a.py', [('a', 'b')]), ('tester', '', None)]
+[('remplacer', 'a.py', None)]
+[('supprimer', 'a.py', None)]
+[('remplacer', 'a.py', [('a', 'b')]), ('tester', '', None)]
+un point par fichier : ["supprime les habitudes, j'en veux plus"] | bien trop de points : ["supprime les habitudes, j'en veux plus"] | normal : ['Les habitudes ont disparu']
+vérifications écrites en « unittest » : ['point_1_a', 'point_2_b'] | 1 != 2
+gonflé par l'IA : ["le thème Prune doit s'appeler Violet maintenant, partout"] ["Le thème Prune s'appelle Violet"]
+[('remplacer', 'a.py', [('a', 'b')]), ('tester', '', None)]
+(['Les habitudes sont enlevées'], [])
+une explication après le nom du fichier : ['nova.py 1-2', 'nova.py', 'nova.py 1-2', 'nova.py 2', ''] | nova.py | nova.py 2
+action en gras : [('lire', 'a.py 1-20', None), ('remplacer', 'b.py', [('a', 'b')]), ('chercher', '*.py', None)]
+verbes inventés : [('supprimer', 'la ligne météo dans nova.py'), ('remplacer', 'nova.py')]
+supprimer la ligne b dans nova.py -> pour enlever des lignes, montre-les et laisse la suite vide :
+supprimer nova.py -> je n'efface aucun fichier. Enlève plutôt ses mentions ailleurs (la liste qui l'appelle, l'
+dit ce qui reste : Météo retirée.
+À vérifier, ces endroits en parlent encore :
+- aide.py, ligne 2 | ['remplacer', 'tester', 'relire', 'reprendre']
+vérifié à moitié : [('r.py', "l'heure", 'les minutes', 'HH:MM')] | les deux : [] | sans rapport : []
+réponse à côté : [None, None, (), ('orange', '"braise": {"accent": "#ff6a3a"}')]
+le projet plante sur ta phrase, aucune IA ne peut l'écarter : True | les autres : [False, False, False]
+défaut hors liste : ["le dictionnaire n'a pas la clé « heure » : ça plante"] []
+ce qu'une autre lecture a vu : ['la note est écrite en UTF-8 mais relue en ASCII', 'La ligne qui compte, d\'après elle : disque.py : with open(nom, encoding="ascii") as f:'] | ligne inventée : ['']
+blocs identiques : tes deux blocs sont identiques, rien n'aurait changé. Après
+réponse en code de couleur : ('orange', '"braise": {"accent": "#ff6a3a"}')
+liste de noms permis décalée : {'s.py': 'P = ("bleu", "prune")\n'}
+message périmé : [('s.py', '    return "volume entre 0 et 100"', '    return "volume entre 0 et 150"')] | déjà corrigé : []
+nom d'un mot à traduire : [('Violet', ['langues/en.json', 'langues/es.json'])] | « la clé reste prune » : True False
+=== 7) ton exemple exact, essayé sans IA
+{'dite': 'minuteur 1 heure', 'plainte': 'Dis-moi une durée.', 'voulu': []}
+{'dite': 'stop', 'plainte': '', 'voulu': ['Minuteur arrêté.', 'Aucun minuteur.']}
+{'dite': 'mes notes', 'plainte': '', 'voulu': ['- pain (JJ/MM)']}
+{}
+{}
+qui reçoit une phrase : [('min', 'duree'), ('min', 'repondre')]
+[('verifier', '0 sur 1', 'point_1_ton_exemple : KeyError : \'heure\' (min.py, ligne 4 : return int(m.group(1)) * {"minutes": 60, "heures":'), ('verifier', '1 sur 1', '')] | Fait. | ['fait']
+déjà bon : Le minuteur : tu dis « ne se lance pas », mais j'ai essayé sur ton projet tel qu'il est, et ça marche. | modifié : False
+première citation déjà une réponse : {} | au lieu de : {'dite': 'aide', 'plainte': 'Rien.', 'voulu': ['Voici.']}
+celle qui répète la phrase n'est pas la bonne : {'module': 'nova', 'fonction': 'repondre', 'etat': 'panne', 'sort': 'Pas compris.'}
+points de méthode écartés : ['« stop » arrête les minuteurs']
+=== 8) un fichier vidé, une fonction perdue, le même message ailleurs
+nouveau code rangé sous « tester » : [('remplacer', 'n.py', [('a = 1\nb = 2', 'a = 1\nb = 3')]), ('tester', '', None), ('fini', 'Fait.', None)]
+fichier vidé : ton action viderait tout le fichier : il manque le nouveau code. Montre seulement les lignes qui changent :
+fonction perdue : [('n_notes.py', 'traiter', 'nova.py')] | module retiré aussi : [] | importée : [('n_notes.py', 'toutes', 'x.py')] | page : [('w.js', 'a', 'w.js')]
+même message ailleurs : [True, False, False] | clé de traduction : [True, False]
+aucune erreur : [[], [], ['la page plante au départ']]
+un repère de travers : ('remplacer', 'n.py', [('a = 1\nb = 2', 'a = 1\nb = 3')])
+singulier d'un seul mot : [[('m.py', 'heure', ['minute', 'seconde'])], [('m.py', 'heure', ['minute', 'seconde'])], [], []]
+copie d'un fichier : ['notes.py', '', '']
+jamais appelé : [['n_jeu.py'], []] []
+=== 9) ce qui dépend de ce qui est déjà enregistré : la forme de ton exemple
+['note : du pain'] | genre : ['- pain à HH:MM'] {} | bouton : {}
+[(False, 'AssertionError : « mes notes » doit écrire exactement comme « - pain (JJ/MM) ». Après « note : du pain », il écrit : - du pain (verif_happy_dev.py, li')]
+[(False, 'AssertionError : « mes notes » doit écrire exactement comme « - pain (JJ/MM) ». Après « note : du pain », il écrit : - [ ] du pain (JJ/MM) (verif_happ')]
+[(True, '')]
+[(False, "AssertionError : « mes notes » : aucune réponse (verif_happy_dev.py, ligne 6 : assert r is not None and r != n.repondre('zqx blip vlom'), '« mes notes")]
+seule la page changée : ['nova.py', 'r.js'] ['point_1_ton_exemple : AssertionError : « salut » devrait répondre « Salut toi ! », et répond : Pas compris. (verif_happy_dev.py, ligne 5 : a', '']
+=== 10) ce que tu as déjà enregistré
+[(True, '')]
+[(True, '')]
+[(False, "AssertionError : « mes notes » plante avec ce que l'auteur avait déjà enregistré avant ton changement (TypeError : string indices ")]
+[(True, '')]
+[(False, "AssertionError : « mes notes » ne montre plus « - du pain », que l'auteur avait déjà enregistré avant ton changement. Ses ancienne")]
+corrigé : True ["point_1_deja_enregistre : AssertionError : « mes notes » plante avec ce que l'auteur avait déjà enregistré ava", '']
+=== 11) ne rien voler aux autres, et ne pas changer un orange pour un orange
+[(False, 'AssertionError : « stop la musique » répondait « Musique arrêtée. » avant ton changement, et répond maintenant « Rien. », comme « stop ». Ton code attrape une phrase qui ')]
+[(True, '')]
+[(False, "AssertionError : « mets du jazz » marchait avant ton changement (« Je mets jazz. »), et n'est plus compris du tout. Ce qui marchait doit marcher encore (verif_happy_dev.p")]
+déjà orange, sans IA : [('orange', '"braise": {"nom": "Braise", "accent": "#ff6a3a", "fond": "#1a0a05"},'), None, None]
+la clé reste prune, traduction gardée : True
+module tout neuf : [('Bonjour à toi !', ['langues/en.json', 'langues/es.json'])] []
+=== 12) ta phrase ne marche toujours pas : jamais annoncé fini
+Je bloque sur un point, et je préfère te demander. Réponds avec tes mots, ou choisis. | ["Essaie encore, d'une autre façon", 'Laisse ce point et garde le reste'] | ['a_faire'] | vérifications écrites par une IA : 0 | J'ai essayé, et ça ne marche pas encore. « salut » répond toujours comme avant.
+liste qui se mélange : True [(False, 'AssertionError : « mes notes » se mélange tout seul : après « note : du pain un », les anciennes lignes changent de place entre el')] | rangée à l'affichage : [(True, '')]
+la phrase, chiffres à part : [[True], [False]]
+non sans reproche : ({}, []) []

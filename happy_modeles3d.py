@@ -28,6 +28,7 @@ import urllib.request
 
 import happy_disque
 import happy_forge
+import happy_os
 
 _core = None
 MODELE_URL = "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-{lot:03d}/{uid}.glb"
@@ -179,6 +180,29 @@ def requetes(demande: str) -> list:
     return list(dict.fromkeys(x for x in liste + [brut] if x))
 
 
+# ============================================================ version du Microsoft Store : ni sang, ni nudité, même dans une statue
+_SANG = re.compile(r"\b(?:blood(?:y|ied|stain\w*|bath|shed|soaked|splatter\w*)?|gor[ey]|corpses?|cadavers?|carcass(?:es)?|dead bod(?:y|ies)|severed|decapitat\w*|behead\w*|dismember\w*|mutilat\w*|"
+                   r"disembowel\w*|impaled?|entrails|guts|viscera\w*|intestin\w*|flayed|skinned (?:man|human|body|head)|massacre\w*|slaughter\w*|tortur\w*|guillotin\w*|wounds|wounded|zombies?|undead)\b")
+_ETUDE = re.compile(r"\b(?:anatom\w*|medic(?:al|ine)|biolog\w*|histolog\w*|surg(?:ery|ical)|blood (?:cells?|vessels?|pressure|bank|donat\w*|moon|orange|types?|sugar|test)|red blood|white blood)\b")
+_NU = re.compile(r"\b(?:nud(?:e|es|ity|ist)|naked|topless|undress\w*|bare (?:breast\w*|chest\w*|butt\w*)|breasts?|boobs?|nipples?|buttocks?|sex|sexy|sexual\w*|erotic\w*|porn\w*|hentai|nsfw|lewd|lingerie|underwear|"
+                 r"bikinis?|thongs?|stripper\w*|pin ?up|fetish\w*|bdsm|genital\w*|penis|phall\w*|vagina\w*|aphrodite)\b|^(?!.*\b(?:planets?|solar|mars|jupiter|nasa|space|flytrap|fly trap)\b).*\bvenus\b")
+
+
+def _ecarte(texte: str) -> bool:
+    """Dans la version du Store, ce modèle est-il mis de côté ? L'anatomie et la médecine restent, pour réviser."""
+    if not happy_os.paquet_store():
+        return False
+    t = _mots(texte)
+    return bool(_NU.search(t) or _SANG.search(t) and not _ETUDE.search(t))
+
+
+def _ligne_ecartee(d: dict, i: int) -> bool:
+    if not happy_os.paquet_store():
+        return False
+    debut = int(d["debuts"][i]) + 1
+    return _ecarte(d["nom"][i] + " " + d["texte"][debut:d["texte"].index(b"\n", debut)].decode("utf-8", "ignore"))
+
+
 # ============================================================ chercher
 _LOURDS = re.compile(r" (?:pack|set|collection|scene|diorama|environment|bundle|assets|level|kit) ")
 
@@ -249,7 +273,7 @@ def chercher(demande: str, combien: int = 24, idees: list = ()) -> list:
         for r in recherches if d else ():
             for _note, i in _chercher_mots(d, r, tous, combien * 2):
                 cle = (d["nom"][i].lower(), d["auteur"][i])
-                if cle not in vus and len(sortie) < maxi:
+                if cle not in vus and len(sortie) < maxi and not _ligne_ecartee(d, i):
                     vus.add(cle)
                     sortie.append(_fiche(d, i))
         return sortie
@@ -303,7 +327,7 @@ def idees(sujet: str) -> list:
 def _ligne(ident: str) -> int:
     d, ident = _catalogue(), str(ident)
     k = d["uid"].tobytes().find(bytes.fromhex(ident)) if re.fullmatch(r"[0-9a-f]{32}", ident) else -1
-    if k < 0 or k % 16:
+    if k < 0 or k % 16 or _ligne_ecartee(d, k // 16):
         raise LookupError("ce modèle n'est pas dans le catalogue")
     return k // 16
 
@@ -387,6 +411,8 @@ def _chercher_sketchfab(requete: str) -> list:
     for v in brut:
         licence, uid = _licence_sketchfab(v.get("license")), str(v.get("uid"))
         if not licence or v.get("isAgeRestricted") or v.get("isDownloadable") is False or not re.fullmatch(r"[0-9a-f]{32}", uid):
+            continue
+        if _ecarte(" ".join([str(v.get("name") or ""), *(str(x.get("name") or "") for x in v.get("tags") or []), str(v.get("description") or "")])):
             continue
         ko = int(((v.get("archives") or {}).get("glb") or {}).get("size") or 0) // 1024
         if ko * 1024 > OCTETS_MAX:

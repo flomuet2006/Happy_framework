@@ -1,0 +1,50 @@
+=== 1) petites étapes
+[1, 2, 3, 4, 5, 6, 7, 8] [1, 2, 3, 4, 5, 6] [7, 8, 9, 10, 11, 12] [10, 11, 12, 13, 14] []
+('Je lis.', [('lire', 'a.py 1-20', None)]) ('', [('tester', '', None)])
+emballée, avec une autre action derrière : [('remplacer', 'a.py'), ('tester', '')]
+  lignes vides en trop : ['T = 4']
+  lignes vides oubliées : ['        return 2']
+  décalé à gauche : ['        if self:', '            return 5']
+  décalé à droite : ['        return 7']
+  deux endroits : refusé, la partie AVANT correspond à 2 endroits : recopie
+  décalage inégal : refusé, la partie AVANT ne se trouve pas telle quelle dans
+=== 2) une vérification est enfermée dans la copie
+  point_1_bon réussie
+  point_1_rate ÉCHEC AssertionError : 2 != 3 : f(1) doit donner 3 (verif_happy_de
+  point_2_internet ne compte pas
+  point_2_prise ne compte pas
+  point_2_lit_ailleurs ne compte pas
+  point_2_efface_ailleurs ne compte pas
+  point_2_programme ne compte pas
+  point_2_temporaire réussie
+  point_2_bibliotheque ne compte pas
+le fichier d'à côté est intact : True
+sans fin : [('point_1_vite', True), ('point_1_sans_fin', False)]
+illisible : {} {} {}
+=== 3) la vérification fait corriger, puis deux IA sont comparées
+autorisation | Je veux lancer ton programme sur une copie, sans Internet, pour vérifier qu'il fait bien ce que tu demandes : j'ai besoin de ton accord, une fois pour ce chantier.
+  ('verifier', '1 sur 3', False)
+  ('verifier', '2 sur 3', False)
+  ('verifier', '1 sur 3', False)
+  ('verifier', '1 sur 3', False)
+  ('verifier', '0 sur 3', False)
+  ('relayer', '', True)
+  ('verifier', '3 sur 3', True)
+  ('relire', '1 sur 1 (IA A)', True)
+fait | return x * 2 | la vérification est écrite par une autre IA : True
+l'IA qui code lit l'échec : True | la page ne reçoit pas les vérifications : True
+=== 4) une vérification qui se trompe est écartée, la meilleure version est gardée
+[('verifier', '1 sur 2', False), ('verifier', '1 sur 1', True), ('relire', '1 sur 1 (IA B)', True)] fait
+retour : ['calcul.py'] return 2 * x False
+=== 5) tu refuses de lancer le programme : il finit quand même, sans l'avoir lancé
+autorisation
+libre fait [('relire', '1 sur 1 (IA B)', True)] False
+=== 6) dix points : six, puis quatre
+['ÉTAPE EN COURS : fais seulement les points 1, 2, 3, 4, 5, 6, puis']
+[('relire', '6 sur 6 (IA B)', True), ('relire', '10 sur 10 (IA B)', True)] 0 à faire
+=== 7) ce qu'il a appris
+['Le calcul du double est dans calcul.py, fonction double']
+rappelé la fois d'après : True
+oublié : []
+['Les couleurs sont toutes dans palette.js', 'Le menu se trouve dans coque.js'] Les couleurs sont toutes dans palette.js
+{'total': 5, 'finis': 5, 'premier': 4}

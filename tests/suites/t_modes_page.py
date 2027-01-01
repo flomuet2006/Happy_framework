@@ -120,7 +120,7 @@ with sync_playwright() as pw:
     jeton = T.appairer(T.nouveau_code()["brut"], "Téléphone de test", "127.0.0.1", "test")["jeton"]
     cx = nav.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, service_workers="block")
     cx.add_init_script(f"if (!localStorage.jarvis_jeton) {{ localStorage.jarvis_jeton = '{jeton}'; localStorage.happy_apparence_tel = 'clair'; }}")
-    tel = cx.new_page(); tel.set_default_timeout(8_000); tel.on("pageerror", lambda e: ERREURS.append(str(e).split("\n")[0]))
+    tel = cx.new_page(); tel.set_default_timeout(30_000); tel.on("pageerror", lambda e: ERREURS.append(str(e).split("\n")[0]))
     pret = "window.HAPPY_M && HappyModes.etat.modes.length && !document.querySelector('#demarrage-happy')"
     tel.goto(f"http://127.0.0.1:{j.CONFIG['telephone_port']}/"); attendre(tel, pret)
     BLOCS = ["#hb-salut", "#hb-tele", "#hb-avant", "#hb-focus", "#hb-nuit", ".bento"]

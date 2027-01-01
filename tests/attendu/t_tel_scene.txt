@@ -1,0 +1,49 @@
+=== 1) les phrases reconnues ; tout le reste va à l'IA, comme avant
+  [('point', ''), ('emploi', ''), ('diagnostic', '')] | fais moi le point dis moi mon emploi du temps et le diagnostic
+  [('point', '')] | Happy, fais-moi le point.
+  [('emploi', 'demain')] | Mon emploi du temps de demain
+  [('emploi', 'demain')] | j'ai quoi demain ?
+  [('pc', '')] | Analyse mon PC
+  [('telephone', '')] | Scanne mon iPhone
+  [('diagnostic', '')] | diagnostic du téléphone et du PC
+  [] | fais le point sur mon projet
+  [] | ajoute un cours demain
+  [] | mon emploi du temps de la semaine
+  [] | planning de révision
+  demain : Voici ta journée. Demain, tu as 2 cours : tu commences à 9h, Anglais, et tu finis à 12h. | gardé dans la discussion : 2 | IA appelée : 0
+  une question sur le même thème : None 1
+=== 2) le diagnostic lance une vraie analyse, une seule fois
+  ['telephone', 'pc', 'happy', 'sante'] | attend : True | fin : '' 1
+  redemandé pendant l'analyse : 1 | suite : {'ok': True, 'attend': True}
+  finie : Ton PC a 82 sur 100. Il reste peu de place. J'ai 1 réparation à te proposer sur le PC.
+  scène inconnue : Scène inconnue. | action inconnue : Action inconnue. | rappel : Rappel ajouté. 1
+  une source en panne : Je n'ai pas pu lire ça sur ton PC.
+=== 3) sur le téléphone
+  le point s'ouvre : True | le souci passe en dernier, en orange : True
+  le noyau passe à l'alerte : True | le grand mot : Disque presque plein | les sujets en bas : ['12', 'Ton PC']
+  fini, tout ensemble : True 2 ['Lancer le diagnostic', 'Réécouter']
+  dit avec la voix du PC : ['Voici où tu en es.', 'Il fait 4 degrés à Lyon.', 'Ton PC est tranquille.', 'Mais ton disque est presque plein.']
+  joué comme une vidéo : True | rendu ensuite : auto
+  revoir un sujet : True Il fait 4 degrés à Lyon. | la Terre : True | les mots s'allument tous : True | le trait relie le panneau : True
+  le doigt fait tourner la Terre : True | rien ne dépasse : True
+  retour : True
+  il enchaîne sur le diagnostic : True
+  le résultat arrive tout seul : True
+  le geste retour ferme : True | la 3D est rendue : True
+  écrit dans la discussion : True
+  PC éteint : True ['Réessayer']
+  le téléphone se mesure lui-même : True | sa forme : telephone | la liaison avec le PC : ["ok"] | rien sur une batterie invisible : []
+  PC éteint, écran bridé : le téléphone s'examine quand même : True ["voir"] ["voir"]
+  sans 3D, l'anneau prend le relais : True
+=== 4) la voix
+  une réponse lue : True ['Bonjour Alex, tout va bien.'] ['playback', False]
+  finie : True | lecture coupée dans les réglages : muet
+  son du PC refusé : la voix du téléphone prend la suite : dit ['Bonjour Alex.']
+  HAPPY à jour : pas d'avis : True
+  code changé sous ses pieds : l'avis de relance s'affiche : True
+  relancé : il disparaît : True
+  en conversation, le point se montre aussi : True True
+  puis elle continue et s'arrête quand on le dit : True True 2
+  micro fermé et son des vidéos à chaque phrase : True | micro rouvert ensuite : True | tout est relâché à la fin : ['auto', True]
+  erreurs : []
+fini

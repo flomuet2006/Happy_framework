@@ -1,0 +1,63 @@
+=== 1) le menu et le réglage
+en haut et dans le menu : ['Repos', 'Conversation', 'Travail', 'HAPPY-DEV']
+coupé : ['⌘Atelier', '▤Projets', 'Repos', 'Conversation', 'Travail']
+en pause : En cours de développement | ['MES PROJETS', 'ÉDITEUR DE CODE', 'PORTFOLIO BTS SIO', 'Ouvrir quand même'] | le reste caché : True
+l'éditeur s'ouvre : ['travail', 'atelier']
+onglet : dev | ['Améliorer HAPPY', 'Un de mes projets', 'Nouvelle application'] | projets : ['Site du lycée']
+mêmes couleurs que HAPPY : #ff00aa
+un projet choisi : Un de mes projets | Site du lycée
+ses fichiers : Site du lycée
+tous les projets : dev
+éditeur : ['travail', 'atelier']
+a fini : un point sur l'onglet
+à la voix : J'ouvre HAPPY-DEV.
+le point s'éteint : True
+Ctrl+K depuis HAPPY-DEV : la palette de HAPPY
+1280 déborde : False
+760 déborde : False
+la session se referme : dev
+l'écran des autres : ['En cours de développement', '', "HAPPY-DEV t'aidera à créer tes propres applications en discutant. Il arrivera dans une prochaine version."] | boutons : 0 | au clavier : 0
+le PC d'un autre : ['⌘Atelier', '▤Projets', 'Repos', 'Conversation', 'Travail', 'HAPPY-DEV'] | bouton caché : True
+le créateur est reconnu : ['Repos', 'Conversation', 'Travail', 'HAPPY-DEV']
+son écran : True
+=== 2) une nouvelle application, une capture et une vidéo
+seul dans sa fenêtre : ['MES PROJETS', 'Ouvrir quand même']
+1280 déborde : False
+480 déborde : False
+mes projets : True | écran parti : True
+On développe quoi ? | ['Améliorer HAPPY', 'Un de mes projets', 'Nouvelle application']
+sans nom : Donne un nom à ta nouvelle application. | chantiers : 0
+jointes : ['ecran.png', 'partie.webm (JJ/MM)']
+bouton Arrêter visible pendant le travail
+barre : ['progressbar', True, True] | True
+les IA sous la barre : [True, True, True]
+compteur : True
+avancement : ['Idée fait', 'Code fait', 'Tests fait', 'Appliqué ici']
+images vues par l'IA : 3 | décrites dans la demande : 2
+réponse : La page a son bouton <img src=x onerror=window.touche=1>. | rien d'exécuté : True
+photo du résultat montrée | barre partie : True
+ta demande : 2 / 2 ['fait Une page', 'fait Un bouton bleu']
+ajouté : 2 / 3 | Il reste 1 point.
+retiré : 2 / 2
+à droite : index.html Nouveau +2 −0 | Les fichiers se lisent sans erreur. Le programme n'a pas été lancé.
+=== 3) voir, appliquer, annuler
+['+ <h1>Cartes</h1>', '+ <button>Jouer</button>']
+avant : ['README.md']
+après : ['README.md', 'index.html'] | C'est appliqué dans ton projet. | avancement : 4 sur 4
+annulé : ['README.md'] | de nouveau à part : 1 | bouton Annuler parti : True
+=== 4) règles, petite fenêtre, lecteur d'écran, anglais
+gardées : Tout en bleu
+sans nom : []
+1280 déborde : False | saisie visible : True
+900 déborde : False | saisie visible : True
+720 déborde : False | saisie visible : True
+accueil : Fais une page avec un bouton bleuJeu de cartes · 1 fichier à appliquer
+en anglais : NEW JOB | SEND | Not tested yet. | tes mots restent : Fais une page avec un bouton bleu
+=== 5) un travail raté : je le retente ? et ce qui doit toujours marcher
+JE LE RETENTE ? Fais une page avec un bouton bleu Ta phrase exacte ne donne toujours pas la bonne réponse. « lance un dé » devrait répondre « Tu as fait 4. », et répond : Pas compris. OUI, RETENTE NON, LAISSE Ses ratés, du plus fréquent au plus rare Ta phrase exacte ne donne toujours pas la bonne réponse. × 1 | sans nom : []
+déborde : False
+« non » : {}
+« lance un dé » → « Tu as fait 4. » ✕
+retirée : []
+« oui » : le chantier s'ouvre et repart
+erreurs : []

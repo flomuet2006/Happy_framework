@@ -13,7 +13,10 @@ j.parler = lambda *a, **k: None
 j._prononcer = lambda *a: None
 j.notifier = lambda *a, **k: None
 import happy_navigateur as NA
+import ipaddress
+NA._adresses_hote = lambda hote, port: (ipaddress.ip_address("93.184.215.14"),) if not hote.startswith(("127.", "localhost")) else (ipaddress.ip_address("127.0.0.1"),)   # sites simulés : aucune vraie demande DNS
 import happy_cerveau_agent as C
+C._chercher_par_api = lambda mission: None       # l'outil maison interroge de vrais sites : ici, seulement les moteurs simulés
 
 if os.path.exists("/opt/pw-browsers/chromium"):
     os.environ["JARVIS_NAVIGATEUR_EXE"] = "/opt/pw-browsers/chromium"

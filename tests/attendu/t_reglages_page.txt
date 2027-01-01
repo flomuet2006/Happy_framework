@@ -6,7 +6,7 @@
    telephone   ['telephone', 'ouvertes : 0', "tient à l'écran : true"]
    systeme     ['systeme', 'ouvertes : 0', "tient à l'écran : true"]
 === 2) chaque section s'ouvre seule, dans la largeur, avec ses commandes
-   sections : 43 | en défaut : []
+   sections : 44 | en défaut : []
    anciens onglets : [['couts', 'systeme', 'rg-couts'], ['evolution', 'systeme', 'rg-evolution'], ['inconnu', 'general', 'rg-fichiers']]
 === 3) la recherche
    micro          micro True | en tout : True

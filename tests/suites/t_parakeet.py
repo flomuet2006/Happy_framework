@@ -25,6 +25,7 @@ class FauxRt:
 faux_oa = types.ModuleType("onnx_asr")
 faux_oa.load_model = lambda nom, path=None, quantization=None, sess_options=None: (APPELS.append(("charge", nom, quantization)), FauxParakeet())[1]
 sys.modules["onnx_asr"] = faux_oa
+present, E.parakeet_present = E.parakeet_present, lambda: True
 sys.modules.setdefault("onnxruntime", types.ModuleType("onnxruntime")).SessionOptions = FauxRt.SessionOptions
 
 class FauxWhisper:
@@ -74,3 +75,36 @@ print("\n=== 6) voix lointaine (micro intégré) : volume remonté avant la tran
 for nom, pic in (("voix faible", 0.04), ("voix très faible", 0.01), ("voix normale", 0.6), ("silence", 0.0)):
     a = np.zeros(1000, dtype=np.float32); a[::10] = pic
     print(f"   {nom:16} pic {pic:<5} -> {float(np.abs(E.gain_auto(a)).max()):.2f}")
+
+print("\n=== 7) pas encore téléchargé : il arrive en arrière-plan, Whisper écoute en attendant")
+import threading, happy_voix
+E.parakeet_present = present; E._PARAKEET.update(obj=None, echec=False, erreur="", essai=0.0); del os.environ["JARVIS_SANS_MODELE"]
+faux_oa.load_model = lambda nom, path=None, quantization=None, sess_options=None: FauxParakeet()
+os.makedirs(E._dossier_parakeet(), exist_ok=True)                    # le dossier vide laissé par les anciennes versions : c'est lui qui empêchait tout
+FEU, TELECHARGES, NOTES, faux_hub = threading.Event(), [], [], types.ModuleType("huggingface_hub")
+def snapshot_download(depot, local_dir=None, allow_patterns=()):
+    TELECHARGES.append(depot); FEU.wait(10)
+    if len(TELECHARGES) == 1: raise OSError("coupure du réseau")
+    for f in allow_patterns: open(os.path.join(local_dir, f), "w").close()
+faux_hub.snapshot_download = snapshot_download; sys.modules["huggingface_hub"] = faux_hub; j.notifier = lambda t, *a, **k: NOTES.append(t)
+def fini():
+    fin = time.time() + 10
+    while (E._PARAKEET["telechargement"] or any(t.name == "happy-parakeet" for t in threading.enumerate())) and time.time() < fin: time.sleep(.02)
+son = np.zeros(32000, dtype=np.float32); debut = time.time()
+pendant, vite = [E.transcrire(son), E.transcrire(son)], time.time() - debut < 2
+while not TELECHARGES and time.time() - debut < 10: time.sleep(.02)          # il démarre dans son coin : sur un PC occupé, un instant plus tard
+time.sleep(.2); print("   pendant :", repr(pendant[0]), repr(pendant[1]), "| sans attendre :", vite, "| un seul téléchargement :", len(TELECHARGES))
+FEU.set(); fini(); print("   coupure :", E._PARAKEET["erreur"], "|", repr(E.transcrire(son)), "| pas d'acharnement :", len(TELECHARGES))
+E._PARAKEET["essai"] -= 3700; E.transcrire(son); fini(); print("   une heure après :", len(TELECHARGES), NOTES, "|", repr(E.transcrire(son)))
+print("\n=== 8) « Happy » dit seul : Parakeet s'y trompe, Whisper le relit")
+class Son:
+    sample_rate, sample_width, frame_data = 16000, 2, bytes(64000)
+    def get_raw_data(self, **k): return self.frame_data
+def entendu(parakeet, whisper):
+    E._PARAKEET["obj"].recognize = lambda a, sample_rate=16000: parakeet
+    FauxWhisper.transcribe = lambda self, audio, **k: (iter([types.SimpleNamespace(text=whisper, no_speech_prob=0.0, avg_logprob=-0.1)]), None)
+    x = E.depuis_audio_sr(Son()); t = j.trouver_mot_reveil(x.lower())
+    return t if t[0] else j._reveil_second_avis(Son(), x.lower())
+for p, w in (("Апи.", " Happy."), ("Yeah, fine.", " Happy."), ("Jackie, filme mon écran.", " Happy, film mode écramp."), ("Bonjour tout le monde.", " Bonjour tout le monde.")):
+    print("  ", p, "/", w.strip(), "->", entendu(p, w))
+E._PARAKEET["obj"] = None; print("   Whisper seul : pas de deuxième écoute ->", repr(E.second_avis(Son())))

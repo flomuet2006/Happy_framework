@@ -1,0 +1,11 @@
+/* La question « HAPPY a besoin de la caméra » (camera.js), dans la page principale et dans l'hologramme */
+#camera-acces { position: fixed; right: 24px; bottom: 24px; z-index: 400; width: min(340px, calc(100vw - 48px)); box-sizing: border-box; padding: 16px; border-radius: 14px; background: #0b1420; border: 1px solid #4fb8e8; color: #eaf4fb; box-shadow: 0 10px 40px rgba(0, 0, 0, .5); font-size: 14px; line-height: 1.45; }
+#camera-acces b { font-size: 15px; }
+#camera-acces p { margin: 8px 0 0; }
+#camera-acces .ca-suite { color: #a9c3d4; }
+#camera-acces .ca-suite:empty { display: none; }
+#camera-acces div { display: flex; gap: 8px; margin-top: 14px; }
+#camera-acces button { flex: 1 1 auto; min-height: 40px; padding: 8px; border-radius: 8px; border: 1px solid #47667c; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+#camera-acces button.oui { background: #4fb8e8; border-color: #4fb8e8; color: #06121c; font-weight: 600; }
+#camera-acces button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+#camera-acces button[hidden] { display: none; }

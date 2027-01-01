@@ -60,7 +60,7 @@ def travail(demande, *chef):
 
 
 # la phrase de fin est dite juste après le changement d'état : l'attendre aussi, sinon elle tombe dans l'essai suivant (une équipe arrêtée ne dit rien)
-fini = lambda p: attendre(lambda: p["etat"] not in Q.ACTIFS) and (attendre(lambda: VOIX, 0 if p["etat"] == "annule" else 5) or True)
+fini = lambda p: attendre(lambda: p["etat"] not in Q.ACTIFS) and (attendre(lambda: any(v.startswith("L'équipe") for v in VOIX), 0 if p["etat"] == "annule" else 5) or True)
 voir = lambda p: [(x["agent"], x["etat"], x["ia"], x.get("relais", 0)) for x in p["parties"]]
 
 print("=== 1) le chef répartit, les agents se passent le relais, un seul rapport")
@@ -124,6 +124,7 @@ attendre(lambda: p["parties"] and p["parties"][0]["etat"] == "en_cours"); print(
 
 print("=== 8) bilans réels, et rien n'est rejoué après un redémarrage")
 print("  ", {a["nom"]: a["bilan"] for a in Q.etat()["agents"]})
+attendre(lambda: not any(t.name.startswith("happy-equipe-") for t in threading.enumerate()))      # l'équipe arrêtée a fini d'enregistrer
 p["etat"] = "en_cours"; Q._sauver(); Q._projets.clear(); Q._charger(); print("   au redémarrage :", Q._projets[max(Q._projets)]["etat"])
 
 print("=== 8 bis) les binômes : chaque agent a un coéquipier avec une autre IA ; ce qui agit n'est jamais fait deux fois")

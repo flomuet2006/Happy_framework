@@ -1,0 +1,21 @@
+=== 1) à la voix
+« mets le casque » : Casque en ligne.
+les mâchoires se ferment
+puis les écrans s'allument : [True, 'la ouvre', False]
+la barre de boutons est cachée dessous, mais on peut sortir : True True
+=== 2) sans visage
+il le demande : Mets ton visage face à la webcam.
+=== 3) le visage
+en gros plan, au milieu, sans bord vide : True True True | plus de message : True
+le viseur est sur l'œil : True
+tout au bord de l'image, toujours rien de vide : True
+la tête tourne, les écrans aussi : 20 20 True True +20° · +00°
+=== 4) ce qui est écrit est vrai
+processeur, mémoire, disque : True 3
+sa réponse, sans signes : je te réponds | Il fait 4 degrés dehors.
+=== 5) la sortie
+« enlève le casque » : Casque retiré.
+refermé : [False, '', True] | le bouton aussi : False | le visage n'est plus cherché : False
+le bouton l'allume, Échap le retire : False | l'hologramme est toujours là : True
+sans le modèle : Le casque ne trouve pas ton visage (modèle absent). | dans le casque : Le casque ne trouve pas ton visage (modèle absent).
+erreurs : []

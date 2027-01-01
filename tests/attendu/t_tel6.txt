@@ -27,3 +27,16 @@
    /api/siri/jeton  avec le jeton Siri -> 401
    /api/securite    avec le jeton Siri -> 401
    nouveau jeton : l'ancien est révoqué -> 401 | un seul jeton Siri : 1
+=== 6) batterie de l'iPhone : une adresse qui ne sait faire que ça
+   avant le premier envoi : {'ok': True, 'relie': True, 'derniere': None}
+   {'niveau': '84'} -> Batterie reçue : 84 %. 84 None
+   {'niveau': '0,37', 'charge': 'Oui'} -> Batterie reçue : 37 %. 37 True
+   {'niveau': '12 %', 'charge': 'Non'} -> Batterie reçue : 12 %. 12 False
+   {'niveau': '1'} -> Batterie reçue : 1 %. 1 None
+   {'niveau': '100'} -> Batterie reçue : 100 %. 100 None
+   refusés : [400, 400, 400, 400, 400] | le dernier bon reste : 100
+   le jeton de l'adresse n'ouvre rien d'autre : {401} {401}
+   ni celui du téléphone, ni celui de Siri dans l'adresse : 401 401
+   adresse refaite : 401 200
+   sur un autre PC du groupe, un jeton limité le reste : ['', 'batterie', 'siri']
+   téléphone retiré : son adresse ne marche plus : 401

@@ -1,0 +1,79 @@
+=== 1) quand étais-tu absent ?
+absences : 3
+parti de midi cinq à 13 h 30 : le 12 a 12 h et 05
+repassé quatre minutes : la même absence : le 12 a 12 h et 05
+PC éteint la nuit : le 11 a 23 h et 00
+toujours absent (demandé du téléphone) : le 12 a 12 h et 00
+aucune absence connue : depuis ce matin : le 12 a 00 h et 00
+  Qu'est-ce que j'ai raté ? -> le 12 a 12 h et 00
+  happy qu'est-ce que j'ai manqué -> le 12 a 12 h et 00
+  j'ai loupé quoi ? -> le 12 a 12 h et 00
+  qu'est-ce qui s'est passé pendant mon absence -> le 12 a 12 h et 00
+  qu'est-ce que j'ai raté pendant que j'étais parti manger ? -> le 12 a 12 h et 00
+  qu'est-ce que j'ai raté depuis hier ? -> le 11 a 00 h et 00
+  quoi de neuf depuis ce matin -> le 12 a 00 h et 00
+  qu'est-ce que j'ai raté depuis 2 heures -> le 12 a 12 h et 00
+  qu'est-ce que j'ai raté depuis HH:MM ? -> le 12 a 09 h et 30
+  qu'est-ce que j'ai manqué depuis hier 18h -> le 11 a 18 h et 00
+laissées à l'IA : [None, None, None, None, None]
+=== 2) les mails : une personne avant une machine, rien n'est marqué comme lu
+non lus : 4 [('Paul Morel', False), ('Mme Diaz', False), ('Boutique', True), ('Compte', True)]
+précautions : [('lecture seule', True), ('sans marquer lu', True)]
+4 mails non lus | Tu as 4 mails non lus : Paul Morel, Mme Diaz, Boutique. Paul Morel t'écrit : « Samedi ? ». | ['Paul Morel', 'Samedi ?'] | pas un souci : True
+depuis vingt minutes : ['Boutique', 'Compte'] False
+« lis-moi le premier » est celui de l'écran : True
+=== 3) ce que tu as raté
+rangé selon qui l'a dit : __main__
+[rappels] 2 rappels | 2 rappels sont passés : Dentiste, Appeler Léa. | souci : None
+[ecole] 1 nouvelle | Nouvelle note en Maths : 16 sur 20. | souci : None
+[taches] 1 tâche finie | Tâche de fond terminée : Fiche OSI. Le document est prêt. | souci : None
+[messages] 1 message | Internet est revenu. | souci : None
+[mails] 3 mails | Tu as reçu 3 mails : Paul Morel, Boutique, Compte. Paul Morel t'écrit : « Samedi ? ». | souci : À toi de voir
+La tâche 2 attend ton accord : envoyer le mail à lea@x.fr. ['Oui pour la tâche 2', 'Non pour la tâche 2']
+boîte muette, dite : Ta boîte mail ne répond pas : je ne sais pas si tu as reçu quelque chose.
+seulement après ton départ : []
+=== 4) la scène, puis la réponse à l'écran
+titre : Ce que tu as raté
+['ouvrir', 'sujet', 'sujet', 'sujet', 'sujet', 'alerte', 'fin']
+dit : Bonjour Flo. Voici ce qui s'est passé depuis MIDI. 2 rappels sont passés : Dentiste, Appeler Léa. Nouvelle note en Maths : 16 sur 20. Tâche de fond terminée : Fiche OSI. Le document est prêt. Internet est revenu. Tu as reçu 3 mails : Paul Morel, Boutique, Compte. Paul Morel t'écrit : « Samedi ? ». Je prépare une réponse à Paul Morel ?
+boutons : ['Répondre à Paul Morel']
+déjà dit, pas répété : True
+oui : Voilà ma réponse à Paul Morel, à l'écran. Change ce que tu veux, puis dis-moi « envoie ».
+{'acte': 'montrer', 'a': 'paul@x.fr', 'sujet': 'Re: Samedi ?', 'avis': ''} | Salut Paul,
+rien n'est parti : []
+le mail est une donnée pour l'IA : True | sans l'historique cité : True
+=== 5) ce que tu corriges est ce qui part
+corrigé à l'écran : {'ok': True, 'message': ''} | rien n'est parti : []
+mauvaise adresse : « paul » n'est pas une adresse mail. | ni l'ancienne à la place : True Il manque l'adresse. []
+« envoie » : Mail envoyé à paul@x.fr.
+reçu par Paul : paul@x.fr | Re: Samedi ? | Oui, à 18h ! | dans la même conversation : True
+la page le sait : envoye | une seconde fois : None 1
+vieux bouton : Ce mail est déjà parti ou a été remplacé. 1
+« réponds à ... » : Voilà ma réponse à Paul Morel, à l'écran. Change ce que tu veux, puis dis-moi « envoie ».
+ta consigne arrive à l'IA : Ce que l'utilisateur veut répondre : je viens à 19h
+plus court : C'est changé. Relis, puis dis-moi « envoie ». | Réécris-la en suivant cette demande de l'utilisateur : plus court
+autre chose ne l'envoie pas : None 1
+« oui » trop tard : None None 1
+« ne l'envoie pas » : D'accord, je ne l'envoie pas. None retire
+cinq clics, un seul envoi : 1
+voix inconnue : Je ne reconnais pas cette voix : seul le propriétaire peut envoyer un mail. 0
+depuis le téléphone, pas d'envoi : None 0
+oublié depuis une heure : None 0
+sans IA : L'IA ne répond pas, mais le mail pour Paul Morel est ouvert à l'écran : écris ta réponse, puis envoie-la.
+vide, il ne part pas : Le mail est vide. 0
+répondre ailleurs est signalé : secretariat@lycee.fr | La réponse part à secretariat@lycee.fr, pas à l'adresse qui t'a écrit.
+une machine ne reçoit pas de réponse : None
+tout brouillon s'affiche : lea@x.fr | l'IA ne peut pas l'envoyer elle-même : Refusé 0
+celui d'une tâche de fond, non : []
+=== 6) sans la scène, et depuis le téléphone
+par écrit : Voici ce qui s'est passé depuis MIDI. 2 rappels sont passés : Dentiste, Appeler Léa. Nouvelle note en Maths : 16 sur 20. Tâche de fond terminée : Fiche OSI. Le document est prêt. Internet est revenu. Tu as reçu 3 mails : Paul Morel, Boutique, Compte. Paul Morel t'écrit : « Samedi ? ».
+du téléphone, sans tes mails : True messages
+autorisés : True
+écrire du téléphone n'est pas être revenu : True
+rien : Tu n'as rien raté. | Tu n'as rien raté.
+sans boîte reliée : Rien à signaler, mais je n'ai pas accès à tes mails d'ici.
+=== 7) Gmail
+[('Léa', False), ('Infos', True)] | depuis ton départ : True
+avant ton accord, aucun envoi : True
+Mail envoyé à lea@x.fr (via Gmail).
+même conversation : t9 <m2@x> lea@x.fr Re: Photos

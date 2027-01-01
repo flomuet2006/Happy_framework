@@ -32,6 +32,10 @@ HAPPY n'est ni affilié à Sony ni approuvé par Sony. « PlayStation », « PS5
 
 `web/vendor/mermaid.min.js` est la bibliothèque **Mermaid 10.9.8** (mermaid-js, licence MIT), utilisée **telle quelle** pour dessiner dans le Chat IA les diagrammes écrits en texte (UML, MCD…). Le texte de sa licence est dans `web/vendor/mermaid.LICENSE.txt` et doit accompagner toute redistribution.
 
+## js-aruco2 (licence MIT) et marqueurs AprilTag (licence BSD)
+
+`web/vendor/aruco/aruco.mjs` réunit `src/cv.js` et `src/aruco.js` du paquet npm `js-aruco2` 2.0.0 (© Damiano Falcioni, © Juan Mellado, licence MIT), sans autre changement qu'une enveloppe pour les navigateurs. Il cherche les deux marqueurs de la tablette hologramme. Le texte de sa licence est dans `web/vendor/aruco/LICENSE.txt`. Les deux motifs viennent de la famille AprilTag 36h11 (APRIL Robotics Laboratory, université du Michigan, licence BSD à deux clauses).
+
 ## MediaPipe Tasks Vision (licence Apache 2.0)
 
 `web/vendor/mediapipe/` (`vision_bundle.mjs` et `wasm/vision_wasm_internal.*` du paquet npm `@mediapipe/tasks-vision` 1.5.0, non modifiés) : © Google LLC, licence Apache 2.0, pour le suivi des mains dans la page de l'hologramme. La licence et la notice d'origine sont conservées dans le même dossier (`LICENSE`, `NOTICE`). Le modèle `hand_landmarker.task` est téléchargé au premier usage depuis les serveurs de Google, comme pour le suivi fait par le PC.

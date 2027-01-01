@@ -1,0 +1,57 @@
+=== 1) sans réglage, rien ne change
+   prête : False | la fenêtre demande la phrase, comme avant : None {'etat': 'non'}
+Signer les installeurs de HAPPY avec ton téléphone. Ta phrase de passe ne sort pas de cette fenêtre.
+    Rien n'a changé : dis d'abord « prépare la signature » dans l'appli HAPPY de ton téléphone.
+=== 2) préparer, une fois
+   Touche « Préparer » sur la carte et montre ton visage. Reste près de ton PC : tu y taperas ta phrase de passe, une seule fois.
+   la carte : ✍️ SIGNATURE À PRÉPARER | HAPPY | PRÉPARER | ANNULER
+   pas reconnu : True [] {}
+   reconnu, la fenêtre s'ouvre sur le PC : True [['cle_createur.py', 'telephone']] | pas encore prête : True
+Signer les installeurs de HAPPY avec ton téléphone. Ta phrase de passe ne sort pas de cette fenêtre.
+Phrase de passe incorrecte. Encore 2 essai(s).
+Phrase de passe incorrecte. Encore 1 essai(s).
+Phrase de passe incorrecte. Rien n'a changé.
+   trois phrases fausses : True
+Signer les installeurs de HAPPY avec ton téléphone. Ta phrase de passe ne sort pas de cette fenêtre.
+Phrase de passe incorrecte. Encore 2 essai(s).
+C'est prêt : au prochain installeur, ton téléphone te demandera ton visage.
+Pour l'enlever : dis « retire la signature » dans l'appli HAPPY.
+   la bonne : True
+   sur le PC, ni la clé ni la phrase : ['boite', 'publique'] True
+=== 3) signer
+   la fenêtre attend : attente {'etat': 'attente'} | redemandé, même carte : True | autre version : {'etat': 'non'}
+   notification : L'installeur de HAPPY 10.5.0 est prêt. Touche pour le signer et le mettre en ligne, ou non. | sans bouton : True
+   la carte : ✍️ INSTALLEUR À SIGNER | HAPPY 10.5.0 | SIGNER ET PUBLIER | ANNULER | le fichier exact : True
+   bouton seul : 403 | une phrase : (réponse de l'IA) {'etat': 'attente'}
+   pas reconnu : True {'etat': 'attente'}
+   reconnu : signe | la signature est la bonne : True | donnée une seule fois : {'etat': 'inconnu'}
+   le secret n'est gardé nulle part : True
+=== 4) ce qui ne signe pas
+   sans le secret : Ton téléphone n'a pas donné le secret qu'il faut. Rien n'est signé. Dans les Réglages de l'appli, retire le verrouillage, remets-le, puis redis « prépare la signature ».
+   autre téléphone : Ce n'est pas le téléphone que tu as préparé. Rien n'est signé : tape ta phrase de passe sur le PC, ou redis « prépare la signature ».
+   la question reste : {'etat': 'attente'}
+   installeur changé : L'installeur a changé depuis la question. Rien n'est signé. {'etat': 'inconnu'}
+   « non » : D'accord, l'installeur n'est pas publié. {'etat': 'refuse'}
+   treize heures après : Cette demande n'est plus valable. Rien n'est parti.
+   phrase tapée sur le PC à la place : None
+   boîte abîmée : Je n'ai pas pu ouvrir ta clé. Rien n'est signé : tape ta phrase de passe sur le PC.
+=== 5) la fenêtre de fabrication
+  3. Mise en ligne sur GitHub.
+     Ton téléphone te demande ton visage. Pour taper ta phrase de passe ici à la place, appuie sur Entrée.
+     Signé depuis ton téléphone.
+   ton visage : 0 [(['--oui'], True)]
+  3. Mise en ligne sur GitHub.
+     Ton téléphone te demande ton visage. Pour taper ta phrase de passe ici à la place, appuie sur Entrée.
+  Tu as dit non sur ton téléphone. Rien n'a été publié.
+   ton « non » : 1 []
+  3. Mise en ligne sur GitHub.
+     Ton téléphone te demande ton visage. Pour taper ta phrase de passe ici à la place, appuie sur Entrée.
+     Ton téléphone te demande ton visage. Pour taper ta phrase de passe ici à la place, appuie sur Entrée.
+     Signé depuis ton téléphone.
+   HAPPY a redémarré entre-temps : 0 [(['--oui'], True)]
+=== 6) retirer
+   C'est retiré : pour signer un installeur, il faudra ta phrase de passe sur le PC. False
+  3. Mise en ligne sur GitHub.
+   la phrase de passe, comme avant : 0 [([], None)] | Aucun téléphone ne peut signer : rien à retirer.
+   erreurs : []
+fini
