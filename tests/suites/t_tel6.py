@@ -126,4 +126,19 @@ for chemin, corps_ in (("/api/etat", None), ("/api/agent", {"action": "valider"}
 r2 = requests.post(B + "/api/siri/jeton", headers=H, json={}).json()
 print("   nouveau jeton : l'ancien est révoqué ->", requests.post(B + "/api/discuter", headers=HS, json={"texte": "x"}).status_code,
       "| un seul jeton Siri :", sum(1 for a in T.appareils.liste() if a["portee"] == "siri"))
+
+print("\n=== 6) batterie de l'iPhone : une adresse qui ne sait faire que ça")
+def bat(jeton_, **q): return requests.get(B + "/api/batterie/" + jeton_, params=q)
+b1 = requests.post(B + "/api/batterie/jeton", headers=H, json={}).json()["jeton"]; etat_bat = lambda: requests.get(B + "/api/batterie", headers=H).json()
+print("   avant le premier envoi :", etat_bat())
+for q in ({"niveau": "84"}, {"niveau": "0,37", "charge": "Oui"}, {"niveau": "12 %", "charge": "Non"}, {"niveau": "1"}, {"niveau": "100"}):
+    r = bat(b1, **q); d = etat_bat()["derniere"]; print("  ", q, "->", r.json()["message"], d["niveau"], d["charge"])
+print("   refusés :", [bat(b1, niveau=x).status_code for x in ("", "abc", "140", "-3", "٣")], "| le dernier bon reste :", etat_bat()["derniere"]["niveau"])
+HB = {"Authorization": "Bearer " + b1}
+print("   le jeton de l'adresse n'ouvre rien d'autre :", {requests.get(B + c, headers=HB).status_code for c in ("/api/etat", "/api/batterie", "/api/f/notes")}, {requests.post(B + c, headers=HB, json={}).status_code for c in ("/api/discuter", "/api/batterie/jeton", "/api/siri/jeton")})
+print("   ni celui du téléphone, ni celui de Siri dans l'adresse :", bat(jeton, niveau=5).status_code, bat(r2["jeton"], niveau=5).status_code)
+b2 = requests.post(B + "/api/batterie/jeton", headers=H, json={}).json()["jeton"]; print("   adresse refaite :", bat(b1, niveau=50).status_code, bat(b2, niveau=50).status_code)
+autre = M.Appareils(os.path.join(os.environ["HOME"], "autre_pc.json")); autre.fusionner(T.appareils.exporter(), {})
+print("   sur un autre PC du groupe, un jeton limité le reste :", sorted(a["portee"] for a in autre.liste()))
+T.appareils.revoquer(T.appareils.verifier(jeton)["id"]); print("   téléphone retiré : son adresse ne marche plus :", bat(b2, niveau=50).status_code)
 T.arreter()

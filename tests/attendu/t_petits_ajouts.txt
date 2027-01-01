@@ -1,0 +1,46 @@
+=== 1) le thème à la voix
+  Mets le thème violet : Thème Violet Veronica. | violet None
+  thème rouge : Thème Rouge alerte. | rouge None
+  change de thème : Thème Orange fusion. | orange None
+  thème précédent : Thème Rouge alerte. | rouge None
+  mets-toi en vert : Thème Vert Néon. | vert None
+  passe en clair : Me voilà en clair. | vert clair
+  mode sombre : Me voilà en sombre. | vert sombre
+  mets le thème bleu blanc rouge : Thème Bleu Blanc Rouge. | bbr sombre
+  thème été 2026 : Thème Été 2026. | perso:z1 sombre
+  mets le thème pizza : Je n'ai pas de thème « pizza ». Dis « quels thèmes as-tu ? » pour la liste. | perso:z1 sombre
+  la liste : Tu as le thème Été 2026. Il y a aussi : Cyan Arc, Rouge Forg
+  pas pour lui : []
+  mêmes noms que la page : True | mêmes thèmes : True
+  dans un mode qui a ses couleurs, ta couleur passe devant : mienne
+  la nuit : C'est noté : clair. En mode Nuit, l'écran reste sombre.
+=== 2) dans les autres langues
+  en ['Thème Rouge alerte.', 'Me voilà en sombre.', 'la webcam', 'la webcam', 'Mode Nuit. Tout est calme : réponses écrites, aucune alerte, écran assombri.']
+  es ['Thème Rouge alerte.', 'Me voilà en sombre.', 'la webcam']
+  de ['Thème Bleu abysse.', 'Me voilà en sombre.', 'la webcam']
+  ja ['Thème Rouge alerte.', 'Me voilà en sombre.', 'Thème Bleu abysse.', 'la webcam']
+=== 3) « regarde-moi »
+   Tu portes un pull bleu.
+  sans rien d'ouvert : Tu portes un pull bleu. ['ouverte', 'rendue'] | couleurs à l'endroit : True | la question part avec : Question de l'utilisateur : Regarde-moi
+  Tu me vois ? True
+  Qu'est-ce que je tiens dans la main ? True
+  comment tu me trouves ? True
+  décris-moi True
+  tu peux me regarder ? True
+  comment je suis habillé ? True
+  pas pour lui : []
+  la webcam sert aux gestes : son image, sans l'ouvrir une deuxième fois : True 1
+  l'IA seule ne peut pas regarder : Je ne regarde par la webcam que si tu me le demandes : dis « regarde-moi ». 0
+  mais si tu en parles, oui : Tu portes un pull bleu.
+  de loin, jamais : None Je ne regarde par la webcam que si tu me le d []
+  cache fermé : Je ne vois que du noir : vérifie le cache de la webcam, ou allume une lampe.
+  webcam muette : La webcam ne répond pas. Vér
+  sans IA qui voit : Je ne peux pas te regarder sans IA : connecte une IA qui voit les images da
+  aucune photo gardée : []
+  jamais dans un plan, réservé aux IA avec compte : True True
+=== 4) dans les vraies pages
+  dit : Thème Rouge alerte.
+  la page change tout de suite : #5ad8ff -> #ff3b4e
+  en clair : clair
+  l'hologramme tient la webcam, il donne son image : Tu portes un pull bleu. (1280, 720) | pas de deuxième ouverture : True
+  erreurs : []

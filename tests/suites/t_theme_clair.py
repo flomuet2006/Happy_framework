@@ -27,10 +27,10 @@ with sync_playwright() as pw:
     page = page_prete(nav, url, erreurs=ERREURS)
 
     print("=== 1) chaque couleur de texte sur chaque surface : 4,5 pour 1 au moins, 7 en contraste renforcé")
-    print("  les 16 thèmes  :", page.evaluate("() => { " + PLUS_FAIBLE + """
+    print("  les thèmes  :", page.evaluate("() => { " + PLUS_FAIBLE + """
         return ["clair", "sombre"].flatMap(l => [false, true].map(fort => `${l}${fort ? " renforcé" : ""} : ` + (P.ORDRE.filter(n => faible(P.palette(n, l, null, fort)) < (fort ? 7 : 4.5)).join(" ") || "tous lisibles"))); }"""),
           "| thèmes :", page.evaluate("JarvisPalette.ORDRE.length"))
-    print("  les ambiances des modes et les 16 thèmes, de 100 à 60 % de luminosité :", page.evaluate("() => { " + PLUS_FAIBLE + """ const rates = [];
+    print("  les ambiances des modes et les thèmes, de 100 à 60 % de luminosité :", page.evaluate("() => { " + PLUS_FAIBLE + """ const rates = [];
         const essai = (theme, actuel, couleur) => { for (const l of ["clair", "sombre"]) for (const fort of [false, true]) for (const luminosite of [100, 80, 60])
           if (faible(HappyModes.palette(theme, l, fort, { actuel, valeurs: { couleur, luminosite } }), 1 - luminosite / 100) < 4.5) rates.push([theme, actuel, l, fort, luminosite].join(" ")); };
         for (const actuel of ["travail", "concentration", "silence", "nuit"]) essai("stark", actuel, "mode");

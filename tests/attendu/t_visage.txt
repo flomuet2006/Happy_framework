@@ -1,3 +1,10 @@
+=== 0. Réservée au créateur : chez les autres, rien
+empreinte d'une ancienne version effacée : True
+clé présente mais refusée, empreinte gardée : True
+état : True False []
+voix : La reconnaissance du visage n'est pas proposée dans cette version de HAPPY. | True | téléphone : True
+réglages : [True, True, True, True]
+appels directs : [True, True, True] | webcam jamais ouverte : True
 === 1. Calculs
 cosinus identique / opposé : 1.0 -1.0
 moyenne normée : [0.995, 0.1]

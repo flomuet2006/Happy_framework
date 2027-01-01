@@ -23,6 +23,8 @@ import threading
 import time
 import unicodedata
 
+import happy_camera
+
 _core = None
 DELAI_DEPART_S = 30            # le temps de partir après avoir armé
 REPOS_ALERTE_S = 120           # pas plus d'une alerte toutes les 2 minutes
@@ -91,7 +93,7 @@ def photo_webcam() -> str:
     except ImportError:
         return ""
     index = int(_core.CONFIG.get("gestes_camera", 0) or 0)
-    cam = cv2.VideoCapture(index, cv2.CAP_DSHOW) if os.name == "nt" else cv2.VideoCapture(index)
+    cam = happy_camera.capture(cv2, index, cv2.CAP_DSHOW if os.name == "nt" else None)
     _voyant(True)
     try:
         if not cam.isOpened():
@@ -188,7 +190,7 @@ def _surveiller(arret: threading.Event):
         try:
             import cv2
             index = int(_core.CONFIG.get("gestes_camera", 0) or 0)
-            cam = cv2.VideoCapture(index, cv2.CAP_DSHOW) if os.name == "nt" else cv2.VideoCapture(index)
+            cam = happy_camera.capture(cv2, index, cv2.CAP_DSHOW if os.name == "nt" else None)
             _voyant(True)
             mouvement = DetecteurMouvement()
         except Exception:

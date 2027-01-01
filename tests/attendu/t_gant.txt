@@ -1,0 +1,23 @@
+=== 1) à la voix
+sans gant, « tire » n'est pas pour lui : None
+« mets le gant » : Montre-moi ta main.
+le modèle et l'aide s'effacent : ['hidden', 'none'] | la croix reste dans l'écran : True
+=== 2) il se pose
+le poignet d'abord, le réacteur à la fin : [True, False]
+complet : ['Left', True]
+il couvre la main : True | ses pixels : [True, True]
+=== 3) le dos ou la paume
+vue : dos
+chargé seulement si c'est la paume : True
+la paume vers la webcam, le réacteur se charge : True | il éclaire l'image : 1
+=== 4) il tire
+« tire » : Voilà.
+le coup part, le réacteur se vide : 1 True
+la main poussée en avant, il tire tout seul : True
+un panneau touché s'envole : [True, 0]
+=== 5) la main s'en va
+plus de gant à l'écran : [] True
+elle revient vite, il est déjà mis : True
+« enlève le gant » : Gant rangé.
+il s'en va : [False, True, False]
+erreurs : []

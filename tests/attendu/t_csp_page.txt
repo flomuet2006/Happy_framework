@@ -7,6 +7,7 @@
    ok   hud.html : rien de refusé [] []
    ok   bulle.html : rien de refusé [] []
    ok   hologramme.html : rien de refusé [] []
+   ok   dev.html : rien de refusé [] []
 === 3) ce qui doit être refusé
    ok   un code posé dans la page ne s'exécute pas
    ok   un script d'un site est refusé

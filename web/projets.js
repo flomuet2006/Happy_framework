@@ -42,6 +42,8 @@ function barres() {
   });
 }
 function allerA(ou) {
+  if (O.choisir) return;                                                        // dans HAPPY-DEV : la liste seulement
+  if (ou === "liste" && O.versDev && O.versDev()) return;                       // la liste est dans HAPPY-DEV, quand il est là
   if (ou === "editeur") { O.aller("atelier"); return; }
   $("#p-projets").dataset.vue = ou;
   O.aller("projets");
@@ -94,7 +96,7 @@ const infos = p => p.present ? `${nbFichiers(p)}${p.langages.length ? ` · <span
 
 function carte(p, etat = true) {
   return `<article class="pj-carte${p.actif ? " actif" : ""}">${boutonOuvrir(p, `${nom(p)}<small>${infos(p)}</small>${p.note ? `<em translate="no">${esc(p.note)}</em>` : ""}<small>Modifié le ${date(activite(p), true)}</small>`, "pj-ouvrir")}
-    <footer>${etat ? choixStatut(p) : ""}${echeance(p)}${plus(p)}</footer></article>`;
+    <footer>${etat ? choixStatut(p) : ""}${echeance(p)}${O.fichiers && p.present ? `<button type="button" class="pj-plus" data-fichiers="${esc(p.id)}" aria-label="Fichiers de ${esc(p.nom)}" title="Voir les fichiers">▤</button>` : ""}${plus(p)}</footer></article>`;
 }
 const RENDU = {
   cartes: l => `<div class="pj-cartes">${l.map(p => carte(p)).join("")}</div>`,
@@ -131,7 +133,8 @@ export function initListeProjets(outils) {
   champ.onkeydown = e => { if (e.key === "Enter") zone.querySelector("[data-ouvrir]:not(:disabled)")?.click(); };
   zone.addEventListener("click", e => {
     const b = e.target.closest("button"); if (!b) return;
-    if (b.dataset.ouvrir) ouvrir(b.dataset.ouvrir, "fichiers");
+    if (b.dataset.ouvrir) O.choisir ? O.choisir(projets.find(p => p.id === b.dataset.ouvrir)) : ouvrir(b.dataset.ouvrir, "fichiers");
+    else if (b.dataset.fichiers) O.fichiers(b.dataset.fichiers);
     else if (b.dataset.modifier) modifier(projets.find(p => p.id === b.dataset.modifier));
     else if (b.dataset.vue) { vue = b.dataset.vue; rendre(); regler("vue", vue); }
     else if (b.dataset.a === "ajouter") O.choisirDossier();
@@ -140,7 +143,7 @@ export function initListeProjets(outils) {
   document.addEventListener("happy:flux", async ({ detail: m }) => {            // « ouvre le projet… » dit à la voix
     if (m.type !== "projets") return;
     const r = await O.api("projets"); recevoir(r);
-    if (m.vue === "fichiers" && r) O.dossierOuvert(r.dossier);
+    if (m.vue === "fichiers" && r) { O.dossierOuvert(r.dossier); O.montrer && O.montrer(); }
     allerA(m.vue);
   });
   charger();

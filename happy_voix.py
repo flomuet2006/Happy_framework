@@ -16,6 +16,7 @@ import subprocess
 import threading
 import time
 
+import happy_os
 import happy_pannes
 
 _core = sys.modules.get("happy") or sys.modules["__main__"]
@@ -296,6 +297,7 @@ def _noter_parole(texte: str):
         _core.LATENCE["derniere_s"] = round(maintenant - _core.LATENCE["fin_parole"], 2)
         _core.LATENCE["mesures"].append(_core.LATENCE["derniere_s"])
         _core.LATENCE["fin_parole"] = 0.0
+        _core.logger.info("Voix : réponse %.1f s après la fin de ta phrase.", _core.LATENCE["derniere_s"])
 
 
 def est_echo(texte: str, fenetre_s: float = 15.0, seuil: float = 0.5) -> bool:
@@ -718,7 +720,8 @@ def _jouer_fichier_audio(chemin: str) -> bool:
                 _core._enveloppe_parole = (time.time(), env, 0.03) if env else None
             except Exception:
                 _core._enveloppe_parole = None
-            winsound.PlaySound(chemin, winsound.SND_FILENAME)
+            if not os.environ.get("JARVIS_TEST"):                # un test ne parle jamais pour de vrai
+                winsound.PlaySound(chemin, winsound.SND_FILENAME)
             return True
         except Exception:
             _core.logger.exception("Lecture WAV (winsound) impossible.")
@@ -1089,6 +1092,8 @@ def reconnaitre(r, audio) -> str:
 def transcription_locale_obligatoire() -> bool:
     """Indique si la transcription locale est active sans repli réseau."""
     ec = vars(_core).get("_ecoute")
+    if happy_os.paquet_store() and _core.CONFIG.get("audio_en_ligne_accord") is not True:
+        return True                                        # version du Store : rien ne part sans accord, même si happy_ecoute manque
     mode = str(_core.CONFIG.get("transcription_locale", "auto")).lower()
     if mode in ("oui", "true", "1", "on", "strict"):
         return True
@@ -1237,6 +1242,14 @@ def _voix_etrangere() -> bool:
         return False
 
 
+def _moteur_ecoute() -> str:
+    ec = vars(_core).get("_ecoute")
+    try:
+        return str(ec.etat().get("modele") or "?") if ec is not None and ec.active() else "en ligne"
+    except Exception:
+        return "?"
+
+
 def ecouter_micro(silencieux: bool = False, delai: float = 5, limite: float = 8,
                   voix_connues: bool = False, sans_pause: bool = False) -> str:
     """Capture une phrase au micro et la transcrit en texte.
@@ -1269,7 +1282,7 @@ def ecouter_micro(silencieux: bool = False, delai: float = 5, limite: float = 8,
             fin = max(0.3, min(1.5, float(_core.CONFIG.get("fin_de_phrase_s", 0.6) or 0.6)))
             r.pause_threshold = fin                          # silence qui termine ta phrase (avant : 0,8 s)
             r.non_speaking_duration = min(fin, 0.4)
-            if silencieux and _core._CALIBRAGE["seuil"] and time.time() - _core._CALIBRAGE["t"] < 60:
+            if (silencieux or voix_connues) and _core._CALIBRAGE["seuil"] and time.time() - _core._CALIBRAGE["t"] < 60:
                 r.energy_threshold = _core._CALIBRAGE["seuil"]     # conversation : pas de recalibrage à chaque tour
             else:
                 r.adjust_for_ambient_noise(source, duration=0.2 if silencieux else 0.5)
@@ -1300,6 +1313,7 @@ def ecouter_micro(silencieux: bool = False, delai: float = 5, limite: float = 8,
         if voix_connues and _voix_etrangere():
             _core.logger.info("Micro : « %s » ignoré (voix inconnue).", texte[:80])
             return ""
+        _core.logger.info("Micro : %.1f s de voix, écrite %.1f s après la fin (%s).", DERNIERE_CAPTURE["duree"], time.time() - _core.LATENCE["fin_parole"], _moteur_ecoute())
         _core._sortie(f"Toi > {texte}")
         return texte
     except _core.sr.UnknownValueError:
@@ -1548,7 +1562,7 @@ def _alternatives_google(r, audio) -> list:
     Liste vide si Whisper local est actif, si la phrase est longue, ou en cas d'erreur (jamais bloquant)."""
     try:
         ec = vars(_core).get("_ecoute")
-        if ec is not None and ec.active():
+        if (ec is not None and ec.active()) or _core.transcription_locale_obligatoire():
             return []
         if len(audio.frame_data) / float(audio.sample_rate * audio.sample_width) > 3.0:
             return []
@@ -1557,6 +1571,23 @@ def _alternatives_google(r, audio) -> list:
         return [str(a.get("transcript", "")) for a in alts[1:6] if a.get("transcript")]
     except Exception:
         return []
+
+
+def _reveil_second_avis(audio, texte: str) -> tuple:
+    """(trouvé, reste) : « Happy » cherché par le deuxième moteur. La suite de la phrase reste celle du premier, plus juste."""
+    ec = vars(_core).get("_ecoute")
+    try:
+        avis = ec.second_avis(audio) if ec is not None and hasattr(ec, "second_avis") else ""
+    except Exception:
+        _core.logger.warning("Veille : la deuxième écoute a échoué.", exc_info=True)
+        return False, ""
+    trouve, reste = _core.trouver_mot_reveil((avis or "").lower())
+    if not trouve or not reste:
+        return trouve, ""
+    morceaux = re.split(r",\s*", texte, maxsplit=1)
+    if len(morceaux) == 2 and len(morceaux[0].split()) <= 3:
+        return True, morceaux[1].strip(" ,.!?;:")
+    return True, (" ".join(texte.split()[1:]) or reste).strip(" ,.!?;:")
 
 
 def attendre_mot_reveil(arret: "threading.Event" = None) -> str:
@@ -1581,18 +1612,21 @@ def attendre_mot_reveil(arret: "threading.Event" = None) -> str:
             _core._mesurer_source(source)
             r.adjust_for_ambient_noise(source, duration=0.5)
             _core._appliquer_sensibilite(r)
+            fin = max(0.3, min(1.5, float(_core.CONFIG.get("fin_de_phrase_s", 0.6) or 0.6)))
+            r.pause_threshold, r.non_speaking_duration = fin, min(fin, 0.4)
             while not (arret and arret.is_set()):
                 debut_capture = time.time()
                 try:
                     audio = r.listen(source, timeout=3, phrase_time_limit=6)
                 except _core.sr.WaitTimeoutError:
                     continue
+                fin_capture = time.time() - r.pause_threshold
                 if _core.PAROLE["en_cours"]:
                     continue                      # HAPPY parle : c'est sa voix dans les enceintes (sa phrase dit souvent « Happy »)
                 try:
                     texte = _core.reconnaitre(r, audio).lower()
                 except _core.sr.UnknownValueError:
-                    continue
+                    texte = ""
                 except _core.sr.RequestError:
                     # service de reconnaissance injoignable : on évite de
                     # boucler à pleine vitesse sur une erreur réseau.
@@ -1606,6 +1640,13 @@ def attendre_mot_reveil(arret: "threading.Event" = None) -> str:
                         if trouve:
                             texte = alt.lower()
                             break
+                if not trouve:
+                    trouve, reste = _core._reveil_second_avis(audio, texte)
+                    if trouve and not texte:
+                        _core._observer_locuteur(audio)
+                    texte = texte or ("happy" if trouve else "")
+                if not trouve and texte:          # jamais ce qui a été dit : seulement qu'on l'a entendu, pour comprendre un réveil raté
+                    _core.logger.info("Veille : phrase entendue sans le mot « %s » (%d mots).", _core.MOT_REVEIL, len(texte.split()))
                 if trouve and _core._ma_voix(texte, debut_capture):
                     _core.logger.info("Veille : « %s » ignoré (c'est ma propre voix).", texte[:80])
                     continue
@@ -1613,6 +1654,8 @@ def attendre_mot_reveil(arret: "threading.Event" = None) -> str:
                     _core.logger.info("Veille : « %s » ignoré (voix inconnue).", texte[:80])
                     continue
                 if trouve and not _core._reveil_ignore():
+                    _core._CALIBRAGE.update(seuil=r.energy_threshold, t=time.time())       # la commande qui suit s'écoute tout de suite, sans recalibrer sur ta voix
+                    _core.LATENCE["fin_parole"] = fin_capture
                     return reste
     except (OSError, AttributeError, IOError) as e:
         _core.logger.exception("Micro indisponible pendant la veille.")

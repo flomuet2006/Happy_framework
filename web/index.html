@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="clair.css">
 <link rel="stylesheet" href="modes.css">
 <link rel="stylesheet" href="capteurs.css">
+<link rel="stylesheet" href="camera.css">
 <script src="langue.js"></script>
 </head>
 <body data-page="chat">
@@ -63,13 +64,14 @@
       <button data-page="hologramme"><i>◬</i>Hologramme</button>
       <button data-page="atelier"><i>⌘</i>Atelier</button>
       <button data-page="projets"><i>▤</i>Projets</button>
+      <button id="nav-dev" type="button" hidden title="Développer en discutant, y compris HAPPY lui-même"><i>⌥</i>HAPPY-DEV</button>
       <button data-page="applis"><i>▦</i>Applis</button>
       <div class="nav-groupe" title="Ce qui donne son énergie à HAPPY : ses IA et ses outils">Réacteur</div>
       <button data-page="mesia"><i>☁</i>Mes IA</button>
       <button data-page="mcp"><i>⬡</i>Outils MCP<span class="badge-maj cache" id="nav-mcp" title="Une action attend ton accord">1</span></button>
       <div class="nav-groupe" title="Ton PC et HAPPY lui-même : réparer, entretenir, régler">Armure</div>
       <button data-page="docteur"><i>⚕</i>Entretien<span class="badge-maj cache" id="nav-maj" title="Une mise à jour est disponible">1</span></button>
-      <button data-page="signalements" id="nav-signalements" hidden><i>⚑</i>Signalements</button>
+      <button data-page="signalements" id="nav-signalements" hidden><i>⚑</i>Signalements<span class="badge-maj cache" id="nav-sig" title="Nouveaux signalements">0</span></button>
       <button data-page="reglages"><i>⚙</i>Réglages</button>
     </nav>
     <div class="pied-rail"><div class="ia" id="rail-ia">Moteur IA</div><div id="rail-modele" style="margin-top:5px"></div><div id="rail-version" style="margin-top:5px"></div><a class="essai-maquette" id="essai-coque" href="#" hidden></a></div>
@@ -377,7 +379,8 @@
         <div class="tete">Réparations<span class="extra" id="dr-selection"></span></div>
         <div class="m-corps">
           <div id="dr-resultat" class="dr-resultat" hidden></div>
-          <p class="m-intro">Les réparations marquées <b class="dr-badge admin">admin</b> passent par la fenêtre d'autorisation de Windows. Celles marquées <b class="dr-badge ann">annulable</b> se défont en un clic ci-dessous. Tes documents ne sont jamais supprimés.</p>
+          <p class="m-intro" id="dr-intro-sans-admin" hidden>Un clic sur « Annuler » défait une réparation annulable. Tes documents ne sont jamais supprimés.</p>
+          <p class="m-intro" id="dr-intro-admin">Les réparations marquées <b class="dr-badge admin">admin</b> passent par la fenêtre d'autorisation de Windows. Celles marquées <b class="dr-badge ann">annulable</b> se défont en un clic ci-dessous. Tes documents ne sont jamais supprimés.</p>
           <button class="btn primaire" id="dr-appliquer" disabled>Réparer la sélection</button>
           <div class="bs-titre">Historique</div>
           <div id="dr-journal" class="dr-journal"></div>
@@ -539,17 +542,25 @@
         <div class="tete">Signalements</div>
         <div class="rg-corps"><div class="rg-bloc">
     <div id="ret-ouvrir">
-      <h3>Ouvrir ta boîte aux retours</h3>
-      <p class="sous">À faire une seule fois, avec un compte Cloudflare gratuit. HAPPY crée la boîte tout seul. Le jeton sert une fois et n'est pas gardé.</p>
-      <ol class="ret-liste"><li><a href="https://dash.cloudflare.com/profile/api-tokens?permissionGroupKeys=%5B%7B%22key%22%3A%22workers_scripts%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%22workers_kv_storage%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%22account_settings%22%2C%22type%22%3A%22read%22%7D%5D&amp;accountId=*&amp;zoneId=all&amp;name=HAPPY%20retours" target="_blank" rel="noopener">Ouvre cette page Cloudflare</a> : les droits sont déjà cochés.</li><li>Crée le jeton, copie-le et colle-le ici.</li></ol>
-      <div class="rangee" style="padding:6px 0"><input class="champ" id="ret-jeton" type="password" autocomplete="off" placeholder="Jeton Cloudflare" aria-label="Jeton Cloudflare"><button class="btn primaire" id="ret-creer">Créer ma boîte</button></div>
+      <h3>Ouvrir ta boîte aux signalements</h3>
+      <p class="ret-intro">Chaque HAPPY envoie ses erreurs et ses messages, chiffrés, dans une boîte à toi chez Cloudflare. Ton HAPPY les relève, et toi seul peux les lire. C'est gratuit, et à faire une seule fois.</p>
+      <div class="ret-ouverture"><ol class="ret-etapes">
+        <li><b>Ouvre Cloudflare</b><p>Connecte-toi, ou crée un compte gratuit. Le formulaire est déjà rempli : ne change rien.</p>
+          <a class="btn primaire" id="ret-cloudflare" href="https://dash.cloudflare.com/profile/api-tokens?permissionGroupKeys=%5B%7B%22key%22%3A%22workers_scripts%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%22workers_kv_storage%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%22account_settings%22%2C%22type%22%3A%22read%22%7D%5D&amp;accountId=*&amp;zoneId=all&amp;name=HAPPY%20retours" target="_blank" rel="noopener">Ouvrir Cloudflare</a></li>
+        <li><b>Crée le jeton</b><p>Tout en bas, choisis « 7 days » pour l'expiration, clique sur « Continue to summary », puis sur « Create Token ». Cloudflare affiche une longue suite de caractères, une seule fois : copie-la.</p></li>
+        <li><b>Colle-le ici</b><p>C'est comme un mot de passe : ne l'envoie à personne. HAPPY s'en sert une fois et ne le garde pas.</p>
+          <div class="ret-coller"><input class="champ" id="ret-jeton" type="password" autocomplete="off" placeholder="Jeton Cloudflare" aria-label="Jeton Cloudflare"><button class="btn primaire" id="ret-creer">Créer ma boîte</button></div></li>
+      </ol>
+      <ul class="ret-trajet" aria-label="Le trajet d'un signalement">
+        <li><i aria-hidden="true">✎</i><b>Chez les autres</b><span>Ils cliquent sur « Signaler un problème ». Ils n'ont rien à installer ni à créer.</span></li>
+        <li><i aria-hidden="true">✉</i><b>Ta boîte</b><span>Le signalement y attend, chiffré, 30 jours au plus.</span></li>
+        <li><i aria-hidden="true">⚑</i><b>Cette page</b><span>HAPPY le relève tout seul, toutes les 30 minutes, et te prévient.</span></li>
+      </ul></div>
     </div>
     <div id="ret-recus" hidden>
-      <h3>Ce que rencontrent tes utilisateurs</h3>
-      <p class="sous" id="ret-bilan"></p>
-      <div class="rangee" style="padding:0 0 6px"><button class="btn primaire" id="ret-relever">Relever la boîte</button><button class="btn" id="ret-verrouiller">Verrouiller</button></div>
-      <div id="ret-erreurs"></div>
-      <div id="ret-mots" hidden><h3>Leurs messages</h3><div id="ret-messages"></div></div>
+      <div class="ret-tuiles" id="ret-tuiles" role="group" aria-label="Que montrer"></div>
+      <div class="ret-barre"><button class="btn primaire" id="ret-relever">Relever la boîte</button><button class="btn" id="ret-essai">Tester la boîte</button><button class="btn" id="ret-verrouiller">Verrouiller</button><span class="sous" id="ret-bilan"></span></div>
+      <div id="ret-liste"></div>
     </div>
     <p class="sous" id="ret-suivi" role="status"></p>
         </div></div>
@@ -687,7 +698,7 @@
   <div class="lg-choix" id="lg-choix" role="radiogroup" aria-labelledby="lg-titre"></div>
   <p class="sous" id="lg-note"></p>
   </div></details>
-  <details class="rg-pli" id="rg-couleurs" name="rg-general" data-mots="thème fond"><summary><h3>Couleurs</h3><small>16 thèmes prêts, ou crée le tien</small></summary><div class="rg-dedans">
+  <details class="rg-pli" id="rg-couleurs" name="rg-general" data-mots="thème fond"><summary><h3>Couleurs</h3><small>17 thèmes prêts, ou crée le tien</small></summary><div class="rg-dedans">
   <div class="themes" id="themes"></div>
   <div class="rangee" style="padding:10px 0 0"><button class="btn" id="at-ouvrir">Créer mon thème</button><button class="btn" id="at-hasard">🎲 Surprends-moi</button></div>
   <div id="atelier" class="atelier" hidden>
@@ -737,7 +748,7 @@
   <div class="rangee" style="padding:0 0 6px"><input class="champ" id="pf-nom" placeholder="Nom du nouveau profil (ex : Léa)" maxlength="30" autocomplete="off"><button class="btn primaire" id="pf-add">Créer</button></div>
   <p class="sous" id="pf-msg"></p>
   </div></details>
-  <details class="rg-pli" id="rg-reconnaitre" name="rg-general" data-mots="profils visage voix webcam invité"><summary><h3>Me reconnaître</h3><small>À ta voix ou à ton visage</small></summary><div class="rg-dedans">
+  <details class="rg-pli" id="rg-reconnaitre" name="rg-general" data-mots="profils visage voix webcam invité"><summary><h3>Me reconnaître</h3><small id="vi-resume">À ta voix</small></summary><div class="rg-dedans">
   <div class="bascule"><span>Reconnaître qui parle (profil choisi à la voix) <b id="lo-val"></b></span><button class="btn" id="lo-actif">—</button></div>
   <div class="bascule"><span>· Mode invité : une voix inconnue n'a droit qu'aux actions sans risque</span><button class="btn" id="lo-invite">—</button></div>
   <div class="bascule"><span>· En veille et en conversation, ignorer les voix inconnues (un cours, la télé…)</span><button class="btn" id="lo-connues">—</button></div>
@@ -747,10 +758,12 @@
   <p class="sous">« Mode invité » : par l'IA, elle peut seulement lire (météo, agenda, notes). Ni modification, ni plan, ni travail de fond.</p>
   <p class="sous">Ce qui reste possible dans tous les cas si HAPPY l'écoute : les ordres simples sans confirmation, comme le volume, ouvrir une application, verrouiller le PC, un minuteur ou une note.</p>
   <div id="lo-liste"></div>
+  <div id="vi-bloc" hidden>
   <div class="bascule"><span>Reconnaître qui est devant le PC à l'ouverture de HAPPY (visage) <b id="vi-val"></b></span><button class="btn" id="vi-ouverture">—</button></div>
   <div class="bascule"><span>Proposer un profil à un visage inconnu (rien n'est enregistré sans son oui)</span><button class="btn" id="vi-nouveaux">—</button></div>
   <div id="vi-liste"></div>
   <p class="sous">Comme sur un téléphone : « Configurer », puis regarde la webcam et tourne lentement la tête. Empreinte de 128 nombres, pas de photo, gardée sur ce PC dans un fichier protégé par ton compte ; elle s'efface avec le profil. Une webcam ordinaire n'a pas de capteur infrarouge : une bonne vidéo de toi pourrait la tromper.</p>
+  </div>
   <p class="sous" id="lo-msg">« Apprends ma voix » (ou le bouton ci-dessus), puis dis 3 phrases au micro du PC. L'empreinte reste sur ce PC, protégée de la même façon ; ce n'est pas une serrure (une voix imitée ou enregistrée peut tromper).</p>
   </div></details>
   <details class="rg-pli" id="rg-cours" name="rg-general" data-mots="à retenir prof"><summary><h3>Cours et notes</h3><small>Fiches de révision et notes prises en cours</small></summary><div class="rg-dedans">
@@ -1128,6 +1141,9 @@
   <div class="rangee" style="padding:0"><button class="btn" id="v-bienvenue">Relancer l'assistant de démarrage</button><button class="btn danger" id="v-quitter-app">Quitter HAPPY</button></div>
   </div></details>
   <details class="rg-avance"><summary>Réglages avancés</summary>
+  <details class="rg-pli" id="rg-dev" name="rg-systeme" data-mots="développer code application améliorer"><summary><h3>HAPPY-DEV</h3><small>Créer des applications et améliorer HAPPY en discutant</small></summary><div class="rg-dedans">
+  <div class="bascule"><span>HAPPY-DEV dans la barre du haut (sinon, Atelier et Projets reviennent dans le menu)</span><button class="btn" id="dv-actif" type="button">—</button></div>
+  </div></details>
   <details class="rg-pli" id="rg-evolution" name="rg-systeme" data-mots="évolution leçons autonomie"><summary><h3>HAPPY se perfectionne</h3><small>Il apprend de ses erreurs, avec ton accord</small></summary><div class="rg-dedans">
   <p class="sous" id="ev-etat"></p>
   <div class="bascule"><span>Niveau d'autonomie</span><select class="champ court" id="ev-niveau" style="max-width:52%"><option value="off">Désactivée (aucun journal)</option><option value="proposer">Proposer (je valide tout)</option><option value="autonome">Autonome (leçons sûres appliquées seules)</option></select></div>

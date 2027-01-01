@@ -4,11 +4,16 @@
    outils : en_cours | Préparation (fait) > Outils de test (ici indet) > Tests > Ton « oui » > Envoi | J'installe les outils de test de GitHub (une seule fois).
    tests : en_cours | Préparation (fait) > Outils de test (fait) > Tests (ici) > Ton « oui » > Envoi | 34 tests sur 91 · encore 5 min environ
    barre des tests : 37.3 | conversation au-dessus : True | Activité : Envoi de carnet sur GitHub34 tests sur 91 · encore 5 min environ
-   correction : en_cours | Préparation (fait) > Outils de test (fait) > Tests (fait) > Correction (ici indet) > Ton « oui » > Envoi | 1 test(s) en échec : je cherche la cause et j'essaie de corriger.
-   tests relances : en_cours | Préparation (fait) > Outils de test (fait) > Tests (ici) > Correction (fait) > Ton « oui » > Envoi | 0 tests sur 91
-   accord : accord | Préparation (fait) > Outils de test (fait) > Tests (fait) > Correction (fait) > Ton « oui » (ici) > Envoi | Tout est prêt : réponds « oui » pour publier.
-   envoi : en_cours | Préparation (fait) > Outils de test (fait) > Tests (fait) > Correction (fait) > Ton « oui » (fait) > Envoi (ici indet) | J'envoie sur GitHub et je vérifie chaque fichier.
-   fini : fini | Préparation (fait) > Outils de test (fait) > Tests (fait) > Correction (fait) > Ton « oui » (fait) > Envoi (fait) | Envoyé : il reste à fusionner sur GitHub.
+   animations calmées pendant les tests : essais
+   deux echecs : en_cours | Préparation (fait) > Outils de test (fait) > Tests (ici) > Ton « oui » > Envoi | 34 tests sur 91 · encore 5 min environ | ligne : En échec : t_tablette, t_gant
+   second essai : en_cours | Préparation (fait) > Outils de test (fait) > Tests (fait) > Second essai (ici indet) > Ton « oui » > Envoi | Je relance un par un les tests qui ont échoué, 30 minutes au plus. | ligne : Relancé maintenant : t_gant (2 sur 7) · en échec : t_tablette
+   tout tient dans la barre : True
+   correction : en_cours | Préparation (fait) > Outils de test (fait) > Tests (fait) > Second essai (fait) > Correction (ici indet) > Ton « oui » > Envoi | 1 test(s) en échec : je cherche la cause et j'essaie de corriger. | ligne : En échec : t_tablette
+   tests relances : en_cours | Préparation (fait) > Outils de test (fait) > Tests (ici) > Second essai (fait) > Correction (fait) > Ton « oui » > Envoi | 0 tests sur 91
+   accord : accord | Préparation (fait) > Outils de test (fait) > Tests (fait) > Second essai (fait) > Correction (fait) > Ton « oui » (ici) > Envoi | Tout est prêt : réponds « oui » pour publier.
+   animations rendues : ''
+   envoi : en_cours | Préparation (fait) > Outils de test (fait) > Tests (fait) > Second essai (fait) > Correction (fait) > Ton « oui » (fait) > Envoi (ici indet) | J'envoie sur GitHub et je vérifie chaque fichier.
+   fini : fini | Préparation (fait) > Outils de test (fait) > Tests (fait) > Second essai (fait) > Correction (fait) > Ton « oui » (fait) > Envoi (fait) | Envoyé : il reste à fusionner sur GitHub.
    lien : https://github.com/flo-dev/carnet/pull/8
    cliquable en 1280 : True
    cliquable en 1920 : True

@@ -856,14 +856,18 @@ outil("github_retirer_modification", depot="carnet")
 print("=== 15g) les tests passent avant l'envoi")
 import happy_essais
 ESSAI = {"ok": True, "reussis": 12, "ignores": 1, "echecs": [], "reprises": [], "corrections": {}, "avis": []}
-EN_LIGNE = []
+EN_LIGNE, IAS = [], []
 _vrai_essayer, VUS, SUIVANT, ANNONCES = happy_essais.essayer, [], [], []
+import threading; LIBRE = threading.Event(); LIBRE.set()                          # les vrais tests durent : ils ne finissent pas avant la réponse de HAPPY
 
 
-def faux_essayer(fichiers, racine, garde, avance, dire, ia, en_ligne):
-    EN_LIGNE[:] = [en_ligne().get('carnet.py')]
+def faux_essayer(fichiers, racine, garde, avance, dire, ia, en_ligne, suivre):
+    EN_LIGNE[:] = [en_ligne().get('carnet.py')]; IAS[:] = ia
+    if len(ia) > 1:
+        ia[1]('consigne', 'contenu')
     VUS.append({c: v if isinstance(v, bytes) else open(v, "rb").read() for c, v in fichiers.items()})
     avance(3, 12)
+    LIBRE.wait(10)
     r = SUIVANT.pop(0)
     if isinstance(r, Exception):
         raise r
@@ -934,7 +938,7 @@ r = tour("mets à jour le dépôt carnet")
 tard()
 ecrire_carnet("carnet.py", "def compter():\n    return 1  # relu\n")
 SUIVANT.append({})
-r = ia("oui")
+LIBRE.clear(); r = ia("oui"); LIBRE.set()
 print("   le code a changé, les tests d'abord :", "Je te repose" not in r, court(r.split("\n\n")[-1], 60), "|", court(finir_essais(), 200), len(VUS) - _essais_faits)
 VUS.pop()
 tour("non")
@@ -962,6 +966,14 @@ print("   un test échoue :", finir_essais().replace(G._dossier_github(), "DOSSI
 print("   comparé à la version en ligne :", EN_LIGNE)
 for phrase in ("les erreurs sur github", "pourquoi ça bloque ?", "répare mon wifi", "corrige l'orthographe de ce texte", "quel temps fait-il ?"):
     print(f"   « {phrase} » :", court(str(tour(phrase) or G._pendant_les_essais(phrase)), 60))
+print("   « c'est voulu », mais rien d'acceptable :", court(str(G._pendant_les_essais("c'est voulu")), 60))
+VOULU = dict(PANNE, echecs=[{**PANNE["echecs"][0], "complet": "deux"}])
+SUIVANT.append(VOULU); tour("mets à jour le dépôt carnet"); print("   réponse changée exprès :", "dis « c'est voulu »" in finir_essais())
+attendu = os.path.join(CARNET, "tests", "attendu", "t_compter.txt"); os.makedirs(os.path.dirname(attendu), exist_ok=True); ecrire_carnet("tests/attendu/t_compter.txt", "un\n"); lu = lambda: open(attendu, encoding="utf-8").read().strip()
+print("   sans avoir vu la liste, « j'accepte » ne fait rien :", G._pendant_les_essais("j'accepte ces résultats"), lu())
+G._essais["flo-dev/carnet"]["montre"] = True; print("   fichiers changés depuis : refusé :", court(str(G._accepter_les_changements("flo-dev/carnet", dict(G._essais["flo-dev/carnet"], cle="autre"))), 60), lu()); G._essais["flo-dev/carnet"]["montre"] = False
+print("   " + str(G._pendant_les_essais("non, c'est voulu")).replace("\n", "\n   ")); print("   rien d'enregistré encore :", lu(), "| un simple « oui » n'accepte pas :", "nregistré" not in str(G._pendant_les_essais("oui")), lu())
+SUIVANT.append(PANNE); print("   accepté :", court(str(G._pendant_les_essais("j'accepte ces résultats")), 60), "|", lu(), "| l'ancien est gardé :", any(d.startswith("attendus_avant_") for d in os.listdir(os.path.join(G._dossier_github(), "essais")))); finir_essais()
 for phrase in ("tu peux y régler ?", "corrige les erreurs", "règle ça", "répare-le toi-même"):
     SUIVANT.append(PANNE)
     print(f"   « {phrase} » :", court(str(tour(phrase) or G._pendant_les_essais(phrase)), 60), "| tests relancés :", finir_essais() == ANNONCES[0] or len(VUS))
@@ -974,6 +986,15 @@ finir_essais()
 r = tour("publie sans les tests")
 print("   ta décision, écrite dans la demande :", "ATTENTION, à ta demande, SANS tests réussis : 1 test(s) en échec" in r)
 tour("non")
+from types import SimpleNamespace as NS_
+_P, n_ias = G.happy_passerelle, len(IAS)
+_vrais_P = _P.plus_fortes, _P.completion_forte
+_P.plus_fortes = lambda: [("gemini", "gemini-4-hydrogen")]
+_P.completion_forte = lambda m: (NS_(choices=[NS_(message=NS_(content="{}"))]), "gemini-4-hydrogen")
+ecrire_carnet("carnet.py", "def compter():\n    return 4\n")
+SUIVANT.append(PANNE); tour("mets à jour le dépôt carnet"); r = finir_essais()
+print("   une IA plus forte en renfort :", n_ias, "sans elle,", len(IAS), "avec | dit :", "IA gratuite appelée en renfort : gemini-4-hydrogen" in r)
+_P.plus_fortes, _P.completion_forte = _vrais_P
 ecrire_carnet("carnet.py", "def compter():\n    return 3\n")
 SUIVANT.append({"corrections": {"carnet.py": ("def compter():\n    return 1\n", "le compte repart de un")}})
 tour("mets à jour le dépôt carnet")

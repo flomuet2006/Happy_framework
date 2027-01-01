@@ -1,0 +1,31 @@
+=== 1) la voix et le téléphone
+« affiche les carrés » : Voilà les carrés. Sur ton téléphone, ouvre Scanner et vise-les. [('carres', {'actif': True})]
+« montre-moi les deux carrés sur mon PC » : Voilà les carrés. Sur ton téléphone, ouvre Scanner et vise-les. [('carres', {'actif': True})]
+« cache les carrés » : Carrés rangés. [('carres', {'actif': False})]
+« affiche les carrés de couleur » : None
+sans jeton : 401 401
+agenda : {'ok': True, 'dispo': True, 'agenda': [{'titre': 'Dentiste', 'quand': 'DATE', 'quand_fr': 'demain à 10 h', 'passe': False}, {'titre': 'Vieux', 'quand': 'DATE', 'quand_fr': 'hier', 'passe': True}], 'cours': []}
+mails : [{'de': 'Léa', 'sujet': 'Vacances <b>'}]
+autre action : 400
+=== 2) les carrés sur le PC
+une seule page, plein écran : True | Sur ton téléphone : HAPPY, « Tout », « Scanner ». Vise les deux carrés.
+Échap et la croix la ferment : True True
+la page principale la connaît : True
+=== 3) dans le téléphone
+l'appareil photo de derrière : environment | sans le son : True
+rien en vue : Vise les deux carrés noirs | Sur l'écran de ton PC, sur la feuille imprimée, ou sur un autre téléphone à la page « Tablette ».
+le bouton les affiche sur le PC : [('carres', {'actif': True})] True
+debout, de face : le panneau recouvre l'écran du PC, à l'endroit : True | immobile : True
+l'aide s'en va : True
+les carrés sont effacés de l'image du téléphone, le verre est transparent : True
+les vraies données : demain à 10 h Dentiste | ['41 %', '52 %', '63 %'] | pages : ['Accueil', 'Parler', 'Agenda', 'Mails', 'PC', 'Musique', 'Maison', 'Minuteurs', 'Plus']
+un doigt sur « Mails » : Léa Vacances <b>
+du doigt, la lampe et la musique du PC : [('light.a', 'allumer'), 'lecture']
+un minuteur de 5 minutes : [300] | une autre durée : Durée inconnue.
+de travers, PC qui brille : le panneau recouvre l'écran du PC, à l'endroit : True | immobile : True
+carrés perdus de vue, le panneau s'en va et l'aide revient : True
+retour : fermé, caméra rendue, carrés du PC rangés : True [('carres', {'actif': False})]
+couché, de près : le panneau recouvre l'écran du PC, à l'endroit : True | immobile : True
+la croix ferme, sans rien demander au PC : True []
+appareil photo refusé : L'appareil photo ne s'ouvre pas | Autorise l'appareil photo pour HAPPY dans les réglages du téléphone, puis rouvre « Scanner ».
+erreurs : []

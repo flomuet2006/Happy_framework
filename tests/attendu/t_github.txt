@@ -240,13 +240,25 @@ Le détail est dans DOSSIER/essais/resultat-tests.json. Dis « corrige les erreu
    « répare mon wifi » : None
    « corrige l'orthographe de ce texte » : None
    « quel temps fait-il ? » : None
-   « tu peux y régler ? » : Je m'en occupe : je relance les tests et je corrige ce qui é | tests relancés : 3
-   « corrige les erreurs » : Je m'en occupe : je relance les tests et je corrige ce qui é | tests relancés : 4
-   « règle ça » : Je m'en occupe : je relance les tests et je corrige ce qui é | tests relancés : 5
-   « répare-le toi-même » : Je m'en occupe : je relance les tests et je corrige ce qui é | tests relancés : 6
+   « c'est voulu », mais rien d'acceptable : Aucun de ces tests ne peut être accepté : ils plantent, ou n
+   réponse changée exprès : True
+   sans avoir vu la liste, « j'accepte » ne fait rien : None un
+   fichiers changés depuis : refusé : Le code préparé a changé depuis ces tests. Redis « mets à jo un
+   Voici ce qui a changé :
+   • t_compter
+      avant : un
+      maintenant : deux
+   Si toutes ces nouvelles réponses sont bonnes, dis « j'accepte ces résultats » : je les enregistre, puis je relance les tests. Une seule est fausse ? N'accepte pas.
+   rien d'enregistré encore : un | un simple « oui » n'accepte pas : True un
+   accepté : C'est enregistré pour t_compter. Je relance les tests. Prépa | deux | l'ancien est gardé : True
+   « tu peux y régler ? » : Je m'en occupe : je relance les tests et je corrige ce qui é | tests relancés : 5
+   « corrige les erreurs » : Je m'en occupe : je relance les tests et je corrige ce qui é | tests relancés : 6
+   « règle ça » : Je m'en occupe : je relance les tests et je corrige ce qui é | tests relancés : 7
+   « répare-le toi-même » : Je m'en occupe : je relance les tests et je corrige ce qui é | tests relancés : 8
    « oui » n'envoie rien : True True
    l'IA ne passe pas à côté : Non publié pour l'instant. Je lance d'abord les mêmes tests  | envoyé : 0
    ta décision, écrite dans la demande : True
+   une IA plus forte en renfort : 1 sans elle, 2 avec | dit : True
    corrigé par HAPPY : True | PC pas encore changé : True
    la barre à la fin : envoi fini True ['preparation', 'outils', 'tests', 'accord', 'envoi']
    après le « oui » : True True True
@@ -264,7 +276,7 @@ Le détail est dans DOSSIER/essais/resultat-tests.json. Dis « corrige les erreu
    annoncé : True | dans le « oui » : True
    retiré en ligne : True | encore sur le PC : True | jamais envoyé par le PC, gardé : True | motifs ignorés : True
 === 15d) un gros envoi passe, un mauvais dossier non
-   nombre annoncé dans la demande de « oui » : 185
+   nombre annoncé dans la demande de « oui » : 186
    Publié sur GitHub (flo-dev/carnet, publication n°9). Branche | tous là : 180 | le reste gardé : True
    autre dossier : True
    identifiant Windows pris pour un téléphone : [] | vrai numéro : ['téléphone']

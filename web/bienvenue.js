@@ -36,7 +36,7 @@ export function lancerBienvenue(etat, o) {
         sel.onchange = async () => { const r = await api("audio", { cle: "micro_index", valeur: sel.value || "defaut" }); msg(r && r.message ? r.message : ""); };
         corps.querySelector("#bv-voix").onclick = async () => { const r = await api("voix/test", {}); msg(r && r.ok ? "Tu m'entends ? Sinon, vérifie le son du PC." : "Pas de voix disponible : Réglages › Audio.", !!(r && r.ok)); };
       } },
-    { titre: "Ton visage", html: () => `<p class="bv-intro">Comme sur un téléphone : je retiens ton visage pour te reconnaître à chaque ouverture et passer sur <b>ton</b> profil (ta mémoire, ton prénom).
+    { titre: "Ton visage", si: () => etat.visage, html: () => `<p class="bv-intro">Comme sur un téléphone : je retiens ton visage pour te reconnaître à chaque ouverture et passer sur <b>ton</b> profil (ta mémoire, ton prénom).
         Regarde la webcam, puis tourne lentement la tête. Je garde une empreinte de 128 nombres, <b>pas de photo</b>, et rien ne quitte ce PC.</p>
         <div class="rangee bv-rangee"><button class="btn primaire" id="bv-visage" type="button">Configurer mon visage</button></div><p class="bv-msg"></p>
         <p class="bv-note">Facultatif : « Continuer » pour le faire plus tard (Réglages › Profils, ou « apprends mon visage »).</p>`,
@@ -83,12 +83,12 @@ export function lancerBienvenue(etat, o) {
       bouton: ["Ouvrir la Révision", aussi("revision")] },
     { titre: "📌 Toi, en permanence", html: () => `<p class="bv-intro"><b>Consignes</b> appliquées à chaque réponse (« Réponds court », « Je suis en BTS SIO »), <b>heures calmes</b> la nuit, <b>souvenirs épinglés</b>, un <b>bilan de la semaine</b> le dimanche, une <b>vigie</b> (« surveille pour moi : si mon disque passe sous 20 Go ») et tes <b>conversations retrouvables</b> (« de quoi on a parlé mardi ? »).</p>`,
       bouton: ["Ouvrir la page Mémoire", aussi("memoire")] },
-    { titre: "🎨 Tes couleurs", html: () => `<p class="bv-intro">16 thèmes, et un <b>atelier</b> : 3 couleurs, aperçu en direct, contrôle de lisibilité. Le téléphone suit.</p>`,
+    { titre: "🎨 Tes couleurs", html: () => `<p class="bv-intro">17 thèmes, et un <b>atelier</b> : 3 couleurs, aperçu en direct, contrôle de lisibilité. Le téléphone suit.</p>`,
       bouton: ["Créer mon thème", aussi("reglages", "general", "#themes")] },
     { titre: "📱 Le téléphone", html: () => `<p class="bv-intro">Les notifications ont des <b>boutons</b> (Valider / Annuler / Plus tard ; sur iPhone, toucher ouvre l'appli sur la question). Et « <b>Dis Siri, demande à HAPPY</b> » : à préparer dans l'appli, Réglages.</p>`, dernier: "Terminé" },
   ];
 
-  const ETAPES = etat.mode === "installation" ? INSTALLATION : NOUVEAUTES;
+  const ETAPES = (etat.mode === "installation" ? INSTALLATION : NOUVEAUTES).filter(e => !e.si || e.si());
   points.innerHTML = ETAPES.map(() => "<i></i>").join("");
   async function montrer(n) {
     i = n; const e = ETAPES[i];

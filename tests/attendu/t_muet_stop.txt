@@ -36,4 +36,12 @@
    sans Stop -> traitée : ['ouvre la musique']
 === 8) routes
    /api/stop, /api/annuler, /api/muet, /api/micro présentes : True
+=== 9) le mot de réveil revient à l'ouverture, et survit à une panne du micro
+   jamais allumé -> à l'ouverture : False
+   allumé : retenu True | et sur le disque True
+   micro coupé puis rendu : toujours retenu True True
+   HAPPY rouvert -> True
+   éteint : retenu aussi False
+   micro perdu trois fois, l'écoute reprend : True True []
+   micro absent pour de bon, il le dit : True ['Mode veille arrêté : micro indisponible.'] | retenu pour la prochaine fois : True
 FIN

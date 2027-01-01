@@ -19,3 +19,13 @@
    voix très faible pic 0.01  -> 0.08
    voix normale     pic 0.6   -> 0.60
    silence          pic 0.0   -> 0.00
+=== 7) pas encore téléchargé : il arrive en arrière-plan, Whisper écoute en attendant
+   pendant : 'texte de Whisper' 'texte de Whisper' | sans attendre : True | un seul téléchargement : 1
+   coupure : coupure du réseau | 'texte de Whisper' | pas d'acharnement : 1
+   une heure après : 2 ['🎙️ Mon oreille la plus précise est installée : je te comprends mieux, et plus vite.'] | "Lance l'hologramme."
+=== 8) « Happy » dit seul : Parakeet s'y trompe, Whisper le relit
+   Апи. / Happy. -> (True, '')
+   Yeah, fine. / Happy. -> (True, '')
+   Jackie, filme mon écran. / Happy, film mode écramp. -> (True, 'filme mon écran')
+   Bonjour tout le monde. / Bonjour tout le monde. -> (False, '')
+   Whisper seul : pas de deuxième écoute -> ''

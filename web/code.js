@@ -816,7 +816,9 @@ export async function initCode(ctx) {
     return;
   }
   initAtelier(); initProjets(); initChat(); majDossier();
-  initListeProjets({ api, toast, aller: C.aller, modale, choisirDossier, dossierOuvert: prendreDossier, rafraichirEditeur: () => PR.ed.rafraichir() });
+  initListeProjets({ api, toast, aller: C.aller, modale, choisirDossier, dossierOuvert: prendreDossier, rafraichirEditeur: () => PR.ed.rafraichir(),
+    montrer: () => window.HAPPY.coque && window.HAPPY.coque.allerA("travail"),
+    versDev: () => { const c = window.HAPPY.coque; if (!c || !c.devActif()) return false; c.allerA("dev", "projets"); return true; } });
   if (M.dossier) afficherArbre();
   // les trois pages existent : on applique ce qui est arrivé pendant le chargement, puis on ouvre la page demandée
   M.pret = true; etatInitialIA(C.ia); M.avant.splice(0).forEach(evenementIA); ouvrirPage(C.S.page);

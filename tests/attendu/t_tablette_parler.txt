@@ -1,0 +1,36 @@
+=== 1) la page
+« la conversation » : Voilà.
+["Dis « Happy », puis ta question, ou garde l'index sur « Parler ». Ma réponse s'écrira ici.", '', 'Parler']
+« Parler » ouvre le micro du PC : [1]
+pendant qu'il écoute : Je t'écoute
+=== 2) la réponse prend la place, puis la rend
+réponse courte, l'agenda reste : agenda | Il est midi.
+tant qu'il réfléchit : agenda
+Parle-moi de la tour <b>Eiffel</b> | 1 / 2
+La tour Eiffel mesure 330 mètres avec ses antennes. Elle a été construite par l'entreprise de Gustave Eiffel pour l'Exposition universelle de 1889, en un peu plus de deux ans.
+L'essentiel
+• Poids : 10 100 tonnes
+dépasse : False
+lue, la suite arrive seule : 2 / 2
+• Marches : 1 665 jusqu'au sommet
+Elle devait être démontée au bout de vingt ans. Elle a été sauvée par la radio : son sommet était parfait pour les antennes. Aujourd'hui, elle est repeinte tous les sept ans, à la main, avec soixante tonnes de peinture.
+dépasse : False
+il parle encore, elle reste : parler
+tout est lu, l'agenda revient : agenda
+=== 3) ce qui ne doit pas la déranger
+une alerte n'est pas une réponse : agenda
+une page demandée garde la place : mails
+=== 4) une image
+à côté du texte : 1 / 3 | dépasse : False
+tourné à la main jusqu'au bout : 3 / 3 [False, False]
+revenu en arrière, il y reste : True parler
+image d'un site : jamais chargée : 0 | Je ne montre que les images faites ici, jamais celles d'un site.
+=== 5) le découpage
+[['vide', ['']], ['court', ['Oui.']], ['mots', 5, True], ['japonais', 4, True], ['un seul mot', 7, True], 'a · b\n1 · 2\nx = 1\ncité']
+japonais, dépasse : False
+un mot sans fin, dépasse : False
+=== 6) dans le téléphone
+tu parles au téléphone, la réponse et l'image s'écrivent dessus : Dessine la tour Eiffel | La tour Eiffel mesure 330 mètres avec ses antennes. Elle a é
+image chargée : 512 | le panneau reste devant : True
+fermé, le micro est rendu : [False, True, True]
+erreurs : []

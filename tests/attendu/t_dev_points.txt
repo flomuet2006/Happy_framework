@@ -1,0 +1,43 @@
+=== 1) la liste
+(['Le bouton est bleu', 'Ajouter un titre', "Une page d'aide"], [])
+([], []) ([], []) None (['Autre chose'], [2, 3])
+({1: (True, 'a = 1'), 2: (False, 'il manque le titre'), 3: (True, '`b`')}, ['la page ne se ferme jamais'])
+preuves : [True, True, True, True, False, False, False]
+à redemander : [2] ['fait', 'a_faire'] | toujours sans preuve : [] ['fait', 'a_verifier'] | refusé : [] {'texte': 'y', 'etat': 'a_faire', 'manque': 'absent'}
+=== 2) la moitié oubliée est rattrapée
+[('fait', 'Un titre'), ('fait', 'Un bouton'), ('fait', 'Un pied de page')] | C'est complet. | à reprendre : False
+qui fait quoi : [('a', 'liste'), ('a', 'code'), ('b', 'relire'), ('a', 'code'), ('a', 'code'), ('b', 'relire')]
+l'IA a su ce qui manquait : True | liste rappelée : True
+[('relire', '1 sur 3 (IA B)', False), ('relire', '3 sur 3 (IA B)', True)]
+longue demande, deuxième lecture au départ : [('a_faire', 'Un titre'), ('a_faire', 'Un pied de page')] ['liste', 'manque', 'code']
+oublis lus : ['Un pied de page']
+petit projet donné en entier : True True | trop grand : '' | jamais HAPPY : ''
+=== 3) une fausse preuve, une IA qui annonce sans agir
+('a_verifier', 'Un son au clic') | relancée : True | relectures par : ['b', 'a']
+=== 3 bis) corriger l'un fait revenir l'autre
+[('fait', 'Un drapeau rouge, jaune et blanc')] | au premier reproche : False | au deuxième : True | la relecture le sait : [False, True, True]
+=== 4) une simple question ne crée aucun point
+4 Oui, c'est une bonne idée.
+=== 5) elle tourne en rond : l'autre IA prend le relais, puis on te le dit
+codeurs : ['a', 'b'] | Je bloque sur un point, et je préfère te demander. Réponds a | reste : 1 True | réponses : True
+continuer : [('fait', 'Une page')] | il sait quoi faire : True
+elle parle sans agir : ['a', 'a', 'a', 'a', 'b', 'b'] [('fait', 'Une page')] False
+action emballée : ('Je lis.', [('lire', 'a.py 1-200', None)]) ('', [('creer', 'a.txt', '<|x|>')])
+mode d'emploi recopié : True False | fichier visé : index.html 1-20 | CHEMIN | mots à trous : []
+pistes : [('web/palette.js', [(1, '// Thèmes'), (2, 'const THEMES = { rouge: 1, bleu: 2 };')]), ('b.py', [(1, 'couleur = 1')])] []
+deuxième liste oubliée : [('r.py', 1, 'OK = ("cyan", "vert")')]
+actions collées : [('chercher', 'theme dans web/*.js', None), ('lire', 'web/app.js 1-200', None), ('tester', '', None)] [('chercher', 'thème dans *.py', None)]
+modèle choisi pour coder : [('nvidia/nemotron-3.5-super-vl:free', 90), ('nvidia/nemotron-3.5-super-vl:free', 90), ('qwen/qwen4-coder:free', 90), ('qwen/qwen4-coder:free', 90)]
+tous refusent : ['qwen/qwen4-coder:free', 'nvidia/nemotron-3.5-lightning:free'] | au repos : ['openrouter']
+autre service : [('celui de la conversation', 90)]
+=== 6) ta liste : ajouter, retirer, appliquer
+[('fait', 'Une page'), ('a_faire', 'En bleu')] True | Écris ce qu'il faut ajouter.
+[('fait', 'Une page'), ('a_faire', 'En bleu')]
+une question pendant qu'il reste un point : Le bleu, c'est mieux. 1 ('a_faire', 'En bleu')
+C'est appliqué dans ton projet. | reste à faire après : [('a_faire', 'En bleu')]
+=== 7) HAPPY fermé en plein travail : il reprend tout seul, trois fois au plus
+0 True
+1 True
+2 True
+3 False
+erreurs de protection : True

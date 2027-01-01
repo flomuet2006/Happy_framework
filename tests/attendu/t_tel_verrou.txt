@@ -1,0 +1,26 @@
+=== 1) poser le verrou
+  sans verrou, rien ne change : True 200
+  posé : True | encore ouvert : 200
+  sur le PC, une clé publique et rien d'autre : ['cle', 'id', 'site'] | page du téléphone : localhost
+=== 2) fermé, le jeton ne suffit plus
+  lire : {423}
+  agir : {423} | discussions gardées : 1
+  sans jeton : 401
+=== 3) ouvrir
+  appli restée fermée longtemps, elle s'ouvre sur le visage : True 200
+  pas reconnu : écran fermé True | rien derrière : True True | PC fermé : 423
+  reconnu : True 200
+=== 4) réponses fausses
+  rejouée : 403 | sans défi : 403
+  autre clé : 403 | le téléphone n'a pas vérifié la personne : 403 | autre page : 403 | illisible : 403
+  poser une autre clé par-dessus : 409 | retirer sans se montrer : 403 | toujours fermé : 423
+  un ancien PC du groupe ne l'efface pas : True
+=== 5) pannes
+  HAPPY relancé sur le PC : True
+  aperçu du téléphone caché : True | retour rapide, rien à refaire : True
+  PC éteint, le visage ouvre les pages gardées : True
+=== 6) retirer
+  pas reconnu, il reste : True True
+  reconnu, il part : True | l'appli s'ouvre sans rien demander : True False | sans scan, pas de mot d'accueil : True
+  erreurs : []
+fini

@@ -416,6 +416,21 @@ def _importer_point():
     return happy_point
 
 
+def _importer_courrier():
+    import happy_courrier
+    return happy_courrier
+
+
+def _importer_absence():
+    import happy_absence
+    return happy_absence
+
+
+def _importer_filmer():
+    import happy_filmer
+    return happy_filmer
+
+
 def _importer_scene():
     import happy_scene
     return happy_scene
@@ -424,6 +439,11 @@ def _importer_scene():
 def _importer_projets():
     import happy_projets
     return happy_projets
+
+
+def _importer_dev():
+    import happy_dev
+    return happy_dev
 
 
 def _importer_retours():

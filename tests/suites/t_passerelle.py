@@ -14,6 +14,7 @@ import faux_trousseau; faux_trousseau.installer()      # tests/outils : macOS et
 CLES = {"gemini": "cle-gemini-secrete-1", "mistral": "cle-mistral-secrete-3", "openrouter": "cle-openrouter-secrete-4"}
 SCENARIO = {k: "ok" for k in CLES}
 RECUS = {k: [] for k in CLES}
+EPUISES = set()
 MODELES = {"gemini": ["gemini-flash-latest"], "mistral": ["mistral-small-latest"], "openrouter": ["x/y:free"]}
 
 
@@ -40,6 +41,8 @@ def faire_serveur(nom):
                 return self._json(401, {"error": {"message": "Unauthorized"}})
             RECUS[nom].append(corps)
             s = SCENARIO[nom]
+            if corps.get("model") in EPUISES:
+                return self._json(429, {"error": {"message": "Quota exceeded"}})
             if s == "limite":
                 return self._json(429, {"error": {"message": "Quota exceeded"}}, {"retry-after": "1200"})
             if s == "cle":
@@ -221,4 +224,18 @@ print("  aucun Node, aucun npm, aucun programme lancé en arrière-plan (PC sans
 print("  aucun port ouvert par la passerelle : pas de serveur dans le module :", "HTTPServer" not in open(P.__file__, encoding="utf-8").read())
 
 print("\n=== 12) Déconnexion : la clé est effacée du coffre")
+print("=== La plus forte des IA gratuites, en renfort")
+for f in CLES: P.coffre_ecrire(f, CLES[f]); SCENARIO[f] = "ok"; P._pause.pop(f, None); P.oublier_echecs(f); P._marquer_reconnecter(f, False)
+j.CONFIG["passerelle_connectes"] = {f: True for f in CLES}
+def forte():
+    avant = {f: len(RECUS[f]) for f in CLES}
+    try: rep, modele = P.completion_forte([{"role": "user", "content": "corrige"}])
+    except Exception as e: return type(e).__name__, str(e)[:60]
+    return modele, rep.choices[0].message.content, {f: [c["model"] for c in RECUS[f][avant[f]:]] for f in CLES if RECUS[f][avant[f]:]}
+print("   dans l'ordre :", P.plus_fortes())
+print("   la première répond :", forte(), "| longueur :", RECUS["gemini"][-1]["max_tokens"])
+EPUISES.add("gemini-4-hydrogen"); print("   épuisée, la suivante :", forte(), "| Gemini sert toujours ailleurs :", "gemini" in P.utilisables())
+EPUISES.add("gemini-helium"); print("   OpenRouter ensuite :", forte())
+j.CONFIG["passerelle_connectes"] = {}; print("   aucune connectée :", P.plus_fortes(), forte())
+j.CONFIG["passerelle_connectes"] = {f: True for f in CLES}
 print("  ", P.deconnecter("mistral"), "| clé relue :", repr(P.coffre_lire("mistral")), "| connecté :", P.connecte("mistral"))

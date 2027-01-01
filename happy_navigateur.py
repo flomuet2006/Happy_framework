@@ -132,6 +132,12 @@ def clic_risque(element: dict) -> bool:
     return bool(_RE_RISQUE.search(texte)) or (soumission and not re.search(r"cherch|search|rechercher|go\b|ok\b", texte, re.I))
 
 
+def champ_de_recherche(element: dict) -> bool:
+    """Entrée y lance une recherche ; partout ailleurs, Entrée envoie un formulaire."""
+    return element.get("type") == "search" or bool(re.search(r"cherch|search|query|(?:^|[\s_])q(?:$|\s)",
+                                                             f"{element.get('nom', '')} {element.get('texte', '')}", re.I))
+
+
 def champ_secret(element: dict) -> bool:
     return element.get("type") == "password" or bool(_RE_SECRET.search(f"{element.get('nom', '')} {element.get('texte', '')}"))
 
@@ -353,6 +359,8 @@ def _executer(page, d: dict, obs: dict, arret: threading.Event) -> str:
             return f"choisi « {texte} »"
         cible.fill(texte, timeout=10000)
         if d.get("entree"):
+            if not champ_de_recherche(e) and not _attendre_accord(f"envoyer le formulaire où j'ai écrit « {texte[:50]} » ({obs.get('url', '')[:60]})", arret):
+                return "texte saisi, mais envoi du formulaire REFUSÉ par l'utilisateur"
             cible.press("Enter")
         return f"écrit « {texte[:50]} »" + (" + Entrée" if d.get("entree") else "")
     return f"action inconnue : {act}"

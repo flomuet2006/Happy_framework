@@ -336,6 +336,21 @@ input, textarea, select { font-size: 16px; }                      /* iOS : sous 
 #bandeau-reveil .bouton { margin-top: 10px; }
 #reveil-texte { display: block; line-height: 1.4; }
 
+/* ---------- la publication de HAPPY : une barre par étape ---------- */
+#carte-envoi { flex: none; margin: 8px 12px 0; padding: 12px 14px; --envoi: var(--accent); }
+#carte-envoi[hidden] { display: none; }
+#carte-envoi:is([data-etat="accord"], [data-etat="pause"]) { --envoi: var(--gold); } #carte-envoi[data-etat="echec"] { --envoi: var(--red); }
+.envoi-haut { display: flex; justify-content: space-between; gap: 10px; font-weight: 600; } #envoi-part { color: var(--envoi); font-variant-numeric: tabular-nums; }
+#envoi-etapes { list-style: none; display: flex; gap: 5px; margin: 10px 0 8px; padding: 0; }
+#envoi-etapes li { flex: 1; min-width: 0; font-size: 11px; color: var(--muted); } #envoi-etapes li.ici { flex: 2; color: var(--envoi); }
+#envoi-etapes li span { display: block; margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#envoi-etapes i { display: block; height: 6px; border-radius: 3px; background: var(--a10); overflow: hidden; } #envoi-etapes b { display: block; height: 100%; width: 0; background: var(--envoi); transition: width .6s; }
+#envoi-etapes .fait b { width: 100%; opacity: .6; } #envoi-etapes .ici:not(.indet) b { width: 100%; } #envoi-etapes .indet b { width: 40%; animation: envoi-va 1.6s ease-in-out infinite alternate; }
+@keyframes envoi-va { to { transform: translateX(150%); } }
+@media (prefers-reduced-motion: reduce) { #envoi-etapes .indet b { animation: none; } }
+#envoi-texte { margin: 0; } #envoi-tests { margin: 4px 0 0; color: var(--gold); overflow-wrap: anywhere; }
+body[data-onglet="etat"] #carte-envoi, body[data-onglet="reglages"] #carte-envoi { display: none; }
+
 /* ---------- 6.0 : plan de l'agent + Siri ---------- */
 #carte-plan { margin: 8px 12px 0; padding: 12px 14px; border: 1px solid var(--a40); background: color-mix(in srgb, var(--card) 92%, transparent); }
 #carte-plan .plan-haut { display: flex; flex-direction: column; gap: 2px; }

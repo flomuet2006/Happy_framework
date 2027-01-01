@@ -41,6 +41,7 @@ import happy as core
 import happy_disque
 import happy_film
 import happy_musique
+import happy_os
 import happy_reacteur
 import happy_timbre
 
@@ -79,6 +80,8 @@ try:
 except Exception:                          # pragma: no cover
     auto = None
 
+MSG_ACCORD_VOIX = "Ta voix reste sur ton PC tant que tu n'as pas accepté qu'elle parte chez Google ou Groq."
+MSG_MAJ_STORE = "Le Microsoft Store met HAPPY à jour tout seul."
 core.PREFIXE_INSTALLEUR = "Happy-Setup"   # mises à jour : l'installeur à choisir dans la Release (Happy-Setup.exe)
 
 try:
@@ -117,7 +120,7 @@ _MODULES_CONNEXION = {"/api/google": "_google", "/api/telegram": "_telegram", "/
                       "/api/archives": "_archives", "/api/vigie": "_vigie",
                       "/api/revision": "_revision", "/api/conseil": "_conseil", "/api/applis": "_applis",
                       "/api/explication": "_explication", "/api/portfolio": "_portfolio",
-                      "/api/github": "_github", "/api/journal": "_journal", "/api/retours": "_retours", "/api/projets": "_projets", "/api/copilote": "_copilote", "/api/point": "_point"}
+                      "/api/github": "_github", "/api/journal": "_journal", "/api/retours": "_retours", "/api/projets": "_projets", "/api/dev": "_dev", "/api/copilote": "_copilote", "/api/point": "_point", "/api/courrier": "_courrier"}
 
 
 def _etat_connexion(chemin: str) -> dict:
@@ -190,7 +193,7 @@ def _regler_connexion(chemin: str, c: dict) -> dict:
         elif chemin in ("/api/secours", "/api/passerelle"):
             if action == "regler":
                 r = m.regler(str(c.get("cle", "")), c.get("valeur")) or {}
-        elif chemin in ("/api/allumage", "/api/reseau", "/api/visage", "/api/emploi", "/api/serveur_mcp", "/api/github", "/api/journal", "/api/retours", "/api/projets", "/api/copilote", "/api/point"):
+        elif chemin in ("/api/allumage", "/api/reseau", "/api/visage", "/api/emploi", "/api/serveur_mcp", "/api/github", "/api/journal", "/api/retours", "/api/projets", "/api/dev", "/api/copilote", "/api/point", "/api/courrier"):
             if action == "regler":
                 r = m.regler(str(c.get("cle", "")), c.get("valeur")) or {}
         elif chemin == "/api/temps_reel":
@@ -322,6 +325,7 @@ class Controleur:
         self._pret.wait(timeout=45)
         if self._pret.is_set():
             time.sleep(4)                    # laisse respirer après le salut
+        self.reprendre_veille()
         if not self.arret_surveillance.is_set():
             core.demarrer_surveillance(self.arret_surveillance)
 
@@ -443,7 +447,7 @@ class Controleur:
 
     def _toast(self, message: str, type_: str = "info", de_cote: bool = False, urgent: bool = False):
         """Affiche une notification, ou la range seulement dans la liste (`de_cote`). `urgent` : elle sonne dans tous les modes de vie."""
-        self.notifs.append({"texte": str(message)[:300], "genre": type_, "heure": time.strftime("%H:%M")})
+        self.notifs.append({"texte": str(message)[:300], "genre": type_, "heure": time.strftime("%H:%M"), "t": time.time()})
         del self.notifs[:-40]
         self.publier("notification" if de_cote else "toast", texte=message, genre=type_, urgent=urgent)
 
@@ -577,7 +581,8 @@ class Controleur:
         mode = "installation" if not cfg.get("bienvenue_faite") else \
                "nouveautes" if cfg.get("nouveautes_vues") != self.NOUVEAUTES else ""
         return {"mode": mode, "cle": bool(core.client_ia), "prenom": core.prenom_utilisateur(),
-                "secours": bool(getattr(core, "secours_pret", lambda: False)())}
+                "secours": bool(getattr(core, "secours_pret", lambda: False)()),
+                "visage": bool(getattr(core, "_visage", None) is not None and core._visage.permise())}
 
     def bienvenue_action(self, c: dict) -> dict:
         action = str(c.get("action", ""))
@@ -727,7 +732,8 @@ class Controleur:
                 break
         self.definir_etat("veille")
 
-    def basculer_veille(self) -> bool:
+    def basculer_veille(self, retenir: bool = True) -> bool:
+        """L'écoute du mot de réveil, en marche ou non. Ton choix est retenu : allumée une fois, elle revient à chaque ouverture de HAPPY."""
         if self.veille_active:
             self.arret_veille.set()
             self.veille_active = False
@@ -743,8 +749,29 @@ class Controleur:
             self.veille_active = True
             self._sortie(f"{core.NOM_ASSISTANT} > Mode veille activé, dis '{core.MOT_REVEIL}' pour m'activer.")
             threading.Thread(target=self._boucle_veille, daemon=True).start()
+            ecoute = vars(core).get("_ecoute")
+            if ecoute is not None and ecoute.active() and not os.environ.get("JARVIS_TEST"):      # prêt avant le premier « Happy », qui attendrait sinon son chargement
+                threading.Thread(target=self._preparer_ecoute, args=(ecoute,), daemon=True, name="happy-prepare-ecoute").start()
+        core.logger.info("Écoute du mot de réveil : %s.", "en marche" if self.veille_active else "arrêtée")
+        if retenir and bool(core.CONFIG.get("veille_au_demarrage")) != self.veille_active:
+            core.CONFIG["veille_au_demarrage"] = self.veille_active
+            core.sauvegarder_config()
         self.publier("veille", actif=self.veille_active)
         return self.veille_active
+
+    @staticmethod
+    def _preparer_ecoute(ecoute):
+        try:
+            ecoute.charger()
+            if ecoute.moteur() == "parakeet" and ecoute.whisper_installe():
+                ecoute.charger_whisper()                       # il relit « Happy » dit seul
+        except Exception:
+            core.logger.warning("Écoute : le moteur de transcription n'a pas pu être préparé.", exc_info=True)
+
+    def reprendre_veille(self):
+        """À l'ouverture : l'écoute du mot de réveil revient si elle était allumée la dernière fois."""
+        if core.CONFIG.get("veille_au_demarrage") and not self.veille_active and not self.micro_coupe:
+            self.basculer_veille(retenir=False)
 
     def definir_micro_coupe(self, actif=None) -> bool:
         """Bouton MICRO : coupe (ou rend) le micro. Contrairement à la veille, qui attend le mot de réveil,
@@ -773,7 +800,7 @@ class Controleur:
             self._sortie(f"{core.NOM_ASSISTANT} > Micro réactivé.")
             if self._veille_avant_micro:
                 self._veille_avant_micro = False
-                self.basculer_veille()
+                self.basculer_veille(retenir=False)
         self.publier("micro", actif=self.micro_coupe)
         if self.etat == "ecoute" and actif:
             self.definir_etat("veille")
@@ -823,13 +850,21 @@ class Controleur:
         self.publier("stop")
         return {"ok": True, "message": "" if message.startswith("Aucun plan") else message}
 
+    ESSAIS_MICRO, PAUSE_MICRO = 10, 1.0
+
     def _boucle_veille(self):
-        arret = self.arret_veille
+        arret, pannes = self.arret_veille, 0
         while not arret.is_set():
             self.definir_etat("veille")
+            debut = time.monotonic()
             suite = core.attendre_mot_reveil(arret)
-            if arret.is_set() or suite is None:
+            if arret.is_set():
                 break
+            if suite is None:                                  # micro débranché, ou perdu à la sortie de veille du PC : on réessaie quelques minutes
+                pannes = 1 if time.monotonic() - debut > 60 else pannes + 1
+                if pannes > self.ESSAIS_MICRO or not core.VOIX_DISPONIBLE or core.SAFE_MODE_ACTIF or arret.wait(min(30, 5 * pannes) * self.PAUSE_MICRO):
+                    break
+                continue
             self.definir_etat("ecoute")
             if self.traitement_en_cours:
                 continue
@@ -888,7 +923,7 @@ class Controleur:
             core.sauvegarder_config()
 
     THEMES_PRETS = ("stark", "mark3", "vert", "violet", "or", "rouge", "orange", "rose", "magenta", "bleu",
-                    "turquoise", "emeraude", "citron", "arctique", "sable", "nuit")
+                    "turquoise", "emeraude", "citron", "arctique", "sable", "nuit", "bbr")
     MAX_THEMES_PERSO = 12
 
     @staticmethod
@@ -1224,6 +1259,9 @@ class Controleur:
 
     def maj_verifier(self, silencieux: bool = False) -> bool:
         """Vérifie en arrière-plan. `silencieux` : au démarrage, pas de message si rien de neuf ou si ça échoue."""
+        if happy_os.paquet_store():
+            self._maj_publier(etat="a_jour", version="", notes="", installable=False, erreur="", message=MSG_MAJ_STORE)
+            return True
         with self._verrou_maj:
             if self._maj["etat"] in ("verification", "telechargement", "installation"):
                 return False
@@ -1254,6 +1292,8 @@ class Controleur:
     def maj_installer(self) -> dict:
         """Télécharge l'installeur de la dernière vérification (jamais une adresse venue de la page), vérifie la signature
         du créateur et l'empreinte SHA-256, le lance puis ferme HAPPY : l'installeur le relance."""
+        if happy_os.paquet_store():
+            return {"ok": False, "message": MSG_MAJ_STORE}
         info = self._maj_info
         if not info or not info.get("disponible"):
             return {"ok": False, "message": "Vérifie d'abord les mises à jour."}
@@ -1302,6 +1342,7 @@ class Controleur:
         cfg = core.CONFIG
         idx = cfg.get("micro_index")
         ecoute = core._ecoute.etat() if getattr(core, "_ecoute", None) else {"installe": False}
+        ecoute["accord_requis"] = happy_os.paquet_store() and core.CONFIG.get("audio_en_ligne_accord") is not True
         ecoute["locale_obligatoire"] = bool(getattr(core, "transcription_locale_obligatoire", lambda: False)())
         return {
             "micros": [{"i": i, "nom": n[:70]} for i, n in core.lister_micros()],
@@ -1376,7 +1417,13 @@ class Controleur:
                        if valeur else "Réveil local désactivé : retour à la détection en ligne du mot de réveil.")
                 if self.veille_active:
                     msg += " Coupe puis relance la veille pour l'appliquer."
+            elif cle == "audio_en_ligne":                       # l'accord, donné dans la fenêtre qui dit ce qui part
+                cfg["audio_en_ligne_accord"], cfg["transcription_locale"] = True, "non"
+                msg = "Transcription en ligne (Google) rétablie."
+            elif cle == "transcription_locale" and not valeur and happy_os.paquet_store() and cfg.get("audio_en_ligne_accord") is not True:
+                return {"ok": False, "message": MSG_ACCORD_VOIX, **self.audio_etat()}
             elif cle == "transcription_locale":
+                cfg["audio_en_ligne_accord"] = None if valeur else cfg.get("audio_en_ligne_accord")     # revenir sur le PC retire l'accord
                 cfg["transcription_locale"] = "oui" if valeur else "non"
                 msg = ("Transcription locale obligatoire : si Whisper échoue, l'audio n'est pas envoyé en ligne." if valeur
                        else "Transcription en ligne (Google) rétablie.")
@@ -2409,6 +2456,11 @@ def csp_page(html: bytes) -> str:
     return _CSP.replace("{empreintes}", empreintes)
 
 
+def csp_dev(html: bytes) -> str:
+    """HAPPY-DEV est aussi affiché dans la fenêtre de HAPPY : la seule page du PC que HAPPY, et lui seul, peut encadrer."""
+    return csp_page(html).removesuffix("'none'") + "'self'"
+
+
 class Gestionnaire(BaseHTTPRequestHandler):
     server_version = "Happy"
     protocol_version = "HTTP/1.1"
@@ -2531,7 +2583,7 @@ class Gestionnaire(BaseHTTPRequestHandler):
         extra = None
         if relatif == "diagramme.html":
             extra = {"Content-Security-Policy": CSP_DIAGRAMME}
-        elif relatif in ("index.html", "hud.html", "bulle.html", "hologramme.html"):  # le jeton est injecté dans la page (jamais dans l'URL)
+        elif relatif in ("index.html", "hud.html", "bulle.html", "hologramme.html", "dev.html"):  # le jeton est injecté dans la page (jamais dans l'URL)
             donnees = donnees.replace(b"__JETON__", self.server.jeton.encode())
             modes = getattr(core, "_modes", None)
             if relatif == "index.html" and str(core.CONFIG.get("theme_mode")) == "clair" \
@@ -2539,7 +2591,7 @@ class Gestionnaire(BaseHTTPRequestHandler):
                 donnees = donnees.replace(b'<html lang="fr">', b'<html lang="fr" data-mode="clair">', 1)
             if getattr(core, "_langue", None) is not None:
                 donnees = core._langue.page(donnees)
-            extra = {"Content-Security-Policy": csp_page(donnees)}
+            extra = {"Content-Security-Policy": (csp_dev if relatif == "dev.html" else csp_page)(donnees)}
         self._repondre(200, donnees, type_, extra)
 
     def _flux_evenements(self):
@@ -2701,7 +2753,7 @@ class Gestionnaire(BaseHTTPRequestHandler):
             return self._json({"erreur": "interdit"}, 403)
         try:
             taille = int(self.headers.get("Content-Length") or 0)
-            if taille > ({"/api/chat/piece": 36_000_000, "/api/audio/musique": 36_000_000, "/api/chat/diagramme": 6_000_000, "/api/hologramme": 1_800_000}.get(url.path, 200_000)):
+            if taille > ({"/api/chat/piece": 36_000_000, "/api/audio/musique": 36_000_000, "/api/dev": 36_000_000, "/api/chat/diagramme": 6_000_000, "/api/hologramme": 1_800_000}.get(url.path, 200_000)):
                 self._vider_corps(80_000_000)
                 return self._json({"erreur": "trop gros"}, 413)
             brut = self.rfile.read(taille) if taille else b""
@@ -2758,7 +2810,8 @@ class Gestionnaire(BaseHTTPRequestHandler):
             actif = c.get("actif")
             return self._json({"actif": CTRL.definir_voix_coupee(None if actif is None else bool(actif))})
         if chemin == "/api/veille":
-            return self._json({"actif": CTRL.basculer_veille()})
+            actif = c.get("actif")
+            return self._json({"actif": CTRL.veille_active if actif is not None and bool(actif) == CTRL.veille_active else CTRL.basculer_veille()})
         if chemin == "/api/vocal":
             return self._json({"actif": CTRL.definir_mode_vocal(bool(c.get("actif")))})
         if chemin == "/api/alertes":
@@ -2954,6 +3007,9 @@ class Gestionnaire(BaseHTTPRequestHandler):
                 import webbrowser
                 webbrowser.open(url)
             return self._json({"ok": True})
+        if chemin == "/api/signature":                  # la fenêtre de publier_tout.py demande au téléphone de signer l'installeur
+            m = sys.modules.get("happy_signature")
+            return self._json(m.pour_la_fenetre(c) if m else {"etat": "non"})
         if chemin == "/api/quitter":
             CTRL.arreter()
             if CTRL.sur_fermeture:

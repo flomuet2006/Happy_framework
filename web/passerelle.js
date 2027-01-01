@@ -122,7 +122,7 @@ function usage(l) {
 // `grand` : l'assistant de démarrage (gros boutons, rien d'autre que « Connecter »). `seule` : c'est la seule IA connectée.
 function ligneService(l, o, apres, grand, seule) {
   const d = document.createElement("div"); d.className = "mia-ligne" + (grand ? " grand" : ""); d.dataset.service = l.id;
-  const etat = `<span style="color:${COULEUR[l.etat]}">${l.etat === "pause" && l.raison === "echecs" ? "Mise de côté, elle échoue à chaque essai" : LIBELLE[l.etat]}${l.etat === "pause" ? ` · revient dans ${minutes(l.restant_s)}` : ""}</span>`;
+  const etat = `<span style="color:${COULEUR[l.etat]}">${l.etat === "pause" && l.raison === "echecs" ? "Mise de côté, elle échoue à chaque essai" : l.etat === "pause" && l.raison === "compte" ? "Compte à activer sur son site" : LIBELLE[l.etat]}${l.etat === "pause" && l.raison !== "compte" ? ` · revient dans ${minutes(l.restant_s)}` : ""}</span>`;
   const detail = l.etat === "absent" ? (grand ? etat : (l.domaine ? `<span translate="no">${esc(l.domaine)}</span> · ` : "") + `<span>${esc(l.aide)}</span>`) : etat + (l.modele && !grand ? ` · ${esc(l.modele)}` : "");
   d.innerHTML = `<div class="mia-tete"><i class="mia-point" style="background:${COULEUR[l.etat]}"></i>
       <div class="mia-nom"><b>${esc(l.nom)}${l.premier && !grand ? ' <span class="mia-premier">répond en premier</span>' : ""}</b><small>${detail}</small>${grand ? "" : usage(l)}</div>

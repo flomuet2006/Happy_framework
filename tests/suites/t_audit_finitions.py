@@ -87,7 +87,7 @@ j.CONFIG["locuteurs_invite"] = False; voix.clear(); L._etat["dernier"] = {}; L._
 
 print("=== 3) les règles des pages du PC (point 17)")
 serveur, url = S.lancer_serveur()
-for nom in ("", "index.html", "hud.html", "bulle.html", "hologramme.html"):
+for nom in ("", "index.html", "hud.html", "bulle.html", "hologramme.html", "dev.html"):
     with urllib.request.urlopen(url.split("?")[0].rstrip("/") + "/" + nom) as r:
         corps, csp = r.read(), r.headers.get("Content-Security-Policy") or ""
     regles = dict((x.strip().split(" ", 1) + [""])[:2] for x in csp.split(";") if x.strip())

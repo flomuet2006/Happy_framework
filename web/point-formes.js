@@ -88,6 +88,21 @@ function devoirs(n, d) {
   return { ...remplir(n, tirages), lignes: lignes(aretes), socle: 1, balance: .3 };
 }
 
+// Les mails : une enveloppe entrouverte, sa lettre qui dépasse, un point d'or par mail qui arrive. Aucun mail : elle est fermée et vide.
+function mails(n, d) {
+  const L = .84, B = -.62, H = .26, N = Math.min(12, d.nombre || 0), e = N ? .95 : .5, S = N ? [0, .78, -.3] : [0, -.2, .07], aretes = boite(-L, L, B, H, -.05, .05, e, 0);
+  aretes.push([[-L, H, 0], S, e], [S, [L, H, 0], e], [[-L, B, .06], [-.12, -.2, .06], .5], [[L, B, .06], [.12, -.2, .06], .5], [[-L, H, .06], [0, -.32, .06], .8], [[L, H, .06], [0, -.32, .06], .8]);
+  const tirages = [[3, () => [entre(-L, L), entre(B, H), hasard() < .5 ? .05 : -.05, entre(.12, .4), 0]],
+    [1.2, () => { const k = hasard(), c = hasard() < .5 ? -1 : 1; return [c * L * (1 - k), H + (-.32 - H) * k, .06, e, 0]; }],
+    [1.4, () => { const k = Math.sqrt(hasard()), u = entre(-1, 1) * k; return [u * L, S[1] + (H - S[1]) * k, S[2] * (1 - k), entre(.15, .5), 0]; }]];
+  if (N) {
+    const haut = .62, l = .6; aretes.push([[-l, H, -.02], [-l, haut, -.02], .9, 0], [[-l, haut, -.02], [l, haut, -.02], .9, 0], [[l, haut, -.02], [l, H, -.02], .9, 0]);
+    tirages.push([1.6, () => { const k = Math.floor(hasard() * 3); return [entre(-l * .8, l * (k === 2 ? .1 : .8)), haut - .1 - k * .09, -.02, 1, 0]; }]);
+    for (let i = 0; i < N; i++) { const a = (i / N) * TAU + .4, x = Math.cos(a) * 1.02, y = .3 + Math.sin(a) * .42, z = Math.sin(a) * .5; tirages.push([.35, () => { const v = surSphere(.045); return [x + v[0], y + v[1], z + v[2], 1, 1]; }]); }
+  }
+  return { ...remplir(n, tirages), lignes: lignes(aretes), socle: 1, balance: .34 };
+}
+
 // La météo : la Terre, avec ta ville à sa vraie place, tournée vers toi.
 function meteo(n, d) {
   const R = .84, sur = (lat, lon, r) => [r * Math.cos(lat * RAD) * Math.sin(lon * RAD), r * Math.sin(lat * RAD) + .06, r * Math.cos(lat * RAD) * Math.cos(lon * RAD)], aretes = [];
@@ -141,5 +156,58 @@ function alerte(n) {
   ]), lignes: null, socle: 0, tourne: 0 };
 }
 
-const FORMES = { noyau, journee, rappels, devoirs, meteo, pc, github, alerte };
+// Le prochain cours : une horloge debout, à l'heure où il commence.
+function horloge(n, d) {
+  const sur = (a, r, z = 0) => [Math.sin(a) * r, .06 + Math.cos(a) * r, z], aretes = [], h = (d.minutes % 720) / 720 * TAU, m = (d.minutes % 60) / 60 * TAU;
+  for (const [r, z, e] of [[.84, .07, .9], [.84, -.07, .5], [.76, .07, .4]]) for (let i = 0; i < 90; i++) aretes.push([sur(i * TAU / 90, r, z), sur((i + 1) * TAU / 90, r, z), e]);
+  for (let i = 0; i < 60; i++) aretes.push([sur(i * TAU / 60, i % 5 ? .72 : .62, .07), sur(i * TAU / 60, .76, .07), i % 5 ? .4 : .95]);
+  aretes.push([sur(0, 0, .09), sur(h, .42, .09), 1, 1], [sur(0, 0, .09), sur(m, .6, .09), 1, 1]);
+  const aiguille = (a, r) => () => { const k = hasard(), v = sur(a, k * r, .09); return [v[0] + entre(-.016, .016), v[1] + entre(-.016, .016), v[2] + entre(-.02, .02), 1, 1]; };
+  return { ...remplir(n, [
+    [4, () => [...sur(hasard() * TAU, .84, entre(-.07, .07)), entre(.3, 1), 0]],
+    [2, () => { const k = Math.floor(hasard() * 12); return [...sur(k * TAU / 12, entre(.62, .76), .07), 1, 0]; }],
+    [2, () => [...sur(hasard() * TAU, .8 * Math.sqrt(hasard()), -.02), entre(.08, .28), 0]],
+    [1.4, aiguille(h, .42)], [1.6, aiguille(m, .6)],
+  ]), lignes: lignes(aretes), socle: 1, balance: .38 };
+}
+
+// La santé du PC : un bouclier, rempli jusqu'à la vraie note. Pas encore de note : seul son contour est là.
+function bouclier(n, d) {
+  const note = Math.max(0, Math.min(100, d.note || 0)) / 100, BAS = -.78, H = 1.58, large = v => .66 * (v < .55 ? Math.pow(Math.sin(v / .55 * Math.PI / 2), .85) : 1), haut = u => 1 - .07 * (1 - u * u);
+  const sur = (u, v, z = 0) => [u * large(v), BAS + v * H, .2 * (1 - u * u) - .06 + z], aretes = [];
+  for (const [f, z, e] of [[1, .03, 1], [1, -.09, .4], [.86, .03, .35]]) {
+    const q = (u, v) => { const p = sur(u, v, z); return [p[0] * f, .06 + (p[1] - .06) * f, p[2]]; };
+    for (const c of [-1, 1]) for (let i = 0; i < 40; i++) aretes.push([q(c, i / 40), q(c, (i + 1) / 40), e]);
+    for (let i = 0; i < 24; i++) { const a = -1 + i / 12, b = a + 1 / 12; aretes.push([q(a, haut(a)), q(b, haut(b)), e]); }
+  }
+  if (note) for (let i = 0; i < 24; i++) { const a = -1 + i / 12; aretes.push([sur(a, note * haut(a), .04), sur(a + 1 / 12, note * haut(a + 1 / 12), .04), 1, 1]); }
+  return { ...remplir(n, [
+    [note ? 7 * note : .01, () => { const v = Math.pow(hasard(), .75) * note, u = entre(-1, 1); return [...sur(u, v * haut(u), .02), entre(.35, 1), 0]; }],
+    [note ? .5 : 1.6, () => { const u = entre(-1, 1); return [...sur(u, hasard() * haut(u), -.02), entre(.06, .2), 0]; }],
+    [2, () => { const c = hasard() < .5 ? -1 : 1; return [...sur(c, hasard(), entre(-.09, .03)), entre(.4, 1), 0]; }],
+  ]), lignes: lignes(aretes), socle: 1, balance: .42 };
+}
+
+// Le téléphone : sa coque debout, une ligne allumée par contrôle réussi, en or ceux à voir. Avant la mesure : l'écran est vide.
+function telephone(n, d) {
+  const L = .46, H = .88, R = .13, E = .05, Y = .04, C = d.controles || [], aretes = [], contour = (l, h, r) => {
+    const p = []; for (const [cx, cy, a0] of [[l - r, h - r, 0], [r - l, h - r, 1], [r - l, r - h, 2], [l - r, r - h, 3]]) for (let i = 0; i <= 8; i++) { const a = (a0 + i / 8) * Math.PI / 2; p.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]); } return p; };
+  const dehors = contour(L, H, R), dedans = contour(L - .035, H - .035, R - .03);
+  for (const [f, z, e] of [[dehors, E, 1], [dehors, -E, .55], [dedans, E, .45]]) f.forEach((a, i) => { const b = f[(i + 1) % f.length]; aretes.push([[a[0], a[1] + Y, z], [b[0], b[1] + Y, z], e]); });
+  for (let i = 0; i < dehors.length; i += 9) aretes.push([[dehors[i][0], dehors[i][1] + Y, E], [dehors[i][0], dehors[i][1] + Y, -E], .5]);
+  const tirages = [
+    [3, () => { const i = Math.floor(hasard() * dehors.length), a = dehors[i], b = dehors[(i + 1) % dehors.length], k = hasard(); return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k + Y, entre(-E, E), entre(.4, 1), 0]; }],
+    [1.2, () => [entre(-L, L) * .9, entre(-H, H) * .94 + Y, entre(-E, 0), entre(.06, .2), 0]],
+    [.5, () => { const a = hasard() * TAU, r = .032; return [entre(-.07, .07) + Math.cos(a) * r, H - .12 + Y + Math.sin(a) * r, E, 1, 0]; }],
+  ];
+  const pas = Math.min(.17, 1.4 / Math.max(1, C.length)), haut = H - .3 + Y;
+  C.forEach((ok, i) => {
+    const y = haut - i * pas, or = ok ? 0 : 1, h = Math.min(.034, pas * .22);
+    tirages.push([.75, () => [entre(-L * .52, L * .72), y + entre(-h, h), E + .012, entre(.45, 1), or]], [.35, () => { const a = hasard() * TAU, r = .038 * Math.sqrt(hasard()); return [-L * .74 + Math.cos(a) * r, y + Math.sin(a) * r, E + .012, 1, or]; }]);
+  });
+  return { ...remplir(n, tirages), lignes: lignes(aretes), socle: 1, balance: .5 };
+}
+
+// « Qu'est-ce que j'ai raté ? » : une feuille par nouvelle des cours, une coche pour les tâches finies, la cloche pour ce que HAPPY a dit.
+const FORMES = { telephone, horloge, bouclier, noyau, journee, rappels, devoirs, mails, meteo, pc, github, alerte, ecole: devoirs, messages: rappels, taches: n => devoirs(n, { feuilles: [] }) };
 export const fabriquer = (nom, donnees, n) => FORMES[nom](n, donnees || {});

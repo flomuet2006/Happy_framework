@@ -1,0 +1,14 @@
+=== 1) la matière
+la feuille apparaît, le panneau se construit : [1, 0] True
+puis plus rien à dessiner : True
+mal vue un instant, rien ne bouge ; vraiment partie, une seule fois : [0, 1, 1, 1]
+la feuille s'en va, il se désagrège : True
+=== 2) le doigt
+posé sur un panneau, il fait des étincelles : True
+un bouton pressé, un anneau doré : [1, True]
+=== 3) la lumière
+la main passe devant le panneau en vol : True | dans l'image, elle a pris du bleu : True
+près du panneau, l'image est plus bleue que sans lumière : True | loin, elle garde sa couleur : True | la main sans lumière est plus chaude : True
+=== 4) moins de mouvement
+aucun grain : 0
+erreurs : []

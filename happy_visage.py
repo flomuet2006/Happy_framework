@@ -23,6 +23,9 @@ avec Windows Hello en plus) ; quelqu'un d'autre, et elle reste fermée.
     * décision : ressemblance (cosinus) ≥ 0,42 ET au moins 0,08 d'avance sur la deuxième personne,
       sinon « inconnu » (OpenCV conseille 0,363 ; HAPPY est un peu plus strict).
 
+RÉSERVÉE AU CRÉATEUR : chez les autres (pas de clé créateur valable sur ce PC, voir happy_createur), rien de tout cela
+n'existe. Aucun scan, aucune empreinte, aucun réglage affiché ; une empreinte gardée par une ancienne version est effacée.
+
 Limites, honnêtement : une webcam ordinaire n'a pas le capteur infrarouge de Windows Hello. Une bonne vidéo
 de la personne sur un téléphone, tournée vers la caméra, peut tromper ce genre de système malgré le mouvement
 de tête demandé. C'est un verrou contre l'usage par erreur ou par un proche curieux, pas un coffre-fort.
@@ -37,7 +40,9 @@ import time
 import unicodedata
 import urllib.request
 
+import happy_camera
 import happy_coffre
+import happy_createur
 
 _core = None
 _verrou = threading.RLock()          # lire, changer et réécrire les empreintes se fait d'un seul tenant
@@ -59,12 +64,13 @@ _etat = {"en_cours": "", "consigne": "", "progres": 0.0, "image": "", "resultat"
          "annuler": False, "demande": 0, "reponse": None,
          "dernier": {"profil": "", "score": 0.0, "t": 0.0, "inconnu": False}}
 _webcams = [0]           # webcams ouvertes en ce moment par ce module
-OUVERTURE_S = 7.0       # par mode d'ouverture : délai max pour ouvrir la webcam ET recevoir une 1re image
+OUVERTURE_S = 10.0      # par mode d'ouverture : délai max pour ouvrir la webcam ET recevoir une 1re image
 SANS_IMAGE_S = 4.0      # la webcam n'envoie plus d'image depuis ce temps : on arrête le scan
 MSG_CAMERA = ("La webcam ne répond pas. Vérifie la touche caméra du clavier (souvent F10 sur un ASUS), le cache "
               "de l'objectif, Paramètres Windows › Confidentialité et sécurité › Caméra («\u00a0Autoriser les applications "
               "de bureau à accéder à la caméra\u00a0»), et ferme Teams, Zoom ou l'appli Caméra si elles l'utilisent.")
 MSG_ANNULE = "Scan annulé."
+MSG_RESERVE = "La reconnaissance du visage n'est pas proposée dans cette version de HAPPY."
 
 
 # ------------------------------------------------------------------ calculs (sans caméra : testables partout)
@@ -111,6 +117,19 @@ def lacet(visage) -> float:
 def vivant(lacets) -> bool:
     """Un vrai visage a tourné à gauche ET à droite pendant le scan."""
     return bool(lacets) and bool(min(lacets) <= -TOURNE) and bool(max(lacets) >= TOURNE)
+
+
+# ------------------------------------------------------------------ réservée au créateur
+def permise() -> bool:
+    """Vrai seulement sur le PC et le compte du créateur (createur.cle signée) : des données biométriques, pas chez les autres."""
+    return bool(happy_createur.lire(_core.DOSSIER_DONNEES)[0])
+
+
+def _purger():
+    """Chez un utilisateur : efface l'empreinte gardée par une ancienne version. Une clé présente mais refusée (PC changé,
+    clé à refaire) ne fait rien perdre au créateur."""
+    if not permise() and not happy_createur.existe(_core.DOSSIER_DONNEES) and os.path.exists(_chemin()):
+        os.remove(_chemin())
 
 
 # ------------------------------------------------------------------ stockage
@@ -197,7 +216,8 @@ class _Flux:
     def __init__(self, camera):
         self.camera, self.image, self.n, self.t, self.fini = camera, None, 0, time.monotonic(), False
         _voyant(1)
-        threading.Thread(target=self._lire, daemon=True, name="happy-visage-camera").start()
+        self.fil = threading.Thread(target=self._lire, daemon=True, name="happy-visage-camera")
+        self.fil.start()
 
     def _lire(self):
         while not self.fini:
@@ -218,6 +238,7 @@ class _Flux:
 
     def fermer(self):
         self.fini = True
+        self.fil.join(timeout=2)                          # rendue avant qu'on la redemande ; un pilote bloqué ne retient pas HAPPY
 
 
 def _essayer_camera(cv2, index, api, delai):
@@ -226,7 +247,7 @@ def _essayer_camera(cv2, index, api, delai):
 
     def ouvrir():
         try:
-            c = cv2.VideoCapture(index, api) if api is not None else cv2.VideoCapture(index)
+            c = happy_camera.capture(cv2, index, api)
             if c.isOpened():
                 c.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
                 c.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
@@ -273,15 +294,17 @@ def _voyant(sens: int):
 def _ouvrir_camera(cv2):
     """Renvoie un _Flux qui a déjà donné une image, ou None. Sous Windows, essaie DirectShow puis Media Foundation."""
     index = int(_core.CONFIG.get("visage_camera", _core.CONFIG.get("gestes_camera", 0)) or 0)
-    modes = [cv2.CAP_DSHOW, cv2.CAP_MSMF] if os.name == "nt" else [None]
-    for k, api in enumerate(modes):
+    happy_camera.essais.clear()
+    for k, (nom, api) in enumerate(happy_camera.modes(cv2)):
         if _etat.get("annuler"):
             return None
         if k:
             _etat["consigne"] = "La caméra tarde à répondre : j'essaie un autre mode…"
-        flux = _essayer_camera(cv2, index, api, OUVERTURE_S)
+        debut = time.monotonic()
+        flux = _essayer_camera(cv2, index, api, OUVERTURE_S * (1.5 if k else 1))
         if flux is not None:
             return flux
+        happy_camera.essais.append(f"{nom} : aucune image en {time.monotonic() - debut:.1f} s")
     return None
 
 
@@ -305,6 +328,11 @@ def _apercu(cv2, image, visage):
 def capturer(duree: float = 3.0, mouvement: bool = False, inscription: bool = False) -> dict:
     """Filme quelques secondes et renvoie {"empreintes": [...], "lacets": [...], "plusieurs": bool, "erreur": str}.
     `mouvement` : demande de tourner la tête (preuve de vie), le scan dure alors jusqu'à 2 × `duree`."""
+    with happy_camera.gestes_en_pause():
+        return _capturer(duree, mouvement, inscription)
+
+
+def _capturer(duree: float, mouvement: bool, inscription: bool) -> dict:
     vide = {"empreintes": [], "lacets": [], "plusieurs": False}
     if not bibliotheque():
         return {**vide, "erreur": "Il faut opencv-python (installé par build_exe.bat) pour reconnaître les visages."}
@@ -320,7 +348,7 @@ def capturer(duree: float = 3.0, mouvement: bool = False, inscription: bool = Fa
     _etat["consigne"] = "Ouverture de la caméra…"
     flux = _ouvrir_camera(cv2)
     if flux is None:
-        return {**vide, "erreur": MSG_ANNULE if _etat.get("annuler") else MSG_CAMERA}
+        return {**vide, "erreur": MSG_ANNULE if _etat.get("annuler") else happy_camera.raison(MSG_CAMERA, "visage")}
     empreintes, lacets, plusieurs = [], [], False
     debut, fin = time.monotonic(), time.monotonic() + (duree * 2 if mouvement else duree)
     vu = 0
@@ -370,9 +398,14 @@ def capturer(duree: float = 3.0, mouvement: bool = False, inscription: bool = Fa
 
 
 def _scan(nom: str, travail):
-    """Un seul scan à la fois ; l'image disparaît à la fin."""
+    """Un seul scan à la fois ; l'image disparaît à la fin. Le seul passage vers la webcam : rien ne s'ouvre sans permise()."""
+    if not permise():
+        return {"ok": False, "message": MSG_RESERVE}
     if _etat["en_cours"]:
         return {"ok": False, "message": "Un scan du visage est déjà en cours."}
+    refus = happy_camera.verifier("visage", _etat.get("reprise"))
+    if refus:
+        return {"ok": False, "inconnu": True, "message": refus}
     _etat.update(en_cours=nom, consigne="Préparation…", progres=0.0, image="", cadre=None, resultat=None, annuler=False)
     try:
         r = travail()
@@ -525,7 +558,7 @@ def oublier(profil: str = "") -> str:
 
 def a_l_ouverture():
     """Au démarrage de HAPPY : si des visages sont enregistrés et l'option active, on reconnaît la personne."""
-    if not (_core.CONFIG.get("visage_ouverture", True) and _lire() and bibliotheque()):
+    if not (permise() and _core.CONFIG.get("visage_ouverture", True) and _lire() and bibliotheque()):
         return
     attendre_ecran()
     reseau = getattr(_core, "_reseau", None)
@@ -540,7 +573,7 @@ def a_l_ouverture():
     elif _inconnu(r):
         # quelqu'un qu'HAPPY ne connaît pas : un simple accueil, sans détail (le détail reste pour « qui suis-je ? »)
         _core.notifier("Bienvenue.", "info")
-    elif r.get("inconnu") and not m.startswith(("La webcam", "Il faut", "Modèle", "Scan", "Un scan")):
+    elif r.get("inconnu") and not m.startswith(("La webcam", "La caméra", "Windows bloque", "Il faut", "Modèle", "Scan", "Un scan")):
         _core.notifier(m + " Je reste sur le profil en cours.", "info")
     elif createur and m and not m.startswith("Un scan"):
         # PC du créateur : un échec (pas bougé, pas vu, webcam…) ne reste jamais silencieux, sinon l'accès « ne marche pas » sans raison
@@ -573,6 +606,9 @@ def _interface(**d):
 
 # ------------------------------------------------------------------ écran et voix
 def etat() -> dict:
+    if not permise():
+        return {"reservee": True, "bibliotheque": False, "proposer": False, "visages": [], "en_cours": "",
+                "demande": _etat["demande"], "reponse": _etat["reponse"]}
     d = _lire()
     profils = getattr(_core, "_profils", None)
     noms = {}
@@ -598,7 +634,12 @@ def _avec_ecran(fonction, *args, accueil: bool = False, **kw):
     """Lance un scan en montrant l'écran de scan du PC, puis sa vraie réponse. `accueil` (ouverture de HAPPY) : une
     personne inconnue voit juste « Bienvenue. », sans pourcentage de ressemblance ni conseil technique."""
     _interface(ouvrir=True, apprendre=fonction in (apprendre, nouveau_profil))
-    r = fonction(*args, **kw)
+    # Windows refuse la caméra : ce même scan repart tout seul une fois l'accès donné (happy_camera)
+    _etat["reprise"] = lambda: _avec_ecran(fonction, *args, accueil=accueil, **kw)
+    try:
+        r = fonction(*args, **kw)
+    finally:
+        _etat["reprise"] = None
     if accueil and _inconnu(r):
         _interface(fin=True, ok=True, message="Bienvenue.")
     else:
@@ -627,6 +668,8 @@ def _lancer(fonction, *args):
 
 
 def regler(cle: str, valeur=None) -> dict:
+    if not permise():
+        return {**etat(), "ok": False, "message": MSG_RESERVE}
     if cle == "apprendre":
         _lancer(apprendre, str(valeur or ""))
     elif cle == "reconnaitre":
@@ -662,6 +705,8 @@ _RE_QUI = re.compile(r"^(?:qui suis[- ]je|tu me reconnais|reconnais[- ]moi|scann
 def traiter_reflexe(t: str, original: str = ""):
     n = re.sub(r"^(?:(?:hey |dis |ok )?happy[ ,]+)", "", _norm(original or t)).strip(" ?!.")
     m = _RE_APPRENDS.match(n)
+    if (m or _RE_QUI.match(n)) and not permise():
+        return MSG_RESERVE
     if m:
         return _avec_ecran(apprendre, (m.group(1) or "").strip())["message"]
     m = _RE_OUBLIE.match(n)
@@ -676,7 +721,7 @@ def repondre(texte: str):
     """Téléphone et Telegram : la caméra est celle du PC, on n'y touche pas d'ici."""
     n = _norm(texte).strip(" ?!.")
     if _RE_APPRENDS.match(n) or _RE_QUI.match(n):
-        return "La reconnaissance du visage se fait devant la webcam du PC, pas depuis le téléphone."
+        return MSG_RESERVE if not permise() else "La reconnaissance du visage se fait devant la webcam du PC, pas depuis le téléphone."
     return None
 
 
@@ -686,6 +731,10 @@ def enregistrer(core):
     core.MODULES.append(sys.modules[__name__])
     core.INTERCEPTEURS_QUESTION.append(repondre)
     core.CONFIG.setdefault("visage_ouverture", True)
+    try:
+        _purger()
+    except OSError:
+        core.logger.exception("Ancienne empreinte du visage : effacement impossible.")
     happy_coffre.proteger(_chemin())                    # empreintes d'avant la 10.1, encore en clair
     if getattr(core, "_profils", None) is not None:
         core._profils.oublier_disparus(sys.modules[__name__])

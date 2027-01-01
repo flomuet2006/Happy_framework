@@ -1,0 +1,164 @@
+=== 1) un bon code n'est plus refusé pour un repère de travers
+   [('remplacer', 'a.py', [('x = 1', 'x = 2')]), ('tester', '', None)]
+   [('remplacer', 'a.py', [('x = 1', 'x = 2')]), ('tester', '', None)]
+   [('remplacer', 'a.py', 'x = 2\ny = 3'), ('tester', '', None)]
+   [('remplacer', 'a.py', 'x = 2\ny = 3'), ('tester', '', None)]
+   [('remplacer', 'a.py', [('x = 1', 'x = 2')]), ('tester', '', None)]
+   [('remplacer', 'a.md', [('vieux', '')])]
+   [('remplacer', 'a.md', [('vieux', 'Titre\n=======\nune\ndeux\ntrois')])]
+   {'morceaux': ['x = 1', 'x = 2']} -> [('x = 1', 'x = 2')]
+   {'morceaux': ['x = 2', 'x = 1']} -> [('x = 1', 'x = 2')]
+   {'morceaux': ['x = 2']} -> x = 2
+   None -> None
+   la clé "prune" par "violet" dans a.py ligne 3 -> ['    "violet": {"nom": "Prune"},']
+   la clé "prune" par "violet" dans a.py -> []
+   `"Prune"` -> `"Violet"` dans a.py -> ['    "prune": {"nom": "Violet"},']
+   a.py ligne 3 "nom": "Prune" par "nom": "Violet" -> []
+   la gestion de « stop » dans a.py -> []
+   ['x = 3', 'Titre\n=======\nx', 'x = 222222']
+   ''
+   'ta version perd T.deux'
+   'tu as abrégé une partie du fichier par « … »'
+   'ton nouveau fichier est vide'
+   'a.py est trop long pour être réécrit en entier'
+   ta version perd la plus grande partie du fichier | ''
+Dans ta version :
+1| a
+2| b
+3| c
+4| d
+5| e
+6| f
+=== 2) les exemples calculés par l'auteur
+   ['31 minutes = 2 €', '60 minutes = 2 €'] True
+   ['10 km = 6,21 miles'] True
+   [] False
+   [] False
+=== 3) le plan, vérifié sans IA
+MORCEAU 1: les tâches
+FICHIERS: taches.py
+POINTS: 1, 2, 3
+MORCEAU 2: le stockage
+FICHIERS: stockage.py, export.py (nouveau)
+POINTS: 4, 5
+CONTRAT: stockage.py | charger(chemin) | rend un Taches
+MORCEAU 3: la page
+FICHIERS: web/app.js
+POINTS: 6
+   []
+   POINTS: 9 -> [(['taches.py'], [1, 2, 3]), (['stockage.py', 'export.py'], [4, 5]), (['web/app.js'], [9])] ["morceau 3 : le point 9 n'existe pas", "aucun morceau ne s'occupe des points 6, 7"]
+   inconnu.js -> [(['taches.py'], [1, 2, 3]), (['stockage.py', 'export.py'], [4, 5]), (['inconnu.js'], [6])] ["morceau 3 : le fichier inconnu.js n'existe pas (écris « (nouveau) » s'il faut le créer)"]
+   APRES: 3 -> [(['taches.py'], [1, 2, 3]), (['stockage.py', 'export.py'], [4, 5]), (['web/app.js'], [6])] ["les morceaux s'attendent les uns les autres : aucun ne peut commencer"]
+   stockage.py -> [(['taches.py'], [1, 2, 3]), (['stockage.py', 'export.py'], [4, 5]), (['stockage.py'], [6])] []
+   POINTS:  -> [(['taches.py'], [1, 2, 3, 4]), (['web/app.js', 'stockage.py', 'export.py'], [6])] ["aucun morceau ne s'occupe des points 5"]
+   [] ['morceau 1 : le fichier taches.py est protégé, personne ne peut le changer']
+   [] ['2 | charger est dans stockage.py | corrige']
+=== 4) ce qui existe vraiment, lu dans le code
+   charger(chemin) -> a.py ne définit pas « charger » (il y a « T.charger », ce n'est pas le même appel)
+   T.charger(chemin) -> tenu
+   prix(a, b, abonne=False) -> « prix » de a.py accepte (a, b), il doit pouvoir s'appeler ainsi : prix(a, b, abonne=False)
+   prix(a, b, abonne=False) -> tenu
+   prix(a) -> « prix » de a.py demande 2 paramètres obligatoires (a, b), il doit pouvoir s'appeler ainsi : prix(a)
+   T(nom) -> tenu
+   montrer(x) -> tenu
+   cacher() -> « cacher » n'est nulle part dans a.js
+   prix(a) -> le fichier a.py n'existe pas encore
+   ['a.py, ligne 1 : b.py ne définit pas « y »']
+   ['import os', 'from a import x, w', 'from b import y as z', 'def f():', '    from b import y']
+   ["    é = __import__('importlib').import_module('stockage').charger(1), m.Taches(), m.rien()"] from stockage import charger
+   ['    é = m.charger(1), m.Taches(), m.rien()'] from taches import charger
+   Taches -> from taches import Taches
+   json -> import json
+   datetime -> from datetime import datetime
+   tourner ->
+   inconnu ->
+   ['"""Le stockage."""', 'import os', 'import json', ''] ['import json', '', 'x = 1']
+   ['point_5_essai', 'point_2_prix', 'point_3_ticket'] | self.assertEqual(1, 1) | assert True
+   ['point_1_a', 'point_2_essai'] ['lignes_ligne', '', 'prix_total', '', 'abc_d']
+   La première différence est au caractère 6, juste après « 1 234 » : « . » à gauche, « , » à droite.
+   La première différence est au caractère 2, juste après « 1 » : une espace à gauche, une espace spéciale (U+202F) à droite.
+   La première différence est au caractère 3, juste après « ab » : plus rien à gauche, un retour à la ligne à droite.
+   La première différence est au caractère 3, juste après « l' » : « e » à gauche, « a » à droite.
+   rien
+   La première différence est au caractère 6, juste après « ¥1,23 » : « 4 » à gauche, « 5 » à droite. Python arrondit une moitié vers le chiffre PAIR : round(1234.5) et f"{1234.5:.0f}" donnent 1234. Si c'est la cause, arrondis avec Decimal(str(x)).quantize(Decimal("1"), ROUND_HALF_UP).
+   rien
+   rien
+   point_1_a False AssertionError : '1 234.50 €' != '1 234,50 €' : Format incorrect (verif_happy_dev.py, ligne 3 : assert f(1) == '1 234,50 €', 'Format incorrect')
+   point_2_b False AssertionError : '1 234.50 €' != 'x' (verif_happy_dev.py, ligne 5 : assert f(2) == 'x')
+   point_3_c True
+=== 5) un vrai travail en équipe
+   éteint d'origine : True
+   appels : liste:a architecte:a controleur:b code:a relecture:b code:a relecture:b code:a
+   étapes : [('decouper', '2'), ('remplacer', 'calcul.py'), ('relire', '5 sur 5 (IA B)'), ('remplacer', 'affiche.py'), ('relire', '5 sur 5 (IA B)')]
+   libre | Fait. | 10 sur 10 | ['affiche.py', 'calcul.py']
+   premier morceau : TON MORCEAU (1 sur 2) : le calcul
+Tes fichiers : calcul.py
+- calcul.py : total(l, taux=1) -> rend la somme
+- affiche.py, README.md, pas encore fait, n'y touche pas
+ÉTAPE EN COURS : fais seulement les points 1, 2, 3, 4, 5, puis « ACTION: tester ». Les autres viendront juste après.
+   deuxième : RÉSULTAT de remplacer calcul.py :
+calcul.py modifié, à part
+TON MORCEAU (2 sur 2) : l'affichage
+- calcul.py, déjà fait. Il contient vraiment : total(l, taux=…)
+ÉTAPE EN COURS : fais seulement les points 6, 7, 8, 9, 10, puis « ACTION: tester ». Les autres viendront juste après.
+=== 6) le contrôleur trouve un trou, l'architecte corrige ; un plan bancal est abandonné
+   appels : liste:a architecte:a controleur:b architecte:a code:a relecture:b code:a relecture:b code:a
+   étapes : [('decouper', '2'), ('remplacer', 'calcul.py'), ('relire', '5 sur 5 (IA B)'), ('remplacer', 'affiche.py'), ('relire', '5 sur 5 (IA B)')]
+   libre | Fait. | 10 sur 10 | ['affiche.py', 'calcul.py']
+   appels : liste:a architecte:a architecte:a code:a relecture:b relecture:b code:a
+   étapes : [('remplacer', 'calcul.py'), ('relire', '6 sur 6 (IA B)'), ('remplacer', 'affiche.py'), ('relire', '10 sur 10 (IA B)')]
+   libre | Fait. | 10 sur 10 | ['affiche.py', 'calcul.py']
+   appels : liste:a architecte:a code:a relecture:b relecture:b code:a
+   étapes : [('remplacer', 'calcul.py'), ('relire', '6 sur 6 (IA B)'), ('remplacer', 'affiche.py'), ('relire', '10 sur 10 (IA B)')]
+   libre | Fait. | 10 sur 10 | ['affiche.py', 'calcul.py']
+=== 7) le fichier d'un autre, un contrat pas tenu
+   appels : liste:a architecte:a controleur:b code:a code:a code:a relecture:b code:a relecture:b code:a
+   étapes : [('decouper', '2'), ('remplacer', 'affiche.py'), ('remplacer', 'calcul.py'), ('remplacer', 'calcul.py'), ('relire', '5 sur 5 (IA B)'), ('remplacer', 'affiche.py'), ('relire', '5 sur 5 (IA B)')]
+   libre | Fait. | 10 sur 10 | ['affiche.py', 'calcul.py']
+   ["REFUSÉ, remplacer affiche.py : affiche.py appartient au morceau « l'affichage », qui se fera après. Occupe-toi de : calcul.py", "- « total » de calcul.py accepte (l), il doit pouvoir s'appeler ainsi : total(l, taux=1)"]
+   import oublié : from calcul import total | ["Il manquait un import, je l'ai ajouté moi-même : « from calcul import total » en haut de affiche.py."]
+=== 8) petite demande : rien ne change ; et une IA qui répète laisse sa place
+   appels : liste:a code:a code:a code:b relecture:a code:b
+   étapes : [('remplacer', 'calcul.py'), ('remplacer', 'calcul.py'), ('reprendre', ''), ('remplacer', 'calcul.py'), ('relire', '1 sur 1 (IA A)')]
+   libre | Fait. | 1 sur 1 | ['calcul.py']
+   coupé : False
+   sans nom de fichier : ['calcul.py'] | return sum(l)
+   nom de l'exemple : [] ["REFUSÉ, creer nouveau_fichier.py : « nouveau_fichier.py » est le nom de l'exemple, pas un "]
+   sans réglage : False
+=== 9) renommer partout d'un coup
+   appels : liste:a code:a code:a relecture:b code:a
+   étapes : [('relire', '1 sur 1 (IA B)')]
+   libre | Fait. | 1 sur 1 | ['README.md', 'affiche.py', 'calcul.py']
+   ['REFUSÉ, renommer total en l : « total » ou « l » est trop court ou trop courant pour un changement partout : fais-le avec remplacer', 'REFUSÉ, renommer total : écris : ACTION: renommer ancien_nom en nouveau_nom', "REFUSÉ, renommer absent en autre : « absent » n'est dans aucun fichier", 'RÉSULTAT de renommer total()` en `somme_de()` partout :', "« total » devient « somme_de » dans 3 fichiers, à part : README.md, affiche.py, calcul.py. Le mot reste dans des phrases, change-le toi-même si l'auteur le veut : affiche.py:5"]
+   {'README.md': 1, 'affiche.py': 2, 'calcul.py': 1}     return str(somme_de(l)) + ' au total : sous_total'
+   [('formater', 'ecrire_montant')]
+   [('total', 'somme_de')]
+   []
+   []
+   [('fichier', 'nouveau')]
+   appels : liste:a code:a relecture:b code:a
+   étapes : [('remplacer', 'calcul.py'), ('relire', '1 sur 1 (IA B)')]
+   libre | Fait. | 1 sur 1 | ['README.md', 'affiche.py', 'calcul.py']
+   ['Le programme a déjà fait le renommage demandé. « total » devient « somme_de » dans 3 fichiers, à part : README.md, affiche.py, calcul.py. Le mot reste dans des '] {'README.md': 1, 'affiche.py': 2, 'calcul.py': 1}
+=== 10) l'exemple calculé par l'auteur ne s'use pas, même quand le code insiste
+   '61 minutes = 4 €'
+   '24 h et 1 minute = 20 €'
+   ''
+   '61 minutes = 4 €'
+   ''
+   '« -5,00 € »' ''
+   appels : liste:a code:a code:a code:a code:b code:a code:b code:b code:a relecture:b code:a
+   étapes : [('remplacer', 'calcul.py'), ('reprendre', ''), ('relayer', ''), ('reprendre', ''), ('remplacer', 'calcul.py'), ('relire', '1 sur 1 (IA B)')]
+   libre | Fait. | 1 sur 1 | ['calcul.py']
+   ["L'AUTEUR A ÉCRIT CE RÉSULTAT LUI-MÊME : 61 minutes = 4 €. C'est ton code qui est faux, pas l'exemple : déroule-le à la main ligne par ligne avec ces v"] | [('point_1_prix', True)]
+=== 11) trois vérifications sur quatre passent : le relais repart de là, pas de zéro
+   appels : liste:a code:a code:a code:a code:a code:b code:b relecture:a code:b code:b code:a
+   étapes : [('remplacer', 'calcul.py'), ('remplacer', 'calcul.py'), ('remplacer', 'calcul.py'), ('remplacer', 'calcul.py'), ('relayer', ''), ('remplacer', 'calcul.py'), ('remplacer', 'calcul.py'), ('relire', '1 sur 1 (IA A)'), ('remplacer', 'calcul.py'), ('remplacer', 'calcul.py')]
+   libre | Fait. | 1 sur 1 | ['calcul.py']
+   return (l + 59) // 60 * 2 | [('point_1_cas0', True), ('point_1_cas1', True), ('point_1_cas2', True), ('point_1_cas3', True)]
+=== 12) une vérification hors sujet, qui échouait déjà avant : deux IA doivent le dire
+   [('b', True), ('c', True)] | return 2 if l > 0 else 7 | [('point_1_cas0', True), ('point_1_cas1', True)] | messages au codeur : 3
+   [('b', True), ('c', True)] | return 2 if l > 0 else 7 | [('point_1_cas0', True), ('point_1_cas1', True), ('point_1_cas2', True)] | messages au codeur : 3
+=== 13) la relecture répète un reproche que la vérification lancée contredit
+   2 relectures | 3 messages au codeur | a_verifier | Fait.
+   3 relectures | 14 messages au codeur | a_faire | Je bloque sur un point, et je préfère te demander. Réponds avec tes mo

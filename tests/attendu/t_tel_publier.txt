@@ -1,0 +1,52 @@
+=== 1) sans Face ID, rien
+   la phrase prépare une carte : HAPPY 10.5.0 est prêt à partir. Touche « Lancer » sur la carte et montre ton visage. Un autre numéro ? Dis par exemple « publie l'installateur en 10.7 ».
+   la carte : publication HAPPY 10.5.0 Je passe HAPPY en 10.5.0, je lance les tests, puis je te redemande ton visage avant d'envoyer le code.
+   lancer : (409, "Il me faut ton visage pour ça. Dans les Réglages de cette appli, active d'abord le verrouillage, puis réessaie.") (403, "Je ne t'ai pas reconnu : rien n'est parti. Réessaie.") []
+   une phrase ne suffit pas : (réponse de l'IA) []
+   autre visage : (403, "Je ne t'ai pas reconnu : rien n'est parti. Réessaie.")
+   personne non vérifiée : 403 | autre page : 403 | défi inventé : 403 | bouton seul, appli déjà ouverte : 403
+   le visage qui ouvre l'appli ne lance rien : 403 []
+=== 2) lancer depuis le téléphone
+   ton visage : (200, "C'est parti pour HAPPY 10.5.0. Je te préviens dès que j'ai besoin de toi.") True ['départ 10.5.0']
+   la même réponse une deuxième fois : (409, "Cette demande n'est plus valable. Rien n'est parti.") 1
+   avec un numéro : HAPPY 10.7.0 est prêt à partir. Touche « Lancer » sur la carte et montre ton visage. | HAPPY 10.7.0
+   un quart d'heure après : True
+   où en est la publication : Aucune publication n'est en cours. | autre phrase : (réponse de l'IA)
+   Telegram et Discord ne lancent rien : None True
+=== 3) valider l'envoi
+   notification : 12 tests réussis, aucun échec : le code de Happy_framework est prêt. Touche pour l'envoyer sur GitHub, ou non. | sans bouton : True | ouvre la question : True
+   Telegram : ["12 tests réussis, aucun échec : le code de Happy_framework est prêt. Réponds sur ton PC, ou dans l'appli HAPPY de ton téléphone."]
+   la carte : envoi Happy_framework | Je vais publier sur GitHub dans moi/Happy_framework : 1 fichier(s).
+   code changé depuis les tests : (200, "Le code a changé depuis les tests. Rien n'est parti : redemande l'envoi sur ton PC.") []
+   ton visage pour la demande d'avant : 403 []
+   onze heures après, le PC n'attend plus, le téléphone si : True (200, "C'est parti : j'envoie le code sur GitHub.") True ['envoi moi/Happy_framework']
+   plus rien à valider, ni ici ni sur le PC : True True
+   treize heures après : True
+   « non » sur le PC : True
+   « Ne pas envoyer » : (200, "D'accord, rien n'est parti sur GitHub.") True []
+=== 4) le téléphone de quelqu'un d'autre
+   ne voit rien : True | ne valide rien : (403, 'Ce téléphone ne peut pas publier HAPPY.') | ne lance rien : (réponse de l'IA)
+=== 5) dans l'appli, avec le capteur du téléphone
+   la carte : 🚀 ENVOI SUR GITHUB À VALIDER | Happy_framework | ENVOYER | NE PAS ENVOYER
+   verrou pas encore posé : True []
+   pas reconnu : True []
+   reconnu : True ['envoi moi/Happy_framework'] | la carte part : True
+=== 6) la barre de progression
+   rien en cours : rien : True
+   en_cours | 🚀 HAPPY 10.5.0 | 1 / 5 | Tests (ici indet), Envoi, GitHub, Installeur, En ligne | Je compare avec GitHub.
+   en_cours | 🚀 HAPPY 10.5.0 | 46 % | Tests (ici) 46.4%, Envoi, GitHub, Installeur, En ligne | 96 tests sur 207 · encore 18 min environ
+   second essai : en_cours | 🚀 HAPPY 10.5.0 | 1 / 5 | Tests (ici indet), Envoi, GitHub, Installeur, En ligne | Je relance un par un les tests qui ont échoué. | Relancé maintenant : t_b (2 sur 2) · en échec : t_a
+   accord | 🚀 HAPPY 10.5.0 | 2 / 5 | Tests (fait), Envoi (ici), GitHub, Installeur, En ligne | Les tests sont finis : il attend ton accord.
+   demi-heure passée, le téléphone peut encore répondre : accord | 🚀 HAPPY 10.5.0 | 2 / 5 | Tests (fait), Envoi (ici), GitHub, Installeur, En ligne | Les tests sont finis : il attend ton accord.
+   en_cours | 🚀 HAPPY 10.5.0 | 2 / 5 | Tests (fait), Envoi (ici indet), GitHub, Installeur, En ligne | J'envoie sur GitHub et je vérifie chaque fichier.
+   echec | 🚀 HAPPY 10.5.0 | 2 / 5 | Tests (fait), Envoi (ici), GitHub, Installeur, En ligne | 3 test(s) en échec : rien n'est parti.
+   HAPPY relancé : pause | 🚀 HAPPY 10.5.0 | 3 / 5 | Tests (fait), Envoi (fait), GitHub (ici), Installeur, En ligne | En pause. Quand c'est réglé, dis « reprends la publication ».
+   en_cours | 🚀 HAPPY 10.5.0 | 3 / 5 | Tests (fait), Envoi (fait), GitHub (ici indet), Installeur, En ligne | GitHub refait les tests. Je fusionne s'ils réussissent tous.
+   en_cours | 🚀 HAPPY 10.5.0 | 4 / 5 | Tests (fait), Envoi (fait), GitHub (fait), Installeur (ici indet), En ligne | L'installeur se fabrique depuis 7 min.
+   en_cours | 🚀 HAPPY 10.5.0 | 5 / 5 | Tests (fait), Envoi (fait), GitHub (fait), Installeur (fait), En ligne (ici indet) | L'installeur est prêt. La suite est dans la fenêtre ouverte sur ton PC.
+   fini | 🚀 HAPPY 10.5.0 | ✓ | Tests (fait), Envoi (fait), GitHub (fait), Installeur (fait), En ligne (fait) | En ligne. Les HAPPY installés la proposeront d'eux-mêmes.
+   dix minutes après : rien : True
+   un dépôt seul : en_cours | 🚀 Happy_framework | 2 / 2 | Tests (fait), Envoi (ici indet) | J'envoie sur GitHub et je vérifie chaque fichier.
+   sur un autre téléphone que le tien : None
+   erreurs : []
+fini

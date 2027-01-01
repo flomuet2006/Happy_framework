@@ -50,8 +50,10 @@ function teintesDe(index, uv, matieres, materiaux) {
   return t;
 }
 
+/** Beaucoup de fichiers .stl ont des normales à zéro : la surface n'aurait alors ni lumière ni hologramme. */
+const normalesBonnes = g => { const n = g.attributes.normal; if (!n) return false; for (let i = 0; i < n.count; i += Math.max(1, n.count >> 6)) if (n.getX(i) || n.getY(i) || n.getZ(i)) return true; return false; };
 /** Tout le modèle dans un seul repère : sommets, normales, triangles, et de quel maillage vient chacun. */
-function aplatir(source) {
+function aplatir(source, maxi = TRIANGLES_MAX) {
   source.updateMatrixWorld(true);
   const versLui = source.matrixWorld.clone().invert(), maillages = [], v = new THREE.Vector3(), m4 = new THREE.Matrix4(), m3 = new THREE.Matrix3();
   let ns = 0, ni = 0;
@@ -60,13 +62,13 @@ function aplatir(source) {
     const n = m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count; if (n < 3) return;
     maillages.push({ m, s0: ns, n: n - n % 3 }); ns += m.geometry.attributes.position.count; ni += n - n % 3;
   });
-  if (!ni || ni / 3 > TRIANGLES_MAX) return null;
+  if (!ni || ni / 3 > maxi) return null;
   const a = nom => maillages.some(({ m }) => m.geometry.attributes[nom]), positions = new Float32Array(ns * 3), normales = new Float32Array(ns * 3);
   const uv = a("uv") ? new Float32Array(ns * 2) : null, uv1 = a("uv1") ? new Float32Array(ns * 2) : null, couleurs = a("color") ? new Float32Array(ns * 3).fill(1) : null;
   const index = new Uint32Array(ni), matieres = new Uint16Array(ni / 3), materiaux = []; let k = 0;
   for (const { m, s0, n } of maillages) {
     const g = m.geometry, p = g.attributes.position, souple = m.isSkinnedMesh || (m.morphTargetInfluences || []).some(x => x), retourne = m.matrixWorld.determinant() < 0;
-    if (!g.attributes.normal || souple) { if (!g.attributes.normal) g.computeVertexNormals(); }
+    if (!normalesBonnes(g)) g.computeVertexNormals();
     m4.multiplyMatrices(versLui, m.matrixWorld); m3.getNormalMatrix(m4);
     for (let i = 0; i < p.count; i++) {
       (souple ? m.getVertexPosition(i, v) : v.fromBufferAttribute(p, i)).applyMatrix4(m4); positions[3 * (s0 + i)] = v.x; positions[3 * (s0 + i) + 1] = v.y; positions[3 * (s0 + i) + 2] = v.z;
@@ -113,7 +115,7 @@ function lisser(P, N, index, s0, n, de, a) {
  * `dejaPieces` : modèle créé par HAPPY, chaque maillage est déjà une pièce nommée.
  */
 export async function demonter(source, { niveau = 0, dejaPieces = false, armure = false } = {}) {
-  const d = aplatir(source); if (!d) return null;
+  let d = aplatir(source), lourd = false; if (!d) { d = aplatir(source, 3000000); if (!d || d.maillages.length < 2 || d.maillages.length > 400) return null; lourd = dejaPieces = true; }        // trop lourd pour être analysé : ses propres maillages servent de pièces
   let piece, nombre; const corps = dejaPieces ? null : await chercherCorps(d, armure), infos = new Map();
   if (dejaPieces) {
     piece = new Uint16Array(d.index.length / 3); nombre = d.maillages.length; const debuts = []; let s = 0; for (const m of d.maillages) { debuts.push(s); s += m.geometry.attributes.position.count; }
@@ -129,6 +131,10 @@ export async function demonter(source, { niveau = 0, dejaPieces = false, armure 
   if (nombre < 2) return null;
   const groupe = new THREE.Group(), tri = new Map(); groupe.position.copy(source.position); groupe.quaternion.copy(source.quaternion); groupe.scale.copy(source.scale);
   for (let t = 0; t < piece.length; t++) { const p = piece[t]; let l = tri.get(p); if (!l) tri.set(p, l = new Map()); const m = d.matieres[t]; if (!l.has(m)) l.set(m, []); l.get(m).push(t); }
+  const rangs = []; { let s = 0; for (const m of d.maillages) { rangs.push(s); s += m.geometry.attributes.position.count; } }
+  const maillageDe = s => { let i = 0, j = rangs.length - 1; while (i < j) { const k = (i + j + 1) >> 1; if (rangs[k] <= s) i = k; else j = k - 1; } return i; };
+  /** Le nom que l'auteur a donné au maillage d'où vient toute cette pièce ; vide si elle en réunit plusieurs. */
+  const nomAuteur = l => { let r = -1; for (const t of l) { const k = maillageDe(d.index[3 * t]); if (r < 0) r = k; else if (r !== k) return ""; } const m = d.maillages[r]; return m?.name || m?.parent?.name || ""; };
   const total = { aire: 0 }, a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
   for (const [numero, parMatiere] of [...tri].sort((x, y) => x[0] - y[0])) {
     const neuf = new Map(), ordre = [], idx = [], g = new THREE.BufferGeometry(), mats = []; let aire = 0;
@@ -145,7 +151,7 @@ export async function demonter(source, { niveau = 0, dejaPieces = false, armure 
     g.setIndex(idx); g.computeBoundingBox(); const centre = g.boundingBox.getCenter(new THREE.Vector3()); g.translate(-centre.x, -centre.y, -centre.z);
     const m = new THREE.Mesh(g, mats.length > 1 ? mats : mats[0]); m.position.copy(centre); m.name = `piece_${numero + 1}`;
     if (mats.length === 1) g.clearGroups();
-    m.userData = { numero, aire, auteur: dejaPieces ? "" : [...parMatiere.keys()].length === 1 ? [...d.materiaux[[...parMatiere.keys()][0]].noms].join("") : "", noms: dejaPieces ? [d.maillages[numero].name || d.maillages[numero].parent?.name || ""] : [...new Set([...parMatiere.keys()].flatMap(x => [...d.materiaux[x].noms, d.materiaux[x].mat.name]))].filter(Boolean).slice(0, 4) };
+    m.userData = { numero, aire, auteur: lourd ? nomAuteur(parMatiere.values().next().value) : dejaPieces || corps ? "" : nomAuteur([...parMatiere.values()].flat()), noms: dejaPieces ? [d.maillages[numero].name || d.maillages[numero].parent?.name || ""] : [...new Set([...parMatiere.keys()].flatMap(x => [...d.materiaux[x].noms, d.materiaux[x].mat.name]))].filter(Boolean).slice(0, 4) };
     if (corps) { m.userData.corps = infos.get(numero) || infos.get(Math.floor(numero / 1000) - 1); m.userData.noms = []; m.userData.auteur = ""; if (numero >= 1000) { m.userData.mere = Math.floor(numero / 1000) - 1; m.userData.nomBase = `piece_${m.userData.mere + 1}`; } }
     total.aire += aire; groupe.add(m);
   }

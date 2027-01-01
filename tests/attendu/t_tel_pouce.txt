@@ -1,0 +1,26 @@
+=== 1) l'accueil
+  minuteur en cours : True pâtes | à réviser, sans carte : False
+  à faire : 2 Facture | en retard | à reprendre : False
+  trop petits, sans débordement : [] True
+  zone vide : vocal ou envoyer, jamais les deux : False
+=== 2) une discussion
+  aperçu sans étoiles : True
+  elle s'ouvre : True Voyage | messages : 24
+  en bas : True | boutons sous la dernière réponse seulement : 1
+  trop petits, sans débordement : [] True
+  retour en bas : True True
+  en écrivant : envoyer True vocal False
+  réponse : True ['Bonjour'] | toujours en bas : True
+  retour à l'accueil : True | à reprendre : True
+  reprise : True
+=== 3) les feuilles
+  à faire ouvre les tâches : True
+  la croix ferme : True
+  PC, trop petits, sans débordement : [] True
+  glisser un peu : ouverte | beaucoup : fermée
+  minuteur, rien n'est lancé : True | trop petits, sans débordement : [] True
+  10 minutes : True Lance un minuteur de 10 minutes.
+  réglages : ['Voix', 'Alertes', 'Apparence', 'Modes', 'Verrou', 'Langue', 'Siri', 'Ouverture', 'Appareil']
+  aller à la langue : True
+  erreurs : []
+fini

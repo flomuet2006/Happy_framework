@@ -17,7 +17,7 @@
               bg: "#070510", bg2: "#1a1230", card: "#0f0b1d", card2: "#0a0715", line: "#2f2557", text: "#f0ebff", muted: "#9488b8", grille: "#150f2a" },
   };
   // Thème clair (10.2), « Brume » : un gris bleuté doux, jamais de blanc pur ni de noir pur. Le fond est le même pour les
-  // 16 thèmes ; seules les couleurs vives changent, assombries juste assez pour se lire partout (voir encre()).
+  // 17 thèmes ; seules les couleurs vives changent, assombries juste assez pour se lire partout (voir encre()).
   const BRUME = { bg: "#e1e7eb", bg2: "#ecf0f3", card: "#f5f7f9", card2: "#eaeff2", line: "#c7d1d8", grille: "#d7dee3", text: "#22303a", muted: "#4b5b67" };
   // Nouveaux thèmes 6.0 : 3 couleurs chacun, le reste est calculé.
   const NOUVEAUX = {
@@ -33,6 +33,7 @@
     arctique: { libelle: "Arctique",      accent: "#dfe9f2", second: "#8fc7ff", fond: "#06080b" },
     sable:    { libelle: "Sable",         accent: "#e8c99a", second: "#ff9c6b", fond: "#0b0906" },
     nuit:     { libelle: "Minuit",        accent: "#8a9cff", second: "#ff9ad5", fond: "#05050d" },
+    bbr:      { libelle: "Bleu Blanc Rouge", accent: "#2b66d9", second: "#e6e6e6", fond: "#140407" },
   };
   const ORDRE = ["stark", "mark3", "vert", "violet", ...Object.keys(NOUVEAUX)];
 
@@ -115,7 +116,10 @@
       t = p ? { libelle: p.nom, ...deriver(p.accent, p.second, p.fond) } : HISTORIQUES.stark;
     }
     if (mode === "clair") t = versionClaire(t);
-    else { let muted = t.muted; while (contraste(muted, t.bg2) < 4.5) muted = melange(muted, "#ffffff", .08); t = { ...t, muted }; }     // texte secondaire : 4,5 pour 1 au moins
+    else {                                                                       // toute couleur de texte : 4,5 pour 1 au moins sur chaque surface
+      const lisible = c => { for (let i = 0; i < 40 && Math.min(...["bg", "bg2", "card", "card2"].map(f => contraste(c, t[f]))) < 4.5; i++) c = melange(c, "#ffffff", .08); return c; };
+      t = { ...t }; for (const k of ["text", "soft", "muted", "accent", "gold", "amber"]) t[k] = lisible(t[k]);
+    }
     return fort ? renforcer(t, mode === "clair") : t;
   }
   function appliquer(t, el) { const st = (el || document.documentElement).style; for (const k of CLES) st.setProperty("--" + k, t[k]); }

@@ -17,19 +17,30 @@ noms au hasard refusés : noms incohérents : Genou, Semelle, Casque, Masque, R�
   Happy, isole l'index gauche s'il te plaît -> Voici : Index. [('piece', 'isoler', [3])]
   retire le casque -> Retiré : Casque. [('piece', 'retirer', [0, 1])]
   où sont les roues ? -> Voici : Roue avant. [('piece', 'montrer', [5, 6])]
-  montre la roue avant droite -> Voici : Roue avant. [('piece', 'montrer', [6])]
+  montre la roue avant droite -> Voici : Roue avant. [('piece', 'ouvrir', [6])]
   à quoi sert le masque ? -> Masque. Cache le visage. []
   détaille le masque -> Je regarde de plus près : Masque. [('piece', 'detailler', [0])]
   remets tout -> Tout est remis en place. [('piece', 'tout', None)]
   annote le modèle -> Je regarde les pièces. [('piece', 'nommer', None)]
   retire la moutarde -> None []
   montre-moi la météo -> None []
+  zoome sur la calote -> Voici : Calotte. [('piece', 'ouvrir', [1])]
+  le pouce gauche -> Voici : Pouce. [('piece', 'ouvrir', [2])]
+  sépare -> Je sépare ses éléments. [('eclater', None, None)]
+  vue globale -> Voici le modèle entier. [('piece', 'tout', None)]
+  sépare -> None []
 === 3. Dans la page
 un cube et sa barre, sans rien savoir du modèle : les deux masses n'ont aucune pièce commune : true | toujours le même résultat : true
 nommées : ['Bloc A', 'Bloc B', 'Bloc C', 'Bloc D', 'Bloc E', 'Bloc F'] | demandes à l'IA : ['data:image/jpeg;base64,']
 étiquettes : ['BLOC A', 'BLOC B', 'BLOC C', 'BLOC D', 'BLOC E', 'BLOC F']
 isolée : Bloc B | Fait partie de l'essai
 retirée : ['Boulon']
+ouverte comme un modèle : Voici : Bloc C.
+  titre : BLOC C | seule à l'écran : True
+  d'une pièce à l'autre sans recharger : essai.glb
+  retour : ['essai.glb', True, True]
+modèle importé : anime.glb | bouge : True | pièces appelables : True | ouverte : True | normales justes : True
+modèle importé : deux cubes.stl | bouge : False | pièces appelables : True | ouverte : True | normales justes : True
 rouvert : noms gardés, demandes de plus : 0
 === 4. Un corps se reconnaît sans IA
 reconnu : True | ['Masque', 'Coque du casque', 'Réacteur ARC', 'Plastron', 'Coque dorsale', 'Ceinture du bassin'] | réacteurs dorsaux : True

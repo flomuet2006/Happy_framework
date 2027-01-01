@@ -1,0 +1,35 @@
+=== 1) prendre et poser
+pincée, elle s'allume sans partir : True []
+lâchée sur place : [] agenda
+tirée, elle flotte : ['agenda'] | là où la main l'a laissée : True | la feuille repart de l'accueil : accueil
+immobile : True
+feuille rangée, elle reste, sans message d'aide : ['agenda'] True False
+=== 2) la main qui tient la feuille ne prend rien
+déjà fermée quand elle arrive : ['agenda']
+fermée ensuite, elle bouge avec la feuille : ['agenda']
+=== 3) à deux mains
+mains écartées de moitié en plus, le panneau aussi : True
+très grand, il remplit l'écran, bien droit : [640, 360, 855] True
+l'index y clique aussi, la feuille dessous ne change pas : ['systeme'] accueil
+refermé sur la feuille, il y retourne : [] systeme
+=== 4) jeter
+d'un geste vif, il part : []
+et disparaît : 0
+=== 5) à la souris et à la voix
+la souris la décroche aussi : ['accueil']
+la molette l'agrandit : True
+« détache la page » : Voilà.
+jamais plus de quatre : 4
+« agrandis le panneau » : Voilà.
+True
+« range les panneaux » : Voilà.
+[] | pas un ordre : None
+=== 6) le modèle sort de la vitre
+tiré, seul : ['modèle 3D'] modele
+dessiné où il flotte : True True
+posé sur la main ouverte, il la suit : True
+main partie, il reste : True ['modèle 3D']
+deux poings écartés, ses pièces se séparent : True
+rangé : [] True
+« ferme la tablette » emporte tout : Tablette rangée. 0 False
+erreurs : []

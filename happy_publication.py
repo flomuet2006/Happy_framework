@@ -24,6 +24,7 @@ Garde-fous appliqués PAR LE CODE :
 """
 import os
 import re
+import secrets
 import shutil
 import subprocess
 import sys
@@ -169,6 +170,13 @@ def _proposer(ici: str, publiee: str, tuple_) -> str:
     return f"{a}.{b + 1}.0"
 
 
+def _numeros() -> tuple:
+    """(numéro de ce dossier, dernier en ligne, numéro proposé)"""
+    P, C = _outils()
+    ici, publiee = C.normaliser(P.version()), _derniere_publiee(depots()[0])
+    return ici, publiee, _proposer(ici, publiee, C._tuple3)
+
+
 # ---------------------------------------------------------------- 1. le numéro, 2. le code
 def commencer(brut: str = "") -> str:
     _question.clear()
@@ -178,9 +186,8 @@ def commencer(brut: str = "") -> str:
     e = en_cours()
     if e and (not brut or _version(brut) == e["version"]):
         return reprendre()
-    P, C = _outils()
-    ici, publiee = C.normaliser(P.version()), _derniere_publiee(depots()[0])
-    propose = _proposer(ici, publiee, C._tuple3)
+    C = _outils()[1]
+    ici, publiee, propose = _numeros()
     if not brut:
         _question.update(t=time.time(), propose=propose)
         return (f"Quel numéro de version ? {'HAPPY ' + publiee if publiee else 'Aucune version'} est en ligne, je propose {propose}. "
@@ -393,6 +400,10 @@ def fabriquer() -> str:
         subprocess.Popen(["cmd", "/c", FENETRE], cwd=G._dossier_happy(), env=env, creationflags=getattr(subprocess, "CREATE_NEW_CONSOLE", 0))
     except OSError as ex:
         return f"Je n'ai pas pu ouvrir la fenêtre de fabrication ({ex}). Double-clique {FENETRE} dans mon dossier."
+    import happy_signature
+    if happy_signature.prete():
+        return ("J'ouvre la fenêtre de fabrication. GitHub fabrique l'installeur et je reste ouvert ; s'il n'y arrive pas, ton PC le fait et je me "
+                "ferme pendant ce temps. Au bout de plusieurs minutes, je te demande ton visage sur ton téléphone pour le signer.")
     return ("J'ouvre la fenêtre de fabrication. GitHub fabrique l'installeur et je reste ouvert ; s'il n'y arrive pas, ton PC le fait et je me "
             "ferme pendant ce temps. Au bout de plusieurs minutes, elle te demande ton accord et ta phrase de passe. Tape ta phrase dans cette fenêtre, jamais ici.")
 
@@ -427,6 +438,8 @@ def arreter() -> str:
     if not e:
         return ""
     _question.clear()
+    _depart.clear()
+    G.oublier_accord_telephone()
     _noter(etape="arretee")
     reste = f" La demande de fusion reste ouverte sur GitHub : {e['pr_url']}." if e["etape"] == "github" and e.get("pr_url") else ""
     return f"Publication de HAPPY {e['version']} arrêtée. Rien n'est effacé.{reste}"
@@ -460,6 +473,120 @@ def _dire(texte: str):
         happy_taches_fond._dire(texte)
     finally:
         lecteur.deja_affiche = None
+
+
+# ---------------------------------------------------------------- depuis l'appli du téléphone (jamais Telegram ni Discord)
+# La phrase ne lance rien : elle prépare une carte. Le départ demande Face ID, vérifié par le PC (happy_mobile) ; l'envoi le redemandera.
+DEPART_S = 15 * 60
+_depart = {}                       # {"id", "version", "reprise", "texte", "t"}
+
+
+def demande_du_telephone(texte: str):
+    """Ce que HAPPY répond à « publie l'installateur », dit dans l'appli du téléphone. None : la phrase n'est pas pour nous."""
+    import happy_signature
+    r = happy_signature.demande_du_telephone(texte)
+    if r:
+        return r
+    texte = _en_chiffres(texte).replace("’", "'")
+    m, reprend = _RE_PUBLIE.match(texte), _RE_REPRENDS.match(texte)
+    if _RE_OU.match(texte):
+        return situation()
+    if not m and not reprend:
+        return None
+    try:
+        non = empechement()
+        if non:
+            return non
+        brut, e = (m.group(1) if m else "") or "", en_cours()
+        if reprend and not e:
+            return reprendre()                                 # « aucune publication n'est en cours »
+        reprise = bool(e) and (not brut or _version(brut) == e["version"])
+        v = e["version"] if reprise else _version(brut) if brut else _numeros()[2]
+    except G.ErreurGitHub as ex:
+        return f"GitHub : {ex}. Rien n'a été publié."
+    dit = (f"Je reprends la publication de HAPPY {v} là où elle s'est arrêtée." if reprise else
+           f"Je passe HAPPY en {v}, je lance les tests, puis je te redemande ton visage avant d'envoyer le code.")
+    with _verrou:
+        _depart.clear()
+        _depart.update(id="publier-" + secrets.token_hex(8), version=v, reprise=reprise, texte=dit, t=time.time())
+    return f"HAPPY {v} est prêt à partir. Touche « Lancer » sur la carte et montre ton visage." + (
+        "" if brut or reprise else " Un autre numéro ? Dis par exemple « publie l'installateur en 10.7 ».")
+
+
+def accord_telephone():
+    """La carte à montrer dans l'appli du téléphone ; None s'il n'y en a pas."""
+    with _verrou:
+        if _depart and time.time() - _depart["t"] > DEPART_S:
+            _depart.clear()
+        return {**_depart, "mode": "publication", "nom": f"HAPPY {_depart['version']}", "objet": f"{_depart['id']}|{_depart['version']}"} if _depart else None
+
+
+def repondre_du_telephone(ident: str, oui: bool) -> str:
+    with _verrou:
+        d = accord_telephone()
+        if not d or d["id"] != str(ident):
+            return "Cette demande n'est plus valable. Rien n'est parti."
+        _depart.clear()
+    if not oui:
+        return "D'accord, je ne publie rien."
+    _core.logger.info("Publication de HAPPY %s lancée depuis le téléphone.", d["version"])
+
+    def partir():
+        try:
+            r = reprendre() if d["reprise"] else commencer(d["version"])
+        except G.ErreurGitHub as ex:
+            r = f"GitHub : {ex}. Rien n'a été publié."
+        except (Exception, SystemExit) as ex:
+            _core.logger.exception("Publication lancée depuis le téléphone.")
+            r = f"Publication impossible ({G.masquer(str(ex))[:200]}). {REPRENDRE}"
+        _question.clear()                                      # la réponse est attendue au téléphone, pas un « oui » sur le PC
+        G.annoncer(r, r, telephone=not G.demander_au_telephone(G._depot(depots()[1]), "Tests déjà réussis"))
+    threading.Thread(target=partir, daemon=True, name="happy-publication-depart").start()
+    return f"C'est parti pour HAPPY {d['version']}. Je te préviens dès que j'ai besoin de toi."
+
+
+NOMS_ETAPES = ("Tests", "Envoi", "GitHub", "Installeur", "En ligne")
+FINI_VISIBLE_S = 600
+
+
+def progression():
+    """Où en est la publication (ou l'envoi d'un dépôt), pour l'appli du téléphone ; None s'il n'y a rien à suivre.
+    Une étape dont on ne connaît pas la durée n'a pas de pourcentage (« part » vaut None) : rien n'est inventé."""
+    e, envoi = etat(), G.envoi_pour_interface()
+    if e.get("etape") == "fini" and time.time() - e.get("t", 0) < FINI_VISIBLE_S:
+        return _carte(f"HAPPY {e['version']}", NOMS_ETAPES, 4, "fini", 1, "En ligne. Les HAPPY installés la proposeront d'eux-mêmes.")
+    titre, noms = (f"HAPPY {e['version']}", NOMS_ETAPES) if en_cours() else (None, NOMS_ETAPES[:2])
+    if titre and e["etape"] == "github":
+        ici = envoi if envoi and envoi["etape"] == "github" else {}
+        if ici.get("etat") != "echec" and _veilleur and _veilleur.is_alive():
+            return _carte(titre, noms, 2, "en_cours", None, ici.get("detail") or "GitHub refait les tests. Je fusionne s'ils réussissent tous.")
+        return _carte(titre, noms, 2, "pause", None, f"En pause. {REPRENDRE}")
+    if titre and e["etape"] == "fabrication":
+        if e.get("installeur"):
+            m = sys.modules.get("happy_signature")
+            a = m.accord_telephone() if m else None
+            return _carte(titre, noms, 4, "accord" if a else "en_cours", None, "L'installeur est prêt : il attend ton visage." if a else "L'installeur est prêt. La suite est dans la fenêtre ouverte sur ton PC.")
+        depuis = int((time.time() - e["debut"]) // 60) if e.get("debut") else 0
+        return _carte(titre, noms, 3, "en_cours", None, f"L'installeur se fabrique depuis {depuis} min." if depuis else "L'installeur se fabrique.")
+    if not envoi or envoi["etape"] == "github":       # « github » : fusion d'une publication finie ou arrêtée
+        return _carte(titre, noms, 0, "pause", None, f"En pause. {REPRENDRE}") if titre else None
+    titre, etape = titre or envoi["nom"], envoi["etape"]
+    n = 1 if etape in ("accord", "envoi", "github") else 0
+    if envoi["etat"] == "echec":
+        return _carte(titre, noms, n, "echec", None, envoi["detail"] or "Rien n'est parti.")
+    if envoi["etat"] == "fini":
+        return _carte(titre, noms, 1, "en_cours" if len(noms) > 2 else "fini", None, envoi["detail"] or "Le code est sur GitHub.")
+    if etape == "tests" and envoi["total"]:
+        minutes = round(envoi["reste_s"] / 60)
+        return _carte(titre, noms, 0, "en_cours", envoi["fait"] / envoi["total"],
+                      f"{envoi['fait']} tests sur {envoi['total']}" + (f" · encore {minutes} min environ" if minutes else ""), envoi["tests"])
+    return _carte(titre, noms, n, "accord" if etape == "accord" else "en_cours", None, envoi["detail"] or {
+        "preparation": "Je compare avec GitHub.", "outils": "Je prépare les outils de test.", "verification": "Je relance un par un les tests qui ont échoué.", "correction": "Je corrige l'erreur trouvée.",
+        "accord": "Les tests sont finis : il attend ton accord.", "envoi": "J'envoie sur GitHub et je vérifie chaque fichier."}.get(etape, ""), envoi["tests"])
+
+
+def _carte(titre: str, noms: tuple, ici: int, etat_: str, part, texte: str, tests: str = "") -> dict:
+    return {"titre": titre, "etapes": list(noms), "ici": ici, "etat": etat_, "part": None if part is None else round(part, 3), "texte": texte, "tests": tests}
 
 
 # ---------------------------------------------------------------- branchement sur happy.py
@@ -514,6 +641,8 @@ def nouveau_tour():
 def enregistrer(core):
     global _core
     _core = core
+    import happy_signature
+    happy_signature._core = core
     G.SUITES_DU_OUI.append(suite_du_oui)
     G.APRES_ENVOI.append(apres_envoi)
     # après le registre et les tâches de fond, qui attendent aussi un « oui », et avant tous les autres réflexes

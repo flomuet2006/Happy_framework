@@ -40,6 +40,7 @@ import happy_sante as SANTE
 import happy_scanner as SCANNER
 import happy_autonomie as AUTONOMIE
 import happy_disque
+import happy_os
 
 _core = None
 _verrou = threading.Lock()
@@ -895,6 +896,8 @@ def analyser(m: dict, maintenant: datetime.datetime = None) -> dict:
         sa = SANTE.analyser_sante(m["sante"], maintenant, pilotes_installes_par_happy())
         cats = {"sante": {"constats": sa["constats"], "recos": sa["recos"]}, **cats}
         diagnostics, chronologie = sa["diagnostics"], sa["chronologie"]
+    if happy_os.paquet_store():                            # version du Store : rien qui demande les droits administrateur
+        cats = _sans_admin(cats)
     recos = [r for c in cats.values() for r in c["recos"]]
     gain = sum(r["gain_octets"] for r in recos if r["coche"])
     score = 100
@@ -1298,6 +1301,23 @@ def _trouver(ident: str):
     return None
 
 
+_OUTILS_ADMIN = ("test_memoire", "restauration_systeme", "restaurer_pilote:")     # outils de Windows qui s'ouvrent en administrateur
+
+
+def _sans_admin(cats: dict) -> dict:
+    """Version du Microsoft Store : les mesures restent, les réparations qui demandent les droits administrateur partent
+    (les pilotes se mettent à jour dans Windows Update)."""
+    return {nom: {**c, "recos": [r for r in c["recos"] if not r["admin"] and not r["id"].startswith(_OUTILS_ADMIN)]}
+            for nom, c in cats.items() if nom != "pilotes"}
+
+
+def _pilotes_windows_update() -> str:
+    """Version du Microsoft Store : les pilotes s'installent dans Windows Update, pas par HAPPY."""
+    if WINDOWS:
+        os.startfile("ms-settings:windowsupdate-optionalupdates")
+    return "J'ouvre Windows Update : les pilotes proposés par Windows sont dans les mises à jour facultatives."
+
+
 def appliquer(ids: list) -> dict:
     """Applique les réparations choisies PAR TOI (bouton de l'interface ou « oui »). Sans analyse récente : refus."""
     a = _etat.get("analyse")
@@ -1406,7 +1426,7 @@ def _suivre_progression(chemin: str, decalage: int, total: int, debut: float, fi
 
 def _executer_admin(commandes: list, decalage: int = 0, total: int = 0, debut: float = 0.0) -> list:
     pilote = any(str(i).startswith(("pilote_wu:", "pilote_cat:", "pilote_hp:")) for i, _c in commandes)
-    if not WINDOWS:
+    if not WINDOWS or happy_os.paquet_store():
         return []
     jr = os.path.join(tempfile.gettempdir(), f"jarvis_docteur_{os.getpid()}.json")
     prog = os.path.join(tempfile.gettempdir(), f"jarvis_docteur_prog_{os.getpid()}.json")
@@ -1494,6 +1514,8 @@ def annuler(seq: str) -> dict:
     e = next((x for x in j if x.get("seq") == seq), None)
     if not e or not e.get("annulable") or e.get("annule") or not e.get("ok"):
         return {"ok": False, "message": "Cette réparation ne peut pas (ou plus) être annulée."}
+    if happy_os.paquet_store() and annulation_admin(e):
+        return {"ok": False, "message": happy_os.MSG_SANS_ADMIN}
     try:
         fait = annuler_sans_admin(e)
         cmds = annulation_admin(e)
@@ -1785,7 +1807,7 @@ def _surveiller_pilotes():
     while True:
         try:
             cfg = _core.CONFIG
-            if (WINDOWS and cfg.get("pilotes_auto", True) and not _etat["en_cours"] and not getattr(_core, "_boost_actif", False)
+            if (WINDOWS and not happy_os.paquet_store() and cfg.get("pilotes_auto", True) and not _etat["en_cours"] and not getattr(_core, "_boost_actif", False)
                     and time.time() - float(cfg.get("pilotes_derniere_verif") or 0) > PERIODE_PILOTES):
                 cfg["pilotes_derniere_verif"] = time.time()
                 _core.sauvegarder_config()
@@ -1800,6 +1822,8 @@ def traiter_reflexe(t: str, original: str = ""):
     rep = AUTONOMIE.traiter_reflexe(texte0)
     if rep:
         return rep
+    if _RE_PILOTES.search(texte0) and happy_os.paquet_store():
+        return _pilotes_windows_update()
     if _RE_PILOTES.search(texte0):
         if not _etat.get("mesure"):
             threading.Thread(target=lambda: (analyser_maintenant(), _pilotes_en_fond()), daemon=True, name="jarvis-docteur-pilotes").start()
@@ -1852,6 +1876,7 @@ def etat() -> dict:
             "dernier": _etat.get("dernier"), "journal": list(reversed(j[-20:])),
             "restauration": bool(_core.CONFIG.get("docteur_restauration", True)),
             "pilotes_auto": bool(_core.CONFIG.get("pilotes_auto", True)),
+            "sans_admin": happy_os.paquet_store(),
             "veille": bool(_core.CONFIG.get("docteur_veille", True)),
             **AUTONOMIE.etat(),
             "adaptation_auto": bool(_core.CONFIG.get("happy_adaptation_auto", True)),
@@ -1868,6 +1893,8 @@ def regler(cle: str, valeur=None) -> dict:
         return appliquer(valeur if isinstance(valeur, list) else [])
     if cle == "annuler":
         return annuler(str(valeur or ""))
+    if cle == "pilotes" and happy_os.paquet_store():
+        return {"ok": True, "message": _pilotes_windows_update()}
     if cle == "pilotes":
         threading.Thread(target=chercher_pilotes, daemon=True, name="jarvis-docteur-pilotes").start()
         return {"ok": True, "message": "Recherche chez Windows Update, dans le catalogue Microsoft et chez le fabricant (1 à 3 min)…"}

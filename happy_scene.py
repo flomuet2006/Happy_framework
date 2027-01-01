@@ -23,7 +23,7 @@ _core = None
 _attente = {"quoi": "", "t": 0.0, "projet": None, "brut": ""}      # la question que HAPPY vient de poser : "nom" ou "secret"
 ATTENTE_S = 45                                         # au-delà, ta phrase n'est plus une réponse
 _spectacle = {"en_cours": False, "stop": threading.Event()}
-LIGNES_CODE = 95_000                                   # écrites pour HAPPY, sans les bibliothèques : t_scene recompte
+LIGNES_CODE = 115_000                                  # écrites pour HAPPY, sans les bibliothèques : t_scene recompte
 
 # les modèles 3D livrés avec HAPPY qu'un projet peut faire apparaître
 MODELES = {"mark2": ("Mark 2", "Iron Man Mark II"), "mark7": ("Mark 7", "Iron Man Mark VII")}

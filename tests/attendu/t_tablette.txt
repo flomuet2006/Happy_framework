@@ -1,0 +1,42 @@
+=== 1) la voix
+hologramme fermé, « mes mails » ne le concerne pas : None | « montre la tablette » l'ouvre dessus : Montre-moi ton téléphone, page Tablette, ou la feuille imprimée. | [True] {'cmd': 'tablette', 'actif': True}
+« mon agenda sur la tablette » : Montre-moi ton téléphone, page Tablette, ou la feuille imprimée. agenda | pas un ordre : None None
+la feuille à imprimer : Voici la feuille à imprimer, en taille réelle et à l'horizontale. | ['tablette-feuille.pdf'] True
+=== 2) la feuille, retrouvée
+de face : marqueurs [0, 1] | moins de 3 pixels d'écart sur 1280 : True
+à 1,50 m environ : marqueurs [0, 1] | moins de 3 pixels d'écart sur 1280 : True
+tournée de 45° : marqueurs [0, 1] | moins de 3 pixels d'écart sur 1280 : True
+penchée de 40° : marqueurs [0, 1] | moins de 3 pixels d'écart sur 1280 : True
+de travers : marqueurs [0, 1] | moins de 3 pixels d'écart sur 1280 : True
+à l'envers : marqueurs [0, 1] | moins de 3 pixels d'écart sur 1280 : True
+dans la pénombre : marqueurs [0, 1] | moins de 3 pixels d'écart sur 1280 : True
+bougée : marqueurs [0, 1] | moins de 3 pixels d'écart sur 1280 : True
+un marqueur caché : marqueurs [0] | moins de 8 pixels d'écart sur 1280 : True
+pas de feuille : marqueurs []
+=== 3) l'écran posé dessus
+ouverte par la voix, sans feuille : [True, '0']
+elle dit quoi faire, et ouvre la feuille : Montre ton téléphone à la webcam | 2
+posée au bon endroit, à l'endroit dans le miroir : True | la page suit ce calcul : True | l'aide s'en va : True
+accueil : ['Accueil', 'Parler', 'Agenda', 'Mails', 'PC', 'Musique', 'Maison', 'Minuteurs', 'Modèle', 'Plus'] | ['Processeur', 'Mémoire', 'Disque'] | l'heure : True
+la 3D se repose : False
+elle suit la feuille qui bouge, sur la même image que la webcam : True
+un marqueur caché par la main, elle reste en place : True
+=== 4) l'index et la voix
+la main qui tient la feuille ne clique pas : accueil
+l'index gardé sur un bouton change de page : systeme
+« mes mails », sans boîte reliée : Voilà.
+   Aucune boîte mail n'est reliée à HAPPY.
+mails non lus, montrés tels quels : [['Paul Martin', 'Le devoir de <b>maths</b>']] | lus une seule fois : 1
+« suivante » : Voilà. systeme | « précédente » : Voilà. mails
+« affiche la turbine » : elle sort de la vitre : [True, True]
+ce que dit HAPPY s'écrit sur la tablette
+feuille rangée, l'écran disparaît : None | sans nom : []
+« ferme la tablette » : Tablette rangée.
+retour en Réalité, le modèle revient : [True, True, True]
+« sur ma main » la range aussi : False
+PC lent : la tablette reste, elle ne rend pas la webcam : True
+=== 5) pièce sombre, webcam lente : le panneau ne clignote pas
+une seule image lisible sur huit : toujours là, immobile
+tablette fermée, la webcam n'est pas rendue aussitôt : True
+relais par le PC : la dernière image reste, pas de fond noir : True
+erreurs de la page : []

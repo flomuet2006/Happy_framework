@@ -1,0 +1,43 @@
+=== 1) plusieurs exemples dans une demande
+[('lance un dé', '', ['Tu as fait 4.']), ('pile ou face', '', ['Pile !', 'Face !'])]
+[('mes notes', 'Aucune note.', ['Rien.']), ('mes tâches', 'Aucune tâche.', ['Tout est fait.'])]
+[('mes notes', 'A bc.', []), ('mes tâches', '', ['Rien du tout.'])]
+[('dé', '', ['Un', 'Deux'])]
+[('lance un dé', '', ['Tu as eu 4.'])]
+[]
+=== 2) un vrai travail : deux phrases demandées, une seule faite, puis les deux
+   [('verifier', '1 sur 2', 'point_2_2_autre_exemple : AssertionError : « pile ou face » devrait répondre « Pile ! » ou « Face ! », et répond : Pas compris. (verif_happy_dev.py, ligne 5 : assert any('), ('verifier', '1 sur 1', '')]
+   Fait. |  | None | ['fait', 'fait']
+   gardées avant d'appliquer : [] | True | après : [('lance un dé', ['Tu as fait 4.']), ('pile ou face', ['Pile !', 'Face !'])] | carnet : []
+=== 3) le travail suivant casse une ancienne demande : vu tout de suite, corrigé
+   [('acquis', '0 sur 2', ''), ('verifier', '0 sur 3', "point_1_ton_exemple : AssertionError : « salut » devrait répondre « Coucou toi ! », et répond : Bonjour. (verif_happy_dev.py, ligne 5 : assert any(v in str(r) for v in ['"), ('acquis', '2 sur 2', ''), ('verifier', '0 sur 1', "point_1_ton_exemple : AssertionError : « salut » devrait répondre « Coucou toi ! », et répond : Bonjour. (verif_happy_dev.py, ligne 5 : assert any(v in str(r) for v in ['"), ('acquis', '2 sur 2', ''), ('verifier', '1 sur 1', '')]
+   Fait. |  | None | ['fait']
+   True ['lance un dé', 'pile ou face', 'salut']
+=== 4) deux demandes se contredisent : il te le demande, et le note
+   [('acquis', '2 sur 3', ''), ('verifier', '0 sur 1', 'point_1_ancien1_acquis : AssertionError : Ça casse une demande déjà réussie avant, qui doit marcher encore : « lance un dé » devrait répondre comme « Tu as fait 4. », et ')]
+   Je bloque sur un point, et je préfère te demander. Réponds avec tes mots, ou choisis. | Ça casse une demande déjà réussie avant, qui doit marcher encore : « lance un dé » devrait répondre comme « Tu as fait 4. », et répond : Perdu. | ["Essaie encore, d'une autre façon", "C'est voulu, oublie l'ancienne demande"] | ['a_faire']
+   carnet : [('ancienne', 'Ça casse une demande déjà réussie avant, qui doit marcher encore : « lance un dé » devrait répondre comme « Tu as fait 4. », et répond : Perdu.', 1)]
+   proposé : {'demande': 'le dé est truqué, je veux perdre à chaque fois', 'cause': 'Une ancienne demande ne marchait plus.', 'detail': 'Ça casse une demande déjà réussie avant, qui doit marcher encore : « lance un dé » devrait répondre comme « Tu as fait 4. », et répond : Perdu.'} | [('Une ancienne demande ne marchait plus.', 1)]
+   « non » : {} []
+   [('acquis', '2 sur 2', '')]
+   Fait. |  | None | ['fait']
+   True ['pile ou face', 'salut']
+=== 5) une nouvelle façon de répondre remplace l'ancienne ; annulée, l'ancienne revient
+   True [('pile ou face', ['Pile !', 'Face !']), ('salut', ['Yo ! Ça va ?'])]
+   True [('pile ou face', ['Pile !', 'Face !']), ('salut', ['Coucou toi !'])] | annule | proposé : {}
+   retirée par toi : ['pile ou face']
+=== 6) ce qui a raté sert à la demande suivante, et « oui, retente » relance
+   [('acquis', '1 sur 1', ''), ('verifier', '0 sur 1', 'point_1_ton_exemple : AssertionError : « raconte une blague courte » devrait répondre « Toc toc toc. », et répond : Pas compris. (verif_happy_dev.py, ligne 5 : assert any'), ('acquis', '1 sur 1', ''), ('verifier', '0 sur 1', 'point_1_ton_exemple : AssertionError : « raconte une blague courte » devrait répondre « Toc toc toc. », et répond : Pas compris. (verif_happy_dev.py, ligne 5 : assert any'), ('acquis', '1 sur 1', ''), ('verifier', '0 sur 1', 'point_1_ton_exemple : AssertionError : « raconte une blague courte » devrait répondre « Toc toc toc. », et répond : Pas compris. (verif_happy_dev.py, ligne 5 : assert any'), ('acquis', '1 sur 1', ''), ('verifier', '0 sur 1', 'point_1_ton_exemple : AssertionError : « raconte une blague courte » devrait répondre « Toc toc toc. », et répond : Pas compris. (verif_happy_dev.py, ligne 5 : assert any'), ('acquis', '1 sur 1', ''), ('verifier', '0 sur 1', 'point_1_ton_exemple : AssertionError : « raconte une blague courte » devrait répondre « Toc toc toc. », et répond : Pas compris. (verif_happy_dev.py, ligne 5 : assert any'), ('acquis', '1 sur 1', ''), ('verifier', '0 sur 1', 'point_1_ton_exemple : AssertionError : « raconte une blague courte » devrait répondre « Toc toc toc. », et répond : Pas compris. (verif_happy_dev.py, ligne 5 : assert any'), ('acquis', '1 sur 1', ''), ('verifier', '0 sur 1', 'point_1_ton_exemple : AssertionError : « raconte une blague courte » devrait répondre « Toc toc toc. », et répond : Pas compris. (verif_happy_dev.py, ligne 5 : assert any'), ('acquis', '1 sur 1', ''), ('verifier', '0 sur 1', 'point_1_ton_exemple : AssertionError : « raconte une blague courte » devrait répondre « Toc toc toc. », et répond : Pas compris. (verif_happy_dev.py, ligne 5 : assert any'), ('acquis', '1 sur 1', ''), ('verifier', '0 sur 1', 'point_1_ton_exemple : AssertionError : « raconte une blague courte » devrait répondre « Toc toc toc. », et répond : Pas compris. (verif_happy_dev.py, ligne 5 : assert any')]
+   Je bloque sur un point, et je préfère te demander. Réponds avec tes mots, ou choisis. | J'ai essayé, et ça ne marche pas encore. « raconte une blague courte » devrait répondre « Toc toc toc. », et répond : Pas compris. | ["Essaie encore, d'une autre façon", 'Laisse ce point et garde le reste'] | ['a_faire']
+   proposé : Ta phrase exacte ne donne toujours pas la bonne réponse. | « raconte une blague courte » devrait répondre « Toc toc toc. », et répond : Pas compris.
+   [('acquis', '1 sur 1', ''), ('verifier', '1 sur 1', '')]
+   Fait. |  | None | ['fait']
+   il sait pourquoi : True | plus proposé : {} | fini
+   une demande qui ressemble : True | une autre : False
+=== 7) plantage, IA en panne, arrêt : la cause est la bonne
+   plantage | KeyError : 'tests'
+   ias 2 | un examen n'est pas noté : None
+=== 8) une IA muette deux fois de suite est mise de côté
+   [False, True, False] False
+   pour coder : ['forte']
+   pour relire ce que « forte » a écrit : []

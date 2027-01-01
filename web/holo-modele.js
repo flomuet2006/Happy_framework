@@ -19,9 +19,10 @@ export async function chargerFichier(fichier, jeton) {
   return { objet, animations, happy };
 }
 
-// L'hologramme : surface teintée, contour lumineux, lignes qui montent. Une vraie surface, pas un
-// maillage en fils de fer : deux fois plus de triangles à dessiner, et une silhouette blanche dès que la lueur s'ajoutait.
-export const HOLO = { temps: { value: 0 }, montee: { value: 9 } };        // partagés par toutes les pièces ; montee : hauteur (monde) déjà matérialisée
+// L'hologramme : une coque bleu profond, un contour lumineux et un trait fin au bord de chaque plaque. Seuls le réacteur, les yeux et les lampes brillent.
+// La surface est écrite telle quelle, avec sa transparence, au lieu d'être mélangée : les pièces cachées ne se voient plus au travers,
+// il n'y a rien à trier, et l'image derrière (la webcam en mode Réalité) reste visible.
+export const HOLO = { temps: { value: 0 }, montee: { value: 9 }, voile: { value: 1 } };        // partagés par toutes les pièces ; montee : hauteur (monde) déjà matérialisée ; voile : 1 devant un fond sombre, moins devant la webcam, qu'on voit alors à travers
 const HOLO_V = `#include <common>
 #include <logdepthbuf_pars_vertex>
 #include <morphtarget_pars_vertex>
@@ -41,29 +42,61 @@ void main() { vUv2 = uv;
 }`;
 const HOLO_F = `#include <common>
 #include <logdepthbuf_pars_fragment>
-uniform sampler2D carte; uniform float aCarte; uniform float temps; uniform float montee; uniform vec3 teinte; uniform float opacite;
+uniform sampler2D carte; uniform float aCarte; uniform float temps; uniform float montee; uniform float voile; uniform vec3 teinte; uniform float opacite;
 varying vec3 vN; varying vec3 vVue; varying vec3 vMonde; varying vec2 vUv2;
 void main() {
   if (vMonde.y > montee) discard;
   #include <logdepthbuf_fragment>
+  #ifdef USE_LOGDEPTHBUF
+    gl_FragDepth += 0.00006;
+  #endif
   vec3 n = normalize(vN) * (gl_FrontFacing ? 1.0 : -1.0), v = normalize(vVue);
   float bord = pow(1.0 - abs(dot(n, v)), 2.2);
   float lum = 0.35;
   float trait = 0.0;
   if (aCarte > 0.5) { lum = dot(texture2D(carte, vUv2).rgb, vec3(0.299, 0.587, 0.114)); trait = clamp(fwidth(lum) * 5.0, 0.0, 1.0); }
   float relief = 0.5 + 0.5 * dot(n, normalize(vec3(0.35, 0.75, 0.55)));
-  float lignes = 0.86 + 0.14 * sin(vMonde.y * 420.0 - temps * 5.0);
   float bande = exp(-pow((fract(vMonde.y * 0.55 - temps * 0.16) - 0.5) * 16.0, 2.0)) * 0.22;
   float front = montee < 5.0 ? exp(-(montee - vMonde.y) * 26.0) : 0.0;
-  vec3 c = teinte * (0.1 + 0.72 * relief * relief * (0.35 + 1.5 * lum) + bande) * lignes + teinte * bord * 1.5 + vec3(0.55, 0.9, 1.0) * trait * 0.5 + vec3(0.8, 1.0, 1.0) * front;
-  gl_FragColor = vec4(c, clamp(0.72 + bord * 0.28 + front, 0.0, 1.0) * mix(bord, 1.0, opacite));
+  float eclaire = step(1.4, teinte.b), jour = relief * relief;
+  vec3 coque = mix(teinte * teinte * 0.14, teinte * vec3(0.26, 0.5, 0.74), jour * (0.72 + 0.5 * lum));
+  vec3 c = mix(coque + teinte * bord * 1.1, teinte * (0.62 + 0.38 * relief), eclaire) + teinte * bande * 0.5 + vec3(0.55, 0.9, 1.0) * trait * 0.22 + vec3(0.8, 1.0, 1.0) * front;
+  float a = clamp((0.74 + 0.14 * jour) * voile + bord * 0.45 + eclaire + front, 0.0, 1.0);
+  gl_FragColor = opacite > 0.5 ? vec4(c * a, a) : vec4(c, a * mix(bord, 1.0, opacite));
 }`;
 const TEINTE_HOLO = new THREE.Color(0.2, 0.78, 1.0), TEINTE_LUMIERE = new THREE.Color(1.5, 1.9, 2.1);        // réacteur et yeux : ils éclairent
 /** La surface holographique ; opacite 0 : une coque transparente dont on ne voit que le contour. */
 export function surfaceHolo({ carte = null, teinte = TEINTE_HOLO, cote = THREE.FrontSide, opacite = 1 } = {}) {
-  return new THREE.ShaderMaterial({ vertexShader: HOLO_V, fragmentShader: HOLO_F, transparent: true, side: cote, depthWrite: opacite > 0.5,
-    uniforms: { carte: { value: carte }, aCarte: { value: carte ? 1 : 0 }, temps: HOLO.temps, montee: HOLO.montee, teinte: { value: teinte }, opacite: { value: opacite } } });
+  const pleine = opacite > 0.5;
+  return new THREE.ShaderMaterial({ vertexShader: HOLO_V, fragmentShader: HOLO_F, transparent: !pleine, blending: pleine ? THREE.NoBlending : THREE.NormalBlending, side: cote, depthWrite: pleine,
+    polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1,
+    uniforms: { carte: { value: carte }, aCarte: { value: carte ? 1 : 0 }, temps: HOLO.temps, montee: HOLO.montee, voile: HOLO.voile, teinte: { value: teinte }, opacite: { value: opacite } } });
 }
+// ---- le trait au bord des plaques, calculé une fois par pièce, entre deux images : l'affichage ne s'arrête pas
+const TRAIT = new THREE.LineBasicMaterial({ color: 0x7fe6ff, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false });
+const TRIANGLES_TRACES = 260000, TRIANGLES_PIECE = 60000, SEGMENTS_MAX = 0.55;
+const nombreDe = g => (g.index ? g.index.count : g.attributes.position.count) / 3;
+/** Son trait est-il déjà tracé, pour la forme qu'elle a maintenant ? Une pièce soudée à une autre en change. */
+const traceDe = m => m.userData.traits?.parent === m && m.userData.traits.userData.de === m.geometry;
+/** Trace les arêtes de `o`, des petites pièces aux grandes, dans la limite de ce que la carte graphique dessine sans effort. */
+function tracer(o) {
+  const l = []; let reste = TRIANGLES_TRACES;
+  o.traverse(m => { if (m.isMesh && m.userData.surfaceHolo && !traceDe(m) && !m.isSkinnedMesh && !m.isInstancedMesh && !m.morphTargetInfluences) l.push(m); });
+  l.sort((a, b) => nombreDe(a.geometry) - nombreDe(b.geometry));
+  const suite = () => {
+    const t0 = performance.now();
+    while (l.length && performance.now() - t0 < 6) {
+      const m = l.shift(), n = nombreDe(m.geometry); if (!m.parent || traceDe(m) || m.material !== m.userData.surfaceHolo) continue;
+      if (n > TRIANGLES_PIECE || (reste -= n) < 0) return;
+      const g = new THREE.EdgesGeometry(m.geometry, 32); if (g.attributes.position.count / 2 > Math.max(60, n * SEGMENTS_MAX)) { g.dispose(); continue; }       // une surface toute en facettes : le trait la noircirait
+      const t = new THREE.LineSegments(g, TRAIT); t.userData.sansHabillage = true; t.userData.de = m.geometry; t.raycast = () => {}; const vieux = m.userData.traits; if (vieux?.parent === m) { m.remove(vieux); vieux.geometry.dispose(); } m.userData.traits = t; m.add(t);
+    }
+    if (l.length) setTimeout(suite, 12);
+  };
+  setTimeout(suite, 0);
+}
+/** Montre ou cache le trait des plaques : il n'a rien à faire sur les vraies matières. */
+export const montrerTraits = (o, oui) => o.traverse(m => { if (m.isMesh && m.userData.traits) m.userData.traits.visible = oui; });
 /** Habille un modèle en hologramme ; ses matériaux d'origine restent dans userData.original. */
 export function holographier(o) {
   const deja = new Map();
@@ -77,13 +110,14 @@ export function holographier(o) {
     return deja.get(cle); };
     m.userData.original = m.material; m.material = m.userData.surfaceHolo = Array.isArray(m.material) ? m.material.map(habit) : habit(m.material);
   });
+  tracer(o);
 }
 
 /** Vide la mémoire de la carte graphique : géométries, matériaux et textures d'un modèle chargé par chargerFichier. */
 export function liberer(o) {
   const vus = new Set();
   o.traverse(m => { if (m.geometry) vus.add(m.geometry);
-    for (const a of [m.material, m.userData.original, m.userData.surfaceHolo].flat()) if (a && a.isMaterial) { vus.add(a); for (const v of Object.values(a)) if (v && v.isTexture) vus.add(v); } });
+    for (const a of [m.material, m.userData.original, m.userData.surfaceHolo].flat()) if (a && a.isMaterial && a !== TRAIT) { vus.add(a); for (const v of Object.values(a)) if (v && v.isTexture) vus.add(v); } });
   vus.forEach(x => x.dispose());
 }
 

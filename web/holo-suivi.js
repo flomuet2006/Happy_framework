@@ -2,6 +2,7 @@
 // En mode Réalité, l'image affichée et la position des mains viennent de la même image vidéo : aucun décalage entre les deux.
 // Si la page ne peut pas ouvrir la webcam (autorisation refusée, webcam occupée, navigateur trop ancien),
 // demarrerSuivi() répond { ok: false } et l'hologramme garde le suivi fait par le PC (Python), comme avant.
+import { chercheurDeMarques } from "./holo-cherche.js";
 import { Lumiere } from "./holo-lumiere.js";
 import { mainsDepuisResultat } from "./holo-resultat.js";
 
@@ -72,11 +73,13 @@ async function dansLaPage(modele) {
 /**
  * Démarre la webcam et le suivi des mains dans la page.
  * `pleine()` vrai (mode Réalité) : surMains reçoit aussi l'image entière où les mains ont été cherchées.
+ * `marques()` vrai (tablette) : chaque image arrive à surImage avec les marqueurs trouvés DEDANS, sans attendre les mains, cherchées à côté.
+ * `mainsUtiles()` faux (tablette pas encore en vue) : les mains ne sont pas cherchées, tout le temps va aux marqueurs.
  * `surFlux` est appelé quand la webcam a été rouverte (elle ne suivait pas en HD) : le flux vidéo a changé.
- * @param {{ modele: string, surMains: (mains: object[], info: object) => void, pleine?: () => boolean, surFlux?: () => void }} o
+ * @param {{ modele: string, surMains: (mains: object[], info: object) => void, pleine?: () => boolean, surFlux?: () => void, marques?: () => boolean, surImage?: (image: ImageBitmap, marques: object[], t: number) => void, mainsUtiles?: () => boolean }} o
  * @returns {Promise<{ ok: boolean, raison?: string, video?: HTMLVideoElement, flux?: MediaStream, stats?: object, arreter?: () => void, gpu?: boolean }>}
  */
-export async function demarrerSuivi({ modele, surMains, pleine, surFlux }) {
+export async function demarrerSuivi({ modele, surMains, pleine, surFlux, marques, surImage, mainsUtiles }) {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return { ok: false, raison: "webcam inaccessible depuis cette fenêtre" };
   let flux;
   try { flux = await ouvrirWebcam(); }
@@ -96,8 +99,8 @@ export async function demarrerSuivi({ modele, surMains, pleine, surFlux }) {
     }
   }
 
-  const stats = { fps: 0, webcam: 0, lumiere: 255, gain: 1, perdue: false, calcul_ms: 0, images: 0, t0: performance.now(), largeur: video.videoWidth, hauteur: video.videoHeight };
-  let actif = true, dernierTemps = -1, occupe = false;
+  const stats = { fps: 0, webcam: 0, lumiere: 255, gain: 1, perdue: false, calcul_ms: 0, marques_ms: 0, images: 0, t0: performance.now(), largeur: video.videoWidth, hauteur: video.videoHeight };
+  let actif = true, dernierTemps = -1, occupe = false, occupeMains = false, finMains = 0, chercheur;
   const rvfc = "requestVideoFrameCallback" in HTMLVideoElement.prototype;
   const suivante = () => { if (!actif) return; if (rvfc) video.requestVideoFrameCallback(image); else requestAnimationFrame(image); };
   // ce que la webcam envoie vraiment, images sautées comprises : une webcam lente n'est pas un calcul lent
@@ -109,7 +112,7 @@ export async function demarrerSuivi({ modele, surMains, pleine, surFlux }) {
     if (dt < 1000) return;
     stats.webcam = Math.round((infos.presentedFrames - debit.n) * 1000 / dt); debit.t = t; debit.n = infos.presentedFrames;
     debit.lentes = !document.hidden && stats.webcam < 18 ? debit.lentes + 1 : 0;
-    if (debit.lentes >= 4 && !debit.rouverte && video.videoWidth > 700 && !(pleine && pleine())) alleger();
+    if (debit.lentes >= 4 && !debit.rouverte && video.videoWidth > 700 && (!(pleine && pleine()) || marques?.())) alleger();      // en Réalité la netteté compte ; pour la tablette, la fluidité
   }
   /** La webcam ne suit pas en HD : rouverte en 640×480. Les mains sont cherchées sur 640 pixels de large, la précision reste la même. */
   async function alleger() {
@@ -122,27 +125,51 @@ export async function demarrerSuivi({ modele, surMains, pleine, surFlux }) {
     try { await video.play(); } catch (e) { stats.perdue = true; return; }
     surFlux?.();
   }
+  function noterMains(r) {
+    stats.calcul_ms = stats.calcul_ms ? stats.calcul_ms * 0.9 + r.calcul * 0.1 : r.calcul;
+    if (r.gain) { stats.lumiere = r.lumiere; stats.gain = r.gain; }
+  }
+  function noterImage(t) {
+    stats.images++;
+    if (t - stats.t0 >= 1000) { stats.fps = Math.round(stats.images * 1000 / (t - stats.t0)); stats.images = 0; stats.t0 = t; }
+    stats.largeur = video.videoWidth; stats.hauteur = video.videoHeight;
+  }
+  /** Tablette : l'image et ses marqueurs partent ensemble à l'écran ; les mains, bien plus longues à trouver, suivent quand elles peuvent. */
+  async function imageMarquee() {
+    dernierTemps = video.currentTime; occupe = true;
+    // au plus la moitié du temps ; et sur un PC qui peine, une recherche de mains toutes les 400 ms suffit à lire un index gardé sur un bouton
+    const repos = stats.fps && stats.fps < 20 && stats.fps < stats.webcam * 0.8 ? 400 : Math.min(stats.calcul_ms, 80);
+    if (!occupeMains && performance.now() - finMains > repos && (!mainsUtiles || mainsUtiles())) {
+      occupeMains = true;
+      reco.chercher(video, false).then(r => { r.image?.close?.(); if (!actif) return; noterMains(r); if (r.mains) surMains(r.mains, { t: performance.now(), image: null }); }).catch(() => { }).finally(() => { occupeMains = false; finMains = performance.now(); });
+    }
+    let entiere = null;
+    try {
+      const [e, r] = await Promise.all([createImageBitmap(video), chercheur.chercher(video)]); entiere = e;
+      if (!actif) return;
+      if (r) stats.marques_ms = stats.marques_ms ? stats.marques_ms * 0.9 + r.calcul * 0.1 : r.calcul;
+      const t = performance.now(); noterImage(t); surImage(entiere, r?.marques || [], t);
+    } catch (e) { /* une image perdue : la suivante arrive */ } finally { entiere?.close(); occupe = false; }
+  }
   async function image(_, infos) {
     if (!actif) return;
     suivante(); compter(infos);
     if (occupe || video.readyState < 2 || video.currentTime === dernierTemps) return;      // en retard : on saute des images, on ne les empile pas
+    if (marques?.() && (chercheur ??= chercheurDeMarques(LARGEUR_RECHERCHE))) return imageMarquee();
+    if (occupeMains) return;
     dernierTemps = video.currentTime; occupe = true;
     try {
       const r = await reco.chercher(video, !!(pleine && pleine()));
       if (!actif) { r.image?.close?.(); return; }
       const t = performance.now();
-      stats.calcul_ms = stats.calcul_ms ? stats.calcul_ms * 0.9 + r.calcul * 0.1 : r.calcul;
-      if (r.gain) { stats.lumiere = r.lumiere; stats.gain = r.gain; }
-      stats.images++;
-      if (t - stats.t0 >= 1000) { stats.fps = Math.round(stats.images * 1000 / (t - stats.t0)); stats.images = 0; stats.t0 = t; }
-      stats.largeur = video.videoWidth; stats.hauteur = video.videoHeight;
+      noterMains(r); noterImage(t);
       if (r.mains) surMains(r.mains, { t, image: r.image || video });
       r.image?.close?.();
     } catch (e) { /* une image perdue : la suivante arrive */ } finally { occupe = false; }
   }
   const suivi = {
     ok: true, video, flux, stats, gpu: reco.gpu,
-    arreter() { actif = false; reco.fermer(); suivi.flux.getTracks().forEach(t => t.stop()); video.srcObject = null; },
+    arreter() { actif = false; reco.fermer(); chercheur?.fermer(); suivi.flux.getTracks().forEach(t => t.stop()); video.srcObject = null; },
   };
   suivante();
   return suivi;

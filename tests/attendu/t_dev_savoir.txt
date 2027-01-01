@@ -1,0 +1,29 @@
+=== 1) il se connaît
+LES NOTES | la page. | Ma page | '' | Les couleurs
+presque tous les modules disent leur rôle : True | les réponses de l'examen n'y sont pas : True | elle tient : True
+['b.py : le second rôle', 'a.py', 'c.py']
+=== 2) le guide dit vrai
+fichiers cités qui n'existent pas : [] True
+noms cités : [] True True True True True
+- Les thèmes : web/palette.js. Un thème de NOUVEAUX a accent | 1
+=== 3) les fichiers ouverts, et qui s'en sert
+=== themes.py (en entier, 4 lignes) | ['page.py:1: import themes', "page.py:2: print(themes.css('nuit'))"] False
+passages : True False True
+['themes.py', 'page.py'] []
+=== 4) lire ce qu'il écrit
+"- Aujourd'hui : themes.py garde tout\n- Je change : themes.py" ''
+('Quelle couleur ?', ['Rouge', 'Bleu']) ('On garde ?', []) ('Laquelle ?', ['Rouge', 'Bleu'])
+('CAUSE : deux places\nMÉTHODE : en ajouter une', '') Tu veux garder les deux ?
+[3, 0, 3, 0] La couleur « blanc » se voit vraiment à l'écran, dans un élément à elle
+['point_1_b']
+=== 5) les recettes
+True None ['themes.py'] 1
+=== 6) un chantier sur un grand projet
+['planifier', 'remplacer', 'tester', 'relire'] | carte et fichiers donnés : True True | plan demandé : True | sans plan, rien n'est modifié : True | rappelé ensuite : - Aujourd'hu
+recette gardée : [('ajoute le thème soleil', ['themes.py'])] | le projet : THEMES = {"nuit": 1, "soleil": 2}
+proposée la fois d'après : True
+=== 7) il bloque : il cherche pourquoi, puis il demande
+cause cherchée : 2 | donnée à celui qui code : True | Je bloque sur un point, et je préfère te demander. Réponds avec tes mots, ou choisis. ["Essaie encore, d'une autre façon", 'Laisse ce point et garde le reste'] | Le thème soleil
+point laissé : []
+Plutôt clair ou sombre ? ['Clair', 'Sombre'] {}
+un point par couleur : 4

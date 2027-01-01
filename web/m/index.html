@@ -16,8 +16,10 @@
 <link rel="stylesheet" href="/m-futur.css">
 <link rel="stylesheet" href="/m-jarvis.css">
 <link rel="stylesheet" href="/m-hud.css">
+<link rel="stylesheet" href="/m-fonctions.css">
 <link rel="stylesheet" href="/m-clair.css">
 <link rel="stylesheet" href="/modes.css">
+<link rel="stylesheet" href="/m-epure.css">
 <script src="/langue.js"></script>
 <script src="/m-hud-avant.js"></script>
 </head>
@@ -62,6 +64,13 @@
   <div id="bandeau-reveil" hidden role="status">
     <span id="reveil-texte">💤 Ton PC dort (ou il est éteint).</span>
     <button id="btn-reveiller" class="bouton primaire" type="button">⚡ Réveiller le PC</button>
+  </div>
+  <div id="bandeau-relancer" class="carte" hidden role="status">HAPPY a été mis à jour, mais l'ancien tourne encore sur ton PC. Fais un clic droit sur son icône près de l'horloge, choisis « Quitter », puis relance-le.</div>
+  <div id="carte-envoi" class="carte" hidden>
+    <div class="envoi-haut"><b id="envoi-titre"></b><span id="envoi-part"></span></div>
+    <p class="sous" id="envoi-tests" hidden></p>
+    <ol id="envoi-etapes"></ol>
+    <p class="sous" id="envoi-texte" role="status"></p>
   </div>
   <div id="carte-plan" hidden role="dialog" aria-label="Plan de HAPPY">
     <div class="plan-haut"><b id="plan-statut">🧭 Plan à valider</b><span id="plan-titre"></span></div>
@@ -232,8 +241,9 @@
       <div class="carte">
         <h2>Voix</h2>
         <label class="ligne"><span>Lire les réponses à voix haute</span><input type="checkbox" id="opt-lecture"></label>
-        <label class="ligne"><span>Voix de HAPPY du PC (Piper) en conversation</span><input type="checkbox" id="opt-voix-pc"></label>
-        <label class="ligne" id="ligne-media"><span>Son sur le haut-parleur principal (volume vidéo)</span><input type="checkbox" id="opt-media"></label>
+        <label class="ligne"><span>M'accueillir à voix haute après le scan du visage</span><input type="checkbox" id="opt-bonjour"></label>
+        <label class="ligne"><span>La même voix que sur le PC</span><input type="checkbox" id="opt-voix-pc"></label>
+        <label class="ligne" id="ligne-media"><span>En conversation, le son des vidéos plutôt que l'écouteur d'appel</span><input type="checkbox" id="opt-media"></label>
         <label class="ligne"><span>Pouvoir interrompre HAPPY en parlant (inactif avec le volume vidéo)</span><input type="checkbox" id="opt-interrompre"></label>
         <p class="sous" id="aide-micro"></p>
       </div>
@@ -262,6 +272,25 @@
           <p class="sous">Le jeton n'est affiché qu'une fois. Si tu le perds, refais « Préparer » : l'ancien est révoqué. Il faut que ce téléphone joigne le PC (même Wi-Fi ou Tailscale), comme l'appli.</p>
         </div>
       </div>
+      <div class="carte" id="carte-batterie" hidden>
+        <h2>Batterie de ton iPhone</h2>
+        <p class="sous">Apple ne la montre pas à une appli web. Un raccourci peut l'envoyer à ton PC, tout seul, aux moments que tu choisis. Son adresse ne sert qu'à ça.</p>
+        <p class="sous" id="bat-info" role="status"></p>
+        <button class="bouton" id="btn-batterie" type="button">Préparer le raccourci</button>
+        <div id="bat-guide" hidden>
+          <ol class="siri-etapes">
+            <li>Copie cette adresse.
+              <div class="siri-copie"><code id="bat-url"></code><button class="bouton petit" data-copie="bat-url" type="button">Copier</button></div></li>
+            <li>Ouvre l'app Raccourcis, touche ＋ et nomme le raccourci « Batterie HAPPY ».</li>
+            <li>Ajoute une action : cherche « batterie » et prends celle qui donne le niveau.</li>
+            <li>Ajoute l'action « Obtenir le contenu de l'URL » et colle l'adresse. Laisse le curseur tout à la fin, puis touche « Niveau de batterie » au-dessus du clavier.</li>
+            <li>Touche ▶ et accepte la connexion : le niveau s'affiche ici.</li>
+            <li>Dans l'onglet Automatisation, touche ＋, « Heure de la journée », choisis l'heure et « Exécuter immédiatement », puis ton raccourci. Refais-le avec « Chargeur » si tu veux.</li>
+          </ol>
+          <p class="sous">En option, pour savoir s'il est en charge : ajoute une deuxième action de batterie, réglée sur « En charge ». À la fin de l'adresse, écris &amp;charge= puis cette variable.</p>
+          <p class="sous">L'adresse n'est affichée qu'une fois. En refaire une annule l'ancienne. Ton téléphone doit pouvoir joindre le PC, comme l'appli.</p>
+        </div>
+      </div>
       <div class="carte" id="carte-vie">
         <h2>Modes de vie</h2>
         <div id="mv-zone"></div>
@@ -282,6 +311,11 @@
         <label class="ligne"><span>Contraste renforcé (en plein soleil)</span><input type="checkbox" id="opt-contraste"></label>
         <p class="sous" id="aide-theme">Les couleurs suivent le thème choisi sur ton PC.</p>
         <p class="sous" id="info-theme"></p>
+      </div>
+      <div class="carte" id="carte-verrou">
+        <h2>Verrouillage</h2>
+        <label class="ligne"><span id="nom-verrou">Ouvrir HAPPY avec mon visage</span><input type="checkbox" id="opt-verrou"></label>
+        <p class="sous" id="info-verrou"></p>
       </div>
       <div class="carte">
         <h2>Cet appareil</h2>
@@ -319,6 +353,7 @@
 <div id="alerte" role="alert" hidden></div>
 <script src="/palette.js"></script>
 <script src="/modes.js"></script>
+<script src="/m-verrou.js"></script>
 <script src="/m.js"></script>
 <script src="/happy-core-etats.js"></script>
 <script src="/happy-core-geometrie.js"></script>
@@ -326,5 +361,8 @@
 <script src="/happy-core-2d.js"></script>
 <script src="/happy-core.js"></script>
 <script src="/m-hud.js"></script>
+<script src="/m-fonctions.js"></script>
+<script src="/m-sante.js"></script>
+<script src="/m-scene.js"></script>
 </body>
 </html>

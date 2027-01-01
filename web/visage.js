@@ -103,7 +103,7 @@ export function finScan(ok, message) {
   fermeture = setTimeout(() => { ouvert = false; racine.hidden = true; }, ok ? 1800 : 10000);   // une erreur se lit
 }
 
-export const scanOuvert = () => ouvert;
+export const scanOuvert = () => ouvert && !racine.classList.contains("ok") && !racine.classList.contains("ko");      // une réponse affichée ne retient pas le scan suivant
 
 // Visage inconnu : HAPPY propose un profil. Rien n'a été gardé du scan ; sans nom ni « oui », rien n'est enregistré.
 export function proposerProfil(source) {

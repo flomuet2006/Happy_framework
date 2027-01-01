@@ -1,0 +1,30 @@
+=== 1) lire les remarques
+['« stop » coupe aussi la musique (musique.py : ligne 8)', "Les anciennes notes ne s'affichent plus (notes.py)"]
+[] [] [] 3
+déjà demandé : ["Le message d'erreur dit encore 100 (serveur.py)"]
+ajouté par l'IA : ['Dire « stop » arrête les minuteurs', 'La réponse est claire'] ['quand je dis « stop » ça doit arrêter les minuteurs et répondre « Minuteur arrêté. »']
+=== 2) l'ancienne valeur restée ailleurs
+la même limite : [('page.html', 1, '<input id="volume" type="range" min="0" max="100">', '100')]
+la même phrase : [('rappels.py', 2, 'return "C\'est noté."', "C'est noté.")]
+rien de remplacé : [] | nouveau fichier : []
+texte sans traduction : [('Note ajoutée.', ['langues/en.json'])] | déjà traduit : [] | un nom de clé : []
+clé renommée : [('t.py', 'prune', 'violet')] | seulement le nom : [] | une autre ligne : []
+=== 3) du début à la fin
+[('fait', 'Le volume monte à 150')] | Fait. | <p id="dit">sur 150</p>
+qui fait quoi : [('a', 'liste'), ('a', 'code'), ('b', 'epreuves'), ('b', 'relire'), ('b', 'pieges'), ('a', 'code'), ('b', 'relire')]
+avant de coder, aucun piège inventé : True | à la fin, vu sans IA : True | vu par une IA : True | une seule fois : True 1
+[('pieges', '1', '- Un volume de 151 est accepté (index.html : rien ne le refuse)')]
+une remarque refusée ne retient rien : [('fait', 'Le volume monte à 150')] Fait. ['liste', 'code', 'epreuves', 'relire', 'pieges', 'code']
+=== 4) « fini » sans avoir rien modifié
+[('fait', 'Le volume monte à 150')] | relectures : 2 | il le sait : True
+une correction refusée, puis « fini » : <p id="dit">sur 150</p> | Fait.
+C'est fini.
+une IA l'a refusée, on le dit à celle qui code. Des points de suspension : {} | une vraie : {'Note ajoutée.': {'en': 'Note added.'}}
+traduction dans un autre projet : '{\n "C\'est noté.": "Noted.",\n"Note ajoutée.": "Note added."\n}\n' | l'action toute prête : True
+traduit tout seul : '{\n "C\'est noté.": "Noted.",\n"Note ajoutée.": "Note added."\n}\n' 1
+mot déjà pris : [('stop', 'musique.py', 1, 'if re.match(r"(stop|arrête) la musique$", p): pass')] | la phrase entière : []
+déjà changé : "def f():\n    return 150, 'cent cinquante'\n" | jamais vu : la partie AVANT ne se trouve pas telle quelle dans le fichie
+=== 5) une vérification qui se trompe ne retient pas un travail fini
+[('a_verifier', 'double(x) rend le double')] | laissé à vérifier par toi, après 5 réponses : C'est fini.
+un nom inventé : _fichier_notes | un vrai nom : '' ''
+le juge : {'point_1_x': 'elle invente un nom'} {} {}

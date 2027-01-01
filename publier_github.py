@@ -40,7 +40,7 @@ ICI = os.path.dirname(os.path.abspath(__file__))
 INSTALLEUR = os.path.join(ICI, "installateur", "Happy-Setup.exe")
 MODULES_PRIVES = ("happy_mobile.py", "happy_cerveau_agent.py", "happy_missions.py")
 NOM_SECRET = "MODULES_PRIVES_"          # MODULES_PRIVES_1, 2… : GitHub limite chaque secret à 48 Ko
-SECRET_TAILLE, SECRETS_MAX = 45_000, 4
+SECRET_TAILLE, SECRETS_MAX = 32_000, 4      # Windows (windows.yml) coupe une variable d'environnement à 32 767 caractères
 GROS = "fichiers-pour-la-fabrication.zip"      # fichiers de web/ trop lourds pour Happy_framework
 FABRICATION = "mac-linux.yml"
 # Hors de web/ et des happy*.py, ce qui sert aussi à fabriquer l'appli.
@@ -331,7 +331,8 @@ def a_signer() -> bool:
     return bool(happy_createur.cle_programme(ICI)) or os.path.exists(cle_createur.PRIVEE)
 
 
-def main(argv=None) -> int:
+def main(argv=None, signature=None) -> int:
+    """`signature` : celle de ton téléphone (happy_signature), revérifiée ici. Sans elle, ta phrase de passe est demandée."""
     a = argparse.ArgumentParser(description="Publie installateur\\Happy-Setup.exe dans une Release GitHub.")
     a.add_argument("--depot", default="", help="propriétaire/dépôt (par défaut : celui des mises à jour de HAPPY)")
     a.add_argument("--oui", action="store_true", help="ne pas demander de confirmation")
@@ -374,8 +375,11 @@ def main(argv=None) -> int:
         if input("\n  Publier sur GitHub ? (o/N) ").strip().lower() not in ("o", "oui", "y", "yes"):
             print("  Rien n'a été publié.")
             return 1
-    signature = None
-    if signer:                                       # avant tout envoi : une phrase fausse ne laisse rien à moitié publié
+    if signature:
+        import happy_createur
+        if happy_createur.verifier_maj(signature, v, os.path.basename(INSTALLEUR), happy_createur.cle_programme(ICI)) != empreinte:
+            raise SystemExit("[ERREUR] La signature du téléphone ne se vérifie pas : rien n'a été publié.")
+    elif signer:                                     # avant tout envoi : une phrase fausse ne laisse rien à moitié publié
         import cle_createur
         cle_createur.ICI = ICI
         signature = cle_createur.signer_maj(v, os.path.basename(INSTALLEUR), empreinte)

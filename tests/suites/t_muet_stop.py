@@ -124,4 +124,17 @@ print("\n=== 8) routes")
 import inspect
 src = inspect.getsource(SJ.Gestionnaire._api_post)
 print("   /api/stop, /api/annuler, /api/muet, /api/micro présentes :", all(x in src for x in ('"/api/stop"', '"/api/annuler"', '"/api/muet"', '"/api/micro"')))
+
+print("\n=== 9) le mot de réveil revient à l'ouverture, et survit à une panne du micro")
+if C.veille_active: C.basculer_veille()
+j.CONFIG["veille_au_demarrage"] = False; C.reprendre_veille(); print("   jamais allumé -> à l'ouverture :", C.veille_active)
+C.basculer_veille(); print("   allumé : retenu", j.CONFIG["veille_au_demarrage"], "| et sur le disque", '"veille_au_demarrage": true' in open(os.path.join(j.DOSSIER_DONNEES, "config.json"), encoding="utf-8").read())
+C.definir_micro_coupe(True); C.definir_micro_coupe(False); print("   micro coupé puis rendu : toujours retenu", j.CONFIG["veille_au_demarrage"], C.veille_active)
+C.arret_veille.set(); C.veille_active = False; C.reprendre_veille(); print("   HAPPY rouvert ->", C.veille_active); C.basculer_veille(); print("   éteint : retenu aussi", j.CONFIG["veille_au_demarrage"])
+C.PAUSE_MICRO, ESSAIS = .001, []; TOASTS.clear()
+def micro_en_panne(arret=None):
+    ESSAIS.append(1)
+    return faux_reveil(arret) if len(ESSAIS) > 3 else None
+j.attendre_mot_reveil = micro_en_panne; C.basculer_veille(); print("   micro perdu trois fois, l'écoute reprend :", attendre(lambda: len(ESSAIS) == 4), C.veille_active, TOASTS); C.basculer_veille()
+j.attendre_mot_reveil = lambda arret=None: None; C.basculer_veille(); print("   micro absent pour de bon, il le dit :", attendre(lambda: not C.veille_active), TOASTS, "| retenu pour la prochaine fois :", j.CONFIG["veille_au_demarrage"])
 print("FIN")

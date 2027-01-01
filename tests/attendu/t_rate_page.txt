@@ -1,0 +1,22 @@
+=== 1) la scène
+titre : Ce que tu as raté | panneaux : 3 à gauche, 2 à droite
+les formes se font : True
+l'enveloppe est entière : True
+boutons : ['Répondre à Paul Morel', 'Répondre à Mme Diaz', 'Plus tard'] | aucun code dans les données : True
+petite fenêtre : les boutons restent au-dessus de la saisie : True
+=== 2) le mail à relire
+['paul@x.fr', 'Re: Samedi ?', 'Salut Paul,\n\nOui, avec plaisir.\nÀ quelle heure ? [ton heure]\n\nFlo']
+tout a un nom : []
+ce que tu tapes est le vrai brouillon : Oui, à 18h !
+Entrée dans l'objet n'envoie pas : []
+adresse fausse : « paul » n'est pas une adresse mail.
+elle ne part pas : [] True
+envoi raté : L'envoi a échoué : la boîte ne répond pas. | on peut réessayer : True
+envoyé, une fois : [('paul@x.fr', 'Re: Samedi ?', 'Oui, à 18h !')] | envoyé | plus modifiable : True 0
+« ne pas envoyer » : None 1 | non envoyé
+avis : La réponse part à secretariat@lycee.fr, pas à l'adresse qui t'a écrit.
+un nouveau remplace l'ancien : 1 Autre texte
+réécrit sur place : 1
+la page rechargée le montre encore : Plus court.
+fenêtre étroite, rien ne dépasse : True
+erreurs de la page : []

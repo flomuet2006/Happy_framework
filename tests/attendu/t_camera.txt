@@ -1,0 +1,40 @@
+=== 1. Lire l'autorisation
+pendant les tests, le PC n'est pas lu : True
+tout autorisé : ''
+Windows ne dit rien : on essaie ''
+pc           : pc
+compte       : compte
+bureau       : bureau
+organisation : organisation
+version Store, réglage des applis de bureau coupé : ''
+version Store, Windows demandera lui-même : ''
+version Store refusée : store
+=== 2. La question, puis la reprise
+autorisée, aucune question : '' []
+Windows bloque la caméra pour HAPPY. Active « Autoriser les applications de bureau à accéder à la caméra ».
+posée : True | bouton : True | gardée pour une page ouverte après : True
+rien ne repart sans accord : []
+accord donné, tout repart : True | question retirée : {'demande': False, 'accorde': True} None
+« Plus tard » : l'hologramme n'insiste pas : True
+et rien ne repart : ['gestes']
+école ou entreprise : pas de bouton : False | personne n'attend : True
+le bouton ouvre : {'ok': True} ['ms-settings:privacy-webcam']
+=== 3. Le scan du visage
+Windows bloque la caméra pour HAPPY. Active « Autoriser les applications de bureau à accéder à la caméra ». | webcam pas touchée : True
+accord donné, le scan repart : True
+regarde-moi : Windows bloque la caméra pour tout ce PC. Active « Accès à la caméra » dans les Paramètres Windows.
+=== 4. Les gestes rendent la webcam le temps d'un scan
+pendant le scan : ['ouverte', 'rendue'] | réglage gardé : True
+après : ['ouverte', 'rendue', 'ouverte']
+coupés entre-temps, ils le restent : ['ouverte', 'rendue', 'ouverte', 'rendue']
+=== 5. La vraie raison d'un échec
+inconnue : message général
+Zoom a fini : ''
+Zoom s'en sert : La caméra est déjà prise par Zoom. Ferme cette application, puis réessaie.
+HAPPY lui-même : L'hologramme se sert déjà de la caméra. Ferme-le, puis réessaie.
+appli du Store : MSTeams
+=== 6. Deux façons d'ouvrir sous Windows
+ouverte au 2e essai : True [700, 1400] | la 1re rendue : True | noté : 1
+=== 7. La vraie webcam ne s'ouvre jamais pendant les tests
+gestes et hologramme : False | visage : None | photo d'intrus : '' | webcam touchée : []
+hors des tests, elle s'ouvre : True 1

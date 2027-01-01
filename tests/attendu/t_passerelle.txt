@@ -59,4 +59,10 @@
   aucun port ouvert par la passerelle : pas de serveur dans le module : True
 
 === 12) Déconnexion : la clé est effacée du coffre
+=== La plus forte des IA gratuites, en renfort
+   dans l'ordre : [('gemini', 'gemini-4-hydrogen'), ('gemini', 'gemini-helium'), ('openrouter', 'z-ai/glm-5.3:free'), ('gemini', 'gemini-3.8-flash')]
+   la première répond : ('gemini-4-hydrogen', 'Réponse de gemini.', {'gemini': ['gemini-4-hydrogen']}) | longueur : 16000
+   épuisée, la suivante : ('gemini-helium', 'Réponse de gemini.', {'gemini': ['gemini-4-hydrogen', 'gemini-helium']}) | Gemini sert toujours ailleurs : True
+   OpenRouter ensuite : ('z-ai/glm-5.3:free', 'Réponse de openrouter.', {'gemini': ['gemini-4-hydrogen', 'gemini-helium'], 'openrouter': ['z-ai/glm-5.3:free']})
+   aucune connectée : [] ('RuntimeError', 'aucune des IA gratuites les plus fortes ne répond')
    {'ok': True, 'message': 'Mistral est déconnecté : sa clé est effacée de ce PC.'} | clé relue : '' | connecté : False

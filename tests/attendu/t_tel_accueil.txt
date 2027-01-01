@@ -1,0 +1,16 @@
+=== 1) sans verrou, puis avec
+  sans verrou, pas de mot d'accueil : True
+  posé : True | encore ouvert : 200
+=== 2) l'accueil après le scan
+  à l'écran, ce que l'agenda ne montre pas déjà : ['Ton PC va bien.', '2 alertes en ton absence.']
+  le prénom réglé sur le PC : True
+  l'écran de scan est parti : True | dit une fois : True | True | Rien de prévu. Une tâche en retard. Ton PC va bien. 2 alertes en ton absence.
+  rouvert aussitôt : plus d'alerte neuve, et sans parler : True 0
+  toucher pour l'entendre : True
+  voix coupée dans les réglages : 0 False
+  PC éteint : True
+  redemandé pendant l'animation, il recommence : True
+  revenu dans une discussion, il n'interrompt pas : True True
+  parti pendant l'animation, l'aperçu reste caché : True ''
+  erreurs : []
+fini

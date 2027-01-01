@@ -27,6 +27,7 @@ import threading
 import time
 
 import happy_disque
+import happy_os
 
 try:
     import psutil
@@ -549,6 +550,8 @@ def analyser_demarrage(r: dict) -> dict:
 def commande_elevee(script: str) -> str:
     """PowerShell qui lance `script` avec la fenêtre d'autorisation de Windows. Start-Process ne met AUCUN guillemet autour des
     arguments : sans ceux-ci, un nom d'utilisateur avec une espace coupait le chemin en deux et rien ne se lançait."""
+    if happy_os.paquet_store():             # dernier verrou : la version du Store ne demande jamais les droits administrateur
+        raise PermissionError(happy_os.MSG_SANS_ADMIN)
     chemin = str(script).replace("'", "''")
     return ("Start-Process powershell -Verb RunAs -Wait -WindowStyle Hidden -ArgumentList "
             f"'-NoProfile -ExecutionPolicy Bypass -File \"{chemin}\"'")
@@ -558,6 +561,9 @@ def lire_demarrage(admin: bool = False) -> dict:
     if not WINDOWS:
         return {"ok": False, "message": "Le journal de démarrage n'existe que sous Windows."}
     import base64
+    store = happy_os.paquet_store()
+    if admin and store:
+        return {"ok": False, "message": happy_os.MSG_SANS_ADMIN}
     if not admin:
         code = base64.b64encode(("[Console]::OutputEncoding = [Text.Encoding]::UTF8\n" + _SCRIPT_DEMARRAGE).encode("utf-16-le")).decode()
         p = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-EncodedCommand", code],
@@ -585,6 +591,8 @@ def lire_demarrage(admin: bool = False) -> dict:
         except (OSError, ValueError):
             return {"ok": False, "message": "Lecture non faite (autorisation de Windows refusée ?)."}
     if not r.get("ok"):
+        if r.get("refus") and store:
+            return {"ok": False, "message": happy_os.MSG_SANS_ADMIN}
         if r.get("refus") and not admin:
             return {"ok": False, "admin": True, "message": "Windows réserve ce journal aux administrateurs. Clique « Lire avec l'autorisation » : "
                                                          "HAPPY le lit seulement, sans rien modifier."}

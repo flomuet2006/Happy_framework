@@ -1,0 +1,37 @@
+=== 1) rien d'autre n'est possible
+   maison {'id': 'lock.porte', 'quoi': 'déverrouiller'} -> {'ok': False, 'message': 'Action inconnue.'}
+   maison {'id': 'light.salon', 'quoi': 'couleur'} -> {'ok': False, 'message': 'Action inconnue.'}
+   maison {'id': 'inconnu', 'quoi': 'allumer'} -> {'ok': False, 'message': 'Appareil inconnu.'}
+   musique verrouiller -> {'ok': False, 'message': 'Action inconnue.'}
+   minuteur {'minutes': 9999} -> {'ok': False, 'message': 'Action inconnue.'}
+   autre None -> {'ok': False, 'message': 'Action inconnue.'}
+   musique ['lecture'] -> {'ok': False, 'message': 'Action inconnue.'}
+   ordres partis : []
+Montre-moi ton téléphone, page Tablette, ou la feuille imprimée. musique
+=== 2) musique
+rangée du bas : ['*Musique', 'Maison', 'Minuteurs', 'Modèle', 'Retour'] | sans titre : ['Je ne vois pas de titre', 'Les boutons marchent quand même.']
+titre repéré : ['Around the World', 'Spotify']
+index gardé deux secondes, un seul ordre : ['lecture'] | réponse écrite : Morceau suivant. True
+volume : l'ordre se répète tant que l'index reste : {'monter'} True
+« Retour » ne clignote pas entre les rangées : ['Accueil', 'Parler', 'Agenda', 'Mails', 'PC', 'Plus']
+=== 3) maison
+['Lampe du <b>salon</b> · Éteint · Allumer', 'Volet chambre · Ouvert · Fermer', "Porte d'entrée · Verrouillée ·  (inerte)", 'Télé LG · Allumé · Éteindre', 'Prise · Injoignable ·  (inerte)', 'Suite · 1 / 2 · ']
+trop court, rien ne part : []
+l'index gardé l'allume, une fois : [('light.salon', 'allumer')]
+la suite : ['Soirée film', 'Température', 'Suite']
+=== 4) minuteurs
+Voilà.
+['Aucun minuteur. Lance-en un :', '+ 5 min', '+ 10 min', '+ 25 min']
+lancé : [600]
+le temps avance, le bouton reste le même : True
+arrêté : []
+=== 5) la voix
+« mets la musique » reste un ordre d'écoute : None | « affiche la musique » : Voilà.
+« ma maison » : Voilà.
+rien ne dépasse du panneau : []
+=== 6) le relief et les animations
+penchée, le cadre avance et les anneaux reculent, chacun de son côté : True True
+ce que dit le cadre : [1, 1, 2, 2] ACCUEIL | la trotteuse : True
+revenue après une absence, elle se déplie : 1
+PC à la peine, les anneaux s'arrêtent : ['tb-tour', 'none']
+erreurs : []

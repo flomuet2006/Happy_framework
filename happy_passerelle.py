@@ -561,6 +561,11 @@ def _oublier_modele(f: str):
 
 
 # ------------------------------------------------------------------ L'APPEL AVEC BASCULE
+def _raison_quota(e) -> str:
+    """« compte » : ce n'est pas la limite du jour, le compte attend une offre. L'écran le dit, au lieu d'annoncer un retour dans une heure."""
+    return "compte" if _four.compte_a_activer(e) else "quota"
+
+
 def _pause_quota(f: str, e) -> float:
     """Combien de temps laisser un service au repos : ce qu'il dit, sinon sa règle connue, sinon le réglage."""
     return (_attente_conseillee(e) or float(_four.FOURNISSEURS[f].get("pause_quota_s", 0))
@@ -570,7 +575,8 @@ def _pause_quota(f: str, e) -> float:
 def _un_service(f: str, messages, params):
     """Un appel chez `f`. Panne réseau ou serveur : un 2e essai, puis l'erreur remonte (la bascule s'en occupe)."""
     cle = coffre_lire(f)
-    modele = _modele(f, cle)
+    params = dict(params)
+    modele = params.pop("modele", "") or _modele(f, cle)
     if sans_compte(f) and getattr(_core, "_confiance", None) is not None:
         messages = _core._confiance.sans_souvenirs(messages)
     try:
@@ -602,7 +608,7 @@ def completion(messages, premier: str = "", **params):
             derniere = e
             with _verrou:
                 if cat == "quota":
-                    _mettre_en_pause(f, _pause_quota(f, e), "quota")
+                    _mettre_en_pause(f, _pause_quota(f, e), _raison_quota(e))
                 elif cat == "cle":
                     _marquer_reconnecter(f, True)
                 elif cat == "reseau":
@@ -635,9 +641,11 @@ def completion_service(f: str, messages, **params):
         rep = _un_service(f, messages, params)
     except Exception as e:
         cat = classer(e)
+        if params.get("modele") and cat != "cle":                        # un modèle précis refuse : le service, lui, marche peut-être
+            raise
         with _verrou:
             if cat == "quota":
-                _mettre_en_pause(f, _pause_quota(f, e), "quota")
+                _mettre_en_pause(f, _pause_quota(f, e), _raison_quota(e))
             elif cat == "cle":
                 _marquer_reconnecter(f, True)
             elif cat == "reseau":
@@ -654,6 +662,32 @@ def completion_service(f: str, messages, **params):
         raise
     _succes(f, [])
     return rep
+
+
+# Les modèles gratuits les plus forts en code (indices publiés par OpenRouter et tarifs des services, janvier 2027). Très limités (Gemini : environ
+# 20 demandes par jour), donc réservés aux cas où l'IA habituelle n'a pas suffi. Un modèle retiré ou épuisé : le suivant répond.
+PLUS_FORTES = (("gemini", "gemini-4-hydrogen"), ("gemini", "gemini-helium"), ("openrouter", "z-ai/glm-5.3:free"),
+               ("gemini", "gemini-3.8-flash"), ("nvidia", "z-ai/glm-5.3-flash"))
+
+
+def plus_fortes() -> list:
+    """[(service, modèle)] utilisables maintenant avec les IA déjà connectées, la plus forte d'abord."""
+    prets = utilisables()
+    return [(f, m) for f, m in PLUS_FORTES if f in prets]
+
+
+def completion_forte(messages, max_tokens: int = 16000) -> tuple:
+    """(réponse, modèle) de la plus forte qui répond. Elles réfléchissent longtemps avant d'écrire : d'où le délai et la longueur."""
+    erreur = None
+    for f, modele in plus_fortes():
+        try:
+            rep = completion_service(f, messages, modele=modele, max_tokens=max_tokens, delai=300)
+            if (rep.choices[0].message.content or "").strip():
+                return rep, modele
+        except Exception as e:
+            erreur = e
+            _core.logger.warning("Passerelle : %s (%s) en échec (%s).", modele, f, classer(e))
+    raise erreur or RuntimeError("aucune des IA gratuites les plus fortes ne répond")
 
 
 def _succes(f: str, echecs: list):
@@ -1124,6 +1158,12 @@ def choisir_modele(f: str, modele: str) -> dict:
         _sauver()
     _au_journal("Modèle d'IA changé", f"{_nom_assist(f)} : {modele}")
     return {"ok": True, "message": f"{_nom_assist(f)} répond maintenant avec {modele}."}
+
+
+def mettre_au_repos(f: str, e):
+    """Tous les modèles essayés par HAPPY-DEV chez `f` ont refusé : le service se repose, comme après un appel ordinaire."""
+    with _verrou:
+        _mettre_en_pause(f, _pause_quota(f, e) if classer(e) == "quota" else PAUSE_SERVEUR_S, _raison_quota(e) if classer(e) == "quota" else "serveur")
 
 
 # ------------------------------------------------------------------ ce qui a été utilisé aujourd'hui

@@ -18,7 +18,7 @@ serveur, url = S.lancer_serveur()
 ERREURS, DEPOT = [], "flo-dev/carnet"
 PHOTOS = os.environ.get("ENVOI_PHOTOS")          # un dossier : garde une image de chaque étape
 LIRE = """() => { const z = document.querySelector("#cq-envoi"); if (z.hidden) return "cachée";
-  return z.dataset.etat + " | " + [...z.querySelectorAll("li")].map(l => l.textContent + (l.className ? " (" + l.className + ")" : "")).join(" > ") + " | " + z.querySelector("p").textContent; }"""
+  return z.dataset.etat + " | " + [...z.querySelectorAll("li")].map(l => l.textContent + (l.className ? " (" + l.className + ")" : "")).join(" > ") + " | " + z.querySelector("p").textContent + (z.querySelector("small").hidden ? "" : " | ligne : " + z.querySelector("small").textContent); }"""
 
 
 def voir(page, nom):
@@ -44,13 +44,21 @@ with sync_playwright() as pw:
     print("   barre des tests :", page.evaluate("document.querySelector('#cq-envoi li.ici b').style.width.slice(0, 4)"),
           "| conversation au-dessus :", page.evaluate("document.querySelector('#cq-fil').getBoundingClientRect().bottom <= document.querySelector('#cq-envoi').getBoundingClientRect().top"),
           "| Activité :", page.evaluate("document.querySelector('#cq-c-cours').textContent"))
-    G._suivre_envoi(DEPOT, "correction", detail="1 test(s) en échec : je cherche la cause et j'essaie de corriger.")
+    eco = lambda: page.evaluate("document.body.dataset.eco")
+    print("   animations calmées pendant les tests :", eco())
+    G._suivre_envoi(DEPOT, "tests", tests=G.ligne_tests(["t_tablette", "t_gant"], "", 0, 0)); voir(page, "deux echecs")
+    G._suivre_envoi(DEPOT, "verification", tests=G.ligne_tests(["t_tablette", "t_gant"], "t_gant", 2, 7), detail="Je relance un par un les tests qui ont échoué, 30 minutes au plus.")
+    voir(page, "second essai")
+    print("   tout tient dans la barre :", page.evaluate("""() => { const z = document.querySelector("#cq-envoi"), b = z.getBoundingClientRect();
+      return document.querySelector("#cq-fil").getBoundingClientRect().bottom <= b.top && [...z.querySelectorAll("small, ol, p")].every(x => x.getBoundingClientRect().bottom <= b.bottom); }"""))
+    G._suivre_envoi(DEPOT, "correction", tests=G.ligne_tests(["t_tablette"], "", 0, 0), detail="1 test(s) en échec : je cherche la cause et j'essaie de corriger.")
     voir(page, "correction")
-    G._suivre_envoi(DEPOT, "tests", fait=0, total=91, t_tests=time.time())
+    G._suivre_envoi(DEPOT, "tests", fait=0, total=91, tests="", t_tests=time.time())
     voir(page, "tests relances")
     happy_registre._attente.update(nom="github_publier", t=time.time())
     G._suivre_envoi(DEPOT, "accord")
     voir(page, "accord")
+    print("   animations rendues :", repr(eco()))
     G._suivre_envoi(DEPOT, "envoi")
     happy_registre._attente.clear()
     voir(page, "envoi")

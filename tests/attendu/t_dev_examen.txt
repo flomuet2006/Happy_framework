@@ -1,0 +1,36 @@
+=== 1) les vrais sujets
+14 sujets, 3 cachés, rapide : 4
+corrections lisibles : True | rien d'une vérification dans la demande : True
+caché à l'IA : True | copié pour les tests : True | protégé : True
+refusé : fichier hors du projet ou confidentiel : happy_dev_sujets.py
+refusé : fichier hors du projet ou confidentiel : HAPPY_DEV_SUJETS.py
+=== 2) un examen entier
+{'ok': True}
+{'note': 12.5, 'parfaits': 1, 'points': 5, 'total': 8, 'etat': 'fini', 'ecart': None, 'faits': 2, 'sujets': 2, 'ia_nom': ''} | version True
+[('Un', 1, 4, True), ('Deux', 4, 4, True)]
+[('IA A · modele-a', True, True, 0), ('IA B · modele-b', False, True, 0)]
+ce qui a raté, sauf si la demande est cachée : [['double(3) == 6', 'double(-1) == -2', 'double(0) == 0'], []]
+journal : True True ['date', 'demande', 'erreur', 'genre', 'ia', 'reponse', 'secondes']
+=== 3) rien ne se mélange avec tes chantiers
+[] [] {'total': 0, 'finis': 0, 'premier': 0} [] []
+=== 4) mieux que la dernière fois, et une IA précise
+{'note': 20.0, 'parfaits': 2, 'points': 8, 'total': 8, 'etat': 'fini', 'ecart': 7.5, 'faits': 2, 'sujets': 2, 'ia_nom': ''}
+{'note': 20.0, 'parfaits': 2, 'points': 8, 'total': 8, 'etat': 'fini', 'ecart': None, 'faits': 2, 'sujets': 2, 'ia_nom': 'IA B'}
+seule IA B code : {'b'} | l'autre relit : {'a'}
+Cette IA n'est pas prête. | Examen introuvable.
+=== 5) trop de demandes : la copie est ramassée
+{'note': 5.0, 'parfaits': 0, 'points': 2, 'total': 8, 'etat': 'fini', 'ecart': -15.0, 'faits': 2, 'sujets': 2, 'ia_nom': ''} 3
+=== 6) arrêter, reprendre, et HAPPY fermé en route
+Un examen est déjà en cours.
+{'note': 20.0, 'parfaits': 1, 'points': 4, 'total': 4, 'etat': 'arrete', 'ecart': None, 'faits': 1, 'sujets': 2, 'ia_nom': ''}
+{'ok': True}
+{'note': 20.0, 'parfaits': 2, 'points': 8, 'total': 8, 'etat': 'fini', 'ecart': 15.0, 'faits': 2, 'sujets': 2, 'ia_nom': ''}
+repris tout seul : True
+{'note': 20.0, 'parfaits': 2, 'points': 8, 'total': 8, 'etat': 'fini', 'ecart': 15.0, 'faits': 2, 'sujets': 2, 'ia_nom': ''}
+code changé entre-temps : True arrete | HAPPY-DEV a changé depuis cet examen. Lances-en un nouveau.
+enregistré avant d'être libéré : [True] None fini
+le compteur reprend où il en était : True
+temps gardé : True
+=== 7) aucune IA ne répond : pas de note
+{'note': None, 'parfaits': 0, 'points': 0, 'total': 0, 'etat': 'fini', 'ecart': None, 'faits': 2, 'sujets': 2, 'ia_nom': ''}
+Aucune IA prête pour HAPPY-DEV. Connecte Gemini ou Mistral (gratuit, avec ton compte) dans « Mes IA ».

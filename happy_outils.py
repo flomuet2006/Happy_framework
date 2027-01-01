@@ -822,6 +822,9 @@ def rediger_mail(destinataire: str, sujet: str, corps: str) -> str:
         return "Le corps du mail est vide."
     _brouillon = {"a": adresse, "sujet": (sujet or "(sans objet)").strip(),
                   "corps": corps.strip(), "tour": _tour, "heure": time.time()}
+    courrier = vars(_core).get("_courrier")
+    if courrier is not None:
+        courrier.montrer()                           # à l'écran, modifiable avant l'envoi
     return (f"Brouillon prêt, NON ENVOYÉ.\nÀ : {adresse}\nObjet : {_brouillon['sujet']}\n"
             f"Message : {_brouillon['corps']}\n"
             "Lis-le à l'utilisateur et demande-lui de confirmer l'envoi.")
@@ -840,16 +843,32 @@ def envoyer_mail_brouillon() -> str:
     if _tour <= b["tour"]:
         return ("Refusé : l'utilisateur n'a pas encore confirmé. Présente le brouillon, "
                 "puis attends son prochain message.")
+    return _envoyer_brouillon(b)
+
+
+def ranger_dans_le_fil(msg: EmailMessage, fil: dict):
+    """Une réponse reste dans la même conversation que le mail reçu."""
+    if fil and re.fullmatch(r"<[^<>\s]+>", fil.get("message") or ""):
+        msg["In-Reply-To"] = fil["message"]
+        msg["References"] = " ".join(re.findall(r"<[^<>\s]+>", fil.get("references") or "")[-10:] + [fil["message"]])
+
+
+def _envoyer_brouillon(b: dict) -> str:
+    """L'envoi lui-même, une fois ton accord donné (à la voix, par écrit, ou avec le bouton Envoyer de la page)."""
+    global _brouillon
+    parti = lambda: vars(_core).get("_courrier") and _core._courrier._fini(b, "envoye")
     if _fournisseur_actif() and not _core.CONFIG.get("mail_mot_de_passe"):
-        texte = FOURNISSEUR_MAILS["envoyer"](b["a"], b["sujet"], b["corps"])
+        texte = FOURNISSEUR_MAILS["envoyer"](b["a"], b["sujet"], b["corps"], *([b["fil"]] if b.get("fil") else []))
         if texte.startswith("Mail envoyé"):
             _brouillon = None
+            parti()
         return texte
     try:
         r = _reglages_mail()
         msg = EmailMessage()
         msg["From"], msg["To"], msg["Subject"] = r["adresse"], b["a"], b["sujet"]
         msg.set_content(b["corps"])
+        ranger_dans_le_fil(msg, b.get("fil"))
         if r["port"] == 465:
             with smtplib.SMTP_SSL(r["smtp"], 465, timeout=20) as s:
                 s.login(r["adresse"], r["mdp"])
@@ -867,6 +886,7 @@ def envoyer_mail_brouillon() -> str:
         _core.logger.exception("Envoi du mail impossible")
         return f"L'envoi a échoué : {happy_pannes.raison(e)}."
     _brouillon = None
+    parti()
     return f"Mail envoyé à {b['a']}."
 
 

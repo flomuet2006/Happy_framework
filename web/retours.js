@@ -74,32 +74,53 @@ export function signaler() {
 }
 
 // ---------------------------------------------------------------- la page « Signalements » : le créateur accrédité seulement
-const date = t => new Date(t * 1000).toLocaleDateString(window.HappyLangue.locale(), { day: "numeric", month: "short" });
+const loc = () => window.HappyLangue.locale();
+const date = t => new Date(t * 1000).toLocaleDateString(loc(), { day: "numeric", month: "short" });
+const heure = t => new Date(t * 1000).toLocaleTimeString(loc(), { hour: "2-digit", minute: "2-digit" });
+const regler = (cle, valeur) => api("retours", { action: "regler", cle, valeur });
+let filtre = "ouverts", dejaLu = null;                   // dejaLu : ce qui était vu en entrant, pour que « Nouveau » reste le temps de la visite
 
+const bouton = (texte, f, classe = "") => { const b = el("button", "btn " + classe, texte); b.type = "button"; b.onclick = async () => { b.disabled = true; try { await f(); } finally { b.disabled = false; } }; return b; };
+const brut = (balise, classe, texte) => { const e = el(balise, classe, texte); e.translate = false; return e; };        // écrit par un inconnu, ou du code : jamais traduit
+const neuf = t => dejaLu !== null && t > dejaLu;
+
+function carteMessage(x) {
+  const c = el("article", "ret-fiche" + (x.traite ? " fini" : "")), haut = el("div", "ret-haut"), bas = el("div", "ret-actions");
+  haut.append(el("span", "ret-genre message", "Message")); if (neuf(x.t) && !x.traite) haut.append(el("em", "", "Nouveau"));
+  haut.append(brut("time", "", `${date(x.t)} ${heure(x.t)}`));
+  const soi = { t: x.t, texte: x.texte }, suite = async cle => { const r = await regler(cle, soi); if (r && r.message) toast(r.message, "info"); await charger(); };
+  bas.append(bouton(x.traite ? "Rouvrir" : "C'est réglé", () => suite("traite")), bouton("Supprimer", () => suite("supprimer"), "ret-discret"));
+  c.append(haut, brut("p", "ret-mot", x.texte), brut("p", "sous", `HAPPY ${x.version} · ${x.systeme}`), bas); return c;
+}
+
+function carteErreur(g) {
+  const fini = g.etat === "corrigee", c = el("article", "ret-fiche erreur" + (fini ? " fini" : "")), haut = el("div", "ret-haut"), bas = el("div", "ret-actions");
+  const ou = g.ou.filter(o => !o.startsWith("dans ")).pop() || g.ou[0];
+  haut.append(el("span", "ret-genre", "Erreur"));
+  if (g.etat === "revenue") haut.append(el("em", "rouge", "Revenue après correction")); else if (neuf(g.t) && !fini) haut.append(el("em", "", "Nouveau"));
+  haut.append(brut("time", "", `${date(g.t)} ${heure(g.t)}`));
+  const d = el("details", "ret-technique"), pre = brut("pre", "", [g.type + (g.precision ? " : " + g.precision : ""), ...g.ou].join("\n")); d.append(el("summary", "", "Détails techniques"), pre);
+  if (etat.dev && !fini) bas.append(bouton("Corriger avec HAPPY-DEV", async () => { const r = await regler("dev", g.sig); toast((r && r.message) || "Pas de réponse.", r && r.ok ? "info" : "alerte"); if (r && r.ok) window.HAPPY.coque?.allerA("dev"); }, "primaire"));
+  if (!fini) bas.append(bouton("Copier", async () => { const r = await regler("texte", g.sig); if (r && r.texte) { await navigator.clipboard.writeText(r.texte); toast("Copié : colle-le à ton assistant de code.", "info"); } }));
+  bas.append(bouton(fini ? "Rouvrir" : "C'est corrigé", async () => { await regler("corrigee", g.sig); await charger(); }));
+  const signes = el("p", "ret-signes"); signes.append(el("b", "", g.rapports > 1 ? `${g.rapports} PC touchés environ` : "1 PC touché"), brut("span", "", `HAPPY ${g.versions.join(", ")} · ${g.systemes.join(", ")}`));
+  c.append(haut, brut("h4", "", g.quoi || g.type), brut("code", "", ou), signes, d, bas); return c;
+}
+
+/** Messages et erreurs dans la même liste : les plus récents d'abord, les erreurs revenues tout en haut. */
 function dessinerRecus() {
-  const z = $("#ret-erreurs"), m = $("#ret-messages"); z.replaceChildren(); m.replaceChildren();
-  const ouvertes = (etat.erreurs || []).filter(g => g.etat !== "corrigee").length;
-  $("#ret-bilan").textContent = etat.souci || `Rapports reçus : ${etat.total || 0} · Erreurs à corriger : ${ouvertes} · Mises à jour signalées : ${etat.majs || 0}`;
-  for (const g of etat.erreurs || []) {
-    const l = el("div", "ret-erreur " + g.etat), haut = el("div", "ret-haut"), boutons = el("div", "rangee");
-    haut.append(el("b", "", g.type), el("span", "", `Rapports : ${g.rapports}`)); haut.firstChild.translate = false;
-    if (g.etat === "revenue") haut.appendChild(el("em", "", "Revenue après correction"));
-    const code = el("code", "", `${g.ou.filter(o => !o.startsWith("dans ")).pop()}${g.precision ? " · " + g.precision : ""}`); code.translate = false;
-    const quoi = el("p", "sous", g.quoi); quoi.translate = false;
-    const ou = el("p", "sous", `${g.versions.join(", ")} · ${g.systemes.join(", ")} · ${date(g.t)}`); ou.translate = false;
-    const copier = el("button", "btn", "Copier pour la corriger"), fait = el("button", "btn", g.etat === "corrigee" ? "Rouvrir" : "Marquer corrigée");
-    copier.onclick = async () => { const r = await api("retours", { action: "regler", cle: "texte", valeur: g.sig }); if (r && r.texte) { await navigator.clipboard.writeText(r.texte); toast("Copié : colle-le à ton assistant de code.", "info"); } };
-    fait.onclick = async () => { await api("retours", { action: "regler", cle: "corrigee", valeur: g.sig }); charger(); };
-    boutons.append(copier, fait); l.append(haut, code, quoi, ou, boutons); z.appendChild(l);
-  }
-  if (!z.children.length) z.appendChild(el("p", "sous", "Aucune erreur reçue pour l'instant."));
-  for (const x of etat.messages || []) {
-    const l = el("div", "ret-erreur"), t = el("p", "ret-mot", x.texte), s = el("p", "sous", `${x.version} · ${x.systeme} · ${date(x.t)}`);
-    const b = el("div", "rangee"), sup = el("button", "btn", "Supprimer ce message"); b.appendChild(sup);
-    sup.onclick = async () => { const r = await api("retours", { action: "regler", cle: "supprimer", valeur: { t: x.t, texte: x.texte } }); if (r && r.message) toast(r.message, "info"); charger(); };
-    t.translate = false; s.translate = false; l.append(t, s, b); m.appendChild(l);
-  }
-  $("#ret-mots").hidden = !m.children.length;
+  const erreurs = etat.erreurs || [], messages = etat.messages || [], fini = x => x.traite || x.etat === "corrigee";
+  const tout = [...messages.map(x => ({ x, t: x.t, message: true })), ...erreurs.map(x => ({ x, t: x.t }))].sort((a, b) => (b.x.etat === "revenue") - (a.x.etat === "revenue") || b.t - a.t);
+  const vues = { ouverts: ["À traiter", o => !fini(o.x)], messages: ["Messages", o => o.message && !fini(o.x)], erreurs: ["Erreurs", o => !o.message && !fini(o.x)], finis: ["Réglés", o => fini(o.x)] };
+  $("#ret-tuiles").replaceChildren(...Object.entries(vues).map(([id, [nom, f]]) => { const b = el("button", "ret-tuile"), n = tout.filter(f).length; b.type = "button"; b.setAttribute("aria-pressed", String(filtre === id)); b.append(el("b", n ? "" : "zero", String(n)), el("span", "", nom)); b.onclick = () => { filtre = id; dessinerRecus(); $('#ret-tuiles [aria-pressed="true"]').focus(); }; return b; }));
+  $("#ret-bilan").textContent = etat.souci || (etat.releve ? `Dernier relevé à ${heure(etat.releve)}` : ""); $("#ret-bilan").classList.toggle("rouge", !!etat.souci);
+  const ouverts = [...$("#ret-liste").querySelectorAll("details[open]")].map(d => d.dataset.id), z = $("#ret-liste"); z.replaceChildren();
+  for (const o of tout.filter(vues[filtre][1])) { const c = o.message ? carteMessage(o.x) : carteErreur(o.x), d = c.querySelector("details"); if (d) { d.dataset.id = o.x.sig; d.open = ouverts.includes(o.x.sig); } z.append(c); }
+  if (z.children.length) return;
+  const v = el("div", "ret-vide");
+  if (tout.length) v.append(el("b", "", filtre === "finis" ? "Rien de réglé pour l'instant" : "Tout est réglé"), el("p", "", filtre === "finis" ? "Ce que tu marques comme réglé ou corrigé se range ici." : "Les prochains signalements arriveront ici."));
+  else v.append(el("b", "", "Ta boîte est ouverte"), el("p", "", "Aucun signalement pour l'instant. Les utilisateurs pourront t'écrire dès qu'ils auront une version de HAPPY publiée après l'ouverture de ta boîte."), el("p", "", "Pour vérifier que tout marche, clique sur « Tester la boîte » : un message d'essai doit arriver ici."));
+  z.append(v);
 }
 
 /** Visage reconnu au démarrage : ce qui est arrivé depuis la dernière fois. */
@@ -114,7 +135,10 @@ function accueil() {
   bas.append(voir, tard); c.append(el("b", "", "Tes signalements"), el("p", "", `Nouveaux messages : ${n.n_messages} · Erreurs : ${n.n_erreurs}`), liste, bas); document.body.appendChild(c);
 }
 
-export async function charger() {
+/** La page s'ouvre : ce qui n'a pas encore été vu porte « Nouveau ». */
+export function entrer() { dejaLu = null; return charger(); }
+
+async function charger() {
   const r = await api("retours"); if (!r || !r.dispo) return;
   etat = r;
   $("#ret-ligne").hidden = r.createur || !r.ouverte;
@@ -122,15 +146,19 @@ export async function charger() {
   $("#ret-createur").hidden = !r.createur; $("#nav-signalements").hidden = !r.accredite;
   $("#ret-acces").textContent = r.accredite ? "Tes signalements sont ouverts pour cette session." : "Tes signalements s'ouvrent avec ton visage et Windows Hello.";
   $("#ret-page").textContent = r.accredite ? "Ouvrir mes signalements" : "Me reconnaître";
+  $("#nav-sig").classList.add("cache");
   if (!r.accredite) {                                   // verrouillé : rien ne reste, même caché dans la page
-    for (const s of ["#ret-erreurs", "#ret-messages", "#ret-bilan", "#ret-suivi"]) $(s).replaceChildren();
+    for (const s of ["#ret-liste", "#ret-tuiles", "#ret-bilan", "#ret-suivi"]) $(s).replaceChildren();
     $("#ret-accueil")?.remove(); $("#ret-jeton").value = ""; $("#ret-ouvrir").hidden = $("#ret-recus").hidden = true;
     if (document.body.dataset.page === "signalements") window.HAPPY.aller("chat");
     return;
   }
   $("#ret-ouvrir").hidden = r.ouverte && r.lisible; $("#ret-recus").hidden = !(r.ouverte && r.lisible);
+  const ici = document.body.dataset.page === "signalements", n = r.nouveautes.n_messages + r.nouveautes.n_erreurs;
+  if (ici && dejaLu === null) dejaLu = r.lu;
+  $("#nav-sig").textContent = n > 99 ? "99+" : n; $("#nav-sig").classList.toggle("cache", !n || ici);
   dessinerRecus();
-  if (document.body.dataset.page === "signalements" && r.nouveautes.jusqu) api("retours", { action: "regler", cle: "lu", valeur: r.nouveautes.jusqu });
+  if (ici && r.nouveautes.jusqu) api("retours", { action: "regler", cle: "lu", valeur: r.nouveautes.jusqu });
 }
 
 function ouvrirPage() { window.HAPPY.coque?.allerA("travail"); window.HAPPY.aller("signalements"); }
@@ -146,13 +174,19 @@ export function initRetours(outils) {
     $("#ret-info").textContent = (r && r.message) || "Pas de réponse."; await charger(); if (r && r.ok) ouvrirPage();
   };
   $("#ret-verrouiller").onclick = async () => { const r = await api("retours", { action: "regler", cle: "verrouiller" }); if (r && r.message) toast(r.message, "info"); charger(); };
-  $("#ret-relever").onclick = async () => { $("#ret-suivi").textContent = "Je relève la boîte…"; const r = await api("retours", { action: "regler", cle: "relever" }); $("#ret-suivi").textContent = (r && r.message) || ""; charger(); };
-  $("#ret-creer").onclick = async () => {
-    const champ = $("#ret-jeton"), b = $("#ret-creer"); b.disabled = true; $("#ret-suivi").textContent = "Je crée ta boîte…";
-    const r = await api("retours", { action: "regler", cle: "boite", valeur: champ.value }); b.disabled = false;
-    if (r && r.ok) champ.value = "";
-    $("#ret-suivi").textContent = (r && r.message) || "Pas de réponse."; charger();
+  const suivi = (texte, rate = false) => { $("#ret-suivi").textContent = texte; $("#ret-suivi").classList.toggle("rouge", rate); $("#ret-suivi").scrollIntoView({ block: "nearest" }); };
+  /** Une action qui parle à Cloudflare : le bouton attend, et la page dit où elle en est. */
+  const agir = (sel, attente, cle, valeur) => async () => {
+    const b = $(sel); b.disabled = true; suivi(attente);
+    const r = await regler(cle, valeur && valeur()); b.disabled = false;
+    suivi((r && r.message) || "Pas de réponse.", !(r && r.ok)); await charger(); return r;
   };
+  $("#ret-relever").onclick = agir("#ret-relever", "Je relève la boîte…", "relever");
+  const essai = agir("#ret-essai", "J'envoie un message d'essai, puis je le relève…", "essai");
+  $("#ret-essai").onclick = async () => { filtre = "ouverts"; const r = await essai(); if (r && r.ok && !r.arrive) setTimeout($("#ret-relever").onclick, 60000); };
+  const creer = agir("#ret-creer", "Je crée ta boîte…", "boite", () => $("#ret-jeton").value);
+  $("#ret-creer").onclick = async () => { const r = await creer(); if (r && r.ok) $("#ret-jeton").value = ""; };
+  $("#ret-jeton").onkeydown = e => { if (e.key === "Enter") $("#ret-creer").click(); };
   // Une erreur de l'interface : le fichier, la ligne et le type, jamais le message. Dix au plus par ouverture.
   let reste = 10;
   const noter = (e, fichier, ligne) => {

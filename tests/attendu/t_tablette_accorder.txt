@@ -1,0 +1,4 @@
+un chiffre change, le bouton reste le même : ['<p>2</p><button>ok</button>', True]
+la première ligne change de forme : ['<div>a</div><p>b</p><p>c</p>', None]
+toutes changent de forme : ['<div>a</div><div>b</div><div>c</div>', None]
+celle du milieu : ['<p>1</p><i>b</i><button>fini</button>', True]

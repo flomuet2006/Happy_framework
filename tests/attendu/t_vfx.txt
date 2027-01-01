@@ -1,0 +1,16 @@
+=== 1) la feuille disparaît
+plus aucun bord net là où elle était : True | rien n'est posé devant le panneau : True | le verre est transparent : True
+=== 2) la main passe devant
+jour : l'index et la paume sont devant, le panneau reste entier à côté : [True, True] True
+lumière faible : l'index et la paume sont devant, le panneau reste entier à côté : [True, True] True
+webcam bruitée : l'index et la paume sont devant, le panneau reste entier à côté : [True, True] True
+pièce très claire : l'index et la paume sont devant, le panneau reste entier à côté : [True, True] True
+feuille penchée : True
+la main partie, plus rien devant : True
+=== 3) avec un téléphone
+le téléphone disparaît aussi : True | rien devant : True
+la main qui montre passe devant, même hors du téléphone : [True, True] True
+=== 4) un PC à la peine
+la feuille reste effacée, la main n'est plus découpée : True True
+temps de calcul raisonnable : True
+erreurs : []

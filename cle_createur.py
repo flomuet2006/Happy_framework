@@ -207,6 +207,31 @@ def phrase(_args):
     print("Si tu avais une copie de secours de cle_privee.pem, remplace-la par le nouveau fichier.")
 
 
+def telephone(_args):
+    """Ouvert par HAPPY après « prépare la signature » : ta phrase de passe, une fois, et ton téléphone pourra signer avec Face ID."""
+    import happy_signature
+    serialization, _ = _crypto()
+    if not os.path.exists(PRIVEE):
+        sys.exit("Pas de clé privée sur ce PC.")
+    print("Signer les installeurs de HAPPY avec ton téléphone. Ta phrase de passe ne sort pas de cette fenêtre.")
+    for reste in (2, 1, 0):
+        with open(PRIVEE, "rb") as f:
+            try:
+                privee = serialization.load_pem_private_key(f.read(), getpass.getpass("Phrase de passe de ta clé créateur : ").encode("utf-8"))
+                break
+            except (ValueError, TypeError):
+                print("Phrase de passe incorrecte." + (f" Encore {reste} essai(s)." if reste else " Rien n'a changé."))
+    else:
+        return
+    try:
+        happy_signature.ranger_cle(privee.private_bytes(serialization.Encoding.Raw, serialization.PrivateFormat.Raw, serialization.NoEncryption()))
+    except ValueError as e:
+        sys.exit(f"Rien n'a changé : {e}.")
+    print("C'est prêt : au prochain installeur, ton téléphone te demandera ton visage.")
+    print("Pour l'enlever : dis « retire la signature » dans l'appli HAPPY.")
+    input("Appuie sur Entrée pour fermer. ")
+
+
 def _visages() -> dict:
     """Les visages enregistrés dans HAPPY, {profil: …} (fichier chiffré par ton compte Windows depuis la 10.1)."""
     try:
@@ -315,6 +340,7 @@ if __name__ == "__main__":
     v = s.add_parser("voir"); v.set_defaults(f=voir)
     u = s.add_parser("auto"); u.set_defaults(f=auto)
     ph = s.add_parser("phrase"); ph.set_defaults(f=phrase)
+    s.add_parser("telephone").set_defaults(f=telephone)
     s.add_parser("assistant").set_defaults(f=assistant)
     s.add_parser("integrer").set_defaults(f=integrer)
     a = p.parse_args()

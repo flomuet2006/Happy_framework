@@ -6,6 +6,9 @@
 <meta name="jarvis-jeton" content="__JETON__">
 <title>HAPPY · Hologramme</title>
 <script src="langue.js"></script>
+<link rel="stylesheet" href="camera.css">
+<link rel="stylesheet" href="holo-tablette.css">
+<link rel="stylesheet" href="holo-casque.css">
 <style>
 :root { --accent: #5ad8ff; --soft: #cdf3ff; --deep: #1b6a8c; --gold: #ffc247; --red: #ff5a4d; --bg: #010409;
   --verre: rgba(8, 28, 44, .55); --ligne: rgba(90, 216, 255, .35); --mono: ui-monospace, "Cascadia Mono", Consolas, monospace; }
@@ -103,6 +106,10 @@ body.presente #presence, body.presente header, body.presente #etagere, body.pres
 .toile { position: relative; height: 170px; } .toile b { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px; background: #ffc247; border-radius: 50%; }
 .toile i { position: absolute; left: 50%; top: 50%; width: 0; height: 0; animation-name: allume; } .toile i::before { content: ""; position: absolute; width: 66px; height: 1px; background: rgba(255, 194, 71, .45); transform-origin: 0 0; rotate: var(--a); } .toile i::after { content: ""; position: absolute; width: 14px; height: 14px; margin: -7px; border-radius: 50%; background: #ffe2a8; transform: rotate(var(--a)) translateX(70px); }
 .toile .inconnu::after { background: #ff6a57; width: 18px; height: 18px; margin: -9px; } @keyframes allume { from { opacity: 0; } }
+.agents { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; } .agent { display: grid; justify-items: center; gap: 2px; padding: 8px 6px 9px; text-align: center; background: color-mix(in srgb, var(--teinte) 11%, transparent); border: 1px solid color-mix(in srgb, var(--teinte) 42%, transparent); }
+.agent > i { display: grid; place-items: center; width: 34px; height: 34px; margin-bottom: 3px; border-radius: 50%; background: var(--teinte); color: #0b0a09; font: 700 17px "Segoe UI", system-ui, sans-serif; box-shadow: 0 0 22px color-mix(in srgb, var(--teinte) 50%, transparent); } .agent b { font-weight: 600; line-height: 1.2; } .agent span { font-size: 13.5px; white-space: nowrap; color: rgba(255, 240, 214, .8); }
+.agent .rail { width: 78%; height: 4px; margin-top: 6px; } .agent .rail i { background: var(--teinte); animation: remplit var(--fini) .9s cubic-bezier(.3, 0, .3, 1) both; transform: scaleX(0); }
+.v-equipe { padding: 15px; } .v-equipe .sceau { margin-top: 11px; padding-block: 7px; }
 .mesure { display: grid; grid-template-columns: 96px 1fr; gap: 14px; align-items: center; padding: 8px 0; } .mesure .rail i { animation: mesure 1s .7s cubic-bezier(.2, .8, .2, 1) both; transform: scaleX(var(--v)); } @keyframes mesure { from { transform: scaleX(0); } }
 .tel { display: grid; gap: 10px; width: 250px; padding: 26px 14px 30px; border: 2px solid rgba(255, 194, 71, .5); border-radius: 26px; } .tel span { padding: 9px 12px; border-radius: 13px; width: fit-content; max-width: 90%; } .tel .toi { justify-self: end; background: #ffc247; color: #1b1002; } .tel .lui { background: rgba(255, 240, 214, .14); }
 .v-telephone { width: fit-content; }
@@ -209,6 +216,14 @@ body.atelier { background: radial-gradient(ellipse at 50% 70%, #082338 0%, #020a
   border: 1px solid rgba(255, 194, 71, .32); background: rgba(4, 12, 19, .84); box-shadow: 0 0 8px rgba(255, 194, 71, .1); }
 #piece-focus { position: fixed; z-index: 19; top: 62px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; max-width: min(94vw, 760px); padding: 8px 11px; border: 1px solid rgba(90,216,255,.55); background: rgba(2,12,20,.9); box-shadow: 0 0 18px rgba(90,216,255,.16); color: #d7f6ff; font: 10px var(--mono); letter-spacing: .08em; }
 #piece-focus[hidden] { display: none; }
+/* une pièce ouverte comme un modèle : son nom en haut, ses éléments, le retour */
+#piece-titre { position: fixed; z-index: 18; top: 66px; left: 50%; transform: translateX(-50%); display: grid; justify-items: center; gap: 4px; max-width: min(92vw, 720px); text-align: center; pointer-events: none; }
+#piece-titre[hidden], #piece-titre [hidden] { display: none; }
+#piece-titre-nom { font: 600 clamp(20px, 2.6vw, 34px) var(--mono); letter-spacing: .12em; text-transform: uppercase; color: #dff7ff; text-shadow: 0 0 18px rgba(90, 216, 255, .7); }
+#piece-titre-role { color: var(--soft); font-size: 12px; } #piece-titre-role:empty { display: none; } #piece-titre-nombre { color: var(--gold); font: 11px var(--mono); letter-spacing: .08em; }
+#piece-titre div { display: flex; gap: 8px; margin-top: 4px; pointer-events: auto; }
+#piece-titre button { border: 1px solid rgba(90,216,255,.5); background: rgba(2,12,20,.82); color: var(--accent); padding: 6px 12px; font: 12px var(--mono); cursor: pointer; } #piece-titre button:hover, #piece-titre button:focus-visible { border-color: var(--gold); color: var(--gold); }
+#piece-focus:not([hidden]) ~ #piece-titre { display: none; } body.presentoir #piece-titre { display: none; }
 #piece-focus b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
 #piece-focus-texte { min-width: 0; display: grid; gap: 2px; } #piece-focus-role { color: var(--soft); font-size: 11px; } #piece-focus-role:empty { display: none; }
 #piece-focus-saisie { background: rgba(2,12,20,.9); color: inherit; border: 1px solid var(--gold); padding: 3px 6px; font: inherit; }
@@ -234,10 +249,18 @@ body.cinema .coin.hg, body.cinema .coin.hd { top: 14px; }
 @media (prefers-reduced-motion: reduce) { #reticule .tour { animation: none; } .fenetre { animation: none; } }
 /* mode Réalité : la webcam (en miroir) derrière la scène 3D */
 #fond-ar { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
-#fond-ar[hidden], #fond-ar-page[hidden] { display: none; }
+#fond-ar[hidden], #fond-ar-page[hidden], #tablette-devant[hidden], #gant[hidden], #matiere[hidden] { display: none; }
+#tablette-devant, #gant, #matiere { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 10; pointer-events: none; } #matiere { z-index: 11; }
+body.piece-ouverte #etagere { display: none; }        /* la pièce ouverte est seule : pas de boutons par-dessus */
 #fond-ar-page { position: fixed; inset: 0; width: 100%; height: 100%; }
-body.ar #scene { filter: url(#dore) drop-shadow(0 0 3px rgba(90, 45, 0, .9)) drop-shadow(0 0 14px rgba(255, 170, 0, .6)); }
-body.ar #reticule, body.ar #telemetrie { display: none; }
+body.ar.ar-main #scene { filter: url(#dore) drop-shadow(0 0 3px rgba(90, 45, 0, .9)) drop-shadow(0 0 14px rgba(255, 170, 0, .6)); }
+body.ar:not(.ar-main) #reticule { opacity: .35; }
+body.ar:not(.ar-main) #etagere, body.ar:not(.ar-main) #armure-mk, body.ar:not(.ar-main) #telemetrie { display: none; }       /* devant la webcam : l'hologramme, son titre et toi */
+body.ar.ar-main #reticule, body.ar #telemetrie { display: none; }
+/* en Réalité, la barre garde la place des trucages : le reste s'ouvre à la voix */
+body.ar header :is([data-fen="systeme"], [data-fen="minuteurs"], #b-presentoir, #b-mode, #b-source) { display: none; }
+body.ar-seul #scene { visibility: hidden; } body.ar-seul :is(#aide, #gestes-aide, #reticule, #notes, #fils, #piece-survol, #piece-focus, #piece-titre, #etagere) { display: none; }
+body.ar-tablette #scene { pointer-events: none; z-index: 9; } body.ar-tablette #aide, body.ar-tablette #presence, body.ar-tablette #reticule, body.ar-tablette #notes, body.ar-tablette #fils, body.ar-tablette #piece-survol, body.ar-tablette #piece-focus, body.ar-tablette #piece-titre { display: none; }
 /* recherche de lieux : repères numérotés sur le globe + liste à gauche */
 .badge-lieu { position: absolute; transform: translate(-50%, -135%); display: flex; align-items: center; gap: 5px; padding: 2px 7px 2px 2px;
   border: 1px solid rgba(255, 194, 71, .55); background: rgba(4, 18, 30, .85); font: 11px var(--mono); color: var(--soft); white-space: nowrap;
@@ -268,6 +291,10 @@ body.ar #reticule, body.ar #telemetrie { display: none; }
 </filter></svg>
 <img id="fond-ar" alt="" hidden>
 <canvas id="fond-ar-page" hidden></canvas>
+<canvas id="tablette-devant" aria-hidden="true" hidden></canvas><canvas id="gant" aria-hidden="true" hidden></canvas><canvas id="matiere" aria-hidden="true" hidden></canvas>
+<section id="tablette" aria-label="Tablette" hidden><i class="tb-lueur"></i><div class="tb-verre"><div class="tb-corps"></div><p class="tb-dit" translate="no"></p><nav></nav></div></section>
+<div id="tablette-aide"><b>Montre ton téléphone à la webcam</b><span>Sur le téléphone, ouvre HAPPY, puis « Tout » et « Tablette ». Tiens-le couché, les deux carrés bien visibles.</span><button type="button" data-feuille>Sans téléphone : la feuille à imprimer</button></div>
+<section id="analyse" aria-label="Analyse" aria-live="polite" hidden></section><section id="casque" aria-label="Casque" hidden></section><button id="casque-sortir" type="button" hidden>Retirer le casque</button>
 <div id="noir"></div>
 <canvas id="scene"></canvas>
 <div id="etiquettes"></div>
@@ -276,7 +303,12 @@ body.ar #reticule, body.ar #telemetrie { display: none; }
   <h1>H.A.P.P.Y. · HOLO</h1>
   <input id="chercher" placeholder="Aller à… (ville, pays)" autocomplete="off" spellcheck="false">
   <button id="b-mains" title="Suivi des mains par la webcam">✋ Mains</button>
-  <button id="b-ar" title="Le modèle posé sur ta main, dans l'image de la webcam">Réalité</button>
+  <button id="b-ar" title="Le modèle devant toi, dans l'image de la webcam">Réalité</button>
+  <button id="b-ar-main" title="Le modèle suit ta main ouverte, au lieu de rester sur son socle" hidden>Sur ma main</button>
+  <button id="b-ar-tab" title="Ton téléphone, ou une feuille, tenu devant la webcam, devient l'écran de HAPPY" hidden>Tablette</button>
+  <button id="b-ar-gant" title="Un gant d'armure se pose sur ta main. Paume ouverte vers la webcam, il se charge ; pousse la main, il tire" hidden>Gant</button>
+  <button id="b-ar-casque" title="Ton visage en gros plan, comme vu de l'intérieur du casque, avec les données de HAPPY autour" hidden>Casque</button>
+  <button id="b-ar-analyse" title="Montre un objet à la webcam : HAPPY dit ce que c'est. Une photo de l'objet part chez l'IA" hidden>Analyser</button>
   <button data-fen="camera">Caméra</button>
   <button data-fen="meteo">Météo</button>
   <button data-fen="agenda">Agenda</button>
@@ -312,7 +344,8 @@ body.ar #reticule, body.ar #telemetrie { display: none; }
 </section>
 <aside id="armure-mk" hidden><h2 id="armure-titre">ARMURE · PIÈCES</h2><div id="armure-zones"></div><div id="armure-actions"></div><div id="armure-liste"></div></aside>
 <div id="piece-survol"></div>
-<div id="piece-focus" hidden><span id="piece-focus-etat">PIÈCE ISOLÉE</span><div id="piece-focus-texte"><b id="piece-focus-nom"></b><input id="piece-focus-saisie" maxlength="48" aria-label="Nouveau nom de la pièce" hidden><small id="piece-focus-role"></small></div><button id="piece-focus-detailler" title="Séparer cette pièce en morceaux plus fins">DÉTAILLER</button><button id="piece-focus-renommer" type="button" hidden>RENOMMER</button><button id="piece-focus-retirer" type="button">RETIRER CETTE PIÈCE</button><button id="piece-focus-retablir" type="button">TOUT RÉTABLIR</button></div>
+<div id="piece-focus" hidden><span id="piece-focus-etat">PIÈCE ISOLÉE</span><div id="piece-focus-texte"><b id="piece-focus-nom"></b><input id="piece-focus-saisie" maxlength="48" aria-label="Nouveau nom de la pièce" hidden><small id="piece-focus-role"></small></div><button id="piece-focus-ouvrir" type="button">OUVRIR EN GRAND</button><button id="piece-focus-detailler" title="Séparer cette pièce en morceaux plus fins">DÉTAILLER</button><button id="piece-focus-renommer" type="button" hidden>RENOMMER</button><button id="piece-focus-retirer" type="button">RETIRER CETTE PIÈCE</button><button id="piece-focus-retablir" type="button">TOUT RÉTABLIR</button></div>
+<section id="piece-titre" aria-live="polite" hidden><b id="piece-titre-nom"></b><small id="piece-titre-role"></small><span id="piece-titre-nombre"></span><div><button id="piece-titre-separer" type="button">Séparer</button><button id="piece-titre-retour" type="button">Vue globale</button></div></section>
 <svg id="fils"></svg><div id="notes"></div>
 <div id="perf"></div>
 <aside id="projet" aria-live="polite"><small id="projet-titre"></small><h2 id="projet-nom" translate="no"></h2><div id="projet-lignes"></div></aside>

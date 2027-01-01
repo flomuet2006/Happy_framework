@@ -8,8 +8,10 @@ numérotée et dit ce que c'est : son nom, à quoi elle sert, la zone où la ran
   * Ces demandes ne se font qu'une fois par modèle : le résultat est gardé dans DOSSIER_DONNEES/holo_pieces, avec les noms que tu as changés.
   * Sans IA qui voit les images, une IA de texte se sert de la place et de la taille des pièces ; sans IA du tout, la page donne des noms de position.
   * La gauche et la droite sont calculées d'après l'avant du modèle : les IA s'y trompent souvent.
-  * À la voix, hologramme ouvert : « isole le casque », « retire les roues », « remets les ailes », « à quoi sert cette pièce ? ».
+  * À la voix, hologramme ouvert : « zoome sur la pince » ou juste « la pince » l'ouvre comme un modèle à part entière, « sépare » montre ses éléments,
+    « vue globale » revient au modèle. Et aussi : « isole le casque », « retire les roues », « remets les ailes », « à quoi sert cette pièce ? ».
 """
+import difflib
 import hashlib
 import json
 import os
@@ -432,10 +434,12 @@ def regler(cle: str, v: dict) -> dict:
         _garder(fichier, {**_vierge({"niveau": niveau}), "a_toi": avant.get("a_toi") or {} if avant.get("niveau") == niveau else {}})
         return {"ok": True}
     if cle == "3d_ecran":                                   # les pièces affichées, pour les appeler à la voix
-        _ecran.update(fichier=fichier, vue=None, pieces=[{"i": int(p.get("i") or 0), "nom": str(p.get("nom") or "")[:80], "zone": str(p.get("zone") or "")[:30], "role": str(p.get("role") or "")[:160], "bloc": str(p.get("bloc") or "")[:80]}
+        _ecran.update(fichier=fichier, vue=None, ouverte=False, pieces=[{"i": int(p.get("i") or 0), "nom": str(p.get("nom") or "")[:80], "zone": str(p.get("zone") or "")[:30], "role": str(p.get("role") or "")[:160], "bloc": str(p.get("bloc") or "")[:80]}
                                                           for p in (v.get("pieces") or [])[:400] if isinstance(p, dict)])
         return {"ok": True}
     if cle == "3d_vue":
+        if "ouverte" in v:
+            _ecran["ouverte"] = bool(v["ouverte"])
         _ecran["vue"] = next((p for p in _ecran["pieces"] if p["i"] == v.get("i")), None)
         return {"ok": True}
     return {"ok": False, "message": "Action inconnue."}
@@ -444,13 +448,18 @@ def regler(cle: str, v: dict) -> dict:
 # ============================================================ à la voix
 _ART = r"(?:le |la |les |l'|son |sa |ses |cette |ce )?"
 _RE_PIECE = [
-    (re.compile(rf"^(?:isole|montre(?:[- ]moi)? (?:juste|seulement|que)|zoome sur|concentre[- ]toi sur|detache) {_ART}(?P<q>.+)$"), "isoler"),
-    (re.compile(rf"^(?:montre[- ]moi|montre|ou (?:est|sont)|surligne|indique(?:[- ]moi)?) {_ART}(?P<q>.+)$"), "montrer"),
+    (re.compile(rf"^(?:isole|montre(?:[- ]moi)? (?:juste|seulement|que)|concentre[- ]toi sur|detache) {_ART}(?P<q>.+)$"), "isoler"),
+    (re.compile(rf"^(?:ou (?:est|sont)|surligne|indique(?:[- ]moi)?) {_ART}(?P<q>.+)$"), "montrer"),
+    (re.compile(rf"^(?:zoom(?:e|er|es|ez)?(?:[- ]moi)?(?: (?:sur|dans|a|au|aux))?|va (?:sur|voir|a|au)|approche(?:[- ]toi)? (?:de|du|des)|montre(?:[- ]moi)?|affiche(?:[- ]moi)?|fais(?:[- ]moi)? voir|ouvre(?:[- ]moi)?|inspecte|examine|focus sur|passe (?:a|au|aux|sur)) {_ART}(?P<q>.+)$"), "ouvrir"),
     (re.compile(rf"^(?:retire|enleve|cache|masque|demonte) {_ART}(?P<q>.+)$"), "retirer"),
     (re.compile(rf"^(?:remets?|replace|raccroche|reaffiche|remonte) {_ART}(?P<q>.+)$"), "remettre"),
     (re.compile(rf"^(?:detaille|decoupe|decompose|demonte en morceaux) {_ART}(?P<q>.+)$"), "detailler"),
 ]
 _RE_TOUT = re.compile(r"^(?:remets?|replace|reaffiche|montre|retablis)(?:[- ]moi)? (?:tout|toutes les pieces|le modele entier)$")
+# Une pièce est ouverte comme un modèle : en sortir, la séparer en éléments, la refermer.
+_RE_RETOUR = re.compile(r"^(?:vue (?:globale|d'ensemble|entiere|complete)|(?:reviens?|retour|retourne)(?: en arriere)?(?: (?:a|au|sur|vers) .+)?|dezoome(?:r)?|recule|(?:montre|affiche)(?:[- ]moi)? (?:tout|l'ensemble|le modele(?: entier)?|(?:le |la |l')?.+ (?:entiere?|complete?|en entier))|zoom arriere)$")
+_RE_SEPARER = re.compile(r"^(?:separe|eclate|ouvre|demonte|decompose)(?:r)?(?:[- ](?:l[ea]|les|tout|ca|la piece|les elements|les couches|les pieces))?$")
+_RE_REGROUPER = re.compile(r"^(?:regroupe|rassemble|referme|assemble|remonte|reassemble)(?:r)?(?:[- ](?:l[ea]|les|tout|ca|la piece|les elements|les couches|les pieces))?$")
 _RE_QUOI = re.compile(r"^(?:c'est quoi|qu'est[- ]ce que c'est(?: que)?|a quoi (?:ca |elle |il )?sert|explique(?:[- ]moi)?|decris)(?: cette piece| ce morceau| ca| la piece)?$")
 _RE_ROLE = re.compile(rf"^a quoi (?:sert|servent) {_ART}(?P<q>.+)$")
 _RE_NOMMER = re.compile(r"^(?:annote|nomme|legende|etiquette)(?:[- ]l[ea]| les pieces| le modele| les zones| l'objet| toutes les pieces)*$")
@@ -469,15 +478,48 @@ def viser(quoi: str) -> list:
     bloc = [p for p in _ecran["pieces"] if p["bloc"] and set(voulus) in (set(_mots(p["bloc"])), set(_mots(p["bloc"].split(" · ")[0])))]
     if bloc:
         return bloc
+    if re.search(r" [a-z]$", _norm(quoi).strip()):          # « le bloc D » n'est pas « le bloc A » : la lettre compte
+        lettre = [p for p in _ecran["pieces"] if _norm(p["nom"]).strip() == _norm(quoi).strip()]
+        if lettre:
+            return lettre
     trouves = [p for p in _ecran["pieces"] if set(voulus) <= set(_mots(p["nom"]))]
     exacts = [p for p in trouves if len(set(_mots(p["nom"].split(" · élément")[0].split(" — ")[0]))) == len(set(voulus))]
     return exacts or trouves or [p for p in _ecran["pieces"] if set(voulus) == set(_mots(p["zone"]))]
 
 
+# Le mot de tous les jours, quand le modèle porte le mot du métier.
+_PROCHES = {"tete": "casque", "visage": "masque", "face": "masque", "oeil": "optique", "yeux": "optique", "poitrine": "plastron", "torse": "plastron", "buste": "plastron", "ventre": "abdomen",
+            "gant": "main", "gantelet": "main", "main": "gantelet", "pied": "botte", "chaussure": "botte", "roue": "pneu", "pneu": "roue", "helice": "pale", "pale": "helice", "vitre": "verriere", "cockpit": "verriere"}
+
+
+def viser_a_peu_pres(quoi: str) -> list:
+    """Comme `viser`, quand la voix a été mal transcrite (« le réacteure ») ou que la pièce porte un autre nom (« la tête » pour le casque)."""
+    voulus = _mots(quoi)
+    if not voulus or len(voulus) > 5:
+        return []
+    connus = sorted({m for p in _ecran["pieces"] for c in ("nom", "bloc", "zone") for m in _mots(p[c])})
+    essais = [" ".join(_mots(_PROCHES.get(m, m))[0] if m not in connus and _mots(_PROCHES.get(m, m)) else m for m in voulus)]
+    essais.append(" ".join(m if m in connus or len(m) < 5 else next(iter(difflib.get_close_matches(m, connus, 1, 0.82)), m) for m in voulus))
+    for e in essais:
+        if e != " ".join(voulus) and (r := viser(e)):
+            return r
+    return []
+
+
+def _exactes(quoi: str) -> list:
+    """Le nom seul, sans verbe (« la pince ») : la phrase entière doit être celui d'une pièce, d'un ensemble ou d'une zone."""
+    voulus = set(_mots(quoi))
+    if not voulus or len(quoi.split()) > 6:
+        return []
+    def noms(p):
+        yield from (p["nom"], re.split(r" · | — ", p["nom"])[0], p["bloc"], p["bloc"].split(" · ")[0], p["zone"])
+    return viser(quoi) if any(voulus == set(_mots(n)) for p in _ecran["pieces"] for n in noms(p) if n) else []
+
+
 def _liste(pieces: list) -> str:
     if len(pieces) > 1 and pieces[0].get("bloc") and len({p["bloc"].split(" · ")[0] for p in pieces}) == 1:
         return pieces[0]["bloc"].split(" · ")[0]
-    noms = list(dict.fromkeys(re.split(r" · (?:élément|côté)| — ", p["nom"])[0] for p in pieces))
+    noms = list(dict.fromkeys(re.split(r" · (?:élément|côté|\d+$)| — ", p["nom"])[0] for p in pieces))
     return ", ".join(noms[:3]) + ("…" if len(noms) > 3 else "")
 
 
@@ -497,6 +539,15 @@ def traiter_reflexe(t: str, original: str = ""):
     if _RE_NOMMER.match(n):
         H.commande("piece", action="nommer")
         return "Je regarde les pièces."
+    if _ecran.get("ouverte"):
+        if _RE_RETOUR.match(n):
+            _ecran["ouverte"] = False
+            H.commande("piece", action="tout")
+            return "Voici le modèle entier."
+        for motif, oui in ((_RE_SEPARER, True), (_RE_REGROUPER, False)):
+            if motif.match(n):
+                H.commande("eclater", actif=oui)
+                return "Je sépare ses éléments." if oui else "Je la referme."
     if _RE_QUOI.match(n) and _ecran["vue"]:
         p = _ecran["vue"]
         return _phrase(p)
@@ -506,13 +557,27 @@ def traiter_reflexe(t: str, original: str = ""):
         return _phrase(p) if p else None
     for motif, action in _RE_PIECE:
         m = motif.match(n)
-        pieces = viser(m.group("q")) if m else []
+        pieces = (viser(m.group("q")) or viser_a_peu_pres(m.group("q"))) if m else []
         if action == "detailler":
             pieces = pieces[:DETAILS_MAX]
+        if pieces and action == "ouvrir":
+            return _ouvrir(H, pieces)
         if pieces:
+            _ecran["ouverte"] = False
             H.commande("piece", action=action, pieces=[p["i"] for p in pieces])
             return {"isoler": "Voici : {0}.", "montrer": "Voici : {0}.", "retirer": "Retiré : {0}.", "remettre": "Remis en place : {0}.", "detailler": "Je regarde de plus près : {0}."}[action].format(_liste(pieces))
-    return None
+    pieces = _exactes(re.sub(rf"^{_ART}", "", n))
+    return _ouvrir(H, pieces) if pieces else None
+
+
+def _ouvrir(H, pieces: list) -> str:
+    """La pièce devient un modèle à part entière : seule au centre, avec son titre et ses éléments."""
+    zones = {p["zone"] for p in pieces}
+    entiere = len(pieces) > 1 and len(zones) == 1 and len(pieces) == sum(p["zone"] in zones for p in _ecran["pieces"])
+    titre = pieces[0]["zone"] if entiere and not pieces[0].get("bloc") else _liste(pieces)          # « le haut » s'appelle Haut, et non « Pièce 1, Pièce 2… »
+    _ecran["ouverte"] = True
+    H.commande("piece", action="ouvrir", pieces=[p["i"] for p in pieces], titre=titre)
+    return f"Voici : {titre}."
 
 
 def enregistrer(core):

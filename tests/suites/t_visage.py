@@ -16,6 +16,19 @@ j.parler = lambda *a, **k: None
 NOTIFS = []
 j.notifier = lambda texte, *a, **k: NOTIFS.append(texte)
 
+print("=== 0. Réservée au créateur : chez les autres, rien")
+CAM = []; V.capturer = lambda *a, **k: CAM.append(1)
+V._ecrire({"principal": {"emb": [1.0], "t": 1}}); V._purger(); print("empreinte d'une ancienne version effacée :", not os.path.exists(V._chemin()))
+import happy_createur as C
+existe, C.existe = C.existe, lambda d=None: True
+V._ecrire({"principal": {"emb": [1.0], "t": 1}}); V._purger(); print("clé présente mais refusée, empreinte gardée :", os.path.exists(V._chemin()))
+C.existe = existe; V._ecrire({})
+print("état :", V.etat()["reservee"], V.etat()["proposer"], V.etat()["visages"])
+print("voix :", V.traiter_reflexe("", "apprends mon visage"), "|", V.traiter_reflexe("", "qui suis-je ?") == V.MSG_RESERVE, "| téléphone :", V.repondre("qui suis-je") == V.MSG_RESERVE)
+print("réglages :", [V.regler(c, {"nom": "Sam", "oui": True})["message"] == V.MSG_RESERVE for c in ("apprendre", "reconnaitre", "nouveau_profil", "ouverture")])
+print("appels directs :", [f()["message"] == V.MSG_RESERVE for f in (V.apprendre, V.reconnaitre, lambda: V.nouveau_profil("Sam"))], "| webcam jamais ouverte :", not CAM)
+V.capturer = CAPTURER; V.permise = lambda: True          # la suite : le PC du créateur
+
 print("=== 1. Calculs")
 print("cosinus identique / opposé :", round(V.cosinus([1, 2, 3], [1, 2, 3]), 3), round(V.cosinus([1, 0], [-1, 0]), 3))
 print("moyenne normée :", [round(x, 3) for x in V.moyenne([[1, 0], [1, 0.2]])])

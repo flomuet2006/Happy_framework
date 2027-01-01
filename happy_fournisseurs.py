@@ -86,7 +86,7 @@ FOURNISSEURS = {
     "zai": {
         "nom": "Z.ai (GLM)", "url": "https://api.z.ai/api/paas/v4", "cle_url": "https://z.ai/manage-apikey/apikey-list",
         "aide": "Compte gratuit. Seuls les modèles « Flash » sont gratuits. Serveurs hors d'Europe (Chine).",
-        "seulement": r"flash", "preferes": [r"glm-4\.\d+-flash$", r"glm-.*flash$", r"flash"],
+        "seulement": r"^glm-4\.\d+-flash$", "preferes": [r"^glm-4\.\d+-flash$"],      # glm-5.3-flash est payant (décembre 2026)
         "exclus": ("embed", "cogview", "cogvideo", "glm-4v", "4.5v", "ocr", "asr", "tts", "image", "video", "air"),
         "modeles_fixes": ["glm-4.7-flash", "glm-4.5-flash"], "modeles_liste": True,
     },
@@ -567,6 +567,12 @@ def est_abonnement(e) -> bool:
     """Vrai si le service réclame un abonnement ou un paiement pour cette clé (ce n'est pas une clé fausse)."""
     m = str(e).lower()
     return any(x in m for x in _MOTS_ABONNEMENT)
+
+
+def compte_a_activer(e) -> bool:
+    """Le service refuse tout tant que le compte n'a pas d'offre active : attendre une heure n'y changera rien. Un quota atteint ne compte pas."""
+    m = str(e).lower()
+    return any(x in m for x in ("need a subscription", "insufficient balance", "insufficient_balance", "payment required"))
 
 
 def compte_a_finir(f: str, e) -> tuple:

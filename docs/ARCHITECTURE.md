@@ -96,7 +96,7 @@ Les modules sont tous au premier niveau du dépôt, avec un nom qui dit leur rô
 
 `python tests/lancer.py` lance les suites avec des services d'IA simulés et compare chaque résultat à celui attendu. GitHub Actions les lance sous Windows, Linux et macOS à chaque envoi.
 
-HAPPY les lance aussi avant l'envoi (`happy_essais.py`), sur une copie de ce que GitHub recevra et sur le seul système du PC. En cas d'échec, une IA peut proposer une correction du code, gardée seulement si tous les tests passent. Elle n'a pas le droit de modifier les tests.
+HAPPY les lance aussi avant l'envoi (`happy_essais.py`), sur une copie de ce que GitHub recevra et sur le seul système du PC. En cas d'échec, une IA peut proposer une correction du code, gardée seulement si tous les tests passent. Si elle n'y arrive pas, la plus forte des IA gratuites déjà connectées essaie à son tour. Elle n'a pas le droit de modifier les tests.
 
 ## Publier une version
 

@@ -8,6 +8,7 @@ HAPPY -- LA FIN DE « PUBLIE L'INSTALLATEUR » (lancé par publier_tout.bat, ouv
 
 Arrêté en route ? Relance publier_tout.bat, ou dis à HAPPY « reprends la publication » : ce qui est déjà fait n'est pas refait.
 Ta phrase de passe n'est lue que par cle_createur.py, dans cette fenêtre. Elle n'est ni affichée, ni enregistrée.
+Si tu l'as préparé, ton téléphone signe à sa place, avec Face ID (happy_signature.py).
 """
 import hashlib
 import json
@@ -24,6 +25,7 @@ import publier_windows as W
 DEJA_PRET = 10
 ESSAIS_PHRASE = 3
 DELAI_FERMETURE_S = 10
+OUVERTURE_S = 120
 
 
 def _chemin(*noms) -> str:
@@ -142,6 +144,47 @@ def fabriquer() -> int:
     return 0
 
 
+def signature_du_telephone(version: str):
+    """La signature donnée avec Face ID ; None : à toi de taper ta phrase ici ; False : tu as dit non."""
+    import happy_signature
+    if not happy_signature.prete():
+        return None
+    rouvrir_happy()                                  # fabriqué sur ce PC : HAPPY était fermé, et c'est lui qui parle au téléphone
+    fin = time.time() + OUVERTURE_S
+    while not (d := happy_ouvert()) and time.time() < fin:
+        time.sleep(2)
+    ident = ""
+    try:
+        import msvcrt
+    except ImportError:
+        msvcrt = None
+    while d:
+        try:
+            r = json.loads(_appel(d, "signature", {"id": ident} if ident else {"version": version}))
+        except (OSError, ValueError):                # HAPPY est occupé, ou redémarre
+            r, d = {"etat": "absent"}, happy_ouvert() or d
+        if r["etat"] == "signe":
+            print("     Signé depuis ton téléphone.")
+            return r["signature"]
+        if r["etat"] == "refuse":
+            return False
+        if r["etat"] == "non":
+            return None
+        if r["etat"] == "attente" and not ident:
+            ident = r["id"]
+            print("     Ton téléphone te demande ton visage. Pour taper ta phrase de passe ici à la place, appuie sur Entrée.")
+        elif r["etat"] == "inconnu":                 # HAPPY a redémarré, ou la question a trop attendu : on la repose
+            ident = ""
+        if msvcrt and msvcrt.kbhit() and msvcrt.getwch() in "\r\n":
+            try:
+                _appel(d, "signature", {"oublier": ident or "-"})
+            except OSError:
+                pass
+            return None
+        time.sleep(2)
+    return None
+
+
 def publier() -> int:
     e = etat()
     if not installeur_pret(e):
@@ -151,10 +194,14 @@ def publier() -> int:
             raise SystemExit("[ERREUR] Le code a changé pendant la fabrication : l'installeur est à refaire. Rien n'a été publié.")
         noter(installeur=P.sha256(P.INSTALLEUR))
     print("  3. Mise en ligne sur GitHub.")
+    signature = signature_du_telephone(e["version"])
+    if signature is False:
+        print("  Tu as dit non sur ton téléphone. Rien n'a été publié.")
+        return 1
     code, accord = 1, []
     for essai in range(1, ESSAIS_PHRASE + 1):
         try:
-            code = P.main(accord)
+            code = P.main(["--oui"], signature=signature) if signature else P.main(accord)
             break
         except SystemExit as ex:
             if "Phrase de passe incorrecte" not in str(ex) or essai == ESSAIS_PHRASE:

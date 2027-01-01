@@ -28,7 +28,7 @@ j.client_ia = None
 # Les dates et heures calculées dépendent du jour du test : on les masque.
 DATES = [(re.compile(r"\b\d{1,2}[:h]\d{2}\b"), "HH:MM"),
          (re.compile(r"\b(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)\b", re.I), "QUAND"),
-         (re.compile(r"\b\d{1,2}(er)? (janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre)\b", re.I), "DATE"),
+         (re.compile(r"\b\d{1,2}(er)? (janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre)( 20\d\d)?\b", re.I), "DATE"),
          (re.compile(r"\b\d{1,2}/\d{1,2}(/\d{2,4})?\b"), "DATE"),
          (re.compile(r"\b(aujourd'hui|demain|ce soir|après-demain)\b", re.I), "QUAND")]
 
@@ -39,11 +39,14 @@ def masquer(t: str) -> str:
     return t.replace("QUAND DATE", "QUAND")          # le jour même ou la semaine suivante : « jeudi 7 janvier »
 
 
+jour = "jeudi"
+
+
 def dire(phrase: str):
     DIT.clear(); IA["n"] = 0
     j.traiter_commande(phrase)
     rep = " | ".join(DIT) or "(rien)"
-    print(f"{phrase}\n   -> {'[IA] ' if IA['n'] else ''}{masquer(rep)[:220]}")
+    print(f"{phrase.replace(' ' + jour + ' ', ' jeudi ')}\n   -> {'[IA] ' if IA['n'] else ''}{masquer(rep)[:220]}")
 
 
 print("=== 1. Module branché")
@@ -76,7 +79,8 @@ print("\n=== 5. Rappels, réveil, agenda")
 dire("rappelle-moi demain à 8h30 d'appeler le dentiste")
 dire("mets une alarme à 6h45")
 dire("c'est quand mon prochain rendez-vous ?")
-dire("j'ai rendez-vous chez le coiffeur jeudi à 18h")
+jour = ("lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche")[(time.localtime().tm_wday + 3) % 7]          # jamais aujourd'hui : 18 h peut être passé
+dire(f"j'ai rendez-vous chez le coiffeur {jour} à 18h")
 dire("rappelle-moi de truc quand ça me chante")
 
 print("\n=== 6. Calcul et questions générales")

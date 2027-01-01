@@ -1,0 +1,22 @@
+=== un travail entier sur HAPPY : raté d'abord, puis corrigé
+[('verifier', '0 sur 1', "point_1_ton_exemple : AssertionError : « mes notes » devrait répondre « Tu n'as rien noté. », et répond : Pas de note. ("), ('verifier', '1 sur 1', '')]
+Fait. | ['fait'] | il a su pourquoi : True | ton HAPPY, lui, n'a pas bougé : True
+=== une demande au hasard, comme sur ton PC : un nom oublié, une traduction de travers, un test déjà en échec
+[('tester', 'Il manque un morceau de code.', ''), ('verifier', '1 sur 1', ''), ('tester', '1 test(s) réussi(s).', '')]
+Fait. | ['fait'] | le nom oublié lui est dit : True | tests lancés : 1
+traduction bien rangée : ['Tu as fait {0}']
+trous numérotés : {'Il reste {0} points sur {1}': '{0} of {1} left'}
+test déjà en échec : None ['(ce test échouait déjà avant toi ; voici seulement ce que ton changement y ajoute)', '+de : 1 problème'] True
+=== la même erreur revient : il s'en rend compte, change d'IA, puis rend la main
+[('tester', '1 test(s) en échec, 1 réussi(s).'), ('tester', '1 test(s) en échec, 1 réussi(s).'), ('internet', 'python PermissionError [WinError 5] Access is denied:'), ('tester', '1 test(s) en échec, 1 réussi(s).'), ('reprendre', ''), ('tester', '1 test(s) en échec, 1 réussi(s).')]
+Ta demande marche quand je l'essaie, mais ces tests échouent encore. J'ai changé de méthode plusieurs fois et la même erreur revient, alors je m'arrête au lieu de tourner en rond. | t_registre : attendu « ok », obtenu « PermissionError : [WinError 5] Access is denied: 'C:\\Users\\moi\\secret.txt' » | ["Essaie encore, d'une autre façon"] | à reprendre : True
+cherché : ['python PermissionError [WinError 5] Access is denied:'] | il le lit : True | fichier protégé dit : True
+compter : [1, 1, 2, 1, 3, 2, 1] 0
+'python pygame AttributeError module has no attribute Colour'
+''
+''
+''
+'python OSError [WinError 193] %1 is not a valid Win32 application:'
+'python ConnectionError Max retries exceeded with url:'
+'python PIL ValueError unknown resampling filter'
+''

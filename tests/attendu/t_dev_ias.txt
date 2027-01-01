@@ -1,0 +1,49 @@
+=== 1) les mesures
+inconnue : 25.0 | paliers : [0, 0, 1, 1, 2]
+rapide : 6.0 | une réponse vide sur deux : True
+relu après une fermeture : 6.0
+oublié après quelques heures : 25.0
+fichier abîmé : 25.0
+=== 2) l'ordre
+coder : ['gemini', 'openrouter', 'nvidia', 'cohere']
+coder, OpenRouter traîne : ['gemini', 'nvidia', 'openrouter', 'cohere']
+coder, NVIDIA a déjà essayé : ['gemini', 'openrouter', 'nvidia', 'cohere']
+relire, OpenRouter a codé : ['nvidia', 'gemini', 'cohere', 'openrouter']
+relire, NVIDIA a codé, avec un 2e modèle : ['nvidia', 'gemini', 'openrouter', 'cohere']
+examen de Cohere : ['cohere', 'gemini', 'openrouter', 'nvidia'] ['openrouter', 'nvidia', 'gemini', 'cohere']
+=== 3) un appel coupé
+TropLent | True
+l'erreur d'origine remonte
+ok
+=== 4) les modèles d'un service
+('bonjour', ['nemotron-3.5-super'])
+vide : ('bonjour', ['nemotron-3.5-super', 'deepseek-v4'])
+mesuré : {'openrouter nvidia/nemotron-3.5-super': 0.6, 'openrouter deepseek/deepseek-v4': 1.0}
+trop lent : ('échec : pas de réponse complète en N_UNITE', ['nemotron-3.5-super'])
+il passe après : ('bonjour', ['deepseek-v4'])
+limite du jour, une seule tentative : ('échec : Rate limit exceeded: free-models-per-day', ['deepseek-v4']) ['openrouter']
+=== 5) celui qui code ne se relit pas
+OpenRouter traîne : NVIDIA deepseek-v4 | montré : [('NVIDIA · deepseek-v4', 'lecture')] | puis effacé : True
+sans rien éviter : NVIDIA nemotron-3-ultra
+OpenRouter a codé : NVIDIA nemotron-3-ultra
+=== 6) l'équipe montrée sous la barre
+compte à activer, pas une limite : ['compte', 'compte', 'quota', 'quota']
+Z.ai, seulement les gratuits : ['glm-4.7-flash', 'glm-4.5-flash']
+affiché dans le chantier : [('Mistral', 'repos', True)]
+  {'nom': 'OpenRouter', 'modele': 'autre', 'code': 2, 'lecture': 1, 'refus': 2, 'etat': 'prete'}
+  {'nom': 'NVIDIA', 'modele': 'ultra', 'code': 0, 'lecture': 0, 'refus': 0, 'etat': 'code', 'depuis': 5}
+  {'nom': 'Cohere', 'modele': '', 'code': 0, 'lecture': 0, 'refus': 0, 'etat': 'prete'}
+  {'nom': 'Gemini', 'modele': 'flash', 'code': 1, 'lecture': 0, 'refus': 1, 'etat': 'repos'}
+rien en cours : ['prete', 'prete', 'prete', 'repos'] | une seule IA choisie : ['Cohere']
+=== 7) une relecture pendant que les tests tournent
+montrée sous la barre : [('OpenRouter', 'lecture')] | le chantier n'a pas bougé : True
+reste à faire : '' [{'texte': 'mettre deux', 'etat': 'fait', 'manque': ''}] OpenRouter | appels : [('openrouter', True)]
+le code a changé entre-temps : relu de nouveau True
+aucune IA : pas d'attente, pas d'erreur True
+=== 8) une traduction manque : l'action toute prête
+POUR LES TRADUCTIONS : ne lis pas les fichiers de langue et ne les réécris pas. Écris cette seule action, en remplaçant chaque … par la traduction.
+ACTION: traduire
+<<<<<<< CONTENU
+{"Tricolore": {"en": "…", "es": "…", "de": "…", "ja": "…"}}
+>>>>>>> FIN
+rien à moi : ''

@@ -1,0 +1,39 @@
+=== 1) le serveur
+  sans jeton : 401 401
+  jeton de Siri : 401
+  toutes les pages répondent : True | inconnue : 404 404
+  actions hors liste : (400, 'Action inconnue.') (400, 'Action inconnue.') (400, 'Action inconnue.')
+  adresse d'un appareil cachée : True | clés absentes de Mes IA : True
+  serrure : ouvrir (400, 'Action inconnue.') | appareil inventé : (404, 'Appareil inconnu.')
+  rappel : True [('Dentiste', 'HH:MM', 10)] ['Dentiste']
+  notes : ['Seconde', 'Première'] | la liste a bougé : (409, 'Cette note a changé sur le PC : la liste est à jour, réessaie.')
+  mémoire : J'aime le café sans sucre | effacer sans confirmer : (400, 'Action non confirmée.') | épingler : True True
+    confirmé : (200, 'Souvenir effacé.') 0
+  appli : page 200 isolée True | billet déjà servi 404 | sans billet 404
+    billet d'une autre appli : 404
+  création : Je crée ton appli : une à trois minutes. | Je crée ton appli | Appli « un dé » créée.
+  trop d'actions : [200, 429, 429]
+  notifications : ['/?action=reseau', '/?action=taches_fond', '/?action=minuteur', '/']
+  manifeste : / | fichiers servis : True
+=== 2) la page
+  tout : ['Agenda', 'À faire', 'Notes', 'Courses', 'Minuteur', 'Réviser', 'Ma maison', 'Météo', 'Musique', 'Entretien', 'Tablette', 'Scanner', 'Équipe', 'Tâches de fond', 'Mémoire', 'Applis', 'Mes IA', 'Journal', 'Modes', 'Réglages']
+  trop petit ou débordant : []
+  rendez-vous ajouté : True jour choisi : True
+  note : True
+  lampe : True [('light.salon', 'allumer', '', True)] | porte : ['Verrouiller']
+  tâche de fond : True
+  résultat mis en forme : premier
+  appli : enregistré sur le PC : {'n': 1}
+  retour au sommaire : True
+=== 3) le service worker
+  installé : True | en réserve : True
+  jamais en réserve : []
+  notification touchée, appli ouverte : True
+  raccourci de l'icône : True True
+  relais sans PC derrière, la page s'ouvre : True
+  PC éteint, la page s'ouvre : True True
+  notes gardées : True | Hors ligne, tel que lu le
+  un fichier absent n'est pas remplacé par la page : 504
+  téléphone retiré, pages gardées effacées : True
+  erreurs : []
+fini

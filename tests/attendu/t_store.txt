@@ -1,0 +1,25 @@
+hors du Store : False
+mise à jour : a_jour | Le Microsoft Store met HAPPY à jour tout seul. | installer : False
+démarrage : False | activé : True True | coupé : True False
+refusé dans Windows : False False | ancienne clé du registre laissée : False | tâche : {'HappyDemarrage'}
+même tâche dans le manifeste : True
+réparations gardées : {'disque': ['vider_temp'], 'sante': ['ouvrir_securite']}
+réparations admin dans une analyse, Store : 0 | version classique : True
+script admin : [] | lancés : []
+fenêtre d'autorisation : Cette version de HAPPY vient du Microsoft Store : elle ne demande jamais les droits administrateur de Windows, donc cette action n'y est pas disponible.
+journal de démarrage avec autorisation : False | lancés : []
+journal refusé par Windows, bouton d'autorisation : False | True
+préparer le réveil : True | lancés : []
+pilotes : J'ouvre Windows Update : les pilotes proposés par Windows sont dans les mises à jour facultatives. | à la voix : True | ouverts : {'ms-settings:windowsupdate-optionalupdates'}
+Tailscale : https://tailscale.com
+lancés : [] | interface : True
+voix, sans accord : envoyée à [] | accord à demander : True
+couper la transcription du PC sans accord : False | Ta voix reste sur ton PC tant que tu n'as pas accepté qu'elle parte chez Google ou Groq.
+après accord : envoyée à ['Google', 'Groq']
+retour sur le PC : envoyée à [] | accord retiré : True
+sans happy_ecoute : envoyée à []
+version classique, inchangée : envoyée à ['Google', 'Groq']
+images, Store : La version du Microsoft Store ne crée pas d'images. | La version du Microsoft Store ne crée pas d'images. | La version du Microsoft Store ne crée pas d'images. | outil : ([], 0, 0) | envoyées : []
+images, version classique : outil (['generer_image'], 1, 1) | envoyées : [None]
+modèles 3D, Store : ['Human heart anatomy, blood vessels', 'Red blood cell', 'Venus flytrap', 'Dragon', 'Essex car']
+modèles 3D, version classique : ['Bloody corpse', 'Zombie', 'Nude woman', 'Venus de Milo', 'Human heart anatomy, blood vessels', 'Red blood cell', 'Venus flytrap', 'Dragon', 'Essex car']

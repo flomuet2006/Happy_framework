@@ -26,6 +26,9 @@ def _alerter(texte: str, urgent: bool = False, differable: bool = True, pousser:
     `genre` : "alerte", ou "info" pour ce qui peut attendre ; le mode de vie s'en
     sert pour choisir ce qu'il montre (happy_modes.mettre_de_cote)."""
     genre = "urgent" if urgent else genre
+    absence = vars(_core).get("_absence")
+    if differable and absence is not None:      # « qu'est-ce que j'ai raté ? » : tu n'étais peut-être pas là pour l'entendre
+        absence.noter(texte, sys._getframe(1).f_globals.get("__name__", ""), genre)
     if urgent:                          # (pousser=False : le module a déjà envoyé sa notification à boutons au téléphone)
         _core.pousser_alerte(texte, sauf_push=not pousser)
     niveau = "normal"
@@ -158,6 +161,8 @@ def cycle_surveillance():
 def demarrer_surveillance(arret: threading.Event):
     """Boucle de surveillance en arrière-plan (à lancer dans un thread dédié)."""
     threading.current_thread().name = "jarvis-surveillance"
+    if os.environ.get("JARVIS_TEST"):                      # la batterie ou le disque du PC qui teste n'ont rien à dire dans un test ; cycle_surveillance() s'y vérifie à part
+        return
     while not arret.is_set():
         try:
             _core.cycle_surveillance()

@@ -16,6 +16,11 @@ H.A.P.P.Y. -- sauvegarde et restauration de tes données (mémoire, profils, mod
   - restaurer ne fait jamais perdre une clé d'aujourd'hui ;
   - les sauvegardes d'avant gardent leurs clés en clair tant que tu ne cliques pas sur « Nettoyer » (`nettoyer`).
 Tes souvenirs, ton agenda et tes discussions y restent lisibles : ne partage pas une sauvegarde.
+10.5 -- LES CONVERSATIONS, TOUJOURS, ET ENTIÈRES :
+  - conversations.db est copiée quelle que soit sa taille (au-delà de 25 Mo, elle était oubliée sans un mot) ;
+  - les bases SQLite sont copiées et remises par SQLite lui-même (`_copier_base`), même pendant que HAPPY écrit : une simple
+    copie du fichier peut être incohérente, et Windows refuse de remplacer une base ouverte ;
+  - tout autre fichier trop gros est nommé dans le message.
 Exclus (inutiles, volumineux ou liés à ce PC) : voix Piper, mises à jour téléchargées, fichiers audio temporaires,
 journal, sites connectés dans le navigateur de HAPPY.
 """
@@ -24,6 +29,8 @@ import datetime
 import json
 import os
 import re
+import shutil
+import sqlite3
 import threading
 import time
 import zipfile
@@ -38,7 +45,10 @@ GARDER_AUTO = 8
 INTERVALLE_AUTO = 7 * 86400
 TAILLE_MAX_FICHIER = 25 * 1024 * 1024
 _DOSSIERS_EXCLUS = {"sauvegardes", "voix", "maj", "pj_tmp", "__pycache__", "cache", "navigateur_profil", "connexions_profil"}
-_EXT_EXCLUES = (".wav", ".mp3", ".onnx", ".log", ".tmp", ".exe", ".lock")
+_EXT_EXCLUES = (".wav", ".mp3", ".onnx", ".log", ".tmp", ".exe", ".lock", ".db-wal", ".db-shm", ".db-journal")
+_SANS_LIMITE = {"conversations.db"}                     # ce qui ne se refait pas : copié quelle que soit sa taille
+_REFAITS = {"index_fichiers.db", "semantique.db"}       # HAPPY les recalcule : trop gros, ils sont laissés sans rien dire
+_DOSSIERS_REFAITS = ("whisper", "parakeet", "modeles")  # modèles téléchargés : ils se retéléchargent
 _RE_NOM = re.compile(r"^jarvis-[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{4}(?:-[a-z]+)*\.zip$")
 
 SCELLE = "connexions.scelle"                            # le bloc illisible hors de ton compte Windows
@@ -69,7 +79,25 @@ def _exclu(rel: str) -> bool:
         or nom.endswith(_EXT_EXCLUES) or _MIS_DE_COTE in nom
 
 
-def _fichiers():
+def _trop_gros(rel: str, taille: int) -> bool:
+    return taille > TAILLE_MAX_FICHIER and rel.lower() not in _SANS_LIMITE
+
+
+def _copier_base(source: str, cible: str):
+    """Copie une base SQLite, entière et cohérente, même si HAPPY l'a ouverte. Lève sqlite3.Error si `source` est abîmée."""
+    de = sqlite3.connect(source, timeout=15)
+    try:
+        vers = sqlite3.connect(cible, timeout=15)
+        try:
+            de.backup(vers)
+        finally:
+            vers.close()
+    finally:
+        de.close()
+
+
+def _fichiers(oublies: list = None):
+    """(chemin, chemin relatif) de ce qui se sauvegarde. `oublies` reçoit les fichiers trop gros que rien ne peut refaire."""
     racine = _donnees()
     for chemin, sous, noms in os.walk(racine):
         sous[:] = [d for d in sous if d.lower() not in _DOSSIERS_EXCLUS]
@@ -79,7 +107,9 @@ def _fichiers():
             if _exclu(rel):
                 continue
             try:
-                if os.path.getsize(complet) > TAILLE_MAX_FICHIER:
+                if _trop_gros(rel, os.path.getsize(complet)):
+                    if oublies is not None and rel.lower() not in _REFAITS and not rel.lower().startswith(_DOSSIERS_REFAITS):
+                        oublies.append(rel)
                     continue
             except OSError:
                 continue
@@ -124,6 +154,19 @@ def _desceller(z: zipfile.ZipFile):
         return None
 
 
+def _ajouter_base(z: zipfile.ZipFile, complet: str, rel: str, copie: str):
+    """Une base dans le .zip. Illisible par SQLite, elle part telle quelle : c'est mieux que rien."""
+    try:
+        _copier_base(complet, copie)
+        z.write(copie, rel)
+    except sqlite3.Error as e:
+        _core.logger.warning("Base copiée telle quelle dans la sauvegarde : %s (%s)", rel, type(e).__name__)
+        z.write(complet, rel)
+    finally:
+        if os.path.exists(copie):
+            os.remove(copie)
+
+
 def creer(etiquette: str = "") -> dict:
     """Crée une sauvegarde. étiquette : "", "auto" ou "avant-restauration"."""
     with _verrou:
@@ -132,11 +175,11 @@ def creer(etiquette: str = "") -> dict:
         while os.path.exists(chemin):                      # deux sauvegardes dans la même minute
             base += "-b"
             chemin = os.path.join(dossier(), base + ".zip")
-        n, secrets = 0, {}
+        n, secrets, oublies = 0, {}, []
         tmp = chemin + ".tmp"
         try:
             with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as z:
-                for complet, rel in _fichiers():
+                for complet, rel in _fichiers(oublies):
                     try:
                         if rel.lower().split("/")[-1] in (*_SENSIBLES, *_VIDEURS):
                             with open(complet, "rb") as f:
@@ -145,6 +188,8 @@ def creer(etiquette: str = "") -> dict:
                                 z.writestr(rel, lisible)
                             if secret is not None:
                                 secrets[rel] = secret
+                        elif rel.lower().endswith(".db"):
+                            _ajouter_base(z, complet, rel, tmp + ".base")
                         else:
                             z.write(complet, rel)
                         n += 1
@@ -168,7 +213,9 @@ def creer(etiquette: str = "") -> dict:
         cles = " Tes clés n'y sont pas : ce système ne sait pas les chiffrer."
     else:
         cles = ""
-    return {"ok": True, "nom": os.path.basename(chemin), "fichiers": n, "message": f"Sauvegarde créée ({n} fichiers).{cles}"}
+    manque = f" Trop gros pour être copiés : {', '.join(oublies[:3])}{'…' if len(oublies) > 3 else ''}." if oublies else ""
+    return {"ok": True, "nom": os.path.basename(chemin), "fichiers": n, "oublies": oublies,
+            "message": f"Sauvegarde créée ({n} fichiers).{cles}{manque}"}
 
 
 def lister() -> list:
@@ -328,6 +375,38 @@ def _remettre(rel: str, cible: str, contenu: bytes) -> bool:
     return True
 
 
+def _remettre_base(z: zipfile.ZipFile, info: zipfile.ZipInfo, cible: str) -> bool:
+    """Remet une base par SQLite : elle peut rester ouverte. Abîmée dans la sauvegarde, celle d'aujourd'hui est gardée."""
+    copie = os.path.join(dossier(), "restauration.base.tmp")
+    try:
+        with z.open(info) as lu, open(copie, "wb") as f:
+            shutil.copyfileobj(lu, f, 1 << 20)
+        con = sqlite3.connect(copie)
+        try:
+            saine = con.execute("PRAGMA quick_check").fetchone()[0] == "ok"
+        except sqlite3.DatabaseError:
+            saine = False
+        finally:
+            con.close()
+        if not saine:
+            _core.logger.warning("Restauration : %s est abîmé dans la sauvegarde, celui d'aujourd'hui est gardé.", info.filename)
+            return False
+        os.makedirs(os.path.dirname(cible), exist_ok=True)
+        try:
+            _copier_base(copie, cible)
+        except sqlite3.OperationalError:                # occupée trop longtemps : rien n'est remplacé
+            raise
+        except sqlite3.DatabaseError:                   # celle d'aujourd'hui n'est plus une base
+            for reste in ("-wal", "-shm", "-journal"):
+                if os.path.exists(cible + reste):
+                    os.remove(cible + reste)
+            os.replace(copie, cible)
+        return True
+    finally:
+        if os.path.exists(copie):
+            os.remove(copie)
+
+
 def restaurer(nom: str) -> dict:
     if not _RE_NOM.match(nom or ""):
         return {"ok": False, "message": "Nom de sauvegarde invalide."}
@@ -348,7 +427,7 @@ def restaurer(nom: str) -> dict:
                     continue
                 if suspect(info.filename):
                     return {"ok": False, "message": "Sauvegarde refusée : chemin suspect dans l'archive."}
-                if not _exclu(info.filename) and info.filename.lower() != "session.json" and info.file_size <= TAILLE_MAX_FICHIER:
+                if not _exclu(info.filename) and info.filename.lower() != "session.json" and not _trop_gros(info.filename, info.file_size):
                     membres[info.filename] = info
             scelles = _desceller(z)
             if scelles and any(suspect(rel) for rel in scelles):
@@ -359,8 +438,13 @@ def restaurer(nom: str) -> dict:
             if not sec.get("ok"):
                 return {"ok": False, "message": "Restauration annulée : impossible de faire la sauvegarde de sécurité."}
             contenus = {**membres, **(scelles or {})}          # la version scellée, complète, passe avant la version vidée
-            n = sum(_remettre(rel, os.path.realpath(os.path.join(racine, rel)),
-                              z.read(c) if isinstance(c, zipfile.ZipInfo) else c) for rel, c in contenus.items())
+            n = 0
+            for rel, c in contenus.items():
+                cible = os.path.realpath(os.path.join(racine, rel))
+                if isinstance(c, zipfile.ZipInfo) and rel.lower().endswith(".db"):
+                    n += _remettre_base(z, c, cible)
+                else:
+                    n += _remettre(rel, cible, z.read(c) if isinstance(c, zipfile.ZipInfo) else c)
     except zipfile.BadZipFile:
         return {"ok": False, "message": "Fichier de sauvegarde corrompu."}
     except Exception as e:

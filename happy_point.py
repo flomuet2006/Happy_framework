@@ -191,6 +191,11 @@ def _meteo(now):
             + ([["Vent", f"{ici['windspeedKmph']} km/h"]] if ici.get("windspeedKmph") else [])}
 
 
+def _mails(now):
+    C = vars(_core).get("_courrier")
+    return C.source(now) if C is not None else None
+
+
 def _pc(now):
     import psutil
     cpu, ram = psutil.cpu_percent(interval=0.6), psutil.virtual_memory().percent
@@ -260,10 +265,10 @@ def _voir(lien: str) -> str:
     return "Voilà l'erreur, dans ton navigateur."
 
 
-SOURCES = [("journee", _journee), ("rappels", _rappels), ("devoirs", _devoirs), ("meteo", _meteo), ("pc", _pc), ("github", _github)]
+SOURCES = [("journee", _journee), ("rappels", _rappels), ("devoirs", _devoirs), ("mails", _mails), ("meteo", _meteo), ("pc", _pc), ("github", _github)]
 
 
-def _lancer(now, arrivee=None) -> tuple:
+def _lancer(now, arrivee=None, sources=None) -> tuple:
     """Interroge toutes les sources en même temps : (ce qu'elles ont trouvé, leurs fils). `arrivee(sujet)` est appelé dès qu'une répond."""
     trouve = {}
 
@@ -276,7 +281,7 @@ def _lancer(now, arrivee=None) -> tuple:
         except Exception:
             _core.logger.warning("Point : source « %s » muette.", cle, exc_info=True)
         trouve[cle] = sujet
-    fils = [threading.Thread(target=lire, args=s, daemon=True, name=f"happy-point-{s[0]}") for s in SOURCES]
+    fils = [threading.Thread(target=lire, args=s, daemon=True, name=f"happy-point-{s[0]}") for s in (SOURCES if sources is None else sources)]
     for f in fils:
         f.start()
     return trouve, fils
@@ -286,13 +291,14 @@ def _pire(liste: list):
     return max((s for s in liste if s.get("alerte")), key=lambda s: s["alerte"]["gravite"], default=None)
 
 
-def rassembler(now=None, delai: float = SOURCES_S) -> list:
+def rassembler(now=None, delai: float = SOURCES_S, sources=None) -> list:
     """Les sujets qui ont répondu à temps ; celui qui a un souci (le plus grave) passe en dernier."""
     limite = time.time() + delai
-    trouve, fils = _lancer(now or datetime.datetime.now())
+    sources = SOURCES if sources is None else sources
+    trouve, fils = _lancer(now or datetime.datetime.now(), None, sources)
     for f in fils:
         f.join(max(0.0, limite - time.time()))
-    liste = [trouve[cle] for cle, _source in SOURCES if trouve.get(cle)]
+    liste = [trouve[cle] for cle, _source in sources if trouve.get(cle)]
     pire = _pire(liste)
     if pire is not None:
         liste.append(liste.pop(next(i for i, s in enumerate(liste) if s is pire)))
@@ -369,10 +375,10 @@ def arreter():
         _core.arreter_parole()
 
 
-def _ouvrir_page() -> bool:
+def _ouvrir_page(titre: str = "") -> bool:
     _page.clear()
     _page["id"] = int(time.time() * 1000)
-    _evt("ouvrir", id=_page["id"])
+    _evt("ouvrir", id=_page["id"], **({"titre": titre} if titre else {}))
     limite = time.time() + PAGE_S
     while "prete" not in _page and time.time() < limite:
         time.sleep(0.03)
@@ -459,8 +465,9 @@ def _dire(p: dict, generation: int, montrer) -> bool:
     return _patienter(fin, generation)
 
 
-def jouer(now=None) -> str:
-    """Le point mis en scène. "" : la page ne peut pas le montrer. Sinon tout ce qui a été dit, pour la conversation."""
+def jouer(now=None, quoi=None) -> str:
+    """Le point mis en scène. "" : la page ne peut pas le montrer. Sinon tout ce qui a été dit, pour la conversation.
+    `quoi` : une autre scène que le point (happy_absence.scene) : {"titre", "accueil", "sources", "fin", "rien", "silence"}."""
     if _joue["en_cours"]:                                         # redemandé pendant un point : il recommence
         arreter()
         limite = time.time() + 2.0
@@ -468,20 +475,21 @@ def jouer(now=None) -> str:
             time.sleep(0.03)
         if _joue["en_cours"]:
             return ""
-    now = now or datetime.datetime.now()
+    now, quoi = now or datetime.datetime.now(), quoi or {}
+    sources, silence = quoi.get("sources", SOURCES), quoi.get("silence", SILENCE_S)
     stop = threading.Event()                                      # un par point : une source en retard ne dérange pas le suivant
     _joue.update(en_cours=True, dite="", stop=stop)
     _attente.clear()
     dits, fini = [], False
     try:
-        if not _ouvrir_page():
+        if not _ouvrir_page(quoi.get("titre", "")):
             return ""
         _core.arreter_parole()
         generation = _core._GENERATION_PAROLE                     # elle change dès que tu coupes la parole à HAPPY
         shutil.rmtree(_dossier_voix(), ignore_errors=True)        # les phrases d'hier ne resserviront pas
         prenom = _core.prenom_utilisateur()
         salut = "Bonjour" if 5 <= now.hour < 18 else "Bonsoir"
-        accueil = " ".join([f"{salut} {prenom}." if prenom else f"{salut}.", "Voici où tu en es."])
+        accueil = " ".join([f"{salut} {prenom}." if prenom else f"{salut}.", quoi.get("accueil", "Voici où tu en es.")])
         montres, verrou, prises, attend = [], threading.Lock(), queue.Queue(), {"depuis": 0.0}
 
         def arrivee(s):                                           # son panneau s'affiche tout de suite, même si HAPPY parle d'autre chose
@@ -491,8 +499,8 @@ def jouer(now=None) -> str:
                     _evt("sujets", sujets=[dict({k: v for k, v in x.items() if k not in ("alerte", "dit")}, souci=(x.get("alerte") or {}).get("etat", "")) for x in montres])
         texte = _core._dans_ma_langue(accueil)
         # le bonjour est gardé d'un point à l'autre : il part aussitôt
-        bonjour = _preparer(texte, os.path.join(_core.DOSSIER_DONNEES, "voix", "bonjour"))
-        trouve, _fils = _lancer(now, arrivee)
+        bonjour = _preparer(texte, _dossier_voix() if quoi else os.path.join(_core.DOSSIER_DONNEES, "voix", "bonjour"))
+        trouve, _fils = _lancer(now, arrivee, sources)
         limite = time.time() + SOURCES_S
 
         def ajouter(sujet, acte, dit):
@@ -507,16 +515,16 @@ def jouer(now=None) -> str:
             faits = set()
             try:
                 while not stop.is_set():
-                    pret = next((c for c, _source in SOURCES if c not in faits and c in trouve), None)
+                    pret = next((c for c, _source in sources if c not in faits and c in trouve), None)
                     if pret:
                         faits.add(pret)
                         if trouve[pret] and not trouve[pret].get("alerte"):
                             ajouter(trouve[pret], "sujet", trouve[pret]["dit"])
-                    elif len(faits) == len(SOURCES) or time.time() > limite or (attend["depuis"] and time.time() - attend["depuis"] > SILENCE_S):
+                    elif len(faits) == len(sources) or time.time() > limite or (attend["depuis"] and time.time() - attend["depuis"] > silence):
                         break
                     else:
                         time.sleep(0.03)
-                soucis = [trouve[c] for c, _source in SOURCES if c in faits and trouve[c] and trouve[c].get("alerte")]
+                soucis = [trouve[c] for c, _source in sources if c in faits and trouve[c] and trouve[c].get("alerte")]
                 pire = _pire(soucis)
                 for s in soucis:
                     if s is not pire:
@@ -524,7 +532,7 @@ def jouer(now=None) -> str:
                 if pire:
                     ajouter(pire, "alerte", f"{pire['alerte']['dit']} {pire['alerte']['question']}".strip())
                 else:
-                    ajouter(None, "calme", "Tout va bien de mon côté." if any(trouve.get(c) for c in faits) else "Je n'ai rien à te montrer pour l'instant.")
+                    ajouter(None, "calme", quoi.get("fin", "Tout va bien de mon côté.") if any(trouve.get(c) for c in faits) else quoi.get("rien", "Je n'ai rien à te montrer pour l'instant."))
             except Exception:
                 _core.logger.exception("Point : préparation.")
             finally:
@@ -605,7 +613,7 @@ def _repondre(n: str):
     if choix is None:
         return None
     _evt("fermer")
-    return choix["faire"]()
+    return choix["faire"]() if choix["faire"] else None           # sans « faire » : ta phrase continue vers le module qui attend ta réponse
 
 
 def traiter_reflexe(t: str, original: str = ""):
